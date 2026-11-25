@@ -1,8 +1,8 @@
 globalThis.WordFallGame = globalThis.WordFallGame || {};
 
 // Вьюха панели слова: слоты-плитки набираемого слова в лотке, перелёт буквы
-// с поля по безье, кнопки ПРИНЯТЬ и сброс. Над буквой из группы соседних — её множитель (x2, x3, ...),
-// справа в лотке — очки слова. Лоток всегда на экране — между полосой прогресса и полем.
+// с поля по безье, кнопки ПРИНЯТЬ и сброс, справа в лотке — очки слова. Лоток всегда на экране — между
+// полосой прогресса и полем.
 // Слоты — в локальных координатах лотка (центр = (0,0)), флаеры — в Screen
 // (экранные координаты)
 
@@ -50,7 +50,6 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 letter: slot.GetLayer("letter").drawable,
                 points: slot.GetLayer("points").drawable,
                 back: slot.GetLayer("back"),
-                mult: slot.GetLayer("mult") ? slot.GetLayer("mult").drawable : null,
                 tint: -1,
                 x: 0,
                 targetX: 0,
@@ -256,19 +255,12 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
             if (i >= count)
             {
                 slot.widget.SetEnabled(false);
-                slot.widget.SetStateForcible("multiplied", false);
                 slot.placed = false;
                 continue;
             }
 
             this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r));
             slot.letter.color = letterColor;
-
-            // бейдж гаснет со старым числом — текст меняется, только пока множитель есть
-            var multiplier = score.multipliers[i] || 1;
-            if (slot.mult && multiplier >= 2)
-                slot.mult.text = "x" + multiplier;
-            slot.widget.SetState("multiplied", multiplier >= 2);
 
             // ранее стоявшие слоты съезжают на новые места плавно (в Update),
             // впервые появившийся — сразу на своём месте

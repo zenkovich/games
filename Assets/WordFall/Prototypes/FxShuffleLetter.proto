@@ -285,12 +285,12 @@
                                             "Value": {
                                                 "layout": {
                                                     "mAnchorMin": {
-                                                        "x": 0.0141,
-                                                        "y": 0.1651
+                                                        "x": 0.0541,
+                                                        "y": 0.1351
                                                     },
                                                     "mAnchorMax": {
-                                                        "x": 0.8969,
-                                                        "y": 0.9309
+                                                        "x": 0.9369,
+                                                        "y": 0.9009
                                                     }
                                                 },
                                                 "name": "letter",
@@ -337,9 +337,9 @@
                                                     "Value": {
                                                         "mText": "",
                                                         "mColor": {
-                                                            "r": 53,
-                                                            "g": 26,
-                                                            "b": 14,
+                                                            "r": 255,
+                                                            "g": 255,
+                                                            "b": 255,
                                                             "a": 255
                                                         },
                                                         "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
@@ -347,7 +347,11 @@
                                                         "mSymbolsDistCoef": 1.0,
                                                         "mLinesDistanceCoef": 1.0,
                                                         "mVerAlign": "Middle",
-                                                        "mHorAlign": "Middle"
+                                                        "mHorAlign": "Middle",
+                                                        "mFontStyleAsset": {
+                                                            "id": "700987e74995f56231c8efd3393b2f19",
+                                                            "path": "WordFall/ScreenUI/tile_points.fntstyle"
+                                                        }
                                                     }
                                                 }
                                             }
@@ -357,12 +361,12 @@
                                             "Value": {
                                                 "layout": {
                                                     "mAnchorMin": {
-                                                        "x": 0.0141,
-                                                        "y": 0.1651
+                                                        "x": 0.0541,
+                                                        "y": 0.1351
                                                     },
                                                     "mAnchorMax": {
-                                                        "x": 0.8969,
-                                                        "y": 0.9309
+                                                        "x": 0.9369,
+                                                        "y": 0.9009
                                                     }
                                                 },
                                                 "name": "newLetter",
@@ -410,9 +414,9 @@
                                                     "Value": {
                                                         "mText": "",
                                                         "mColor": {
-                                                            "r": 53,
-                                                            "g": 26,
-                                                            "b": 14,
+                                                            "r": 255,
+                                                            "g": 255,
+                                                            "b": 255,
                                                             "a": 255
                                                         },
                                                         "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
@@ -420,7 +424,11 @@
                                                         "mSymbolsDistCoef": 1.0,
                                                         "mLinesDistanceCoef": 1.0,
                                                         "mVerAlign": "Middle",
-                                                        "mHorAlign": "Middle"
+                                                        "mHorAlign": "Middle",
+                                                        "mFontStyleAsset": {
+                                                            "id": "700987e74995f56231c8efd3393b2f19",
+                                                            "path": "WordFall/ScreenUI/tile_points.fntstyle"
+                                                        }
                                                     }
                                                 },
                                                 "mTransparency": 0.0

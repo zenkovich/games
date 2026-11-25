@@ -698,10 +698,11 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                           : new Color4(42, 10, 0, 255);
 
         view.points.text = (isBonus || isObstacle || tile.joker) ? "" : ("" + tile.value);
-        view.points.color = tile.doubled ? new Color4(215, 150, 20, 255)
-                          : tile.ice > 0 ? new Color4(64, 124, 172, 255)
-                          : tile.stone > 0 ? new Color4(200, 200, 210, 255)
-                          : new Color4(42, 10, 0, 255);
+        // номинал рисует стиль с обводкой — цвет его только подкрашивает
+        view.points.color = tile.doubled ? new Color4(255, 214, 90, 255)
+                          : tile.ice > 0 ? new Color4(170, 210, 245, 255)
+                          : tile.stone > 0 ? new Color4(225, 225, 232, 255)
+                          : new Color4(255, 255, 255, 255);
 
         // бонус рисуется в своей золотой оправе поверх ауры, буквенной плашки нет;
         // конверт лежит на плашке, ящик и снежок закрывают клетку целиком
