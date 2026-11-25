@@ -19,7 +19,7 @@ WordTile = class WordTile
         this.chained = false;         // буква на цепи: не падает и держит колонку
         this.snow = false;            // снежок: падает, тает от слова рядом
         this.parcel = false;          // конверт: падает, доставляется на дне колонки
-        this.tint = 0;                // цвет плашки 0..3, едет вместе с плиткой
+        this.tint = 0;                // цвет плашки по номиналу (WordBoard.TintForValue): дороже — темнее
     }
 };
 
@@ -33,8 +33,8 @@ WordMoveResult = class WordMoveResult
         this.word = "";            // паттерн слова (с '?')
         this.wordFound = "";       // найденное этим ходом слово уровня
         this.baseScore = 0;
-        this.lengthMultiplier = 1;
-        this.clusterSize = 1;
+        this.multipliers = [];     // множитель каждой буквы слова — размер её группы соседних букв
+        this.clusterSize = 1;      // самая большая группа
         this.wordScore = 0;        // очки слова с множителями
         this.extraScore = 0;       // очки от бонусов
         this.gain = 0;             // всего за ход
@@ -68,7 +68,6 @@ WordBoard = class WordBoard
         this._reservedCells = [];
         this._bag = [];
         this._random = new WordFallRandom(1);
-        this._tintRandom = new WordFallRandom(1);
         this._pendingParcels = 0;
         this._pendingSnow = 0;
         this._rocketPriorities = WordBoard.EmptyRocketPriorities();
@@ -79,15 +78,16 @@ WordBoard = class WordBoard
         return { ice: false, crates: false, snow: false, keepLetter: "", keepCells: [] };
     }
 
-    // Доли цветов плашек: светлые чаще, оранжевые реже
-    static get TintWeights() { return [0.36, 0.32, 0.2, 0.12]; }
+    // Цвет плашки по номиналу: 1 очко — 0, 2 — 1, 3 — 2
+    static TintForValue(value)
+    {
+        return Math.max(0, value - 1);
+    }
 
     Init(config, seed)
     {
         this.config = config;
         this._random = new WordFallRandom(seed);
-        // свой генератор: цвет плашек не сдвигает последовательность букв
-        this._tintRandom = new WordFallRandom((Math.imul(this._random.seed, 2654435761) ^ 0x5bd1e995) >>> 0);
     }
 
     // Новое поле: заполнение из мешка, сид слова, препятствия и предметы уровня
@@ -234,9 +234,33 @@ WordBoard = class WordBoard
         return tile.hole || tile.chained;
     }
 
-    static LengthMultiplier(length)
+    // Размер группы соседних (с диагоналями) клеток, в которую входит каждая клетка списка
+    static GroupSizes(cells)
     {
-        return length > 3 ? 1 + 0.25*(length - 3) : 1;
+        var sizes = new Array(cells.length).fill(0);
+        for (var i = 0; i < cells.length; i++)
+        {
+            if (sizes[i] > 0)
+                continue;
+
+            var group = [i];
+            sizes[i] = -1;
+            for (var g = 0; g < group.length; g++)
+            {
+                var current = cells[group[g]];
+                for (var j = 0; j < cells.length; j++)
+                {
+                    if (sizes[j] == 0 && Math.abs(cells[j].c - current.c) <= 1 && Math.abs(cells[j].r - current.r) <= 1)
+                    {
+                        sizes[j] = -1;
+                        group.push(j);
+                    }
+                }
+            }
+            for (var g = 0; g < group.length; g++)
+                sizes[group[g]] = group.length;
+        }
+        return sizes;
     }
 
     // Свободный выбор: клик добавляет букву, повторный — снимает её и хвост
@@ -277,51 +301,20 @@ WordBoard = class WordBoard
         return word;
     }
 
-    // Очки выбора: база × множитель длины × размер кластера (8-соседство)
+    // Очки выбора: номинал каждой буквы × размер её группы соседних выбранных букв (одиночная — x1, пара — x2, ...)
     ComputeSelectionScore()
     {
-        var base = 0;
         var cells = this.selection;
-        for (var i = 0; i < cells.length; i++)
-            base += this._TileValue(this.grid[cells[i].c][cells[i].r]);
-
-        var cluster = 1;
-        var visited = new Array(cells.length).fill(false);
+        var multipliers = WordBoard.GroupSizes(cells);
+        var base = 0, score = 0, cluster = 1;
         for (var i = 0; i < cells.length; i++)
         {
-            if (visited[i])
-                continue;
-
-            var queue = [i];
-            visited[i] = true;
-            var size = 0;
-            while (queue.length > 0)
-            {
-                var current = queue.pop();
-                size++;
-                for (var j = 0; j < cells.length; j++)
-                {
-                    if (visited[j])
-                        continue;
-
-                    if (Math.abs(cells[j].c - cells[current].c) <= 1 && Math.abs(cells[j].r - cells[current].r) <= 1)
-                    {
-                        visited[j] = true;
-                        queue.push(j);
-                    }
-                }
-            }
-            cluster = Math.max(cluster, size);
+            var value = this._TileValue(this.grid[cells[i].c][cells[i].r]);
+            base += value;
+            score += value*multipliers[i];
+            cluster = Math.max(cluster, multipliers[i]);
         }
-
-        var lengthMult = WordBoard.LengthMultiplier(cells.length);
-        var clusterMult = cluster >= 2 ? cluster : 1;
-        return {
-            score: Math.ceil(Math.fround(Math.fround(base*lengthMult)*clusterMult)),
-            base: base,
-            lengthMult: lengthMult,
-            cluster: cluster
-        };
+        return { score: score, base: base, multipliers: multipliers, cluster: cluster };
     }
 
     // Принятие слова: валидация, бонусы, лёд, гравитация, спавн, заработок бонуса
@@ -340,7 +333,7 @@ WordBoard = class WordBoard
         var score = this.ComputeSelectionScore();
         result.wordScore = score.score;
         result.baseScore = score.base;
-        result.lengthMultiplier = score.lengthMult;
+        result.multipliers = score.multipliers;
         result.clusterSize = score.cluster;
 
         var powerups = this._ActivatePowerups(cells);
@@ -423,7 +416,7 @@ WordBoard = class WordBoard
 
     // Решафл: пригодные для слов плитки получают новые буквы из полного мешка; доля stayShare из них остаётся на месте,
     // остальные меняются местами парами с соседом не дальше reach клеток (кому пары не нашлось — тоже на месте).
-    // Плашка и джокер едут с плиткой, буква на цепи не трогается. Возвращает перелёты [{from: {c, r}, to: {c, r}}],
+    // Джокер едет с плиткой, плашка берёт цвет нового номинала, буква на цепи не трогается. Возвращает перелёты [{from: {c, r}, to: {c, r}}],
     // у оставшихся from совпадает с to
     ReshuffleLetters(stayShare, reach)
     {
@@ -493,6 +486,7 @@ WordBoard = class WordBoard
                 continue;
             tile.letter = this._DrawLetter(this._NeedVowelAt(cells[i].c, cells[i].r));
             tile.value = this._LetterValue(tile.letter);
+            tile.tint = WordBoard.TintForValue(tile.value);
         }
 
         this.selection = [];
@@ -549,7 +543,7 @@ WordBoard = class WordBoard
         return deficit > limit;
     }
 
-    // Самое дорогое собираемое слово (опц. точной длины): {word, cells, value} без кластера
+    // Самое дорогое собираемое слово (опц. точной длины): {word, cells, value}, value — сумма номиналов без множителей
     FindBestWord(dictionary, requiredLength)
     {
         var bound = new Float64Array(WordSearch.maxBoundLength + 1);
@@ -570,12 +564,12 @@ WordBoard = class WordBoard
             var tile = this.grid[found.cells[i].c][found.cells[i].r];
             sum += tile.joker ? 0 : this._TileValue(tile);
         }
-        found.value = Math.fround(sum*WordBoard.LengthMultiplier(found.word.length));
+        found.value = sum;
         return found;
     }
 
-    // Есть ли собираемое слово, которое по очкам (value с округлением вверх) не меньше minValue. Слова длины L не
-    // дороже самых дорогих L плиток поля с множителем длины — длины, которым порог недостижим, не перебираются
+    // Есть ли собираемое слово, которое может дать minValue очков: его буквы одной группой — сумма номиналов × длина.
+    // Слова длины L не дороже самых дорогих L плиток поля × L — длины, которым порог недостижим, не перебираются
     // (проверка идёт после каждого хода уровня с заданием на очки слова — перебор всего словаря был заметен в вебе)
     AnyWordWorth(dictionary, minValue)
     {
@@ -824,21 +818,8 @@ WordBoard = class WordBoard
     {
         var tile = new WordTile(letter);
         tile.value = this._LetterValue(letter);
-        tile.tint = this._NextTint();
+        tile.tint = WordBoard.TintForValue(tile.value);
         return tile;
-    }
-
-    _NextTint()
-    {
-        var roll = this._tintRandom.Next01();
-        var weights = WordBoard.TintWeights;
-        for (var i = 0; i < weights.length - 1; i++)
-        {
-            if (roll < weights[i])
-                return i;
-            roll -= weights[i];
-        }
-        return weights.length - 1;
     }
 
     _LetterValue(letter)
@@ -1485,8 +1466,8 @@ WordSearch = class WordSearch
         return this.IsDone();
     }
 
-    // Есть ли слово с value не меньше minValue (с округлением вверх). Верхняя граница слова длины L — сумма L самых
-    // дорогих плиток с множителем длины (Math.fround монотонна): длины ниже порога пропускаются целиком
+    // Есть ли слово, которое одной группой букв (value × длина) даёт не меньше minValue. Верхняя граница слова длины
+    // L — сумма L самых дорогих плиток × L: длины ниже порога пропускаются целиком
     AnyWorth(minValue)
     {
         var dictionary = this._dictionary;
@@ -1494,14 +1475,14 @@ WordSearch = class WordSearch
         for (var length = 1; length <= this._pool.length; length++)
         {
             top += this._pool[length - 1].value;
-            if (Math.ceil(Math.fround(top*(length > 3 ? 1 + 0.25*(length - 3) : 1))) < minValue)
+            if (top*length < minValue)
                 continue;
 
             var indices = dictionary.GetIndices(length);
             for (var i = 0; i < indices.length; i++)
             {
                 var value = this._Value(indices[i]);
-                if (value >= 0 && Math.ceil(value) >= minValue)
+                if (value >= 0 && value*length >= minValue)
                     return true;
             }
         }
@@ -1528,7 +1509,7 @@ WordSearch = class WordSearch
         return { word: this._dictionary.GetAllWords()[this._bestIndex], cells: cells };
     }
 
-    // value слова w или -1, если букв поля не хватает
+    // value слова w (сумма номиналов его плиток) или -1, если букв поля не хватает
     _Value(w)
     {
         var masks = this._dictionary.GetLetterMasks();
@@ -1554,9 +1535,7 @@ WordSearch = class WordSearch
             cursor[codes[j]] = 0;
         if (deficit > jokers)
             return -1;
-
-        var length = end - start;
-        return Math.fround(sum*(length > 3 ? 1 + 0.25*(length - 3) : 1));
+        return sum;
     }
 
     _Consider(w, value)

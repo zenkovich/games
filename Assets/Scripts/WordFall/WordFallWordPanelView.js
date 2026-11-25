@@ -1,8 +1,8 @@
 globalThis.WordFallGame = globalThis.WordFallGame || {};
 
 // Вьюха панели слова: слоты-плитки набираемого слова в лотке, перелёт буквы
-// с поля по безье, кнопки ПРИНЯТЬ и сброс, всплывающее «+N». Лоток всегда на экране — между
-// полосой прогресса и полем.
+// с поля по безье, кнопки ПРИНЯТЬ и сброс. Над буквой из группы соседних — её множитель (x2, x3, ...),
+// справа в лотке — очки слова. Лоток всегда на экране — между полосой прогресса и полем.
 // Слоты — в локальных координатах лотка (центр = (0,0)), флаеры — в Screen
 // (экранные координаты)
 
@@ -25,6 +25,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         this.slotAspect = 1;      // высота слота к ширине (спрайт плашки с тенью)
         this.tintSprites = [];    // плашки по цвету плитки — буква в лотке того же цвета, что на поле
         this.doubledSprite = "";  // плашка удвоенной буквы
+        this.scoreColor = new Color4(255, 214, 102, 255);      // очки слова из словаря
+        this.scoreColorDraft = new Color4(196, 170, 140, 255); // очки набора, которого нет в словаре
 
         this._slots = [];
         this._flyers = [];
@@ -48,6 +50,7 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 letter: slot.GetLayer("letter").drawable,
                 points: slot.GetLayer("points").drawable,
                 back: slot.GetLayer("back"),
+                mult: slot.GetLayer("mult") ? slot.GetLayer("mult").drawable : null,
                 tint: -1,
                 x: 0,
                 targetX: 0,
@@ -239,6 +242,10 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         var selected = svc.GetSelection();
         var valid = svc.IsCurrentWordValid();
         var count = selected.length;
+        var score = svc.GetSelectionScore();
+
+        this._gainLabel.SetText(count > 0 ? "+" + score.score : "");
+        this._gainLabel.GetLayer("text").drawable.color = valid ? this.scoreColor : this.scoreColorDraft;
 
         var letterColor = this._flashTimer > 0 ? new Color4(200, 60, 40, 255)
                         : valid ? new Color4(56, 142, 60, 255) : new Color4(74, 48, 34, 255);
@@ -249,12 +256,19 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
             if (i >= count)
             {
                 slot.widget.SetEnabled(false);
+                slot.widget.SetStateForcible("multiplied", false);
                 slot.placed = false;
                 continue;
             }
 
             this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r));
             slot.letter.color = letterColor;
+
+            // бейдж гаснет со старым числом — текст меняется, только пока множитель есть
+            var multiplier = score.multipliers[i] || 1;
+            if (slot.mult && multiplier >= 2)
+                slot.mult.text = "x" + multiplier;
+            slot.widget.SetState("multiplied", multiplier >= 2);
 
             // ранее стоявшие слоты съезжают на новые места плавно (в Update),
             // впервые появившийся — сразу на своём месте

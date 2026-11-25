@@ -35,8 +35,8 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         this.bonusChargeScale = 0.35; // раздувание бонуса перед срабатыванием
         this.shakeFrequency = 46;    // частота колебаний тряски поля
 
-        // решафл: плитки поднимаются копиями-флаерами (прототип с клипом flight по своей траектории, буква меняется
-        // в воздухе) и встают на поле, когда клип доиграл
+        // решафл: плитки поднимаются копиями-флаерами (прототип с клипом flight по своей траектории, буква и плашка
+        // меняются в воздухе) и встают на поле, когда клип доиграл
         this.reshuffleLetter = new o2.AssetRefActorAsset();
         this.reshuffleFlight = 0.86;     // длина клипа flight прототипа: тогда плитка встаёт на клетку
         this.reshuffleSpread = 0.25;     // разброс стартов плиток, с
@@ -479,6 +479,7 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         var flyer = {
             widget: root,
             back: plate.GetLayer("back").drawable,
+            newBack: plate.GetLayer("newBack") ? plate.GetLayer("newBack").drawable : null, // плашка нового номинала
             letter: face.GetLayer("letter").drawable,
             points: face.GetLayer("points").drawable,
             newLetter: face.GetLayer("newLetter").drawable,
@@ -496,6 +497,12 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         var rect = flyer.back.rect;
         flyer.back.imageName = from.image;
         flyer.back.rect = rect;
+        if (flyer.newBack)
+        {
+            rect = flyer.newBack.rect;
+            flyer.newBack.imageName = to.image;
+            flyer.newBack.rect = rect;
+        }
         flyer.letter.text = from.letter;
         flyer.letter.color = from.letterColor;
         flyer.points.text = from.points;

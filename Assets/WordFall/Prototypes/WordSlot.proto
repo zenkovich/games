@@ -53,12 +53,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": 0.0541,
-                                "y": 0.1351
+                                "x": 0.0141,
+                                "y": 0.1651
                             },
                             "mAnchorMax": {
-                                "x": 0.9369,
-                                "y": 0.9009
+                                "x": 0.8969,
+                                "y": 0.9309
                             }
                         },
                         "name": "letter",
@@ -89,12 +89,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": 0.7387,
-                                "y": 0.0721
+                                "x": 0.645,
+                                "y": 0.02
                             },
                             "mAnchorMax": {
-                                "x": 0.9459,
-                                "y": 0.3063
+                                "x": 0.975,
+                                "y": 0.36
                             }
                         },
                         "name": "points",
@@ -109,7 +109,7 @@
                                     "a": 255
                                 },
                                 "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
-                                "mHeight": 12,
+                                "mHeight": 20,
                                 "mSymbolsDistCoef": 1.0,
                                 "mLinesDistanceCoef": 1.0,
                                 "mVerAlign": "Middle",
@@ -119,9 +119,168 @@
                         "mUID": 9091018884969372231,
                         "mDepth": 2.0
                     }
+                },
+                {
+                    "Type": "o2::WidgetLayer",
+                    "Value": {
+                        "layout": {
+                            "mAnchorMin": {
+                                "x": 0.5,
+                                "y": 1.0
+                            },
+                            "mAnchorMax": {
+                                "x": 0.5,
+                                "y": 1.0
+                            },
+                            "mOffsetMin": {
+                                "x": -31.0,
+                                "y": -17.0
+                            },
+                            "mOffsetMax": {
+                                "x": 31.0,
+                                "y": 15.0
+                            }
+                        },
+                        "name": "multBack",
+                        "mUID": 9036951947772304693,
+                        "mDepth": 3.0,
+                        "mTransparency": 0.0,
+                        "mDrawable": {
+                            "Type": "o2::Sprite",
+                            "Value": {
+                                "mImageAsset": {
+                                    "id": "2e7abed5658ef30d856980bb0977e471",
+                                    "path": "WordFall/ScreenUI/ui_mult_badge.png"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::WidgetLayer",
+                    "Value": {
+                        "layout": {
+                            "mAnchorMin": {
+                                "x": 0.5,
+                                "y": 1.0
+                            },
+                            "mAnchorMax": {
+                                "x": 0.5,
+                                "y": 1.0
+                            },
+                            "mOffsetMin": {
+                                "x": -31.0,
+                                "y": -17.0
+                            },
+                            "mOffsetMax": {
+                                "x": 31.0,
+                                "y": 15.0
+                            }
+                        },
+                        "name": "mult",
+                        "mUID": 8993465747909350744,
+                        "mDepth": 4.0,
+                        "mTransparency": 0.0,
+                        "mDrawable": {
+                            "Type": "o2::Text",
+                            "Value": {
+                                "mText": "x2",
+                                "mColor": {
+                                    "r": 255,
+                                    "g": 255,
+                                    "b": 255,
+                                    "a": 255
+                                },
+                                "mFontAssetId": "d2ff8b1a88d310ebb9d4d0aa5fab69c3",
+                                "mHeight": 26,
+                                "mSymbolsDistCoef": 1.0,
+                                "mLinesDistanceCoef": 1.0,
+                                "mVerAlign": "Middle",
+                                "mHorAlign": "Middle"
+                            }
+                        }
+                    }
                 }
             ],
-            "States": []
+            "States": [
+                {
+                    "Type": "o2::WidgetState",
+                    "Value": {
+                        "name": "multiplied",
+                        "mAnimation": {
+                            "instance": {
+                                "Type": "o2::AnimationAsset",
+                                "Value": {
+                                    "animation": {
+                                        "Type": "o2::AnimationClip",
+                                        "Value": {
+                                            "mTracks": [
+                                                {
+                                                    "Type": "o2::AnimationTrack<float>",
+                                                    "Value": {
+                                                        "path": "layer/multBack/transparency",
+                                                        "curve": {
+                                                            "Type": "o2::Curve",
+                                                            "Value": {
+                                                                "mKeys": [
+                                                                    {
+                                                                        "uid": 7354006784729281805,
+                                                                        "rightSupportPosition": 0.049999999999999996,
+                                                                        "supportsType": "Broken"
+                                                                    },
+                                                                    {
+                                                                        "uid": 5759781766250460937,
+                                                                        "value": 1.0,
+                                                                        "position": 0.15,
+                                                                        "leftSupportPosition": -0.049999999999999996,
+                                                                        "supportsType": "Broken"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "Type": "o2::AnimationTrack<float>",
+                                                    "Value": {
+                                                        "path": "layer/mult/transparency",
+                                                        "curve": {
+                                                            "Type": "o2::Curve",
+                                                            "Value": {
+                                                                "mKeys": [
+                                                                    {
+                                                                        "uid": 7773182266948831337,
+                                                                        "rightSupportPosition": 0.049999999999999996,
+                                                                        "supportsType": "Broken"
+                                                                    },
+                                                                    {
+                                                                        "uid": 5110267910096024884,
+                                                                        "value": 1.0,
+                                                                        "position": 0.15,
+                                                                        "leftSupportPosition": -0.049999999999999996,
+                                                                        "supportsType": "Broken"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ],
+                                            "mDuration": 0.15
+                                        }
+                                    }
+                                }
+                            },
+                            "meta": {
+                                "Type": "o2::DefaultAssetMeta<o2::AnimationAsset>",
+                                "Value": {
+                                    "mId": "d9f0b7c0e6f6dabf9c86269bdefda9aa"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
         }
     }
 }

@@ -68,7 +68,7 @@ WordLevel = class WordLevel
                 var def = levelBoard.letters[i];
                 if (levelBoard.vowels.indexOf(def.letter) >= 0)
                     vowelIndices.push(i);
-                else if (def.value >= 5)
+                else if (def.value >= 3)
                     rareIndices.push(i);
             }
             for (var i = 0; i < config.extraVowels && vowelIndices.length > 0; i++)
@@ -276,7 +276,8 @@ WordLevel = class WordLevel
                 weight *= 2.2;
             if (powerupLength > 0 && length == powerupLength)
                 weight *= 1.8;
-            if (scoreWanted > 0 && value >= scoreWanted)
+            // value — сумма номиналов; одной группой буквы дают value × длина
+            if (scoreWanted > 0 && value*length >= scoreWanted)
                 weight *= 2.0;
             if (letterWanted)
             {
@@ -319,16 +320,7 @@ WordLevel = class WordLevel
         var board = this.board;
         var flights = board.ReshuffleLetters(stayShare !== undefined ? stayShare : WordLevel.ReshuffleStayShare,
                                              reach !== undefined ? reach : WordLevel.ReshuffleReach);
-        var tints = {};
-        flights.forEach(function(flight) { tints[flight.to.c + "," + flight.to.r] = board.GetTile(flight.to).tint; });
-
-        // подсев ставит на клетку новую плитку — плашка остаётся той, что туда прилетела
-        var repaired = this._EnsureTasksAchievable(dictionary);
-        repaired.forEach(function(cell) {
-            var tint = tints[cell.c + "," + cell.r];
-            if (tint !== undefined)
-                board.GetTile(cell).tint = tint;
-        });
+        this._EnsureTasksAchievable(dictionary);
         return flights;
     }
 

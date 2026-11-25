@@ -392,6 +392,14 @@ WordFallGameService = class WordFallGameService extends o2.Component
     GetCurrentWord() { this._EnsureStarted(); return this._level.GetBoard().GetCurrentWord(); }
     IsCurrentWordValid() { this._EnsureStarted(); return this._dictionary.Contains(this._level.GetBoard().GetCurrentWord()); }
 
+    // Очки набранного слова: {score, multipliers} — множитель каждой буквы выбора (размер её группы соседей)
+    GetSelectionScore()
+    {
+        this._EnsureStarted();
+        var score = this._level.GetBoard().ComputeSelectionScore();
+        return { score: score.score, multipliers: score.multipliers };
+    }
+
     // Ревизия состояния: растёт при каждой мутации — вьюхи синкаются по ней
     GetRevision() { return this._revision; }
 
@@ -493,14 +501,14 @@ WordFallGameService = class WordFallGameService extends o2.Component
     DebugLoseLevel() { this._Debug(function(level) { level.DebugLose(); }); }
 
     // Экран макета: поле строками сверху вниз («.» — пустая клетка), номиналы, цвета плашек c/p/o/y — кремовая,
-    // персиковая, оранжевая, жёлтая (удвоенная); слова с состояниями букв n/f/a — обычная, найдена,
+    // карамельная, медная, жёлтая (удвоенная); слова с состояниями букв n/f/a — обычная, найдена,
     // в наборе; прочие задачи, ходы и счёт
     DebugApplyMock(mock)
     {
         this._Debug(function(level) {
             var board = level.GetBoard();
             var rows = mock.rows || [];
-            var tints = { c: 0, p: 1, o: 3, y: 0 };
+            var tints = { c: 0, p: 1, o: 2, y: 0 };
             for (var r = 0; r < rows.length; r++)
             {
                 for (var c = 0; c < rows[r].length; c++)

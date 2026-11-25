@@ -633,34 +633,10 @@ WordFallBot = class WordFallBot
     _Outcome(cells, view)
     {
         var board = view.board, rows = view.rows, columns = view.columns;
-        var base = 0;
+        var multipliers = WordBoard.GroupSizes(cells);
+        var score = 0;
         for (var i = 0; i < cells.length; i++)
-            base += view.value[cells[i].c*rows + cells[i].r];
-
-        var cluster = 1;
-        var visited = [];
-        for (var i = 0; i < cells.length; i++)
-        {
-            if (visited[i])
-                continue;
-            var queue = [i], size = 0;
-            visited[i] = true;
-            while (queue.length > 0)
-            {
-                var current = queue.pop();
-                size++;
-                for (var j = 0; j < cells.length; j++)
-                {
-                    if (!visited[j] && Math.abs(cells[j].c - cells[current].c) <= 1 && Math.abs(cells[j].r - cells[current].r) <= 1)
-                    {
-                        visited[j] = true;
-                        queue.push(j);
-                    }
-                }
-            }
-            cluster = Math.max(cluster, size);
-        }
-        var score = Math.ceil(Math.fround(Math.fround(base*WordBoard.LengthMultiplier(cells.length))*(cluster >= 2 ? cluster : 1)));
+            score += view.value[cells[i].c*rows + cells[i].r]*multipliers[i];
 
         var outcome = { score: score, ice: 0, crates: 0, snow: 0, bombs: 0, rockets: 0, delivery: 0, rocketDelivery: 0, extra: 0 };
         var seen = {};

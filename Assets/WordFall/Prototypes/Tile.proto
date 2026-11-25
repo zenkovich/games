@@ -250,12 +250,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": 0.0541,
-                                "y": 0.1351
+                                "x": 0.0141,
+                                "y": 0.1651
                             },
                             "mAnchorMax": {
-                                "x": 0.9369,
-                                "y": 0.9009
+                                "x": 0.8969,
+                                "y": 0.9309
                             }
                         },
                         "name": "letter",
@@ -286,12 +286,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": 0.7387,
-                                "y": 0.0721
+                                "x": 0.645,
+                                "y": 0.02
                             },
                             "mAnchorMax": {
-                                "x": 0.9459,
-                                "y": 0.3063
+                                "x": 0.975,
+                                "y": 0.36
                             }
                         },
                         "name": "points",
@@ -306,7 +306,7 @@
                                     "a": 255
                                 },
                                 "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
-                                "mHeight": 19,
+                                "mHeight": 30,
                                 "mSymbolsDistCoef": 1.0,
                                 "mLinesDistanceCoef": 1.0,
                                 "mVerAlign": "Middle",

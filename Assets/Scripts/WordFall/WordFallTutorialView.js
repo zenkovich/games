@@ -386,10 +386,10 @@ WordFallTutorialView = class WordFallTutorialView extends o2.Component
                          text: "Собирай слова из букв на поле.\nНажми буквы слова «" + word + "»",
                          until: function() { return svc.GetSelection().length >= seeded.length; } });
             steps.push({ key: "basics", block: false, target: "accept",
-                         text: "Слово готово!\nНажми ✓, чтобы принять",
+                         text: "Слово готово! Соседние буквы\nумножают очки: x2, x3…\nНажми ✓, чтобы принять",
                          until: function(view) { return svc.GetMovesLeft() < view._startMoves; } });
             steps.push({ key: "basics", block: true, target: "goals",
-                         text: "Буквы улетают в шкалу очков.\nЗаполни её и закрой задачи —\nходы ограничены!" });
+                         text: "Буквы улетают в шкалу очков.\nЧем темнее плашка, тем дороже\nбуква. Заполни шкалу и закрой\nзадачи — ходы ограничены!" });
         }
         if (!svc.IsTutorialSeen("boosters") && svc.GetLevelIndex() >= 1)
             steps.push({ key: "boosters", block: true, target: "boosters",
