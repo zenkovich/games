@@ -129,12 +129,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": -0.16,
-                                "y": -0.16
+                                "x": -0.3,
+                                "y": -0.3
                             },
                             "mAnchorMax": {
-                                "x": 1.16,
-                                "y": 1.16
+                                "x": 1.3,
+                                "y": 1.3
                             }
                         },
                         "name": "glow",
@@ -161,12 +161,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": -0.16,
-                                "y": -0.16
+                                "x": -0.3,
+                                "y": -0.3
                             },
                             "mAnchorMax": {
-                                "x": 1.16,
-                                "y": 1.16
+                                "x": 1.3,
+                                "y": 1.3
                             }
                         },
                         "name": "glowPrev",
@@ -194,12 +194,12 @@
                     "Value": {
                         "layout": {
                             "mAnchorMin": {
-                                "x": -0.16,
-                                "y": -0.16
+                                "x": -0.3,
+                                "y": -0.3
                             },
                             "mAnchorMax": {
-                                "x": 1.16,
-                                "y": 1.16
+                                "x": 1.3,
+                                "y": 1.3
                             }
                         },
                         "name": "glowFlash",
@@ -299,26 +299,44 @@
                                                             "Value": {
                                                                 "mKeys": [
                                                                     {
-                                                                        "uid": 5350303832487072297,
+                                                                        "uid": 8450664006815201123,
                                                                         "value": 0.0,
                                                                         "position": 0.0,
                                                                         "rightSupportPosition": 0.04,
                                                                         "rightSupportValue": 0.0
                                                                     },
                                                                     {
-                                                                        "uid": 5785292391464243468,
-                                                                        "value": 0.9,
-                                                                        "position": 0.13,
+                                                                        "uid": 6766027194643400334,
+                                                                        "value": 1.0,
+                                                                        "position": 0.12,
                                                                         "leftSupportPosition": -0.04,
                                                                         "leftSupportValue": 0.0,
-                                                                        "rightSupportPosition": 0.14,
+                                                                        "rightSupportPosition": 0.05,
                                                                         "rightSupportValue": 0.0
                                                                     },
                                                                     {
-                                                                        "uid": 5915475745616865313,
+                                                                        "uid": 6849924195167163442,
+                                                                        "value": 0.1,
+                                                                        "position": 0.27,
+                                                                        "leftSupportPosition": -0.05,
+                                                                        "leftSupportValue": 0.0,
+                                                                        "rightSupportPosition": 0.04,
+                                                                        "rightSupportValue": 0.0
+                                                                    },
+                                                                    {
+                                                                        "uid": 8232107825690515980,
+                                                                        "value": 0.32,
+                                                                        "position": 0.38,
+                                                                        "leftSupportPosition": -0.04,
+                                                                        "leftSupportValue": 0.0,
+                                                                        "rightSupportPosition": 0.06,
+                                                                        "rightSupportValue": 0.0
+                                                                    },
+                                                                    {
+                                                                        "uid": 7625867817132874220,
                                                                         "value": 0.0,
                                                                         "position": 0.55,
-                                                                        "leftSupportPosition": -0.14,
+                                                                        "leftSupportPosition": -0.06,
                                                                         "leftSupportValue": 0.0
                                                                     }
                                                                 ]

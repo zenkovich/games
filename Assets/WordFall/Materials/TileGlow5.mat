@@ -58,7 +58,7 @@
             "Type": "o2::ShaderParamFloat",
             "Value": {
                 "mName": "u_halo",
-                "mValue": 0.048
+                "mValue": 0.0396
             }
         },
         {
@@ -100,28 +100,42 @@
             "Type": "o2::ShaderParamFloat",
             "Value": {
                 "mName": "u_plate",
-                "mValue": 0.379
+                "mValue": 0.3125
             }
         },
         {
             "Type": "o2::ShaderParamFloat",
             "Value": {
                 "mName": "u_radius",
-                "mValue": 0.09
+                "mValue": 0.0811
             }
         },
         {
             "Type": "o2::ShaderParamFloat",
             "Value": {
                 "mName": "u_pitchX",
-                "mValue": 0.819
+                "mValue": 0.6757
             }
         },
         {
             "Type": "o2::ShaderParamFloat",
             "Value": {
                 "mName": "u_pitchY",
-                "mValue": 0.7849
+                "mValue": 0.6475
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_bounce",
+                "mValue": 0.082
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_noiseScale",
+                "mValue": 0.006
             }
         }
     ]

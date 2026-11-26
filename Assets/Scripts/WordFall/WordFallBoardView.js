@@ -137,6 +137,8 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                     tint: -1
                 };
 
+                WordFallBoardView.MarkBounceLayer(this._tiles[c][r].glowFlash);
+
                 (function(cc, rr) {
                     self._tiles[cc][rr].btn.onClick = function() { self.OnTileClick(cc, rr); };
                 })(c, r);
@@ -183,8 +185,8 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
 
     // Свет плитки или слота: multiplier 0 — не выбрана; mask — выбранные соседи на поле (у слота лотка 0: контур
     // свой), с ними плашка сливается в одну фигуру с общим контуром. Смена света (уровень или фигура группы) идёт
-    // клипом состояния glowChange виджета: прежний свет (слой glowPrev) гаснет, новый (glow) разгорается, glowFlash
-    // вспыхивает один раз
+    // клипом состояния glowChange виджета: прежний свет (слой glowPrev) гаснет, новый (glow) разгорается; когда группа
+    // выросла, её обводка ещё и пружинит (слой glowFlash — баунс, см. MarkBounceLayer)
     PaintGlow(view, multiplier, mask)
     {
         if (!view.glow)
@@ -196,11 +198,13 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
             return;
 
         var fromMask = view.glowMask || 0;
+        var rise = multiplier > (view.glowMultiplier || 0);
         view.glowTier = tier;
         view.glowMask = mask;
+        view.glowMultiplier = multiplier;
         view.glow.SetEnabled(tier > 0);
         if (view.glowFlash)
-            view.glowFlash.SetEnabled(tier > 0);
+            view.glowFlash.SetEnabled(tier > 0 && rise);
         if (view.glowPrev)
             view.glowPrev.SetEnabled(fromTier > 0);
         if (tier > 0)
@@ -216,6 +220,17 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         var widget = view.btn || view.widget;
         widget.SetStateForcible("glowChange", false);
         widget.SetState("glowChange", true);
+    }
+
+    // Слой баунса: прямоугольник его текстуры сдвинут на свою ширину (u от 1 до 2) — так шейдер отличает его от света
+    // (белая текстура слоя не в атласе и не читается). Вызывается один раз для слоя glowFlash плитки и слота
+    static MarkBounceLayer(layer)
+    {
+        if (!layer)
+            return;
+        var rect = layer.drawable.textureSrcRect;
+        if (rect.left == 0)
+            layer.drawable.textureSrcRect = new Rect(rect.right, rect.bottom, rect.right*2, rect.top);
     }
 
     // Свет снятых букв догорел в клипе — его слой больше не рисуется
@@ -412,6 +427,7 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
     {
         var view = this._tiles[c][r];
         view.glowTier = 0;
+        view.glowMultiplier = 0;
         [view.glow, view.glowPrev, view.glowFlash].forEach(function(layer) {
             if (layer)
                 layer.SetEnabled(false);

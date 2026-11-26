@@ -61,6 +61,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 placed: false
             });
 
+            WordFallBoardView.MarkBounceLayer(this._slots[i].glowFlash);
+
             // клик по слоту снимает выбор с этой буквы и хвоста — буквы возвращаются на поле
             (function(index) {
                 slot.onClick = function() { self.OnSlotClick(index); };
