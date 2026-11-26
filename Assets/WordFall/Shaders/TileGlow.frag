@@ -13,8 +13,9 @@ precision mediump float;
 // The corner colours of the sprite give the point in the quad (red 0..1 left to right, green 0..1 bottom to top - the
 // texture coordinates' vertical flips with the texture's format) and the selected neighbours of the plate (blue - bits:
 // 1 left, 2 right, 4 down, 8 up, 16 left-down, 32 right-down, 64 left-up, 128 right-up). Every plate builds the group's
-// shape from the same pieces - the plates, bridges over the gaps between side neighbours, the crossings of the gaps -
-// and draws the points nearest to its cell (u_pitchX, u_pitchY - the cells' pitch in quad units), so the group has one
+// shape from the same pieces - the plates, bridges over the gaps between side neighbours, the crossings of the gaps
+// with concave corners rounded by u_fillet and necks of half width u_neck between diagonal plates - and draws the
+// points nearest to its cell (u_pitchX, u_pitchY - the cells' pitch in quad units), so the group has one
 // outline. A layer whose texture rectangle is shifted by a texture's width (u >= 1) is the bounce of a rising light:
 // its outline swells by u_bounce times its opacity. u_time is seconds wrapped by the script every minute: with
 // u_speed 1 every motion makes whole cycles in a minute
@@ -40,6 +41,8 @@ uniform float u_pitchX;
 uniform float u_pitchY;
 uniform float u_bounce;
 uniform float u_noiseScale;
+uniform float u_fillet;
+uniform float u_neck;
 
 const float TAU = 6.2831853;
 
@@ -60,10 +63,35 @@ float Plate(vec2 q)
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - u_radius;
 }
 
-// The crossing of the gaps at the plate's corner s (a - the point turned into that corner). With three or four of its
-// cells selected it is filled, up to the corner of the cell left out; the pieces reach the cells' centres, so that the
-// seams between them lie deep inside the shape and only its real edge gets the rim. When only the diagonal pair is
-// selected, a square joins their corners
+// A concave corner of the group at c whose notch opens towards n, rounded by u_fillet: near the corner the shape is
+// everything but the notch, and the notch is the quadrant moved in by u_fillet and grown by it - so the distance is
+// u_fillet minus the distance to that quadrant, the arc included; limited to a frame round the corner that lies inside
+// the group's arms everywhere but on the notch's side
+float Fillet(vec2 a, vec2 c, vec2 n)
+{
+    vec2 u = (a - c)*n;
+    vec2 w = vec2(u_fillet) - u;
+    float quadrant = length(max(w, 0.0)) + min(max(w.x, w.y), 0.0);
+    return max(u_fillet - quadrant, Rect(u, vec2(-0.15), vec2(u_fillet)));
+}
+
+// Two plates joined only across the corner: a capsule between the centres of their corners' arcs (half width u_neck),
+// blended into both
+float Neck(vec2 a, vec2 pitch)
+{
+    vec2 from = vec2(u_plate - u_radius);
+    vec2 along = pitch - 2.0*from;
+    float t = clamp(dot(a - from, along)/dot(along, along), 0.0, 1.0);
+    float capsule = length(a - from - along*t) - u_neck;
+    float plates = min(Plate(a), Plate(a - pitch));
+    float k = 0.06;
+    float blend = max(k - abs(plates - capsule), 0.0)/k;
+    return min(plates, capsule) - blend*blend*k*0.25;
+}
+
+// The crossing of the gaps at the plate's corner s (a - the point turned into that corner): filled when all four of its
+// cells are selected (the piece reaches the cells' centres, so its seams lie deep inside the shape), rounded when three
+// are - the concave corner sits where the two arms' edges meet -, a neck when only the diagonal pair is
 float Crossing(vec2 q, vec2 s, float sideX, float sideY, float diag, vec2 pitch)
 {
     vec2 a = q*s;
@@ -71,13 +99,13 @@ float Crossing(vec2 q, vec2 s, float sideX, float sideY, float diag, vec2 pitch)
     if (sideX*sideY*diag > 0.5)
         return Rect(a, vec2(0.0), pitch);
     if (sideX*sideY > 0.5)
-        return Rect(a, vec2(0.0), pitch - h);
+        return Fillet(a, vec2(h), vec2(1.0));
     if (sideX*diag > 0.5)
-        return Rect(a, vec2(h, 0.0), vec2(pitch.x, pitch.y - h));
+        return Fillet(a, vec2(pitch.x - h, h), vec2(-1.0, 1.0));
     if (sideY*diag > 0.5)
-        return Rect(a, vec2(0.0, h), vec2(pitch.x - h, pitch.y));
+        return Fillet(a, vec2(h, pitch.y - h), vec2(1.0, -1.0));
     if (diag > 0.5)
-        return Rect(a, vec2(h - u_radius - 0.01), pitch - h + u_radius + 0.01);
+        return Neck(a, pitch);
     return 10.0;
 }
 

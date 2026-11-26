@@ -20,6 +20,8 @@ struct O2TileGlowParams
     float  u_pitchY;
     float  u_bounce;
     float  u_noiseScale;
+    float  u_fillet;
+    float  u_neck;
 };
 
 constant float TAU = 6.2831853;
@@ -41,19 +43,40 @@ static float TileGlowPlate(float2 q, float plate, float radius)
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
 }
 
-static float TileGlowCrossing(float2 q, float2 s, float sideX, float sideY, float diag, float2 pitch, float plate, float radius)
+static float TileGlowFillet(float2 a, float2 c, float2 n, float fillet)
+{
+    float2 u = (a - c)*n;
+    float2 w = float2(fillet) - u;
+    float quadrant = length(max(w, 0.0)) + min(max(w.x, w.y), 0.0);
+    return max(fillet - quadrant, TileGlowRect(u, float2(-0.15), float2(fillet)));
+}
+
+static float TileGlowNeck(float2 a, float2 pitch, float plate, float radius, float neck)
+{
+    float2 from = float2(plate - radius);
+    float2 along = pitch - 2.0*from;
+    float t = clamp(dot(a - from, along)/dot(along, along), 0.0, 1.0);
+    float capsule = length(a - from - along*t) - neck;
+    float plates = min(TileGlowPlate(a, plate, radius), TileGlowPlate(a - pitch, plate, radius));
+    float k = 0.06;
+    float blend = max(k - abs(plates - capsule), 0.0)/k;
+    return min(plates, capsule) - blend*blend*k*0.25;
+}
+
+static float TileGlowCrossing(float2 q, float2 s, float sideX, float sideY, float diag, float2 pitch, constant O2TileGlowParams& params)
 {
     float2 a = q*s;
+    float h = params.u_plate;
     if (sideX*sideY*diag > 0.5)
         return TileGlowRect(a, float2(0.0), pitch);
     if (sideX*sideY > 0.5)
-        return TileGlowRect(a, float2(0.0), pitch - plate);
+        return TileGlowFillet(a, float2(h), float2(1.0), params.u_fillet);
     if (sideX*diag > 0.5)
-        return TileGlowRect(a, float2(plate, 0.0), float2(pitch.x, pitch.y - plate));
+        return TileGlowFillet(a, float2(pitch.x - h, h), float2(-1.0, 1.0), params.u_fillet);
     if (sideY*diag > 0.5)
-        return TileGlowRect(a, float2(0.0, plate), float2(pitch.x - plate, pitch.y));
+        return TileGlowFillet(a, float2(h, pitch.y - h), float2(1.0, -1.0), params.u_fillet);
     if (diag > 0.5)
-        return TileGlowRect(a, float2(plate - radius - 0.01), pitch - plate + radius + 0.01);
+        return TileGlowNeck(a, pitch, h, params.u_radius, params.u_neck);
     return 10.0;
 }
 
@@ -138,10 +161,10 @@ fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
         d = min(d, TileGlowRect(q, float2(-pitch.x, -pitch.y - h), float2(0.0, -pitch.y + h)));
     if (down*rightDown > 0.5)
         d = min(d, TileGlowRect(q, float2(0.0, -pitch.y - h), float2(pitch.x, -pitch.y + h)));
-    d = min(d, TileGlowCrossing(q, float2(-1.0, -1.0), left, down, leftDown, pitch, h, r));
-    d = min(d, TileGlowCrossing(q, float2(1.0, -1.0), right, down, rightDown, pitch, h, r));
-    d = min(d, TileGlowCrossing(q, float2(-1.0, 1.0), left, up, leftUp, pitch, h, r));
-    d = min(d, TileGlowCrossing(q, float2(1.0, 1.0), right, up, rightUp, pitch, h, r));
+    d = min(d, TileGlowCrossing(q, float2(-1.0, -1.0), left, down, leftDown, pitch, params));
+    d = min(d, TileGlowCrossing(q, float2(1.0, -1.0), right, down, rightDown, pitch, params));
+    d = min(d, TileGlowCrossing(q, float2(-1.0, 1.0), left, up, leftUp, pitch, params));
+    d = min(d, TileGlowCrossing(q, float2(1.0, 1.0), right, up, rightUp, pitch, params));
 
     float mine = 1.0;
     if (mask > 0.5)

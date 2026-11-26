@@ -137,6 +137,20 @@
                 "mName": "u_noiseScale",
                 "mValue": 0.006
             }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_fillet",
+                "mValue": 0.0811
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_neck",
+                "mValue": 0.065
+            }
         }
     ]
 }
