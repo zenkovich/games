@@ -214,6 +214,7 @@ WordFallFxView = class WordFallFxView extends o2.Component
                               Math.min(this.letterMaxFlight, Math.sqrt(dx*dx + dy*dy)/this.letterSpeed));
         view.letter.text = letter;
         view.points.text = value > 0 ? ("" + value) : "";
+        view.points.color = look && look.pointsColor ? look.pointsColor : new Color4(255, 255, 255, 255);
         if (look && look.image && view.back.imageName != look.image)
         {
             var rect = view.back.rect;

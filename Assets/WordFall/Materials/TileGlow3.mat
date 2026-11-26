@@ -1,0 +1,114 @@
+{
+    "mVertexShaderAsset": {
+        "id": "db149e4714be09abf93fe42eabd2d9f2",
+        "path": "WordFall/Shaders/TileGlow.vert"
+    },
+    "mFragmentShaderAsset": {
+        "id": "3994693ea3ae6e685323451b4a95902a",
+        "path": "WordFall/Shaders/TileGlow.frag"
+    },
+    "mBlendMode": "Normal",
+    "mParams": [
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_time",
+                "mValue": 0.0
+            }
+        },
+        {
+            "Type": "o2::ShaderParamColor",
+            "Value": {
+                "mName": "u_color1",
+                "mValue": {
+                    "r": 76,
+                    "g": 186,
+                    "b": 255,
+                    "a": 255
+                }
+            }
+        },
+        {
+            "Type": "o2::ShaderParamColor",
+            "Value": {
+                "mName": "u_color2",
+                "mValue": {
+                    "r": 76,
+                    "g": 186,
+                    "b": 255,
+                    "a": 255
+                }
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_mode",
+                "mValue": 0.0
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_intensity",
+                "mValue": 0.78
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_halo",
+                "mValue": 0.038
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_rim",
+                "mValue": 0.95
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_face",
+                "mValue": 0.14
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_glint",
+                "mValue": 0.15
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_pulse",
+                "mValue": 0.25
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_speed",
+                "mValue": 1.0
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_plate",
+                "mValue": 0.379
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_radius",
+                "mValue": 0.09
+            }
+        }
+    ]
+}

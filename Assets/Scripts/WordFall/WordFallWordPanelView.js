@@ -1,8 +1,9 @@
 globalThis.WordFallGame = globalThis.WordFallGame || {};
 
-// Вьюха панели слова: слоты-плитки набираемого слова в лотке, перелёт буквы
-// с поля по безье, кнопки ПРИНЯТЬ и сброс, справа в лотке — очки слова. Лоток всегда на экране — между
-// полосой прогресса и полем.
+// Вьюха панели слова: слоты-плитки набираемого слова в лотке, перелёт копии буквы
+// с поля по безье, кнопки ПРИНЯТЬ и сброс, справа в лотке — очки слова. Слот светится светом группы соседей
+// своей буквы на поле, его цифра — номинал × множитель группы (свет и цвета — у вьюхи поля).
+// Лоток всегда на экране — между полосой прогресса и полем.
 // Слоты — в локальных координатах лотка (центр = (0,0)), флаеры — в Screen
 // (экранные координаты)
 
@@ -50,6 +51,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 letter: slot.GetLayer("letter").drawable,
                 points: slot.GetLayer("points").drawable,
                 back: slot.GetLayer("back"),
+                glow: slot.GetLayer("glow"),
+                glowTier: 0,
                 tint: -1,
                 x: 0,
                 targetX: 0,
@@ -108,10 +111,15 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         layout.SetOffsetMax(new Vec2(x + half, y + halfY));
     }
 
-    _FillLetterView(view, tile)
+    // multiplier — множитель группы буквы в слове (0 — флаер: свой номинал без света)
+    _FillLetterView(view, tile, multiplier)
     {
+        var board = WordFallViews.board;
         view.letter.text = tile.joker ? "?" : tile.letter;
-        view.points.text = tile.joker ? "" : ("" + tile.value);
+        view.points.text = tile.joker ? "" : ("" + tile.value*Math.max(multiplier || 0, 1));
+        view.points.color = multiplier > 0 && board ? board.GlowDigitColor(board.GlowTier(multiplier)) : new Color4(255, 255, 255, 255);
+        if (board && view.glow)
+            board.PaintGlow(view, multiplier || 0);
         var tint = tile.doubled && this.doubledSprite ? -2 : tile.tint;
         if (this.tintSprites && this.tintSprites.length > 0 && view.back && view.tint !== tint)
         {
@@ -189,6 +197,7 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         // буквы и позиции слотов лотка — для полёта в прогресс-бар
         var slots = [];
         var selected = svc.GetSelection();
+        var multipliers = svc.GetSelectionScore().multipliers;
         var count = selected.length;
         var centre = this._TrayCenter();
         for (var i = 0; i < count; i++)
@@ -196,9 +205,10 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
             var tile = svc.GetTile(selected[i].c, selected[i].r);
             var pos = this._SlotPos(i, count);
             slots.push({ letter: tile.joker ? "?" : tile.letter,
-                         value: tile.joker ? 0 : tile.value,
+                         value: tile.joker ? 0 : tile.value*multipliers[i],
                          x: centre.x + pos.x, y: centre.y + pos.y,
-                         image: this._slots[i].back.drawable.imageName });
+                         image: this._slots[i].back.drawable.imageName,
+                         pointsColor: this._slots[i].points.color });
         }
 
         var result = svc.AcceptWord();
@@ -214,9 +224,14 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
 
         this._CancelFlights();
 
-        // слоты пустеют сразу — их буквы подхватывает секвенсор
+        // слоты пустеют сразу — их буквы подхватывает секвенсор; светящиеся плитки слова уходят с поля
         for (var i = 0; i < this._slots.length; i++)
             this._slots[i].widget.SetEnabled(false);
+        if (board)
+        {
+            for (var i = 0; i < count; i++)
+                board.HideTileVisual(selected[i].c, selected[i].r);
+        }
 
         if (board)
             board.HoldCollapse(result);
@@ -259,7 +274,7 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 continue;
             }
 
-            this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r));
+            this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r), score.multipliers[i] || 1);
             slot.letter.color = letterColor;
 
             // ранее стоявшие слоты съезжают на новые места плавно (в Update),

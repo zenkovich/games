@@ -44,6 +44,18 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         this.reshuffleWarmPerFrame = 6;  // флаеров создаётся за кадр, пока открыто подтверждение
         this.reshuffleDepth = 60;        // глубина отрисовки первого флаера, следующие чуть выше
 
+        // свет выбранных букв по размеру группы соседей (1, 2, ... 6 и больше): материал слоя glow плитки и слота
+        // лотка (шейдер TileGlow) и цвет цифры очков; часы шейдера (u_time) идут заново каждые glowClockWrap секунд
+        this.glowMaterial1 = new o2.AssetRefMaterialAsset();
+        this.glowMaterial2 = new o2.AssetRefMaterialAsset();
+        this.glowMaterial3 = new o2.AssetRefMaterialAsset();
+        this.glowMaterial4 = new o2.AssetRefMaterialAsset();
+        this.glowMaterial5 = new o2.AssetRefMaterialAsset();
+        this.glowMaterial6 = new o2.AssetRefMaterialAsset();
+        this.glowDigitColors = [new Color4(255, 214, 70, 255), new Color4(255, 150, 50, 255), new Color4(110, 200, 255, 255),
+                                new Color4(110, 230, 120, 255), new Color4(90, 235, 205, 255), new Color4(255, 130, 225, 255)];
+        this.glowClockWrap = 60;
+
         this._tiles = null;
         this._collapsing = false; // модель анимирует обвал — рисуем офсеты
         this._hintQueue = [];   // клетки подсказки, выбираются по одной
@@ -70,6 +82,9 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         this._flyersWanted = 0;
         this._flights = [];     // идущие перелёты решафла: { flyer, c, r, start, started }
         this._flightTime = 0;
+        this._glowClocks = [];  // параметры u_time материалов света
+        this._glowTime = 0;
+        this._glowing = false;  // есть выбранные буквы — часы света идут
     }
 
     OnStart()
@@ -109,6 +124,9 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                     chain: btn.GetLayer("chain"),
                     snow: btn.GetLayer("snow"),
                     parcel: btn.GetLayer("parcel"),
+                    glow: btn.GetLayer("glow"),
+                    glowTier: 0,
+                    pointsMultiplier: 0,
                     tint: -1
                 };
 
@@ -129,8 +147,48 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
             }
         }
 
+        for (var tier = 1; tier <= WordFallBoardView.glowTiers; tier++)
+        {
+            var material = this.GlowMaterial(tier);
+            var clock = material.IsValid() ? material.Get().GetShaderParam("u_time") : null;
+            if (clock)
+                this._glowClocks.push({ material: material.Get(), clock: clock });
+        }
+
         this._LayoutTiles();
         this.SyncBoard();
+    }
+
+    static get glowTiers() { return 6; }
+
+    // Уровень света группы из multiplier соседних выбранных букв: 1..glowTiers
+    GlowTier(multiplier) { return Math.min(Math.max(multiplier, 1), WordFallBoardView.glowTiers); }
+    GlowMaterial(tier) { return this["glowMaterial" + tier]; }
+    GlowDigitColor(tier) { return this.glowDigitColors[Math.min(tier, this.glowDigitColors.length) - 1]; }
+
+    // Свет слоя glow плитки или слота: multiplier 0 — не выбрана
+    PaintGlow(view, multiplier)
+    {
+        var tier = multiplier > 0 ? this.GlowTier(multiplier) : 0;
+        if (!view.glow || view.glowTier == tier)
+            return;
+        view.glowTier = tier;
+        view.glow.SetEnabled(tier > 0);
+        if (tier > 0)
+            view.glow.drawable.material = this.GlowMaterial(tier);
+    }
+
+    _UpdateGlowClock(dt)
+    {
+        // свет есть, только пока выбраны буквы (на поле и в лотке)
+        if (!this._glowing)
+            return;
+        this._glowTime = (this._glowTime + dt) % this.glowClockWrap;
+        for (var i = 0; i < this._glowClocks.length; i++)
+        {
+            this._glowClocks[i].clock.SetValue(this._glowTime);
+            this._glowClocks[i].material.InvalidateHash();
+        }
     }
 
     // Четверти фона клетки: угол и сторона его соседей (y вверх)
@@ -697,12 +755,7 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                           : tile.stone > 0 ? new Color4(245, 245, 248, 255) // на камне светлеет
                           : new Color4(42, 10, 0, 255);
 
-        view.points.text = (isBonus || isObstacle || tile.joker) ? "" : ("" + tile.value);
-        // номинал рисует стиль с обводкой — цвет его только подкрашивает
-        view.points.color = tile.doubled ? new Color4(255, 214, 90, 255)
-                          : tile.ice > 0 ? new Color4(170, 210, 245, 255)
-                          : tile.stone > 0 ? new Color4(225, 225, 232, 255)
-                          : new Color4(255, 255, 255, 255);
+        this._PaintPoints(view, tile, 0);
 
         // бонус рисуется в своей золотой оправе поверх ауры, буквенной плашки нет;
         // конверт лежит на плашке, ящик и снежок закрывают клетку целиком
@@ -730,6 +783,20 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
             if (isBonus)
                 view.bonusGlowDraw.SetColor(this._BonusGlowColor(tile.powerup));
         }
+    }
+
+    // Цифра очков: номинал × multiplier цветом света группы, multiplier 0 — свой номинал (плитка не выбрана)
+    _PaintPoints(view, tile, multiplier)
+    {
+        var shown = tile.powerup == "" && tile.crate == 0 && !tile.snow && !tile.parcel && !tile.joker;
+        view.points.text = shown ? "" + tile.value*Math.max(multiplier, 1) : "";
+        // номинал рисует стиль с обводкой — цвет его только подкрашивает
+        view.points.color = multiplier > 0 ? this.GlowDigitColor(this.GlowTier(multiplier))
+                          : tile.doubled ? new Color4(255, 214, 90, 255)
+                          : tile.ice > 0 ? new Color4(170, 210, 245, 255)
+                          : tile.stone > 0 ? new Color4(225, 225, 232, 255)
+                          : new Color4(255, 255, 255, 255);
+        view.pointsMultiplier = multiplier;
     }
 
     // Плашка цвета плитки: картинка меняется, только когда цвет сменился
@@ -866,26 +933,29 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         }
     }
 
-    // Выбранная плитка улетает в лоток — её ячейка на поле пустеет
+    // Выбранная плитка остаётся на месте и светится светом своей группы соседей (её копия улетает в лоток),
+    // её цифра — номинал × множитель группы цветом света
     SyncSelection()
     {
         var selected = this._svc.GetSelection();
+        var multipliers = selected.length > 0 ? this._svc.GetSelectionScore().multipliers : [];
+        var marks = {};
+        for (var i = 0; i < selected.length; i++)
+            marks[selected[i].c + "," + selected[i].r] = multipliers[i] || 1;
+
         for (var c = 0; c < this._columns; c++)
         {
             for (var r = 0; r < this._rows; r++)
             {
-                var isSel = false;
-                for (var i = 0; i < selected.length; i++)
-                {
-                    if (selected[i].c == c && selected[i].r == r)
-                    {
-                        isSel = true;
-                        break;
-                    }
-                }
-                this._tiles[c][r].btn.SetEnabled(!isSel && this._tiles[c][r].visible !== false);
+                var view = this._tiles[c][r];
+                var multiplier = marks[c + "," + r] || 0;
+                if (view.pointsMultiplier != multiplier && view.visible !== false)
+                    this._PaintPoints(view, this._svc.GetTile(c, r), multiplier);
+                this.PaintGlow(view, multiplier);
+                view.btn.SetEnabled(view.visible !== false);
             }
         }
+        this._glowing = selected.length > 0;
     }
 
     _SetTileRect(c, r, extraY, scale)
@@ -975,6 +1045,8 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                 this.SyncSelection();
             }
         }
+
+        this._UpdateGlowClock(dt);
 
         // после раскладки обвала: тряска двигает всё поле, пульс — плитки бонусов
         this._UpdateKicks(dt);
