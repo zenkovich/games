@@ -119,7 +119,7 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         view.points.text = tile.joker ? "" : ("" + tile.value*Math.max(multiplier || 0, 1));
         view.points.color = multiplier > 0 && board ? board.GlowDigitColor(board.GlowTier(multiplier)) : new Color4(255, 255, 255, 255);
         if (board && view.glow)
-            board.PaintGlow(view, multiplier || 0);
+            board.PaintGlow(view, multiplier || 0, 0);
         var tint = tile.doubled && this.doubledSprite ? -2 : tile.tint;
         if (this.tintSprites && this.tintSprites.length > 0 && view.back && view.tint !== tint)
         {

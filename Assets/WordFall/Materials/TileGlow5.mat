@@ -109,6 +109,20 @@
                 "mName": "u_radius",
                 "mValue": 0.09
             }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_pitchX",
+                "mValue": 0.819
+            }
+        },
+        {
+            "Type": "o2::ShaderParamFloat",
+            "Value": {
+                "mName": "u_pitchY",
+                "mValue": 0.7849
+            }
         }
     ]
 }
