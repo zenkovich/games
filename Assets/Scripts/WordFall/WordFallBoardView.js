@@ -178,30 +178,30 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                 { dc: -1, dr: -1 }, { dc: 1, dr: -1 }, { dc: -1, dr: 1 }, { dc: 1, dr: 1 }];
     }
 
-    // Уровень света группы из multiplier соседних выбранных букв: 1..glowTiers
-    GlowTier(multiplier) { return Math.min(Math.max(multiplier, 1), WordFallBoardView.glowTiers); }
+    // Уровень света группы из group соседних выбранных букв: 1..glowTiers
+    GlowTier(group) { return Math.min(Math.max(group, 1), WordFallBoardView.glowTiers); }
     GlowMaterial(tier) { return this["glowMaterial" + tier]; }
     GlowDigitColor(tier) { return this.glowDigitColors[Math.min(tier, this.glowDigitColors.length) - 1]; }
 
-    // Свет плитки или слота: multiplier 0 — не выбрана; mask — выбранные соседи на поле (у слота лотка 0: контур
+    // Свет плитки или слота: group — размер группы буквы (0 — не выбрана); mask — выбранные соседи на поле (у слота лотка 0: контур
     // свой), с ними плашка сливается в одну фигуру с общим контуром. Смена света (уровень или фигура группы) идёт
     // клипом состояния glowChange виджета: прежний свет (слой glowPrev) гаснет, новый (glow) разгорается; когда группа
     // выросла, её обводка ещё и пружинит (слой glowFlash — баунс, см. MarkBounceLayer)
-    PaintGlow(view, multiplier, mask)
+    PaintGlow(view, group, mask)
     {
         if (!view.glow)
             return;
-        var tier = multiplier > 0 ? this.GlowTier(multiplier) : 0;
+        var tier = group > 0 ? this.GlowTier(group) : 0;
         mask = mask || 0;
         var fromTier = view.glowTier > 0 ? view.glowTier : 0;
         if (fromTier == tier && (tier == 0 || view.glowMask === mask))
             return;
 
         var fromMask = view.glowMask || 0;
-        var rise = multiplier > (view.glowMultiplier || 0);
+        var rise = group > (view.glowGroup || 0);
         view.glowTier = tier;
         view.glowMask = mask;
-        view.glowMultiplier = multiplier;
+        view.glowGroup = group;
         view.glow.SetEnabled(tier > 0);
         if (view.glowFlash)
             view.glowFlash.SetEnabled(tier > 0 && rise);
@@ -427,7 +427,7 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
     {
         var view = this._tiles[c][r];
         view.glowTier = 0;
-        view.glowMultiplier = 0;
+        view.glowGroup = 0;
         [view.glow, view.glowPrev, view.glowFlash].forEach(function(layer) {
             if (layer)
                 layer.SetEnabled(false);
@@ -904,13 +904,13 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         }
     }
 
-    // Цифра очков: номинал × multiplier цветом света группы, multiplier 0 — свой номинал (плитка не выбрана)
-    _PaintPoints(view, tile, multiplier)
+    // Цифра очков: номинал × multiplier цветом света группы из group букв, multiplier 0 — свой номинал (не выбрана)
+    _PaintPoints(view, tile, multiplier, group)
     {
         var shown = tile.powerup == "" && tile.crate == 0 && !tile.snow && !tile.parcel && !tile.joker;
         view.points.text = shown ? "" + tile.value*Math.max(multiplier, 1) : "";
         // номинал рисует стиль с обводкой — цвет его только подкрашивает
-        view.points.color = multiplier > 0 ? this.GlowDigitColor(this.GlowTier(multiplier))
+        view.points.color = multiplier > 0 ? this.GlowDigitColor(this.GlowTier(group))
                           : tile.doubled ? new Color4(255, 214, 90, 255)
                           : tile.ice > 0 ? new Color4(170, 210, 245, 255)
                           : tile.stone > 0 ? new Color4(225, 225, 232, 255)
@@ -1057,28 +1057,30 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
     SyncSelection()
     {
         var selected = this._svc.GetSelection();
-        var multipliers = selected.length > 0 ? this._svc.GetSelectionScore().multipliers : [];
+        var score = selected.length > 0 ? this._svc.GetSelectionScore() : { multipliers: [], groups: [] };
         var marks = {};
         for (var i = 0; i < selected.length; i++)
-            marks[selected[i].c + "," + selected[i].r] = multipliers[i] || 1;
+            marks[selected[i].c + "," + selected[i].r] = { multiplier: score.multipliers[i] || 1, group: score.groups[i] || 1 };
 
         for (var c = 0; c < this._columns; c++)
         {
             for (var r = 0; r < this._rows; r++)
             {
                 var view = this._tiles[c][r];
-                var multiplier = marks[c + "," + r] || 0;
+                var mark = marks[c + "," + r];
+                var multiplier = mark ? mark.multiplier : 0;
+                var group = mark ? mark.group : 0;
                 if (view.pointsMultiplier != multiplier && view.visible !== false)
-                    this._PaintPoints(view, this._svc.GetTile(c, r), multiplier);
+                    this._PaintPoints(view, this._svc.GetTile(c, r), multiplier, group);
 
                 var mask = 0;
-                if (multiplier > 0)
+                if (group > 0)
                 {
                     var neighbours = WordFallBoardView.glowNeighbours;
                     for (var n = 0; n < neighbours.length; n++)
                         mask += marks[(c + neighbours[n].dc) + "," + (r + neighbours[n].dr)] ? 1 << n : 0;
                 }
-                this.PaintGlow(view, multiplier, mask);
+                this.PaintGlow(view, group, mask);
                 view.btn.SetEnabled(view.visible !== false);
             }
         }

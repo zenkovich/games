@@ -633,10 +633,10 @@ WordFallBot = class WordFallBot
     _Outcome(cells, view)
     {
         var board = view.board, rows = view.rows, columns = view.columns;
-        var multipliers = WordBoard.GroupSizes(cells);
+        var groups = WordBoard.GroupSizes(cells);
         var score = 0;
         for (var i = 0; i < cells.length; i++)
-            score += view.value[cells[i].c*rows + cells[i].r]*multipliers[i];
+            score += view.value[cells[i].c*rows + cells[i].r]*WordBoard.GroupMultiplier(groups[i], board.config.groupBonus);
 
         var outcome = { score: score, ice: 0, crates: 0, snow: 0, bombs: 0, rockets: 0, delivery: 0, rocketDelivery: 0, extra: 0 };
         var seen = {};

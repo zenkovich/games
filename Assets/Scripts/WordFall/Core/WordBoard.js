@@ -33,7 +33,7 @@ WordMoveResult = class WordMoveResult
         this.word = "";            // паттерн слова (с '?')
         this.wordFound = "";       // найденное этим ходом слово уровня
         this.baseScore = 0;
-        this.multipliers = [];     // множитель каждой буквы слова — размер её группы соседних букв
+        this.multipliers = [];     // множитель каждой буквы слова по размеру её группы соседних букв (GroupMultiplier)
         this.clusterSize = 1;      // самая большая группа
         this.wordScore = 0;        // очки слова с множителями
         this.extraScore = 0;       // очки от бонусов
@@ -234,6 +234,12 @@ WordBoard = class WordBoard
         return tile.hole || tile.chained;
     }
 
+    // Множитель буквы в группе из size соседних букв: growing — 1 + (1 + 2 + ... + (size - 1)), linear — size
+    static GroupMultiplier(size, mode)
+    {
+        return mode == "linear" ? size : 1 + size*(size - 1)/2;
+    }
+
     // Размер группы соседних (с диагоналями) клеток, в которую входит каждая клетка списка
     static GroupSizes(cells)
     {
@@ -301,20 +307,23 @@ WordBoard = class WordBoard
         return word;
     }
 
-    // Очки выбора: номинал каждой буквы × размер её группы соседних выбранных букв (одиночная — x1, пара — x2, ...)
+    // Очки выбора: номинал каждой буквы × множитель её группы соседних выбранных букв (GroupMultiplier по
+    // config.groupBonus); groups — размер группы каждой буквы
     ComputeSelectionScore()
     {
         var cells = this.selection;
-        var multipliers = WordBoard.GroupSizes(cells);
+        var groups = WordBoard.GroupSizes(cells);
+        var mode = this.config.groupBonus;
+        var multipliers = groups.map(function(size) { return WordBoard.GroupMultiplier(size, mode); });
         var base = 0, score = 0, cluster = 1;
         for (var i = 0; i < cells.length; i++)
         {
             var value = this._TileValue(this.grid[cells[i].c][cells[i].r]);
             base += value;
             score += value*multipliers[i];
-            cluster = Math.max(cluster, multipliers[i]);
+            cluster = Math.max(cluster, groups[i]);
         }
-        return { score: score, base: base, multipliers: multipliers, cluster: cluster };
+        return { score: score, base: base, multipliers: multipliers, groups: groups, cluster: cluster };
     }
 
     // Принятие слова: валидация, бонусы, лёд, гравитация, спавн, заработок бонуса
@@ -1420,6 +1429,7 @@ WordSearch = class WordSearch
         this._byLetter = byLetter;
         this._jokers = jokers;
         this._dictionary = dictionary;
+        this._groupBonus = board.config.groupBonus;
         this._scorer = scorer;
         this._bound = options && options.bound ? options.bound : null;
         this._stopAt = options && options.stopAt !== undefined ? options.stopAt : Infinity;
@@ -1466,8 +1476,8 @@ WordSearch = class WordSearch
         return this.IsDone();
     }
 
-    // Есть ли слово, которое одной группой букв (value × длина) даёт не меньше minValue. Верхняя граница слова длины
-    // L — сумма L самых дорогих плиток × L: длины ниже порога пропускаются целиком
+    // Есть ли слово, которое одной группой букв (value × множитель группы из всех его букв) даёт не меньше minValue.
+    // Верхняя граница слова длины L — сумма L самых дорогих плиток × тот же множитель: длины ниже порога пропускаются
     AnyWorth(minValue)
     {
         var dictionary = this._dictionary;
@@ -1475,14 +1485,15 @@ WordSearch = class WordSearch
         for (var length = 1; length <= this._pool.length; length++)
         {
             top += this._pool[length - 1].value;
-            if (top*length < minValue)
+            var multiplier = WordBoard.GroupMultiplier(length, this._groupBonus);
+            if (top*multiplier < minValue)
                 continue;
 
             var indices = dictionary.GetIndices(length);
             for (var i = 0; i < indices.length; i++)
             {
                 var value = this._Value(indices[i]);
-                if (value >= 0 && value*length >= minValue)
+                if (value >= 0 && value*multiplier >= minValue)
                     return true;
             }
         }

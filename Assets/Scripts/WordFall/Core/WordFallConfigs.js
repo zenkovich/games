@@ -41,6 +41,9 @@ WordFallConfigs = class WordFallConfigs
             bombWordLength: 5,
             rocketWordLength: 6,
             fireworksWordLength: 7,
+            // множитель буквы по размеру n её группы соседей: growing — прибавка растёт с каждой буквой
+            // (x1, x2, x4, x7, x11...), linear — прежнее правило, множитель равен n (x1, x2, x3, x4...)
+            groupBonus: "growing",
             letters: WordFallConfigs.DefaultRussianLetters()
         };
     }

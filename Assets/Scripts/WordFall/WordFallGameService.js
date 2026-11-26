@@ -392,12 +392,12 @@ WordFallGameService = class WordFallGameService extends o2.Component
     GetCurrentWord() { this._EnsureStarted(); return this._level.GetBoard().GetCurrentWord(); }
     IsCurrentWordValid() { this._EnsureStarted(); return this._dictionary.Contains(this._level.GetBoard().GetCurrentWord()); }
 
-    // Очки набранного слова: {score, multipliers} — множитель каждой буквы выбора (размер её группы соседей)
+    // Очки набранного слова: {score, multipliers, groups} — множитель каждой буквы выбора и размер её группы соседей
     GetSelectionScore()
     {
         this._EnsureStarted();
         var score = this._level.GetBoard().ComputeSelectionScore();
-        return { score: score.score, multipliers: score.multipliers };
+        return { score: score.score, multipliers: score.multipliers, groups: score.groups };
     }
 
     // Ревизия состояния: растёт при каждой мутации — вьюхи синкаются по ней

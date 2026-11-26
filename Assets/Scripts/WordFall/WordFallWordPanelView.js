@@ -115,15 +115,15 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         layout.SetOffsetMax(new Vec2(x + half, y + halfY));
     }
 
-    // multiplier — множитель группы буквы в слове (0 — флаер: свой номинал без света)
-    _FillLetterView(view, tile, multiplier)
+    // multiplier и group — множитель и размер группы буквы в слове (0 — флаер: свой номинал без света)
+    _FillLetterView(view, tile, multiplier, group)
     {
         var board = WordFallViews.board;
         view.letter.text = tile.joker ? "?" : tile.letter;
         view.points.text = tile.joker ? "" : ("" + tile.value*Math.max(multiplier || 0, 1));
-        view.points.color = multiplier > 0 && board ? board.GlowDigitColor(board.GlowTier(multiplier)) : new Color4(255, 255, 255, 255);
+        view.points.color = multiplier > 0 && board ? board.GlowDigitColor(board.GlowTier(group)) : new Color4(255, 255, 255, 255);
         if (board && view.glow)
-            board.PaintGlow(view, multiplier || 0, 0);
+            board.PaintGlow(view, group || 0, 0);
         var tint = tile.doubled && this.doubledSprite ? -2 : tile.tint;
         if (this.tintSprites && this.tintSprites.length > 0 && view.back && view.tint !== tint)
         {
@@ -283,7 +283,7 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 continue;
             }
 
-            this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r), score.multipliers[i] || 1);
+            this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r), score.multipliers[i] || 1, score.groups[i] || 1);
             slot.letter.color = letterColor;
 
             // ранее стоявшие слоты съезжают на новые места плавно (в Update),

@@ -276,8 +276,8 @@ WordLevel = class WordLevel
                 weight *= 2.2;
             if (powerupLength > 0 && length == powerupLength)
                 weight *= 1.8;
-            // value — сумма номиналов; одной группой буквы дают value × длина
-            if (scoreWanted > 0 && value*length >= scoreWanted)
+            // value — сумма номиналов; одной группой буквы дают value × множитель группы из всех букв
+            if (scoreWanted > 0 && value*WordBoard.GroupMultiplier(length, self.board.config.groupBonus) >= scoreWanted)
                 weight *= 2.0;
             if (letterWanted)
             {

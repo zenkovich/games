@@ -43,6 +43,7 @@
                                     "bombWordLength": 5.0,
                                     "rocketWordLength": 6.0,
                                     "fireworksWordLength": 7.0,
+                                    "groupBonus": "growing",
                                     "letters": [
                                         {
                                             "letter": "О",
