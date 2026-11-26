@@ -55,6 +55,7 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         this.glowDigitColors = [new Color4(255, 214, 70, 255), new Color4(255, 150, 50, 255), new Color4(110, 200, 255, 255),
                                 new Color4(110, 230, 120, 255), new Color4(90, 235, 205, 255), new Color4(255, 130, 225, 255)];
         this.glowClockWrap = 60;
+        this.glowChangeTime = 0.6; // длина клипа состояния glowChange плитки и слота: после него погасший свет выключается
 
         this._tiles = null;
         this._collapsing = false; // модель анимирует обвал — рисуем офсеты
@@ -86,6 +87,8 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         this._glowPitched = false; // шаг клеток отдан материалам света (u_pitchX, u_pitchY) — шейдер сшивает соседей
         this._glowTime = 0;
         this._glowing = false;  // есть выбранные буквы — часы света идут
+        this._glowFades = [];   // погасающий свет снятых букв: { view, at } — слой glowPrev выключается после клипа
+        this._time = 0;
     }
 
     OnStart()
@@ -126,8 +129,10 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                     snow: btn.GetLayer("snow"),
                     parcel: btn.GetLayer("parcel"),
                     glow: btn.GetLayer("glow"),
+                    glowPrev: btn.GetLayer("glowPrev"),
+                    glowFlash: btn.GetLayer("glowFlash"),
                     glowTier: 0,
-                    glowMask: -1,
+                    glowMask: 0,
                     pointsMultiplier: 0,
                     tint: -1
                 };
@@ -176,33 +181,72 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
     GlowMaterial(tier) { return this["glowMaterial" + tier]; }
     GlowDigitColor(tier) { return this.glowDigitColors[Math.min(tier, this.glowDigitColors.length) - 1]; }
 
-    // Свет слоя glow плитки или слота: multiplier 0 — не выбрана; mask — выбранные соседи на поле (у слота лотка 0:
-    // контур свой), с ними плашка сливается в одну фигуру с общим контуром. Шейдеру всё это дают цвета углов спрайта:
-    // красный и зелёный — точка в квадрате, синий — маска соседей
+    // Свет плитки или слота: multiplier 0 — не выбрана; mask — выбранные соседи на поле (у слота лотка 0: контур
+    // свой), с ними плашка сливается в одну фигуру с общим контуром. Смена света (уровень или фигура группы) идёт
+    // клипом состояния glowChange виджета: прежний свет (слой glowPrev) гаснет, новый (glow) разгорается, glowFlash
+    // вспыхивает один раз
     PaintGlow(view, multiplier, mask)
     {
-        var tier = multiplier > 0 ? this.GlowTier(multiplier) : 0;
         if (!view.glow)
             return;
-        if (view.glowTier != tier)
-        {
-            view.glowTier = tier;
-            view.glow.SetEnabled(tier > 0);
-            if (tier > 0)
-                view.glow.drawable.material = this.GlowMaterial(tier);
-        }
+        var tier = multiplier > 0 ? this.GlowTier(multiplier) : 0;
         mask = mask || 0;
-        if (tier > 0 && view.glowMask !== mask)
+        var fromTier = view.glowTier > 0 ? view.glowTier : 0;
+        if (fromTier == tier && (tier == 0 || view.glowMask === mask))
+            return;
+
+        var fromMask = view.glowMask || 0;
+        view.glowTier = tier;
+        view.glowMask = mask;
+        view.glow.SetEnabled(tier > 0);
+        if (view.glowFlash)
+            view.glowFlash.SetEnabled(tier > 0);
+        if (view.glowPrev)
+            view.glowPrev.SetEnabled(fromTier > 0);
+        if (tier > 0)
         {
             this._PitchGlow(view);
-            view.glowMask = mask;
-            var drawable = view.glow.drawable;
-            drawable.leftBottomColor = new Color4(0, 0, mask, 255);
-            drawable.rightBottomColor = new Color4(255, 0, mask, 255);
-            drawable.leftTopColor = new Color4(0, 255, mask, 255);
-            drawable.rightTopColor = new Color4(255, 255, mask, 255);
-            drawable.color = new Color4(255, 255, 255, 255); // цвета углов сами меш спрайта не перестраивают
+            this._DressGlow(view.glow, tier, mask);
+            this._DressGlow(view.glowFlash, tier, mask);
         }
+        else if (view.glowPrev)
+            this._glowFades.push({ view: view, at: this._time + this.glowChangeTime });
+        if (fromTier > 0)
+            this._DressGlow(view.glowPrev, fromTier, fromMask);
+        var widget = view.btn || view.widget;
+        widget.SetStateForcible("glowChange", false);
+        widget.SetState("glowChange", true);
+    }
+
+    // Свет снятых букв догорел в клипе — его слой больше не рисуется
+    _UpdateGlowFades()
+    {
+        if (this._glowFades.length == 0)
+            return;
+        var left = [];
+        for (var i = 0; i < this._glowFades.length; i++)
+        {
+            var fade = this._glowFades[i];
+            if (fade.at > this._time)
+                left.push(fade);
+            else if (fade.view.glowTier == 0)
+                fade.view.glowPrev.SetEnabled(false);
+        }
+        this._glowFades = left;
+    }
+
+    // Материал уровня и цвета углов спрайта света — шейдеру: красный и зелёный — точка в квадрате, синий — маска соседей
+    _DressGlow(layer, tier, mask)
+    {
+        if (!layer)
+            return;
+        var drawable = layer.drawable;
+        drawable.material = this.GlowMaterial(tier);
+        drawable.leftBottomColor = new Color4(0, 0, mask, 255);
+        drawable.rightBottomColor = new Color4(255, 0, mask, 255);
+        drawable.leftTopColor = new Color4(0, 255, mask, 255);
+        drawable.rightTopColor = new Color4(255, 255, mask, 255);
+        drawable.color = new Color4(255, 255, 255, 255); // цвета углов сами меш спрайта не перестраивают
     }
 
     // Шаг клеток поля в долях квадрата света (он больше плашки на поля ореола — раскладка слоя glow в прототипе)
@@ -228,8 +272,8 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
 
     _UpdateGlowClock(dt)
     {
-        // свет есть, только пока выбраны буквы (на поле и в лотке)
-        if (!this._glowing)
+        // свет есть, пока выбраны буквы (на поле и в лотке) и пока гаснет свет снятых
+        if (!this._glowing && this._glowFades.length == 0)
             return;
         this._glowTime = (this._glowTime + dt) % this.glowClockWrap;
         for (var i = 0; i < this._glowClocks.length; i++)
@@ -361,6 +405,17 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
     HideTileVisual(c, r)
     {
         this._tiles[c][r].btn.SetEnabled(false);
+    }
+
+    // Принятое слово: свет его плиток уходит сразу, не догорая на упавших на их место буквах
+    DropGlow(c, r)
+    {
+        var view = this._tiles[c][r];
+        view.glowTier = 0;
+        [view.glow, view.glowPrev, view.glowFlash].forEach(function(layer) {
+            if (layer)
+                layer.SetEnabled(false);
+        });
     }
 
     // Разгорание бонуса перед срабатыванием: k 0..1 — плитка раздувается, аура белеет
@@ -1102,7 +1157,9 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
             }
         }
 
+        this._time += dt;
         this._UpdateGlowClock(dt);
+        this._UpdateGlowFades();
 
         // после раскладки обвала: тряска двигает всё поле, пульс — плитки бонусов
         this._UpdateKicks(dt);

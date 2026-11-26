@@ -52,6 +52,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 points: slot.GetLayer("points").drawable,
                 back: slot.GetLayer("back"),
                 glow: slot.GetLayer("glow"),
+                glowPrev: slot.GetLayer("glowPrev"),
+                glowFlash: slot.GetLayer("glowFlash"),
                 glowTier: 0,
                 tint: -1,
                 x: 0,
@@ -230,7 +232,10 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         if (board)
         {
             for (var i = 0; i < count; i++)
+            {
                 board.HideTileVisual(selected[i].c, selected[i].r);
+                board.DropGlow(selected[i].c, selected[i].r);
+            }
         }
 
         if (board)
@@ -271,6 +276,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
             {
                 slot.widget.SetEnabled(false);
                 slot.placed = false;
+                if (WordFallViews.board)
+                    WordFallViews.board.PaintGlow(slot, 0, 0); // новая буква в этом слоте разгорится заново
                 continue;
             }
 

@@ -592,6 +592,72 @@
                             }
                         }
                     }
+                },
+                {
+                    "Type": "o2::WidgetLayer",
+                    "Value": {
+                        "layout": {
+                            "mAnchorMin": {
+                                "x": -0.16,
+                                "y": -0.16
+                            },
+                            "mAnchorMax": {
+                                "x": 1.16,
+                                "y": 1.16
+                            }
+                        },
+                        "name": "glowPrev",
+                        "mUID": 7347201412074805691,
+                        "mDepth": 0.45,
+                        "mEnabled": false,
+                        "mDrawable": {
+                            "Type": "o2::Sprite",
+                            "Value": {
+                                "mImageAsset": {
+                                    "id": "afd26822b1dd2a0864f2537db7586b1a",
+                                    "path": "WordFall/Sprites/white.png"
+                                },
+                                "mMaterialAsset": {
+                                    "id": "1aa615a94b6a5551a061ae14a1dbf721",
+                                    "path": "WordFall/Materials/TileGlow1.mat"
+                                }
+                            }
+                        },
+                        "mTransparency": 0.0
+                    }
+                },
+                {
+                    "Type": "o2::WidgetLayer",
+                    "Value": {
+                        "layout": {
+                            "mAnchorMin": {
+                                "x": -0.16,
+                                "y": -0.16
+                            },
+                            "mAnchorMax": {
+                                "x": 1.16,
+                                "y": 1.16
+                            }
+                        },
+                        "name": "glowFlash",
+                        "mUID": 5720166592251478268,
+                        "mDepth": 0.55,
+                        "mEnabled": false,
+                        "mDrawable": {
+                            "Type": "o2::Sprite",
+                            "Value": {
+                                "mImageAsset": {
+                                    "id": "afd26822b1dd2a0864f2537db7586b1a",
+                                    "path": "WordFall/Sprites/white.png"
+                                },
+                                "mMaterialAsset": {
+                                    "id": "1aa615a94b6a5551a061ae14a1dbf721",
+                                    "path": "WordFall/Materials/TileGlow1.mat"
+                                }
+                            }
+                        },
+                        "mTransparency": 0.0
+                    }
                 }
             ],
             "States": [
@@ -642,6 +708,123 @@
                                 "Type": "o2::DefaultAssetMeta<o2::AnimationAsset>",
                                 "Value": {
                                     "mId": "459df97beedb041321ddbac0e53da020"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::WidgetState",
+                    "Value": {
+                        "name": "glowChange",
+                        "mAnimation": {
+                            "instance": {
+                                "Type": "o2::AnimationAsset",
+                                "Value": {
+                                    "animation": {
+                                        "Type": "o2::AnimationClip",
+                                        "Value": {
+                                            "mTracks": [
+                                                {
+                                                    "Type": "o2::AnimationTrack<float>",
+                                                    "Value": {
+                                                        "path": "layer/glowPrev/transparency",
+                                                        "curve": {
+                                                            "Type": "o2::Curve",
+                                                            "Value": {
+                                                                "mKeys": [
+                                                                    {
+                                                                        "uid": 7312053616237613974,
+                                                                        "value": 1.0,
+                                                                        "position": 0.0,
+                                                                        "rightSupportPosition": 0.1,
+                                                                        "rightSupportValue": 0.0
+                                                                    },
+                                                                    {
+                                                                        "uid": 7590850694148773611,
+                                                                        "value": 0.0,
+                                                                        "position": 0.32,
+                                                                        "leftSupportPosition": -0.1,
+                                                                        "leftSupportValue": 0.0
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "Type": "o2::AnimationTrack<float>",
+                                                    "Value": {
+                                                        "path": "layer/glow/transparency",
+                                                        "curve": {
+                                                            "Type": "o2::Curve",
+                                                            "Value": {
+                                                                "mKeys": [
+                                                                    {
+                                                                        "uid": 7219064856996148058,
+                                                                        "value": 0.0,
+                                                                        "position": 0.0,
+                                                                        "rightSupportPosition": 0.08,
+                                                                        "rightSupportValue": 0.0
+                                                                    },
+                                                                    {
+                                                                        "uid": 5261302322714883853,
+                                                                        "value": 1.0,
+                                                                        "position": 0.26,
+                                                                        "leftSupportPosition": -0.08,
+                                                                        "leftSupportValue": 0.0
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "Type": "o2::AnimationTrack<float>",
+                                                    "Value": {
+                                                        "path": "layer/glowFlash/transparency",
+                                                        "curve": {
+                                                            "Type": "o2::Curve",
+                                                            "Value": {
+                                                                "mKeys": [
+                                                                    {
+                                                                        "uid": 4802960320671058185,
+                                                                        "value": 0.0,
+                                                                        "position": 0.0,
+                                                                        "rightSupportPosition": 0.04,
+                                                                        "rightSupportValue": 0.0
+                                                                    },
+                                                                    {
+                                                                        "uid": 4974985917627578360,
+                                                                        "value": 0.9,
+                                                                        "position": 0.13,
+                                                                        "leftSupportPosition": -0.04,
+                                                                        "leftSupportValue": 0.0,
+                                                                        "rightSupportPosition": 0.14,
+                                                                        "rightSupportValue": 0.0
+                                                                    },
+                                                                    {
+                                                                        "uid": 8947617367077518391,
+                                                                        "value": 0.0,
+                                                                        "position": 0.55,
+                                                                        "leftSupportPosition": -0.14,
+                                                                        "leftSupportValue": 0.0
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ],
+                                            "mDuration": 0.55
+                                        }
+                                    }
+                                }
+                            },
+                            "meta": {
+                                "Type": "o2::DefaultAssetMeta<o2::AnimationAsset>",
+                                "Value": {
+                                    "mId": "7180b6554863456d85598883cdf38f71"
                                 }
                             }
                         }
