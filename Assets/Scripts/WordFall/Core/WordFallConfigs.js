@@ -44,6 +44,15 @@ WordFallConfigs = class WordFallConfigs
             // множитель буквы по размеру n её группы соседей: growing — прибавка растёт с каждой буквой
             // (x1, x2, x4, x7, x11...), linear — прежнее правило, множитель равен n (x1, x2, x3, x4...)
             groupBonus: "growing",
+            // за что даётся бонус: wordLength — за длину слова (*WordLength), group — за каждую группу соседних букв
+            // слова: bombGroupSize — бомба, rocketGroupSize — ракета, fireworksGroupSize — фейерверк, группа больше
+            // делится на части по bombGroupSize, остаток достаётся последней (6 — две бомбы, 7 — бомба и ракета)
+            bonusEarn: "wordLength",
+            bombGroupSize: 3,
+            rocketGroupSize: 4,
+            fireworksGroupSize: 5,
+            // как бонус срабатывает: nearby — от слова по соседству, wildcard — бонус выбирается в слово как любая буква
+            bonusUse: "nearby",
             letters: WordFallConfigs.DefaultRussianLetters()
         };
     }

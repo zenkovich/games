@@ -119,8 +119,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
     _FillLetterView(view, tile, multiplier, group)
     {
         var board = WordFallViews.board;
-        view.letter.text = tile.joker ? "?" : tile.letter;
-        view.points.text = tile.joker ? "" : ("" + tile.value*Math.max(multiplier || 0, 1));
+        view.letter.text = tile.joker ? "?" : tile.powerup ? "*" : tile.letter;
+        view.points.text = tile.joker || tile.powerup ? "" : ("" + tile.value*Math.max(multiplier || 0, 1));
         view.points.color = multiplier > 0 && board ? board.GlowDigitColor(board.GlowTier(group)) : new Color4(255, 255, 255, 255);
         if (board && view.glow)
             board.PaintGlow(view, group || 0, 0);
@@ -208,8 +208,8 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         {
             var tile = svc.GetTile(selected[i].c, selected[i].r);
             var pos = this._SlotPos(i, count);
-            slots.push({ letter: tile.joker ? "?" : tile.letter,
-                         value: tile.joker ? 0 : tile.value*multipliers[i],
+            slots.push({ letter: tile.joker ? "?" : tile.powerup ? "*" : tile.letter,
+                         value: tile.joker || tile.powerup ? 0 : tile.value*multipliers[i],
                          x: centre.x + pos.x, y: centre.y + pos.y,
                          image: this._slots[i].back.drawable.imageName,
                          pointsColor: this._slots[i].points.color });

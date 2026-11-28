@@ -120,6 +120,7 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
                     bomb: btn.GetLayer("bomb"),
                     rocket: btn.GetLayer("rocket"),
                     fireworks: btn.GetLayer("fireworks"),
+                    wildcard: btn.GetLayer("wildcard"),
                     bonusPlate: btn.GetLayer("bonusPlate"),
                     bonusGlow: glowLayer,
                     bonusGlowDraw: glowLayer ? glowLayer.drawable : null,
@@ -894,6 +895,9 @@ WordFallBoardView = class WordFallBoardView extends o2.Component
         view.bomb.SetEnabled(tile.powerup == "bomb");
         view.rocket.SetEnabled(tile.powerup == "rocket");
         view.fireworks.SetEnabled(tile.powerup == "fireworks");
+        // бонус-джокер помечен звёздочкой: в слове он — любая буква
+        if (view.wildcard)
+            view.wildcard.SetEnabled(!!tile.wildcard);
         if (view.bonusPlate)
             view.bonusPlate.SetEnabled(isBonus);
         if (view.bonusGlow)

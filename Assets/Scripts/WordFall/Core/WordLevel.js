@@ -165,8 +165,8 @@ WordLevel = class WordLevel
         this._moveIndex++;
         this._usedWords.push(pattern);
 
-        if (result.powerupEarned)
-            this._OnPowerupEarned(result.powerupEarned);
+        for (var i = 0; i < result.powerupsEarned.length; i++)
+            this._OnPowerupEarned(result.powerupsEarned[i].kind);
 
         result.wordFound = this._MarkWordFound(pattern);
         this._UpdateTasksAfterWord(pattern, result.wordScore);

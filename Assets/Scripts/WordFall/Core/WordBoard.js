@@ -38,7 +38,8 @@ WordMoveResult = class WordMoveResult
         this.wordScore = 0;        // очки слова с множителями
         this.extraScore = 0;       // очки от бонусов
         this.gain = 0;             // всего за ход
-        this.powerupEarned = "";
+        this.powerupEarned = "";      // первый заработанный бонус
+        this.powerupsEarned = [];  // [{kind, c, r}] — все заработанные бонусы и их клетки
         this.burned = [];          // сгоревшие клетки (слово + взрывы)
         this.destroyed = [];       // уничтоженные бонусами сверх слова
         this.powerupsUsed = [];    // [{kind, c, r, targets: [{c, r}]}]
@@ -269,6 +270,18 @@ WordBoard = class WordBoard
         return sizes;
     }
 
+    // Бонус, который выбирается в слово как любая буква (config.bonusUse == "wildcard")
+    IsWildcard(tile)
+    {
+        return this.config.bonusUse == "wildcard" && tile.powerup.length > 0 && !tile.hole && tile.ice == 0 && tile.stone == 0;
+    }
+
+    // Плитка годится в слово: буква или бонус-джокер
+    IsWordTile(tile)
+    {
+        return WordBoard.IsTileUsable(tile) || this.IsWildcard(tile);
+    }
+
     // Свободный выбор: клик добавляет букву, повторный — снимает её и хвост
     ToggleSelect(cell)
     {
@@ -276,7 +289,7 @@ WordBoard = class WordBoard
         if (tile.ice > 0)
             return "iced";
 
-        if (tile.stone > 0 || tile.powerup)
+        if (tile.stone > 0 || (tile.powerup && !this.IsWildcard(tile)))
             return "blocked";
 
         var index = WordFallCells.IndexOf(this.selection, cell);
@@ -302,7 +315,7 @@ WordBoard = class WordBoard
         for (var i = 0; i < this.selection.length; i++)
         {
             var tile = this.grid[this.selection[i].c][this.selection[i].r];
-            word += tile.joker ? "?" : tile.letter;
+            word += tile.joker || tile.powerup ? "?" : tile.letter;
         }
         return word;
     }
@@ -362,15 +375,8 @@ WordBoard = class WordBoard
 
         this._CollapseAndSpawn(destroyed.concat(result.crateBroken, result.snowMelted), result);
 
-        // длинное слово — бонус-плитка в клетке последней буквы
-        result.powerupEarned = this._PowerupForLength(cells.length);
-        if (result.powerupEarned)
-        {
-            var last = cells[cells.length - 1];
-            var bonusTile = new WordTile();
-            bonusTile.powerup = result.powerupEarned;
-            this.grid[last.c][last.r] = bonusTile;
-        }
+        result.powerupsEarned = this._EarnPowerups(cells);
+        result.powerupEarned = result.powerupsEarned.length > 0 ? result.powerupsEarned[0].kind : "";
 
         this.selection = [];
         result.ok = true;
@@ -523,10 +529,10 @@ WordBoard = class WordBoard
             for (var r = 0; r < this.config.rows; r++)
             {
                 var tile = this.grid[c][r];
-                if (!WordBoard.IsTileUsable(tile))
+                if (!this.IsWordTile(tile))
                     continue;
 
-                if (tile.joker)
+                if (tile.joker || tile.powerup)
                     jokers++;
                 else
                     counts[WordDictionary.LetterCode(tile.letter)]++;
@@ -843,7 +849,108 @@ WordBoard = class WordBoard
 
     _TileValue(tile)
     {
-        return tile.joker ? 0 : tile.value*(tile.doubled ? 2 : 1);
+        return tile.joker || tile.powerup ? 0 : tile.value*(tile.doubled ? 2 : 1);
+    }
+
+    // Бонусы за слово: по config.bonusEarn — за длину (в клетке последней буквы) или за каждую группу соседних
+    // букв (_PowerupsForGroup, каждый в клетке последней буквы своей части группы). Бонус встаёт на место
+    // упавшей туда плитки; дыру, цепь, конверт и другой бонус он не занимает
+    _EarnPowerups(cells)
+    {
+        var earned = [];
+        if (this.config.bonusEarn != "group")
+        {
+            var kind = this._PowerupForLength(cells.length);
+            if (kind)
+                earned.push({ kind: kind, cells: [cells[cells.length - 1]] });
+        }
+        else
+        {
+            var done = new Array(cells.length).fill(false);
+            for (var i = 0; i < cells.length; i++)
+            {
+                if (done[i])
+                    continue;
+
+                var group = WordBoard._GroupOf(cells, i);
+                for (var g = 0; g < group.length; g++)
+                    done[group[g]] = true;
+
+                var parts = this._PowerupsForGroup(group.length);
+                var start = 0;
+                for (var p = 0; p < parts.length; p++)
+                {
+                    var members = group.slice(start, start + parts[p].size).map(function(index) { return cells[index]; });
+                    start += parts[p].size;
+                    earned.push({ kind: parts[p].kind, cells: members.reverse() });
+                }
+            }
+        }
+
+        var placed = [];
+        for (var e = 0; e < earned.length; e++)
+        {
+            var at = null;
+            for (var m = 0; m < earned[e].cells.length && !at; m++)
+            {
+                var cell = earned[e].cells[m];
+                var tile = this.grid[cell.c][cell.r];
+                if (!tile.hole && !tile.chained && !tile.parcel && !tile.powerup)
+                    at = cell;
+            }
+            if (!at)
+                continue;
+
+            var bonusTile = new WordTile();
+            bonusTile.powerup = earned[e].kind;
+            this.grid[at.c][at.r] = bonusTile;
+            placed.push({ kind: earned[e].kind, c: at.c, r: at.r });
+        }
+        return placed;
+    }
+
+    // Индексы клеток группы соседних букв, в которую входит клетка index, в порядке выбора
+    static _GroupOf(cells, index)
+    {
+        var inGroup = new Array(cells.length).fill(false);
+        inGroup[index] = true;
+        var queue = [index];
+        for (var q = 0; q < queue.length; q++)
+        {
+            for (var j = 0; j < cells.length; j++)
+            {
+                if (!inGroup[j] && Math.abs(cells[j].c - cells[queue[q]].c) <= 1 && Math.abs(cells[j].r - cells[queue[q]].r) <= 1)
+                {
+                    inGroup[j] = true;
+                    queue.push(j);
+                }
+            }
+        }
+        var group = [];
+        for (var j = 0; j < cells.length; j++)
+        {
+            if (inGroup[j])
+                group.push(j);
+        }
+        return group;
+    }
+
+    // Бонусы группы из size букв: [{kind, size}]. Группа делится на части по bombGroupSize букв, остаток достаётся
+    // последней: 3 — бомба, 4 — ракета, 5 — фейерверк, 6 — две бомбы, 7 — бомба и ракета, 8 — бомба и фейерверк,
+    // 9 — три бомбы...
+    _PowerupsForGroup(size)
+    {
+        var config = this.config;
+        var chunk = Math.max(1, config.bombGroupSize);
+        var count = Math.floor(size/chunk);
+        var parts = [];
+        for (var i = 0; i < count; i++)
+        {
+            var partSize = i < count - 1 ? chunk : size - chunk*(count - 1);
+            var kind = partSize >= config.fireworksGroupSize ? "fireworks" : partSize >= config.rocketGroupSize ? "rocket" : "bomb";
+            parts.push({ kind: kind, size: partSize });
+        }
+        return parts;
     }
 
     _PowerupForLength(length)
@@ -984,9 +1091,15 @@ WordBoard = class WordBoard
                        snowMelted: [], used: [], targeted: [] };
         var destroyedKeys = WordFallCells.Copy(cells);
 
-        // бонусы активируются буквой слова по соседству (8 клеток)
+        // бонусы активируются буквой слова по соседству (8 клеток), бонусы-джокеры — тем, что они в слове
         var bonusCells = [];
-        for (var i = 0; i < cells.length; i++)
+        var wildcards = this.config.bonusUse == "wildcard";
+        for (var i = 0; i < cells.length && wildcards; i++)
+        {
+            if (this.grid[cells[i].c][cells[i].r].powerup)
+                bonusCells.push(cells[i]);
+        }
+        for (var i = 0; i < cells.length && !wildcards; i++)
         {
             for (var dc = -1; dc <= 1; dc++)
             {
@@ -1384,8 +1497,11 @@ WordSearch = class WordSearch
             for (var r = 0; r < board.config.rows; r++)
             {
                 var tile = board.grid[c][r];
-                if (WordBoard.IsTileUsable(tile))
-                    pool.push({ cell: { c: c, r: r }, code: WordDictionary.LetterCode(tile.letter), value: board._TileValue(tile), joker: tile.joker });
+                if (board.IsWordTile(tile))
+                {
+                    var joker = tile.joker || tile.powerup.length > 0;
+                    pool.push({ cell: { c: c, r: r }, code: tile.powerup ? 0 : WordDictionary.LetterCode(tile.letter), value: board._TileValue(tile), joker: joker });
+                }
             }
         }
         pool.sort(function(a, b) { return b.value - a.value; });

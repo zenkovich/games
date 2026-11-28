@@ -315,6 +315,8 @@ WordFallGameService = class WordFallGameService extends o2.Component
     // --- состояние для вьюх ---
 
     GetColumns() { this._EnsureStarted(); return this._level.GetBoard().GetColumns(); }
+    // Правила бонусов уровня: earn — wordLength | group, use — nearby | wildcard (см. DefaultBoardConfig)
+    GetBonusRules() { this._EnsureStarted(); var config = this._level.GetBoard().config; return { earn: config.bonusEarn, use: config.bonusUse }; }
     GetRows() { this._EnsureStarted(); return this._level.GetBoard().GetRows(); }
 
     // Плитка: {letter, value, ice, stone, doubled, joker, powerup, hole, crate, chained, snow, parcel, empty}
@@ -336,6 +338,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
             snow: tile.snow,
             parcel: tile.parcel,
             tint: tile.tint,
+            wildcard: this._level.GetBoard().IsWildcard(tile),
             empty: !WordBoard.IsTileOccupied(tile) && !WordBoard.IsTileStatic(tile)
         };
     }
@@ -989,6 +992,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
             extraScore: result.extraScore,
             gain: result.gain,
             powerupEarned: result.powerupEarned,
+            powerupsEarned: (result.powerupsEarned || []).map(function(e) { return { kind: e.kind, c: e.c, r: e.r }; }),
             burned: WordFallCells.Copy(result.burned),
             activated: WordFallCells.Copy(result.activated),
             iceBroken: WordFallCells.Copy(result.iceBroken),

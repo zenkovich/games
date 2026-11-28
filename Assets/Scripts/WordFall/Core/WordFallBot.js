@@ -324,13 +324,13 @@ WordFallBot = class WordFallBot
                     view.parcels.push({ c: c, r: r });
                 if (tile.powerup)
                     view.bonuses.push({ c: c, r: r, kind: tile.powerup });
-                if (!WordBoard.IsTileUsable(tile))
+                if (!board.IsWordTile(tile))
                     continue;
 
                 var index = c*rows + r;
                 view.usable++;
-                view.value[index] = tile.joker ? 0 : tile.value*(tile.doubled ? 2 : 1);
-                if (tile.joker)
+                view.value[index] = board._TileValue(tile);
+                if (tile.joker || tile.powerup)
                     view.jokers.push(index);
                 else
                 {
@@ -640,8 +640,27 @@ WordFallBot = class WordFallBot
 
         var outcome = { score: score, ice: 0, crates: 0, snow: 0, bombs: 0, rockets: 0, delivery: 0, rocketDelivery: 0, extra: 0 };
         var seen = {};
+        var wildcards = board.config.bonusUse == "wildcard";
+        var addBonus = function(kind) {
+            if (kind == "bomb")
+            {
+                outcome.bombs++;
+                outcome.extra += 14;
+            }
+            else if (kind)
+            {
+                // ракета без выгодной цели бьёт случайную букву — в среднем дешёвую
+                var shots = kind == "fireworks" ? 10 : 1;
+                outcome.rockets += shots;
+                outcome.extra += 2*shots;
+            }
+        };
         for (var i = 0; i < cells.length; i++)
+        {
             seen[cells[i].c*rows + cells[i].r] = true;
+            if (wildcards)
+                addBonus(board.grid[cells[i].c][cells[i].r].powerup);
+        }
         for (var i = 0; i < cells.length; i++)
         {
             for (var dc = -1; dc <= 1; dc++)
@@ -660,18 +679,8 @@ WordFallBot = class WordFallBot
                         outcome.crates++;
                     else if (tile.snow)
                         outcome.snow++;
-                    else if (tile.powerup == "bomb")
-                    {
-                        outcome.bombs++;
-                        outcome.extra += 14;
-                    }
-                    else if (tile.powerup)
-                    {
-                        // ракета без выгодной цели бьёт случайную букву — в среднем дешёвую
-                        var shots = tile.powerup == "fireworks" ? 10 : 1;
-                        outcome.rockets += shots;
-                        outcome.extra += 2*shots;
-                    }
+                    else if (!wildcards)
+                        addBonus(tile.powerup);
                 }
             }
         }

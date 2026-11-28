@@ -658,6 +658,47 @@
                         },
                         "mTransparency": 0.0
                     }
+                },
+                {
+                    "Type": "o2::WidgetLayer",
+                    "Value": {
+                        "layout": {
+                            "mAnchorMin": {
+                                "x": 0.56,
+                                "y": 0.5
+                            },
+                            "mAnchorMax": {
+                                "x": 1.06,
+                                "y": 1.0
+                            }
+                        },
+                        "name": "wildcard",
+                        "mDrawable": {
+                            "Type": "o2::Text",
+                            "Value": {
+                                "mText": "*",
+                                "mColor": {
+                                    "r": 255,
+                                    "g": 214,
+                                    "b": 90,
+                                    "a": 255
+                                },
+                                "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
+                                "mHeight": 84,
+                                "mSymbolsDistCoef": 1.0,
+                                "mLinesDistanceCoef": 1.0,
+                                "mVerAlign": "Middle",
+                                "mHorAlign": "Middle",
+                                "mFontStyleAsset": {
+                                    "id": "700987e74995f56231c8efd3393b2f19",
+                                    "path": "WordFall/ScreenUI/tile_points.fntstyle"
+                                }
+                            }
+                        },
+                        "mUID": 6033683375308278665,
+                        "mDepth": 15.5,
+                        "mEnabled": false
+                    }
                 }
             ],
             "States": [

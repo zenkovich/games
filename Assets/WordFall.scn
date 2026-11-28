@@ -44,6 +44,11 @@
                                     "rocketWordLength": 6.0,
                                     "fireworksWordLength": 7.0,
                                     "groupBonus": "growing",
+                                    "bonusEarn": "group",
+                                    "bombGroupSize": 3.0,
+                                    "rocketGroupSize": 4.0,
+                                    "fireworksGroupSize": 5.0,
+                                    "bonusUse": "wildcard",
                                     "letters": [
                                         {
                                             "letter": "О",
