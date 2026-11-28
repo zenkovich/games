@@ -49,6 +49,7 @@
                                     "rocketGroupSize": 4.0,
                                     "fireworksGroupSize": 5.0,
                                     "bonusUse": "wildcard",
+                                    "bagJokers": 2.0,
                                     "letters": [
                                         {
                                             "letter": "О",

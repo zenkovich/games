@@ -53,6 +53,8 @@ WordFallConfigs = class WordFallConfigs
             fireworksGroupSize: 5,
             // как бонус срабатывает: nearby — от слова по соседству, wildcard — бонус выбирается в слово как любая буква
             bonusUse: "nearby",
+            // джокеров («?» — любая буква, номинал 0) в мешке на каждые его letters; 0 — джокеры не выпадают
+            bagJokers: 0,
             letters: WordFallConfigs.DefaultRussianLetters()
         };
     }

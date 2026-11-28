@@ -80,6 +80,9 @@ WordBoard = class WordBoard
     }
 
     // Цвет плашки по номиналу: 1 очко — 0, 2 — 1, 3 — 2
+    // Буква мешка, из которой выпадает джокер (config.bagJokers)
+    static get JokerLetter() { return "?"; }
+
     static TintForValue(value)
     {
         return Math.max(0, value - 1);
@@ -499,9 +502,7 @@ WordBoard = class WordBoard
             var tile = this.grid[cells[i].c][cells[i].r];
             if (tile.joker)
                 continue;
-            tile.letter = this._DrawLetter(this._NeedVowelAt(cells[i].c, cells[i].r));
-            tile.value = this._LetterValue(tile.letter);
-            tile.tint = WordBoard.TintForValue(tile.value);
+            this._SetLetter(tile, this._DrawLetter(this._NeedVowelAt(cells[i].c, cells[i].r)));
         }
 
         this.selection = [];
@@ -776,6 +777,8 @@ WordBoard = class WordBoard
             for (var k = 0; k < def.bagCount; k++)
                 this._bag.push(def.letter);
         }
+        for (var k = 0; k < (this.config.bagJokers || 0); k++)
+            this._bag.push(WordBoard.JokerLetter);
     }
 
     _DrawLetter(forceVowel)
@@ -831,10 +834,18 @@ WordBoard = class WordBoard
 
     _MakeTile(letter)
     {
-        var tile = new WordTile(letter);
-        tile.value = this._LetterValue(letter);
-        tile.tint = WordBoard.TintForValue(tile.value);
+        var tile = new WordTile();
+        this._SetLetter(tile, letter);
         return tile;
+    }
+
+    // Буква с номиналом и цветом плашки; JokerLetter делает плитку джокером
+    _SetLetter(tile, letter)
+    {
+        tile.letter = letter;
+        tile.joker = letter == WordBoard.JokerLetter;
+        tile.value = tile.joker ? 0 : this._LetterValue(letter);
+        tile.tint = WordBoard.TintForValue(tile.value);
     }
 
     _LetterValue(letter)
