@@ -832,7 +832,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
 
     _Dictionary()
     {
-        this._dictionary = WordFallLanguages.Dictionary();
+        this._dictionary = WordFallLanguages.Dictionary(null, this._BoardConfig().longWords);
         return this._dictionary;
     }
 

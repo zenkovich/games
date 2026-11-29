@@ -21,23 +21,36 @@ WordDictionary = class WordDictionary
 
     // Словарь из data-ассета {"language", "words", "difficulty", "familiarity", "kinds"}: слова одной строкой
     // через пробел, оценки — строками цифр 1..9, виды — "." обычное, "w" обычное и годится в слова уровня,
-    // "n" имя, "p" грубое
-    static LoadAsset(path)
+    // "n" имя, "p" грубое. extraPaths — ассеты того же вида, чьи слова добавляются к словарю (длинные слова)
+    static LoadAsset(path, extraPaths)
     {
-        var asset = new o2.AssetRefDataAsset(path);
-        if (!asset.IsValid())
+        var paths = [path].concat(extraPaths || []);
+        var words = [];
+        var ratings = { difficulty: "", familiarity: "", kinds: "" };
+        for (var p = 0; p < paths.length; p++)
         {
-            print("WordFall: no dictionary asset " + path);
-            return new WordDictionary([]);
-        }
+            var asset = new o2.AssetRefDataAsset(paths[p]);
+            if (!asset.IsValid())
+            {
+                print("WordFall: no dictionary asset " + paths[p]);
+                if (p == 0)
+                    return new WordDictionary([]);
+                continue;
+            }
 
-        var json = asset.Get().GetJson();
-        var data = null;
-        var words = o2.Profile("WordDictionary: parse words", function() {
-            data = JSON.parse(json);
-            return (data.words || "").split(" ").filter(function(w) { return w.length > 0; });
-        });
-        return o2.Profile("WordDictionary: build index", function() { return new WordDictionary(words, data); });
+            var json = asset.Get().GetJson();
+            o2.Profile("WordDictionary: parse words", function() {
+                var data = JSON.parse(json);
+                var part = (data.words || "").split(" ").filter(function(w) { return w.length > 0; });
+                var rated = function(key) { return typeof data[key] == "string" && data[key].length == part.length; };
+                // у ассета без оценок они не сходятся с числом слов, и словарь возьмёт их по длине слова
+                for (var key in ratings)
+                    ratings[key] = ratings[key] != null && rated(key) ? ratings[key] + data[key] : null;
+                for (var i = 0; i < part.length; i++)
+                    words.push(part[i]);
+            });
+        }
+        return o2.Profile("WordDictionary: build index", function() { return new WordDictionary(words, ratings); });
     }
 
     Load(words, ratings)

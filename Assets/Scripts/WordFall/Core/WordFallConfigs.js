@@ -55,6 +55,8 @@ WordFallConfigs = class WordFallConfigs
             bonusUse: "nearby",
             // джокеров («?» — любая буква, номинал 0) в мешке на каждые его letters; 0 — джокеры не выпадают
             bagJokers: 0,
+            // слова длиннее 8 букв: словарь языка дополняется его longDictionary, лоток показывает конец слова
+            longWords: false,
             letters: WordFallConfigs.DefaultRussianLetters()
         };
     }

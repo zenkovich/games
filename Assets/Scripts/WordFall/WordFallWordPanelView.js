@@ -22,6 +22,10 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         this.trayWidth = 470;       // ширина зоны плашек в лотке
         this.tileSize = 88;         // стартовый размер летящей буквы
 
+        this.maxSlots = 8;          // плашек в лотке; у слова длиннее первая показывает «+N» — сколько начальных букв скрыто
+        this.moreTint = 2;          // цвет плашки «+N» (индекс tintSprites)
+        this.moreColor = new Color4(255, 248, 230, 255); // цвет текста «+N»
+
         this.slotSlideSpeed = 14; // скорость плавного сдвига слотов, 1/с
         this.slotAspect = 1;      // высота слота к ширине (спрайт плашки с тенью)
         this.tintSprites = [];    // плашки по цвету плитки — буква в лотке того же цвета, что на поле
@@ -96,6 +100,39 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         return new Vec2((r.left + r.right)*0.5, (r.bottom + r.top)*0.5);
     }
 
+    // Плашек на экране для слова из count букв
+    _Shown(count)
+    {
+        return Math.min(count, Math.min(this.maxSlots, this._slots.length));
+    }
+
+    // Сколько начальных букв слова скрыто за плашкой «+N» (0 — слово влезает целиком)
+    _Hidden(count)
+    {
+        var shown = this._Shown(count);
+        return count > shown ? count - shown + 1 : 0;
+    }
+
+    // Плашка буквы index слова из count букв: скрытые буквы — на плашке «+N» (0)
+    _SlotOf(index, count)
+    {
+        var hidden = this._Hidden(count);
+        return hidden > 0 ? Math.max(0, index - hidden + 1) : index;
+    }
+
+    // Буква слова на плашке slot, -1 — плашка «+N»
+    _LetterOf(slot, count)
+    {
+        var hidden = this._Hidden(count);
+        return hidden == 0 ? slot : slot == 0 ? -1 : hidden + slot - 1;
+    }
+
+    // Место буквы index слова из count букв в лотке
+    _LetterPos(index, count)
+    {
+        return this._SlotPos(this._SlotOf(index, count), this._Shown(count));
+    }
+
     _SlotPos(index, count)
     {
         // длинное слово ужимается, чтобы не вылезать из лотка
@@ -138,10 +175,11 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
     OnSlotClick(index)
     {
         var selected = this._svc.GetSelection();
-        if (index >= selected.length)
+        var letter = this._LetterOf(index, selected.length);
+        if (letter < 0 || letter >= selected.length)
             return;
 
-        this._svc.ToggleSelect(selected[index].c, selected[index].r);
+        this._svc.ToggleSelect(selected[letter].c, selected[letter].r);
     }
 
     // Board сообщает о добавленной букве — запускаем перелёт
@@ -207,12 +245,14 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         for (var i = 0; i < count; i++)
         {
             var tile = svc.GetTile(selected[i].c, selected[i].r);
-            var pos = this._SlotPos(i, count);
+            var pos = this._LetterPos(i, count);
+            var slot = this._slots[this._SlotOf(i, count)];
+            var board = WordFallViews.board;
             slots.push({ letter: tile.joker ? "?" : tile.powerup ? "*" : tile.letter,
                          value: tile.joker || tile.powerup ? 0 : tile.value*multipliers[i],
                          x: centre.x + pos.x, y: centre.y + pos.y,
-                         image: this._slots[i].back.drawable.imageName,
-                         pointsColor: this._slots[i].points.color });
+                         image: slot.back.drawable.imageName,
+                         pointsColor: board ? board.GlowDigitColor(board.GlowTier(svc.GetSelectionScore().groups[i] || 1)) : slot.points.color });
         }
 
         var result = svc.AcceptWord();
@@ -271,10 +311,12 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
         var letterColor = this._flashTimer > 0 ? new Color4(200, 60, 40, 255)
                         : valid ? new Color4(56, 142, 60, 255) : new Color4(74, 48, 34, 255);
 
+        var shown = this._Shown(count);
+        var hidden = this._Hidden(count);
         for (var i = 0; i < this._slots.length; i++)
         {
             var slot = this._slots[i];
-            if (i >= count)
+            if (i >= shown)
             {
                 slot.widget.SetEnabled(false);
                 slot.placed = false;
@@ -283,12 +325,18 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 continue;
             }
 
-            this._FillLetterView(slot, svc.GetTile(selected[i].c, selected[i].r), score.multipliers[i] || 1, score.groups[i] || 1);
-            slot.letter.color = letterColor;
+            var letter = this._LetterOf(i, count);
+            if (letter < 0)
+                this._FillMoreView(slot, hidden);
+            else
+            {
+                this._FillLetterView(slot, svc.GetTile(selected[letter].c, selected[letter].r), score.multipliers[letter] || 1, score.groups[letter] || 1);
+                slot.letter.color = letterColor;
+            }
 
             // ранее стоявшие слоты съезжают на новые места плавно (в Update),
             // впервые появившийся — сразу на своём месте
-            var pos = this._SlotPos(i, count);
+            var pos = this._SlotPos(i, shown);
             slot.targetX = pos.x;
             if (!slot.placed)
             {
@@ -301,10 +349,28 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
             var flying = false;
             for (var f = 0; f < this._flights.length; f++)
             {
-                if (this._flights[f].slot == i)
+                if (letter >= 0 && this._flights[f].slot == letter)
                     flying = true;
             }
             slot.widget.SetEnabled(!flying);
+        }
+    }
+
+    // Плашка «+N»: hidden начальных букв слова скрыто за ней
+    _FillMoreView(view, hidden)
+    {
+        view.letter.text = "+" + hidden;
+        view.letter.color = this.moreColor;
+        view.points.text = "";
+        if (WordFallViews.board && view.glow)
+            WordFallViews.board.PaintGlow(view, 0, 0);
+        if (this.tintSprites && this.tintSprites.length > 0 && view.tint !== -3)
+        {
+            var drawable = view.back.drawable;
+            var rect = drawable.rect;
+            drawable.imageName = this.tintSprites[Math.min(Math.max(this.moreTint, 0), this.tintSprites.length - 1)];
+            drawable.rect = rect;
+            view.tint = -3;
         }
     }
 
@@ -341,7 +407,7 @@ WordFallWordPanelView = class WordFallWordPanelView extends o2.Component
                 continue;
             }
 
-            var toLocal = this._SlotPos(f.slot, count);
+            var toLocal = this._LetterPos(f.slot, count);
             var to = new Vec2(centre.x + toLocal.x, centre.y + toLocal.y);
             var t = Math.min(f.t, 1);
             var e = t*t*(3 - 2*t); // smoothstep

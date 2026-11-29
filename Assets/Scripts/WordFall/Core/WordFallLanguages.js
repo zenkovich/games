@@ -83,19 +83,22 @@ WordFallLanguages = class WordFallLanguages
         return result;
     }
 
-    // Словарь языка; разбор десятков тысяч слов — один раз на язык, общий для всех сервисов
-    static Dictionary(code)
+    // Словарь языка, longWords — с длинными словами (longDictionary языка); разбор десятков тысяч слов — один раз
+    // на язык, общий для всех сервисов
+    static Dictionary(code, longWords)
     {
         code = code || WordFallLanguages.Current();
         var cache = WordFallGame.dictionaries || (WordFallGame.dictionaries = {});
-        if (!cache[code])
+        var language = WordFallLanguages.Get(code);
+        var extra = longWords && language && language.longDictionary ? [language.longDictionary] : [];
+        var key = extra.length > 0 ? code + "+long" : code;
+        if (!cache[key])
         {
-            var language = WordFallLanguages.Get(code);
-            cache[code] = language ? WordDictionary.LoadAsset(language.dictionary) : new WordDictionary([]);
-            if (cache[code].IsEmpty())
+            cache[key] = language ? WordDictionary.LoadAsset(language.dictionary, extra) : new WordDictionary([]);
+            if (cache[key].IsEmpty())
                 print("WordFall: dictionary of language " + code + " is empty");
         }
-        return cache[code];
+        return cache[key];
     }
 
     static _Config()
@@ -139,6 +142,8 @@ WordFallLanguages = class WordFallLanguages
                 // цели уровней по очкам заданы для языка по умолчанию; у языка с другими номиналами букв — свой масштаб
                 scoreScale: language.scoreScale > 0 ? language.scoreScale : 1,
                 dictionary: language.dictionary || "WordFall/Dictionaries/" + language.code + ".json",
+                // слова длиннее 8 букв, добавляются к словарю при boardConfig.longWords
+                longDictionary: language.longDictionary || "",
                 letters: language.letters.map(function(def) {
                     return { letter: String(def.letter).toUpperCase(), value: def.value !== undefined ? def.value : 1, bagCount: def.bagCount !== undefined ? def.bagCount : 1 };
                 })
