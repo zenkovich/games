@@ -68,6 +68,7 @@ WordBoard = class WordBoard
         this._presetCells = [];
         this._reservedCells = [];
         this._bag = [];
+        this._noJokers = false;   // решафл: вытянутый джокер заменяется буквой
         this._random = new WordFallRandom(1);
         this._pendingParcels = 0;
         this._pendingSnow = 0;
@@ -496,7 +497,9 @@ WordBoard = class WordBoard
             flights.push({ from: { c: cells[source[i]].c, r: cells[source[i]].r }, to: { c: cells[i].c, r: cells[i].r } });
         }
 
+        // решафл меняет буквы, джокеров не добавляет
         this._RefillBag();
+        this._noJokers = true;
         for (var i = 0; i < cells.length; i++)
         {
             var tile = this.grid[cells[i].c][cells[i].r];
@@ -505,6 +508,7 @@ WordBoard = class WordBoard
             this._SetLetter(tile, this._DrawLetter(this._NeedVowelAt(cells[i].c, cells[i].r)));
         }
 
+        this._noJokers = false;
         this.selection = [];
         return flights;
     }
@@ -801,7 +805,26 @@ WordBoard = class WordBoard
 
         var letter = this._bag[index];
         this._bag.splice(index, 1);
+        // лишний джокер уходит из мешка, вместо него тянется буква
+        if (letter == WordBoard.JokerLetter && (this._noJokers || this._JokersAtLimit()))
+            return this._DrawLetter(forceVowel);
         return letter;
+    }
+
+    // На поле уже config.maxBoardJokers джокеров
+    _JokersAtLimit()
+    {
+        var limit = this.config.maxBoardJokers || 0;
+        if (limit <= 0)
+            return false;
+
+        var count = 0;
+        for (var c = 0; c < this.grid.length; c++)
+        {
+            for (var r = 0; this.grid[c] && r < this.grid[c].length; r++)
+                count += this.grid[c][r] && this.grid[c][r].joker ? 1 : 0;
+        }
+        return count >= limit;
     }
 
     // Анти-клин: среди заполненных соседей клетки две и более букв и ни одной гласной — нужна гласная
