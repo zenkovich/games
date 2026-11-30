@@ -59,6 +59,12 @@ WordFallConfigs = class WordFallConfigs
             maxBoardJokers: 2,
             // слова длиннее 8 букв: словарь языка дополняется его longDictionary, лоток показывает конец слова
             longWords: false,
+            // упрощённый вариант поля: при старте уровня на поле закладываются знакомые слова (узнаваемость не ниже
+            // easyBoardFamiliarity) из easyBoardWords — count слов длины length, у каждого adjacent букв стоят рядом
+            // (ровно столько: остальные буквы слова их не касаются); не хватает места — сколько поместится, длинные первыми
+            easyBoard: false,
+            easyBoardWords: [{ length: 6, adjacent: 3, count: 1 }, { length: 5, adjacent: 3, count: 2 }, { length: 4, adjacent: 3, count: 3 }],
+            easyBoardFamiliarity: 7,
             letters: WordFallConfigs.DefaultRussianLetters()
         };
     }

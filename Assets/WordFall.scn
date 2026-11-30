@@ -52,6 +52,25 @@
                                     "bagJokers": 2.0,
                                     "maxBoardJokers": 2.0,
                                     "longWords": true,
+                                    "easyBoard": true,
+                                    "easyBoardWords": [
+                                        {
+                                            "length": 6.0,
+                                            "adjacent": 3.0,
+                                            "count": 1.0
+                                        },
+                                        {
+                                            "length": 5.0,
+                                            "adjacent": 3.0,
+                                            "count": 2.0
+                                        },
+                                        {
+                                            "length": 4.0,
+                                            "adjacent": 3.0,
+                                            "count": 3.0
+                                        }
+                                    ],
+                                    "easyBoardFamiliarity": 7.0,
                                     "letters": [
                                         {
                                             "letter": "О",

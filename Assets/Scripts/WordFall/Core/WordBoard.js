@@ -65,6 +65,8 @@ WordBoard = class WordBoard
         this.grid = [];            // [column][row], row 0 — низ
         this.selection = [];
         this.seededCells = [];
+        this.easyWords = [];       // слова упрощённого поля: [{word, cells}]
+        this.easyCells = [];
         this._presetCells = [];
         this._reservedCells = [];
         this._bag = [];
@@ -96,10 +98,13 @@ WordBoard = class WordBoard
     }
 
     // Новое поле: заполнение из мешка, сид слова, препятствия и предметы уровня
-    Fill(level, seededWord)
+    // dictionary — для упрощённого варианта поля (config.easyBoard)
+    Fill(level, seededWord, dictionary)
     {
         this.selection = [];
         this.seededCells = [];
+        this.easyWords = [];
+        this.easyCells = [];
         this._pendingParcels = 0;
         this._pendingSnow = 0;
         this._RefillBag();
@@ -144,6 +149,8 @@ WordBoard = class WordBoard
 
         if (seededWord)
             this._SeedWord(seededWord);
+        if (this.config.easyBoard && dictionary)
+            this._PlantEasyWords(dictionary);
 
         var freeCell = function(cell) {
             return self.IsPlayable(cell) && !WordFallCells.Contains(self.seededCells, cell) &&
@@ -710,6 +717,8 @@ WordBoard = class WordBoard
                     var candidate = { c: this._random.NextInt(this.config.columns), r: this._random.NextInt(this.config.rows) };
                     if (!WordBoard.IsTileUsable(this.grid[candidate.c][candidate.r]) || WordFallCells.Contains(repaired, candidate))
                         continue;
+                    if (attempt < 40 && WordFallCells.Contains(this.easyCells, candidate))
+                        continue;
                     cell = candidate;
                 }
                 if (!cell)
@@ -755,6 +764,11 @@ WordBoard = class WordBoard
         if (cells.length == 0)
             return null;
 
+        // слова упрощённого поля бонус не ломает, пока есть другие клетки
+        var self = this;
+        var apart = cells.filter(function(cell) { return !WordFallCells.Contains(self.easyCells, cell); });
+        if (apart.length > 0)
+            cells = apart;
         var target = cells[this._random.NextInt(cells.length)];
         var tile = new WordTile();
         tile.powerup = kind;
@@ -1490,6 +1504,116 @@ WordBoard = class WordBoard
     // Раскладывает буквы слова по случайным играбельным клеткам: слово собираемо,
     // но не бросается в глаза, как выложенное в линию
     // Клетки слова: сперва среди свободных от препятствий, а когда таких нет — среди любых
+    // Упрощённый вариант поля: слова config.easyBoardWords, длинные первыми, на свободных буквах поля (не препятствия,
+    // не буквы уровня, не сид слова уровня). У слова подряд идущие adjacent букв встают одной группой соседей,
+    // остальные — поодиночке, не касаясь её и друг друга. Слово, которому не нашлось места, пропускается
+    _PlantEasyWords(dictionary)
+    {
+        var specs = [];
+        (this.config.easyBoardWords || []).forEach(function(spec) {
+            for (var i = 0; i < (spec.count || 0); i++)
+                specs.push({ length: spec.length || 0, adjacent: Math.max(1, Math.min(spec.adjacent || 1, spec.length || 0)) });
+        });
+        specs.sort(function(a, b) { return b.length - a.length; });
+
+        var free = [];
+        for (var c = 0; c < this.config.columns; c++)
+        {
+            for (var r = 0; r < this.config.rows; r++)
+            {
+                var cell = { c: c, r: r };
+                if (this.IsPlayable(cell) && WordBoard.IsTileUsable(this.grid[c][r]) && !WordFallCells.Contains(this._reservedCells, cell) &&
+                    !WordFallCells.Contains(this.seededCells, cell))
+                {
+                    free.push(cell);
+                }
+            }
+        }
+
+        var used = {};
+        for (var s = 0; s < specs.length; s++)
+        {
+            var spec = specs[s];
+            free = free.filter(function(cell) { return !WordFallCells.Contains(this.easyCells, cell); }, this);
+            var place = this._EasyCells(free, spec);
+            var word = place ? this._EasyWord(dictionary, spec.length, used) : "";
+            if (!word)
+                continue;
+
+            used[word] = true;
+            var start = this._random.NextInt(spec.length - spec.adjacent + 1);
+            var rest = 0;
+            var cells = [];
+            for (var i = 0; i < word.length; i++)
+            {
+                var inCore = i >= start && i < start + spec.adjacent;
+                var cell = inCore ? place.core[i - start] : place.rest[rest++];
+                this.grid[cell.c][cell.r] = this._MakeTile(word[i]);
+                cells.push(cell);
+                this.easyCells.push(cell);
+            }
+            this.easyWords.push({ word: word, cells: cells });
+        }
+    }
+
+    // Клетки слова упрощённого поля из free: core — связная группа из spec.adjacent соседей, rest — spec.length - adjacent
+    // клеток, не касающихся ни её, ни друг друга; null — не нашлось
+    _EasyCells(free, spec)
+    {
+        if (free.length < spec.length)
+            return null;
+
+        var near = function(a, b) { return Math.abs(a.c - b.c) <= 1 && Math.abs(a.r - b.r) <= 1; };
+        for (var attempt = 0; attempt < 40; attempt++)
+        {
+            var core = [free[this._random.NextInt(free.length)]];
+            while (core.length < spec.adjacent)
+            {
+                var next = free.filter(function(cell) {
+                    return !WordFallCells.Contains(core, cell) && core.some(function(other) { return near(other, cell); });
+                });
+                if (next.length == 0)
+                    break;
+                core.push(next[this._random.NextInt(next.length)]);
+            }
+            if (core.length < spec.adjacent)
+                continue;
+
+            var others = free.filter(function(cell) { return !core.some(function(other) { return near(other, cell); }); });
+            if (others.length < spec.length - spec.adjacent)
+                continue;
+
+            // остальные буквы и друг друга не касаются: другой группы у слова нет
+            var rest = [];
+            while (rest.length < spec.length - spec.adjacent && others.length > 0)
+            {
+                var pick = others.splice(this._random.NextInt(others.length), 1)[0];
+                rest.push(pick);
+                others = others.filter(function(cell) { return !near(pick, cell); });
+            }
+            if (rest.length == spec.length - spec.adjacent)
+                return { core: core, rest: rest };
+        }
+        return null;
+    }
+
+    // Знакомое обычное слово длины length, которого нет в used; "" — не нашлось
+    _EasyWord(dictionary, length, used)
+    {
+        var indices = dictionary.GetIndices(length);
+        if (length <= 0 || indices.length == 0)
+            return "";
+
+        var words = dictionary.GetAllWords();
+        for (var attempt = 0; attempt < 300; attempt++)
+        {
+            var index = indices[this._random.NextInt(indices.length)];
+            if (dictionary.IsCommon(index) && dictionary.GetFamiliarity(index) >= this.config.easyBoardFamiliarity && !used[words[index]])
+                return words[index];
+        }
+        return "";
+    }
+
     _SeedWord(word)
     {
         for (var i = 0; i < word.length; i++)
