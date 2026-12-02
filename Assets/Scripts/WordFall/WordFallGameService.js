@@ -55,6 +55,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
         this._hintSearch = null;
         this._hintRevision = -1;
         this._selectionRevisions = 0; // сколько раз ревизию двинул только выбор букв: подсказке он не важен
+        this._ruleCheats = {};        // правила поля из чит-панели: поверх сцены и Live-ops, пока игра не закрыта
 
         WordFallGame.service = this;
     }
@@ -503,6 +504,22 @@ WordFallGameService = class WordFallGameService extends o2.Component
     DebugAddCharges(charges) { this._Debug(function(level) { level.DebugAddCharges(charges); }); this._SaveProgress(); }
     DebugLoseLevel() { this._Debug(function(level) { level.DebugLose(); }); }
 
+    // Правила поля: действующие (сцена, язык, Live-ops, читы) и из читов - {field: value} перекрывает остальные, пока
+    // игра не закрыта; уровень после смены начинается заново
+    GetBoardRules() { this._EnsureStarted(); return this._BoardConfig(); }
+    IsRuleCheated(field) { return this._ruleCheats[field] !== undefined; }
+    DebugSetRules(rules)
+    {
+        for (var field in rules)
+            this._ruleCheats[field] = JSON.parse(JSON.stringify(rules[field]));
+        this._RestartWithRules();
+    }
+    DebugResetRules()
+    {
+        this._ruleCheats = {};
+        this._RestartWithRules();
+    }
+
     // Экран макета: поле строками сверху вниз («.» — пустая клетка), номиналы, цвета плашек c/p/o/y — кремовая,
     // карамельная, медная, жёлтая (удвоенная); слова с состояниями букв n/f/a — обычная, найдена,
     // в наборе; прочие задачи, ходы и счёт
@@ -827,7 +844,17 @@ WordFallGameService = class WordFallGameService extends o2.Component
 
     _BoardConfig()
     {
-        return WordFallRemote.ApplyBoard(WordFallLanguages.ApplyBoard(WordFallConfigs.NormalizeBoard(this.boardConfig)));
+        var config = WordFallRemote.ApplyBoard(WordFallLanguages.ApplyBoard(WordFallConfigs.NormalizeBoard(this.boardConfig)));
+        for (var field in this._ruleCheats)
+            config[field] = this._ruleCheats[field];
+        return config;
+    }
+
+    _RestartWithRules()
+    {
+        this._EnsureStarted();
+        this._Dictionary();
+        this.StartLevel(this._levelIndex);
     }
 
     _Dictionary()

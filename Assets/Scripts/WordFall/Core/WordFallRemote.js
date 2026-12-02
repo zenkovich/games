@@ -1,11 +1,13 @@
 globalThis.WordFallGame = globalThis.WordFallGame || {};
 
 // Баланс из Live-ops (o2libs.RemoteConfig, конфиг "wordfall_balance"): длины слов для бонусов,
-// серия согласных, скорость падения. Значения из сцены — умолчания; удалённые перекрывают их
-// только когда проходят проверку диапазона. Без модуля o2libs или без сети игра идёт на умолчаниях
+// серия согласных, скорость падения; правила поля (конфиг "wordfall_rules"): очки группы, бонусы, джокеры, длинные
+// слова, упрощённое поле. Значения из сцены — умолчания; удалённые перекрывают их только когда проходят проверку.
+// Без модуля o2libs или без сети игра идёт на умолчаниях
 WordFallRemote = class WordFallRemote
 {
     static get ConfigKey() { return "wordfall_balance"; }
+    static get RulesKey() { return "wordfall_rules"; }
     static get Experiment() { return "bomb_length"; }
 
     // Поля конфига поля, которыми можно управлять удалённо: [мин, макс]
@@ -14,24 +16,78 @@ WordFallRemote = class WordFallRemote
         return { bombWordLength: [3, 8], rocketWordLength: [4, 9], fireworksWordLength: [5, 10], maxConsonantRun: [2, 6] };
     }
 
+    // Правила поля из "wordfall_rules" (см. DefaultBoardConfig): values — допустимые строки, range — [мин, макс]
+    // целого, flag — true/false, words — состав упрощённого поля
+    static get RuleFields()
+    {
+        return {
+            groupBonus: { values: ["growing", "linear"] },
+            bonusEarn: { values: ["group", "wordLength"] },
+            bombGroupSize: { range: [2, 8] },
+            rocketGroupSize: { range: [3, 9] },
+            fireworksGroupSize: { range: [4, 10] },
+            bonusUse: { values: ["wildcard", "nearby"] },
+            bagJokers: { range: [0, 10] },
+            maxBoardJokers: { range: [0, 10] },
+            longWords: { flag: true },
+            easyBoard: { flag: true },
+            easyBoardWords: { words: true },
+            easyBoardFamiliarity: { range: [1, 9] }
+        };
+    }
+
     static IsAvailable()
     {
         return typeof o2libs !== "undefined" && !!o2libs.RemoteConfig;
     }
 
-    // Весь удалённый конфиг или null
-    static Balance()
+    // Весь удалённый конфиг баланса или null
+    static Balance() { return WordFallRemote._Config(WordFallRemote.ConfigKey); }
+
+    // Весь удалённый конфиг правил поля или null
+    static Rules() { return WordFallRemote._Config(WordFallRemote.RulesKey); }
+
+    static _Config(key)
     {
         if (!WordFallRemote.IsAvailable())
             return null;
 
-        var balance = o2libs.RemoteConfig.Get(WordFallRemote.ConfigKey);
-        return balance && typeof balance === "object" ? balance : null;
+        var config = o2libs.RemoteConfig.Get(key);
+        return config && typeof config === "object" && !Array.isArray(config) ? config : null;
     }
 
     static _InRange(value, range)
     {
         return typeof value === "number" && isFinite(value) && Math.floor(value) === value && value >= range[0] && value <= range[1];
+    }
+
+    // Значение правила field проходит проверку RuleFields
+    static IsRuleValid(field, value)
+    {
+        var spec = WordFallRemote.RuleFields[field];
+        if (!spec)
+            return false;
+        if (spec.values)
+            return spec.values.indexOf(value) >= 0;
+        if (spec.range)
+            return WordFallRemote._InRange(value, spec.range);
+        if (spec.flag)
+            return typeof value === "boolean";
+        return WordFallRemote._IsEasyBoardWords(value);
+    }
+
+    // Состав упрощённого поля: до 10 строк {length 3..16, adjacent 1..length, count 0..10}
+    static _IsEasyBoardWords(list)
+    {
+        return Array.isArray(list) && list.length <= 10 && list.every(function(spec) {
+            return spec && typeof spec === "object" && !Array.isArray(spec) && WordFallRemote._InRange(spec.length, [3, 16]) &&
+                WordFallRemote._InRange(spec.adjacent, [1, spec.length]) && WordFallRemote._InRange(spec.count, [0, 10]);
+        });
+    }
+
+    static _CopyRule(value)
+    {
+        return Array.isArray(value) ? value.map(function(spec) { return { length: spec.length, adjacent: spec.adjacent, count: spec.count }; }) : value;
     }
 
     // Конфиг поля с удалёнными значениями поверх; исходный не меняется
@@ -64,8 +120,36 @@ WordFallRemote = class WordFallRemote
             }
         }
 
-        WordFallGame.remote = { source: balance ? "remote" : "defaults", applied: applied, group: WordFallRemote.Group() };
+        var rules = WordFallRemote.Rules();
+        if (rules)
+            WordFallRemote._ApplyRules(rules, result, applied);
+
+        WordFallGame.remote = { source: balance || rules ? "remote" : "defaults", applied: applied, group: WordFallRemote.Group() };
         return result;
+    }
+
+    // Правила поля поверх result; неверное значение пропускается, а размеры групп на бонусы — только все вместе
+    // по возрастанию, как длины слов
+    static _ApplyRules(rules, result, applied)
+    {
+        var fields = WordFallRemote.RuleFields;
+        var sizes = ["bombGroupSize", "rocketGroupSize", "fireworksGroupSize"];
+        var taken = {};
+        for (var field in fields)
+        {
+            if (WordFallRemote.IsRuleValid(field, rules[field]))
+                taken[field] = WordFallRemote._CopyRule(rules[field]);
+        }
+
+        var size = function(name) { return taken[name] !== undefined ? taken[name] : result[name]; };
+        if (!(size(sizes[0]) < size(sizes[1]) && size(sizes[1]) < size(sizes[2])))
+            sizes.forEach(function(name) { delete taken[name]; });
+
+        for (var key in taken)
+        {
+            result[key] = taken[key];
+            applied[key] = taken[key];
+        }
     }
 
     static FallSpeed(defaultSpeed)
