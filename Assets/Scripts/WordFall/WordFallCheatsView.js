@@ -3,6 +3,7 @@ globalThis.WordFallGame = globalThis.WordFallGame || {};
 // Читы: долгий тап по невидимой кнопке в правом верхнем углу открывает экран действий над
 // уровнем, ресурсами, полем, обучением, языком и сохранением игрока; отсюда же открывается редактор уровней.
 // Группы — вкладками сверху (листаются пальцем), действия группы — в прокручиваемом списке.
+// Вкладка «ПРАВИЛА» листает правила поля (WordFallCheatsView.Rules) поверх сцены и Live-ops.
 // Отладочная кнопка LangToggle на главном экране переключает язык одним тапом — с телефона
 
 WordFallCheatsView = class WordFallCheatsView extends o2.Component
@@ -62,6 +63,24 @@ WordFallCheatsView = class WordFallCheatsView extends o2.Component
             })(actions[name], this._Button(name));
         }
 
+        this._ruleButtons = {};
+        var rules = WordFallCheatsView.Rules;
+        for (var rule in rules)
+        {
+            (function(name) {
+                var button = self._Button(name);
+                if (button)
+                {
+                    self._ruleButtons[name] = button;
+                    button.onClick = function() { self.NextRule(name); };
+                }
+            })(rule);
+        }
+        var resetRules = this._Button("ResetRulesBtn");
+        if (resetRules)
+            resetRules.onClick = function() { self._FinishFx(); self._svc.DebugResetRules(); self._UpdateRules(); };
+        this._UpdateRules();
+
         this._tabs = [];
         this._pages = [];
         for (var i = 0; this._panel.GetChild("Tabs/Tab" + i); i++)
@@ -92,6 +111,86 @@ WordFallCheatsView = class WordFallCheatsView extends o2.Component
 
     GetTab() { return this._tab; }
 
+    // Правила поля вкладки «ПРАВИЛА» по именам кнопок: values — значения по кругу (поля конфига поля), text —
+    // подпись действующего значения
+    static get Rules()
+    {
+        var each = function(field, list) { return list.map(function(value) { var rule = {}; rule[field] = value; return rule; }); };
+        var onOff = function(field) { return function(c) { return c[field] ? "ВКЛ" : "ВЫКЛ"; }; };
+        var triple = function(fields, list) {
+            return list.map(function(values) { var rule = {}; fields.forEach(function(f, i) { rule[f] = values[i]; }); return rule; });
+        };
+        var sizes = ["bombGroupSize", "rocketGroupSize", "fireworksGroupSize"];
+        var lengths = ["bombWordLength", "rocketWordLength", "fireworksWordLength"];
+        return {
+            GroupBonusBtn: { name: "ОЧКИ ГРУППЫ", values: each("groupBonus", ["growing", "linear"]),
+                text: function(c) { return c.groupBonus == "linear" ? "x1 x2 x3 x4" : "x1 x2 x4 x7"; } },
+            BonusEarnBtn: { name: "БОНУСЫ", values: each("bonusEarn", ["group", "wordLength"]),
+                text: function(c) { return c.bonusEarn == "group" ? "ЗА ГРУППУ СОСЕДЕЙ" : "ЗА ДЛИНУ СЛОВА"; } },
+            GroupSizesBtn: { name: "БОНУСЫ ЗА ГРУППУ ИЗ", values: triple(sizes, [[3, 4, 5], [2, 3, 4], [4, 5, 6]]),
+                text: function(c) { return sizes.map(function(f) { return c[f]; }).join("/"); } },
+            WordLengthsBtn: { name: "БОНУСЫ ЗА СЛОВО ИЗ", values: triple(lengths, [[5, 6, 7], [4, 5, 6], [6, 7, 8]]),
+                text: function(c) { return lengths.map(function(f) { return c[f]; }).join("/"); } },
+            BonusUseBtn: { name: "БОНУС", values: each("bonusUse", ["wildcard", "nearby"]),
+                text: function(c) { return c.bonusUse == "wildcard" ? "ЛЮБОЙ БУКВОЙ" : "ОТ СЛОВА РЯДОМ"; } },
+            BagJokersBtn: { name: "ДЖОКЕРОВ В МЕШКЕ", values: each("bagJokers", [0, 1, 2, 3, 4]),
+                text: function(c) { return String(c.bagJokers); } },
+            BoardJokersBtn: { name: "ДЖОКЕРОВ НА ПОЛЕ", values: each("maxBoardJokers", [1, 2, 3, 4, 0]),
+                text: function(c) { return c.maxBoardJokers ? "НЕ БОЛЬШЕ " + c.maxBoardJokers : "БЕЗ ПРЕДЕЛА"; } },
+            LongWordsBtn: { name: "ДЛИННЫЕ СЛОВА", values: each("longWords", [true, false]), text: onOff("longWords") },
+            EasyBoardBtn: { name: "УПРОЩЁННОЕ ПОЛЕ", values: each("easyBoard", [true, false]), text: onOff("easyBoard") },
+            EasyWordsBtn: { name: "СЛОВА ПОЛЯ", values: each("easyBoardWords", [
+                    [{ length: 6, adjacent: 3, count: 1 }, { length: 5, adjacent: 3, count: 2 }, { length: 4, adjacent: 3, count: 3 }],
+                    [{ length: 6, adjacent: 4, count: 1 }, { length: 5, adjacent: 3, count: 3 }, { length: 4, adjacent: 3, count: 4 }],
+                    [{ length: 5, adjacent: 3, count: 1 }, { length: 4, adjacent: 3, count: 2 }]]),
+                text: function(c) {
+                    var words = c.easyBoardWords || [];
+                    var adjacent = words.map(function(s) { return s.adjacent; }).filter(function(n, i, all) { return all.indexOf(n) == i; });
+                    return words.map(function(s) { return s.length + "×" + s.count; }).join(" ") + " · РЯДОМ " + adjacent.join("/");
+                } },
+            FamiliarityBtn: { name: "ЗНАКОМОСТЬ СЛОВ", values: each("easyBoardFamiliarity", [5, 6, 7, 8, 9]),
+                text: function(c) { return "ОТ " + c.easyBoardFamiliarity; } }
+        };
+    }
+
+    // Следующее по кругу значение правила; действующее не из списка — первое. Уровень начинается заново
+    NextRule(name)
+    {
+        var rule = WordFallCheatsView.Rules[name];
+        var config = this._svc.GetBoardRules();
+        var current = rule.values.findIndex(function(values) {
+            for (var field in values)
+            {
+                if (JSON.stringify(values[field]) !== JSON.stringify(config[field]))
+                    return false;
+            }
+            return true;
+        });
+        this._FinishFx();
+        this._svc.DebugSetRules(rule.values[(current + 1) % rule.values.length]);
+        this._UpdateRules();
+    }
+
+    // Подписи кнопок правил по действующему конфигу поля; изменённые читом — оранжевые
+    _UpdateRules()
+    {
+        if (!this._svc || !this._ruleButtons)
+            return;
+
+        var config = this._svc.GetBoardRules();
+        var rules = WordFallCheatsView.Rules;
+        for (var name in this._ruleButtons)
+        {
+            var rule = rules[name];
+            var cheated = false;
+            for (var field in rule.values[0])
+                cheated = cheated || this._svc.IsRuleCheated(field);
+            var button = this._ruleButtons[name];
+            button.SetCaption(rule.name + ": " + rule.text(config));
+            button.GetLayer("back").drawable.color = cheated ? new Color4(238, 132, 38, 255) : new Color4(58, 64, 92, 255);
+        }
+    }
+
     // Кнопка действия по имени обёртки (страницы групп лежат в прокрутке)
     _Button(name)
     {
@@ -108,6 +207,7 @@ WordFallCheatsView = class WordFallCheatsView extends o2.Component
         if (this._open)
         {
             this._UpdateLanguageCaption();
+            this._UpdateRules();
             this._UpdateSaveInfo("");
         }
     }

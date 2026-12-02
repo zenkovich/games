@@ -219,6 +219,24 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        {
+                                            "Type": "o2::WidgetLayer",
+                                            "Value": {
+                                                "name": "newBack",
+                                                "mUID": 6977888284541361473,
+                                                "mDrawable": {
+                                                    "Type": "o2::Sprite",
+                                                    "Value": {
+                                                        "mImageAsset": {
+                                                            "id": "1e72c9f06970d9858690b45a0785e479",
+                                                            "path": "Generated/UI/Screen_Resources/Sprites/icon_tile_cream.png"
+                                                        }
+                                                    }
+                                                },
+                                                "mDepth": 0.5,
+                                                "mTransparency": 0.0
+                                            }
                                         }
                                     ]
                                 }
@@ -303,12 +321,12 @@
                                             "Value": {
                                                 "layout": {
                                                     "mAnchorMin": {
-                                                        "x": 0.7387,
-                                                        "y": 0.0721
+                                                        "x": 0.645,
+                                                        "y": 0.02
                                                     },
                                                     "mAnchorMax": {
-                                                        "x": 0.9459,
-                                                        "y": 0.3063
+                                                        "x": 0.975,
+                                                        "y": 0.36
                                                     }
                                                 },
                                                 "name": "points",
@@ -319,17 +337,21 @@
                                                     "Value": {
                                                         "mText": "",
                                                         "mColor": {
-                                                            "r": 53,
-                                                            "g": 26,
-                                                            "b": 14,
+                                                            "r": 255,
+                                                            "g": 255,
+                                                            "b": 255,
                                                             "a": 255
                                                         },
                                                         "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
-                                                        "mHeight": 19,
+                                                        "mHeight": 30,
                                                         "mSymbolsDistCoef": 1.0,
                                                         "mLinesDistanceCoef": 1.0,
                                                         "mVerAlign": "Middle",
-                                                        "mHorAlign": "Middle"
+                                                        "mHorAlign": "Middle",
+                                                        "mFontStyleAsset": {
+                                                            "id": "700987e74995f56231c8efd3393b2f19",
+                                                            "path": "WordFall/ScreenUI/tile_points.fntstyle"
+                                                        }
                                                     }
                                                 }
                                             }
@@ -376,12 +398,12 @@
                                             "Value": {
                                                 "layout": {
                                                     "mAnchorMin": {
-                                                        "x": 0.7387,
-                                                        "y": 0.0721
+                                                        "x": 0.645,
+                                                        "y": 0.02
                                                     },
                                                     "mAnchorMax": {
-                                                        "x": 0.9459,
-                                                        "y": 0.3063
+                                                        "x": 0.975,
+                                                        "y": 0.36
                                                     }
                                                 },
                                                 "name": "newPoints",
@@ -392,17 +414,21 @@
                                                     "Value": {
                                                         "mText": "",
                                                         "mColor": {
-                                                            "r": 53,
-                                                            "g": 26,
-                                                            "b": 14,
+                                                            "r": 255,
+                                                            "g": 255,
+                                                            "b": 255,
                                                             "a": 255
                                                         },
                                                         "mFontAssetId": "52656f68e975f0d31b362ff338edbbe3",
-                                                        "mHeight": 19,
+                                                        "mHeight": 30,
                                                         "mSymbolsDistCoef": 1.0,
                                                         "mLinesDistanceCoef": 1.0,
                                                         "mVerAlign": "Middle",
-                                                        "mHorAlign": "Middle"
+                                                        "mHorAlign": "Middle",
+                                                        "mFontStyleAsset": {
+                                                            "id": "700987e74995f56231c8efd3393b2f19",
+                                                            "path": "WordFall/ScreenUI/tile_points.fntstyle"
+                                                        }
                                                     }
                                                 },
                                                 "mTransparency": 0.0

@@ -34,13 +34,13 @@ WordFallWordAgent = class WordFallWordAgent
         var sum = 0, rare = 0, seen = {}, repeats = 0;
         for (var i = 0; i < word.length; i++)
         {
-            var value = values[word[i]] || 5;
+            var value = values[word[i]] || 3;
             sum += value;
-            rare += value >= 4 ? 1 : 0;
+            rare += value >= 3 ? 1 : 0;
             repeats += seen[word[i]] ? 1 : 0;
             seen[word[i]] = true;
         }
-        var avg = (sum/word.length - 1)/3;
+        var avg = (sum/word.length - 1)/2;
         var length = (word.length - 3)/5;
         var k = 0.5*Math.min(1, avg) + 0.25*Math.min(1, rare/2) + 0.15*Math.min(1, Math.max(0, length)) + 0.1*Math.min(1, repeats/2);
         return Math.min(1, Math.max(0, k));
@@ -98,15 +98,14 @@ WordFallWordAgent = class WordFallWordAgent
         return Math.max(10, Math.round(target/10)*10);
     }
 
-    // Очки слова при полуплотной выкладке: база × длина × кластер 1.5
+    // Очки слова при полуплотной выкладке: сумма номиналов × средний множитель соседства 1.5
     static EstimateWordScore(word, boardConfig)
     {
         var values = WordFallWordAgent._LetterValues(boardConfig);
         var base = 0;
         for (var i = 0; i < word.length; i++)
             base += values[word[i]] || 1;
-        var lengthMultiplier = word.length > 3 ? 1 + 0.25*(word.length - 3) : 1;
-        return Math.ceil(base*lengthMultiplier*1.5);
+        return Math.ceil(base*1.5);
     }
 
     // Сид подбора: от идентификатора уровня, иначе от его параметров

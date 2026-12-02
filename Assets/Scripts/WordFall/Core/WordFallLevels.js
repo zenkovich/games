@@ -98,7 +98,7 @@ WordFallLevels = class WordFallLevels
                 if (boardConfig.letters[i].letter == letter)
                     return boardConfig.letters[i].value;
             }
-            return 5;
+            return 3;
         };
 
         for (var attempt = 0; attempt < 30; attempt++)
@@ -107,7 +107,7 @@ WordFallLevels = class WordFallLevels
             var rare = false;
             for (var i = 0; i < word.length; i++)
             {
-                if (letterValue(word[i]) > 3)
+                if (letterValue(word[i]) >= 3)
                     rare = true;
             }
             if (!rare)

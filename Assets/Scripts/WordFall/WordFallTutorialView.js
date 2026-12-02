@@ -386,19 +386,22 @@ WordFallTutorialView = class WordFallTutorialView extends o2.Component
                          text: "Собирай слова из букв на поле.\nНажми буквы слова «" + word + "»",
                          until: function() { return svc.GetSelection().length >= seeded.length; } });
             steps.push({ key: "basics", block: false, target: "accept",
-                         text: "Слово готово!\nНажми ✓, чтобы принять",
+                         text: "Слово готово! Соседние буквы\nумножают очки: x2, x3…\nНажми ✓, чтобы принять",
                          until: function(view) { return svc.GetMovesLeft() < view._startMoves; } });
             steps.push({ key: "basics", block: true, target: "goals",
-                         text: "Буквы улетают в шкалу очков.\nЗаполни её и закрой задачи —\nходы ограничены!" });
+                         text: "Буквы улетают в шкалу очков.\nЧем темнее плашка, тем дороже\nбуква. Заполни шкалу и закрой\nзадачи — ходы ограничены!" });
         }
         if (!svc.IsTutorialSeen("boosters") && svc.GetLevelIndex() >= 1)
             steps.push({ key: "boosters", block: true, target: "boosters",
                          text: "Бустеры: молоток, подсказка,\nджокер — любая буква,\nперемешать — новые буквы" });
 
+        var rules = svc.GetBonusRules();
+        var bonusText = (rules.use == "wildcard" ? "Бонус * — любая буква:\nвставь его в слово,\nи он сработает" : "Бонус срабатывает от слова\nпо соседству") +
+            (rules.earn == "group" ? ".\n3 буквы рядом — бомба,\n4 — ракета, 5 — фейерверк" : ". Длинные слова\nдают новые бонусы");
         var elements = [
             { key: "ice", pred: function(t) { return t.ice > 0; }, text: "Лёд: буква видна,\nно не выбирается.\nРазбей словом по соседству" },
             { key: "stone", pred: function(t) { return t.stone > 0; }, text: "Камень ломают только бонусы:\nбомба, ракета, фейерверк" },
-            { key: "bonus", pred: function(t) { return t.powerup != ""; }, text: "Бонус срабатывает от слова\nпо соседству. Длинные слова\nдают новые бонусы" },
+            { key: "bonus", pred: function(t) { return t.powerup != ""; }, text: bonusText },
             { key: "crate", pred: function(t) { return t.crate > 0; }, text: "Ящик падает вместе с буквами.\nСлово рядом снимает прочность" },
             { key: "chain", pred: function(t) { return t.chained; }, text: "Цепь держит букву и всё\nнад ней. Используй её\nв слове — цепь спадёт" },
             { key: "snow", pred: function(t) { return t.snow; }, text: "Снежки сыплются сверху.\nСлово по соседству\nих растапливает" },

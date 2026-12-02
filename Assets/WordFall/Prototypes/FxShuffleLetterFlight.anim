@@ -442,6 +442,45 @@
                             }
                         }
                     }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "child/Lift/child/Plate/layer/newBack/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 7966377849595179223,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Broken",
+                                        "rightSupportPosition": 0.11333333333333333,
+                                        "rightSupportValue": 0.0
+                                    },
+                                    {
+                                        "uid": 7878967707385750123,
+                                        "value": 0.0,
+                                        "position": 0.33999999999999997,
+                                        "supportsType": "Broken",
+                                        "leftSupportPosition": -0.11333333333333333,
+                                        "leftSupportValue": 0.0,
+                                        "rightSupportPosition": 0.03333333333333335,
+                                        "rightSupportValue": 0.0
+                                    },
+                                    {
+                                        "uid": 5012396196770542333,
+                                        "value": 1.0,
+                                        "position": 0.44,
+                                        "supportsType": "Broken",
+                                        "leftSupportPosition": -0.03333333333333335,
+                                        "leftSupportValue": 0.0
+                                    }
+                                ]
+                            }
+                        }
+                    }
                 }
             ],
             "mDuration": 0.86

@@ -1,0 +1,29 @@
+{
+    "mEffectsMode": "WholeText",
+    "mEffects": [
+        {
+            "Type": "o2::FontColorEffect",
+            "Value": {
+                "color": {
+                    "r": 255,
+                    "g": 248,
+                    "b": 228,
+                    "a": 255
+                }
+            }
+        },
+        {
+            "Type": "o2::FontStrokeEffect",
+            "Value": {
+                "radius": 3.0,
+                "alphaThreshold": 100,
+                "color": {
+                    "r": 92,
+                    "g": 52,
+                    "b": 22,
+                    "a": 255
+                }
+            }
+        }
+    ]
+}

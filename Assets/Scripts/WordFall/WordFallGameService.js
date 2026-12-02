@@ -58,6 +58,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
         this._hintSearch = null;
         this._hintRevision = -1;
         this._selectionRevisions = 0; // сколько раз ревизию двинул только выбор букв: подсказке он не важен
+        this._ruleCheats = {};        // правила поля из чит-панели: поверх сцены и Live-ops, пока игра не закрыта
 
         WordFallGame.service = this;
     }
@@ -317,6 +318,8 @@ WordFallGameService = class WordFallGameService extends o2.Component
     // --- состояние для вьюх ---
 
     GetColumns() { this._EnsureStarted(); return this._level.GetBoard().GetColumns(); }
+    // Правила бонусов уровня: earn — wordLength | group, use — nearby | wildcard (см. DefaultBoardConfig)
+    GetBonusRules() { this._EnsureStarted(); var config = this._level.GetBoard().config; return { earn: config.bonusEarn, use: config.bonusUse }; }
     GetRows() { this._EnsureStarted(); return this._level.GetBoard().GetRows(); }
 
     // Плитка: {letter, value, ice, stone, doubled, joker, powerup, hole, crate, chained, snow, parcel, empty}
@@ -338,6 +341,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
             snow: tile.snow,
             parcel: tile.parcel,
             tint: tile.tint,
+            wildcard: this._level.GetBoard().IsWildcard(tile),
             empty: !WordBoard.IsTileOccupied(tile) && !WordBoard.IsTileStatic(tile)
         };
     }
@@ -393,6 +397,14 @@ WordFallGameService = class WordFallGameService extends o2.Component
     GetBoosterCharges(booster) { this._EnsureStarted(); return this._level.GetBoosterCharges(booster); }
     GetCurrentWord() { this._EnsureStarted(); return this._level.GetBoard().GetCurrentWord(); }
     IsCurrentWordValid() { this._EnsureStarted(); return this._dictionary.Contains(this._level.GetBoard().GetCurrentWord()); }
+
+    // Очки набранного слова: {score, multipliers, groups} — множитель каждой буквы выбора и размер её группы соседей
+    GetSelectionScore()
+    {
+        this._EnsureStarted();
+        var score = this._level.GetBoard().ComputeSelectionScore();
+        return { score: score.score, multipliers: score.multipliers, groups: score.groups };
+    }
 
     // Ревизия состояния: растёт при каждой мутации — вьюхи синкаются по ней
     GetRevision() { return this._revision; }
@@ -494,15 +506,31 @@ WordFallGameService = class WordFallGameService extends o2.Component
     DebugAddCharges(charges) { this._Debug(function(level) { level.DebugAddCharges(charges); }); this._SaveProgress(); }
     DebugLoseLevel() { this._Debug(function(level) { level.DebugLose(); }); }
 
+    // Правила поля: действующие (сцена, язык, Live-ops, читы) и из читов - {field: value} перекрывает остальные, пока
+    // игра не закрыта; уровень после смены начинается заново
+    GetBoardRules() { this._EnsureStarted(); return this._BoardConfig(); }
+    IsRuleCheated(field) { return this._ruleCheats[field] !== undefined; }
+    DebugSetRules(rules)
+    {
+        for (var field in rules)
+            this._ruleCheats[field] = JSON.parse(JSON.stringify(rules[field]));
+        this._RestartWithRules();
+    }
+    DebugResetRules()
+    {
+        this._ruleCheats = {};
+        this._RestartWithRules();
+    }
+
     // Экран макета: поле строками сверху вниз («.» — пустая клетка), номиналы, цвета плашек c/p/o/y — кремовая,
-    // персиковая, оранжевая, жёлтая (удвоенная); слова с состояниями букв n/f/a — обычная, найдена,
+    // карамельная, медная, жёлтая (удвоенная); слова с состояниями букв n/f/a — обычная, найдена,
     // в наборе; прочие задачи, ходы и счёт
     DebugApplyMock(mock)
     {
         this._Debug(function(level) {
             var board = level.GetBoard();
             var rows = mock.rows || [];
-            var tints = { c: 0, p: 1, o: 3, y: 0 };
+            var tints = { c: 0, p: 1, o: 2, y: 0 };
             for (var r = 0; r < rows.length; r++)
             {
                 for (var c = 0; c < rows[r].length; c++)
@@ -842,12 +870,22 @@ WordFallGameService = class WordFallGameService extends o2.Component
 
     _BoardConfig()
     {
-        return WordFallRemote.ApplyBoard(WordFallLanguages.ApplyBoard(WordFallConfigs.NormalizeBoard(this.boardConfig)));
+        var config = WordFallRemote.ApplyBoard(WordFallLanguages.ApplyBoard(WordFallConfigs.NormalizeBoard(this.boardConfig)));
+        for (var field in this._ruleCheats)
+            config[field] = this._ruleCheats[field];
+        return config;
+    }
+
+    _RestartWithRules()
+    {
+        this._EnsureStarted();
+        this._Dictionary();
+        this.StartLevel(this._levelIndex);
     }
 
     _Dictionary()
     {
-        this._dictionary = WordFallLanguages.Dictionary();
+        this._dictionary = WordFallLanguages.Dictionary(null, this._BoardConfig().longWords);
         return this._dictionary;
     }
 
@@ -1046,6 +1084,7 @@ WordFallGameService = class WordFallGameService extends o2.Component
             extraScore: result.extraScore,
             gain: result.gain,
             powerupEarned: result.powerupEarned,
+            powerupsEarned: (result.powerupsEarned || []).map(function(e) { return { kind: e.kind, c: e.c, r: e.r }; }),
             burned: WordFallCells.Copy(result.burned),
             activated: WordFallCells.Copy(result.activated),
             iceBroken: WordFallCells.Copy(result.iceBroken),
