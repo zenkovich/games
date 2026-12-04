@@ -61,9 +61,11 @@ WordFallConfigs = class WordFallConfigs
             longWords: false,
             // упрощённый вариант поля: при старте уровня на поле закладываются знакомые слова (узнаваемость не ниже
             // easyBoardFamiliarity) из easyBoardWords — count слов длины length, у каждого adjacent букв стоят рядом
-            // (ровно столько: остальные буквы слова их не касаются); не хватает места — сколько поместится, длинные первыми
+            // (ровно столько: остальные буквы слова их не касаются); не хватает места — сколько поместится, длинные первыми.
+            // Слова длин из easyBoardLevelWordLengths берутся из слов уровня такой длины, пока они есть
             easyBoard: false,
             easyBoardWords: [{ length: 6, adjacent: 3, count: 1 }, { length: 5, adjacent: 3, count: 2 }, { length: 4, adjacent: 3, count: 3 }],
+            easyBoardLevelWordLengths: [4, 5],
             easyBoardFamiliarity: 7,
             letters: WordFallConfigs.DefaultRussianLetters()
         };
