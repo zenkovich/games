@@ -26,12 +26,28 @@ namespace
         vertices.push_back(vertex);
     }
 
+    // Normal of a polygon counter-clockwise seen from where it points to
+    Vec3F PolygonNormal(const Vector<Vec3F>& points, int first, int count)
+    {
+        Vec3F normal;
+        for (int i = 0; i < count; i++)
+        {
+            const Vec3F& a = points[first + i];
+            const Vec3F& b = points[first + (i + 1)%count];
+            normal.x += (a.y - b.y)*(a.z + b.z);
+            normal.y += (a.z - b.z)*(a.x + b.x);
+            normal.z += (a.x - b.x)*(a.y + b.y);
+        }
+
+        return normal.SqrLength() > 1e-12f ? normal.Normalized() : Vec3F(0.0f, 0.0f, 1.0f);
+    }
+
     // A flat polygon as a fan; all of it painted with one point of the tile
     void AddCap(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points, int first,
                 int count, bool up, const Color4& color, const RectF& tile)
     {
         UInt base = (UInt)vertices.size();
-        Vec3F normal(0.0f, 0.0f, up ? 1.0f : -1.0f);
+        Vec3F normal = PolygonNormal(points, first, count)*(up ? 1.0f : -1.0f);
 
         for (int i = 0; i < count; i++)
             AddVertex(vertices, points[first + i], normal, TilePoint(tile, 0.5f, 0.5f), color);
@@ -135,7 +151,7 @@ void CastleGeometry::AddBox(std::vector<PieceVertex>& vertices, std::vector<UInt
 }
 
 void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
-                              const Color4& color, const Look& look, float tileSize)
+                              const Color4& color, const Look& look, float tileSize, bool wrap)
 {
     int count = points.Count()/2;
     if (count < 3)
@@ -164,6 +180,26 @@ void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UI
         Vec3F along = edge*(1.0f/edgeLength);
         Vec3F normal = along.Cross(high - low).Normalized();
         Vec3F rise = normal.Cross(along);
+
+        // A barrel: the tile goes once around it, every side lit alike
+        if (wrap)
+        {
+            float u0 = (float)i/(float)count;
+            float u1 = (float)(i + 1)/(float)count;
+            Vec3F outward = ((low + lowNext)*0.5f - Vec3F(0.0f, 0.0f, low.z)).Normalized();
+
+            UInt base = (UInt)vertices.size();
+            AddVertex(vertices, low, outward, TilePoint(look.tile, u0, 0.0f), color);
+            AddVertex(vertices, lowNext, outward, TilePoint(look.tile, u1, 0.0f), color);
+            AddVertex(vertices, highNext, outward, TilePoint(look.tile, u1, 1.0f), color);
+            AddVertex(vertices, high, outward, TilePoint(look.tile, u0, 1.0f), color);
+
+            const UInt quad[6] = { 0, 1, 2, 0, 2, 3 };
+            for (UInt index : quad)
+                indexes.push_back(base + index);
+
+            continue;
+        }
 
         // A slope takes as much of the tile as its size in tiles, all of it when it is bigger: the tiles of a
         // strip do not repeat. What looks down or stands upright is the dark inside of the slab
@@ -198,5 +234,82 @@ void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UI
             indexes.push_back(base + 2);
             indexes.push_back(base + 3);
         }
+    }
+}
+
+void CastleGeometry::AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
+                             float thickness, const Color4& color, const Look& look, float tileSize)
+{
+    int count = points.Count();
+    if (count < 3)
+        return;
+
+    Vec3F normal = PolygonNormal(points, 0, count);
+    Vec3F along = (points[1] - points[0]).Normalized();
+    Vec3F rise = normal.Cross(along);
+
+    // The outer face carries the tile at its world size, at most once; the rest is the dark underside
+    float minU = 1e9f, maxU = -1e9f, minV = 1e9f, maxV = -1e9f;
+    for (auto& point : points)
+    {
+        minU = Math::Min(minU, point.Dot(along));
+        maxU = Math::Max(maxU, point.Dot(along));
+        minV = Math::Min(minV, point.Dot(rise));
+        maxV = Math::Max(maxV, point.Dot(rise));
+    }
+
+    float spanU = Math::Max(maxU - minU, 0.01f);
+    float spanV = Math::Max(maxV - minV, 0.01f);
+    float shareU = Math::Min(1.0f, spanU/tileSize);
+    float shareV = Math::Min(1.0f, spanV/tileSize);
+
+    Color4 rimColor = Shade(color, look.rimShade);
+    Color4 inside = Shade(color, 0.55f);
+
+    UInt base = (UInt)vertices.size();
+    for (auto& point : points)
+    {
+        float u = 0.5f + ((point.Dot(along) - minU)/spanU - 0.5f)*shareU;
+        float v = (point.Dot(rise) - minV)/spanV*shareV;
+        AddVertex(vertices, point, (normal + rise*0.15f).Normalized(), TilePoint(look.tile, u, v), color);
+    }
+
+    for (int i = 1; i + 1 < count; i++)
+    {
+        indexes.push_back(base);
+        indexes.push_back(base + (UInt)i);
+        indexes.push_back(base + (UInt)(i + 1));
+    }
+
+    Vector<Vec3F> under;
+    for (auto& point : points)
+        under.Add(point - normal*thickness);
+
+    UInt bottom = (UInt)vertices.size();
+    for (auto& point : under)
+        AddVertex(vertices, point, normal*-1.0f, TilePoint(look.tile, 0.5f, 0.5f), inside);
+
+    for (int i = 1; i + 1 < count; i++)
+    {
+        indexes.push_back(bottom);
+        indexes.push_back(bottom + (UInt)(i + 1));
+        indexes.push_back(bottom + (UInt)i);
+    }
+
+    for (int i = 0; i < count; i++)
+    {
+        int next = (i + 1)%count;
+        Vec3F edge = points[next] - points[i];
+        Vec3F side = edge.Cross(normal).Normalized();
+
+        UInt first = (UInt)vertices.size();
+        AddVertex(vertices, points[i], side, TilePoint(look.tile, 0.5f, 0.1f), rimColor);
+        AddVertex(vertices, under[i], side, TilePoint(look.tile, 0.5f, 0.1f), rimColor);
+        AddVertex(vertices, under[next], side, TilePoint(look.tile, 0.5f, 0.1f), rimColor);
+        AddVertex(vertices, points[next], side, TilePoint(look.tile, 0.5f, 0.1f), rimColor);
+
+        const UInt quad[6] = { 0, 1, 2, 0, 2, 3 };
+        for (UInt index : quad)
+            indexes.push_back(first + index);
     }
 }

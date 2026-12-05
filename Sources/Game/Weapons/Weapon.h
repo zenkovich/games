@@ -40,8 +40,11 @@ public:
     // Gives the full ammo back @SCRIPTABLE
     void Refill();
 
-    // Spends one shot; false when there is none left
-    bool TakeShot();
+    // Sets the shots left
+    void SetAmmoLeft(int shots);
+
+    // Spends one shot unless the ammo is endless; false when there is none left
+    bool TakeShot(bool endless);
 
     // Turns the model along the direction and returns the muzzle position in the world
     Vec3F AimAt(const Vec3F& direction);
@@ -93,7 +96,8 @@ CLASS_METHODS_META(Weapon)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetTitle);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetAmmoLeft);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, Refill);
-    FUNCTION().PUBLIC().SIGNATURE(bool, TakeShot);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetAmmoLeft, int);
+    FUNCTION().PUBLIC().SIGNATURE(bool, TakeShot, bool);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, AimAt, const Vec3F&);
     FUNCTION().PUBLIC().SIGNATURE(void, PlayFire, const Vec3F&, const Quat&);
     FUNCTION().PRIVATE().SIGNATURE(void, OnStart);

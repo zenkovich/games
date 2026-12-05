@@ -1,0 +1,47 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 1046215873029271158,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 2809012634241389578,
+                                        "value": 1.0,
+                                        "position": 0.3,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 4565592171029299746,
+                                        "value": 1.0,
+                                        "position": 0.5,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 1769432082363534765,
+                                        "value": 0.0,
+                                        "position": 0.9,
+                                        "supportsType": "Linear"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "mDuration": 0.9
+        }
+    }
+}

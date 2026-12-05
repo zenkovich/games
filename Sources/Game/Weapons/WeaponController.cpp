@@ -2,6 +2,7 @@
 #include "WeaponController.h"
 
 #include "Physics/PhysicsUtils.h"
+#include "Effects/EffectPool.h"
 #include "Render/SceneLighting.h"
 #include "o2/Scene/Components/AnimationComponent.h"
 #include "o2/Scene/Scene.h"
@@ -49,6 +50,18 @@ void WeaponController::OnUpdate(float dt)
     bool released = area->TakeRelease();
 
     if (!inputEnabled)
+    {
+        if (mAiming)
+        {
+            mAiming = false;
+            HideAim();
+        }
+
+        return;
+    }
+
+    // A shot in the air that obeys the finger takes the presses instead of the aiming
+    if (UpdateControl())
     {
         if (mAiming)
         {
@@ -116,7 +129,23 @@ void WeaponController::SelectWeapon(int index)
     if (mWeapons.IsEmpty())
         return;
 
-    mSelected = Math::Clamp(index, 0, mWeapons.Count() - 1);
+    while (mAvailable.Count() < mWeapons.Count())
+        mAvailable.Add(1);
+
+    index = Math::Clamp(index, 0, mWeapons.Count() - 1);
+    if (!mAvailable[index])
+    {
+        for (int i = 0; i < mWeapons.Count(); i++)
+        {
+            if (mAvailable[i])
+            {
+                index = i;
+                break;
+            }
+        }
+    }
+
+    mSelected = index;
 
     for (int i = 0; i < mWeapons.Count(); i++)
         mWeapons[i]->GetActor()->SetEnabled(i == mSelected);
@@ -192,6 +221,163 @@ int WeaponController::GetFlyingProjectiles() const
 int WeaponController::GetShotsFired() const
 {
     return mShotsFired;
+}
+
+void WeaponController::SetWeaponAvailable(int index, bool available)
+{
+    CollectWeapons();
+    while (mAvailable.Count() < mWeapons.Count())
+        mAvailable.Add(1);
+
+    if (index >= 0 && index < mAvailable.Count())
+        mAvailable[index] = available ? 1 : 0;
+}
+
+bool WeaponController::IsWeaponAvailable(int index)
+{
+    CollectWeapons();
+    return index >= 0 && index < mWeapons.Count() && (index >= mAvailable.Count() || mAvailable[index]);
+}
+
+void WeaponController::SetWeaponAmmo(int index, int ammo)
+{
+    if (auto weapon = GetWeapon(index))
+        weapon->SetAmmoLeft(ammo);
+}
+
+void WeaponController::SetEndlessAmmo(bool endless)
+{
+    mEndless = endless;
+}
+
+bool WeaponController::IsEndlessAmmo() const
+{
+    return mEndless;
+}
+
+int WeaponController::GetArmedCharges() const
+{
+    int count = 0;
+    for (auto& shot : mShots)
+        count += shot.projectile->IsArmed() ? 1 : 0;
+
+    return count;
+}
+
+void WeaponController::DetonateCharges()
+{
+    for (auto& shot : mShots)
+    {
+        if (shot.projectile->IsArmed())
+            shot.projectile->Detonate();
+    }
+
+    PlayShake(explosionShake);
+}
+
+String WeaponController::GetControlHint() const
+{
+    auto shot = GetControlled();
+    if (!shot)
+        return String();
+
+    if (shot->harpoon)
+        return String("pull");
+
+    if (shot->guided)
+        return String("steer");
+
+    return String("split");
+}
+
+// The last shot fired that obeys the finger now
+Ref<Projectile> WeaponController::GetControlled() const
+{
+    for (int i = mShots.Count() - 1; i >= 0; i--)
+    {
+        if (mShots[i].projectile->IsControllable())
+            return mShots[i].projectile;
+    }
+
+    return nullptr;
+}
+
+// Hands the presses to the controlled shot: a harpoon is reeled in while held, a guided shot turns to
+// the finger, a cluster shot splits on a tap. Returns false when there is nothing to control
+bool WeaponController::UpdateControl()
+{
+    auto area = aimArea.Get();
+    auto shot = GetControlled();
+
+    for (auto& other : mShots)
+    {
+        if (other.projectile != shot && other.projectile->IsHooked())
+            other.projectile->SetPulling(false);
+    }
+
+    ShowRope();
+
+    if (!shot || !area)
+        return false;
+
+    bool down = area->IsDown() || holdControl;
+
+    if (shot->harpoon)
+        shot->SetPulling(down);
+    else if (shot->guided)
+    {
+        Vec3F target;
+        if (down && FindTarget(target))
+            shot->Steer(target);
+        else
+            shot->StopSteering();
+    }
+    else if (down)
+        shot->RequestSplit();
+
+    SceneLighting::MarkShadowsDirty();
+    return true;
+}
+
+// The rope of a hooked harpoon: from the launcher to the harpoon, hanging lower the slacker it is
+void WeaponController::ShowRope()
+{
+    auto line = rope.Get();
+    if (!line)
+        return;
+
+    Ref<Projectile> hooked;
+    for (auto& shot : mShots)
+    {
+        if (shot.projectile->HasRope())
+            hooked = shot.projectile;
+    }
+
+    if (!hooked)
+    {
+        if (line->IsShown())
+            line->Hide();
+
+        return;
+    }
+
+    Vec3F from = hooked->GetRopeAnchor();
+    Vec3F to = hooked->GetPosition();
+    float sag = hooked->IsPulling() ? ropeSag*0.1f : ropeSag;
+    int count = Math::Max(ropePoints, 2);
+
+    Vector<Vec3F> points;
+    for (int i = 0; i < count; i++)
+    {
+        float t = (float)i/(float)(count - 1);
+        points.Add(from + (to - from)*t - Vec3F(0.0f, 0.0f, sag*4.0f*t*(1.0f - t)));
+    }
+
+    Vec3F eye = from + Vec3F(0.0f, -1000.0f, 400.0f);
+    if (auto cameraActor = camera.Get())
+        eye = cameraActor->transform->GetWorldPosition();
+
+    line->Show(points, eye);
 }
 
 bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
@@ -351,7 +537,7 @@ void WeaponController::Fire()
     if (!weapon || mReload > 0.0f || !weapon->projectile)
         return;
 
-    if (!weapon->TakeShot())
+    if (!weapon->TakeShot(mEndless))
         return;
 
     mReload = weapon->reloadTime;
@@ -365,9 +551,6 @@ void WeaponController::Fire()
     // Projectile models look along +Y, like the weapons
     Quat heading = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), std::atan2(-forward.x, forward.y))*
         Quat::FromAxisAngle(Vec3F(1.0f, 0.0f, 0.0f), std::asin(Math::Clamp(forward.z, -1.0f, 1.0f)));
-
-    auto prevMode = Actor::GetDefaultCreationMode();
-    Actor::SetDefaultCreationMode(ActorCreateMode::InScene);
 
     int shots = Math::Max(1, weapon->shots);
     for (int i = 0; i < shots; i++)
@@ -385,37 +568,9 @@ void WeaponController::Fire()
             position += scatter*Math::Random(0.0f, 18.0f);
         }
 
-        Shot shot;
-        shot.source = weapon->projectile.Get();
-
-        // A landed shot of the same prototype flies again; a new one is made when there is none
-        for (int k = mSpares.Count() - 1; k >= 0; k--)
-        {
-            if (mSpares[k].source != shot.source)
-                continue;
-
-            shot.projectile = mSpares[k].projectile;
-            mSpares.RemoveAt(k);
-            break;
-        }
-
-        if (shot.projectile)
-            PhysicsUtils::ReviveBody(DynamicCast<RigidBody3D>(shot.projectile->GetActor()), position, heading);
-        else if (auto actor = weapon->projectile.Get()->Instantiate())
-        {
-            actor->transform->SetWorldPosition(position);
-            actor->transform->SetRotation(heading);
-            shot.projectile = actor->GetComponent<Projectile>();
-        }
-
-        if (!shot.projectile)
-            continue;
-
-        shot.projectile->Launch(castle.GetRef(), velocity);
-        mShots.Add(shot);
+        if (auto shot = LaunchShot(weapon->projectile.Get(), position, heading, velocity))
+            shot->SetRopeAnchor(mMuzzle);
     }
-
-    Actor::SetDefaultCreationMode(prevMode);
 
     weapon->PlayFire(mMuzzle, heading);
     PlayShake(shotShake);
@@ -429,10 +584,75 @@ void WeaponController::Fire()
     }
 }
 
+// A landed shot of the same prototype flies again; a new one is made when there is none
+Ref<Projectile> WeaponController::LaunchShot(const ActorAsset* source, const Vec3F& position, const Quat& heading,
+                                             const Vec3F& velocity)
+{
+    if (!source)
+        return nullptr;
+
+    Shot shot;
+    shot.source = source;
+
+    for (int k = mSpares.Count() - 1; k >= 0; k--)
+    {
+        if (mSpares[k].source != source)
+            continue;
+
+        shot.projectile = mSpares[k].projectile;
+        mSpares.RemoveAt(k);
+        break;
+    }
+
+    auto prevMode = Actor::GetDefaultCreationMode();
+    Actor::SetDefaultCreationMode(ActorCreateMode::InScene);
+
+    if (shot.projectile)
+        PhysicsUtils::ReviveBody(DynamicCast<RigidBody3D>(shot.projectile->GetActor()), position, heading);
+    else if (auto actor = source->Instantiate())
+    {
+        actor->transform->SetWorldPosition(position);
+        actor->transform->SetRotation(heading);
+        shot.projectile = actor->GetComponent<Projectile>();
+    }
+
+    Actor::SetDefaultCreationMode(prevMode);
+
+    if (!shot.projectile)
+        return nullptr;
+
+    shot.projectile->Launch(castle.GetRef(), velocity);
+    mShots.Add(shot);
+    return shot.projectile;
+}
+
+// A cluster shot gives way to its bomblets flying apart around its course
+void WeaponController::SplitCluster(const Ref<Projectile>& shot)
+{
+    const ActorAsset* bomblet = shot->cluster ? shot->cluster.Get() : nullptr;
+    Vec3F position = shot->GetPosition();
+    Vec3F velocity = shot->GetVelocity();
+    int count = shot->clusterCount;
+    float spread = shot->clusterSpread;
+
+    shot->Remove();
+    EffectPool::Play(shot->hitEffect, position);
+
+    for (int i = 0; i < count; i++)
+    {
+        float angle = Math::PI()*2.0f*((float)i + Math::Random(0.0f, 0.6f))/(float)count;
+        Vec3F scatter(std::cos(angle), std::sin(angle)*0.6f, Math::Random(-0.3f, 0.5f));
+        LaunchShot(bomblet, position + scatter*20.0f, Quat(), velocity*0.85f + scatter*(spread*Math::Random(0.6f, 1.0f)));
+    }
+}
+
 void WeaponController::UpdateProjectiles()
 {
     for (int i = mShots.Count() - 1; i >= 0; i--)
     {
+        if (mShots[i].projectile->TakeSplit())
+            SplitCluster(mShots[i].projectile);
+
         if (mShots[i].projectile->TakeExplosion())
             PlayShake(explosionShake);
 

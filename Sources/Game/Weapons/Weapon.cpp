@@ -28,10 +28,19 @@ void Weapon::Refill()
     mStarted = true;
 }
 
-bool Weapon::TakeShot()
+void Weapon::SetAmmoLeft(int shots)
+{
+    mAmmoLeft = Math::Max(0, shots);
+    mStarted = true;
+}
+
+bool Weapon::TakeShot(bool endless)
 {
     if (!mStarted)
         Refill();
+
+    if (endless)
+        return true;
 
     if (mAmmoLeft <= 0)
         return false;

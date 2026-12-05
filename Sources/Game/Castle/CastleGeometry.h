@@ -47,5 +47,10 @@ namespace CastleGeometry
     // Adds a prism: points are its bottom ring, then the top ring of the same count, counter-clockwise from above;
     // a top ring gathered in one point makes a spike. tileSize is the world size the tile covers on the slopes
     void AddPrism(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
-                  const Color4& color, const Look& look, float tileSize);
+                  const Color4& color, const Look& look, float tileSize, bool wrap = false);
+
+    // Adds a thin plate: points are the corners of its outer face, counter-clockwise seen from outside;
+    // the plate goes thickness deep under them. The outer face carries the tile at its world size
+    void AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
+                 float thickness, const Color4& color, const Look& look, float tileSize);
 }

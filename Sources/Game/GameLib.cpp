@@ -1,7 +1,11 @@
+extern void __RegisterEnum__CastleMaterialInfo__Fracture();
+extern void __RegisterEnum__CastleArchitect__Layout();
 extern void __RegisterEnum__CastleArchitect__Top();
 extern void __RegisterEnum__CastlePieceDef__Kind();
 extern void __RegisterEnum__CastlePieceDef__Shape();
+extern void __RegisterEnum__CastleJointDef__Kind();
 extern void __RegisterClass__CastleTheme();
+extern void __RegisterClass__CastleMaterialInfo();
 extern void __RegisterClass__Castle();
 extern void __RegisterClass__EffectPool();
 extern void __RegisterClass__PyramidSpawner();
@@ -18,10 +22,14 @@ extern void __RegisterClass__WeaponController();
 
 extern void InitializeTypesGameLib()
 {
+    __RegisterEnum__CastleMaterialInfo__Fracture();
+    __RegisterEnum__CastleArchitect__Layout();
     __RegisterEnum__CastleArchitect__Top();
     __RegisterEnum__CastlePieceDef__Kind();
     __RegisterEnum__CastlePieceDef__Shape();
+    __RegisterEnum__CastleJointDef__Kind();
     __RegisterClass__CastleTheme();
+    __RegisterClass__CastleMaterialInfo();
     __RegisterClass__Castle();
     __RegisterClass__EffectPool();
     __RegisterClass__PyramidSpawner();

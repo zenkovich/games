@@ -26,7 +26,7 @@ public:
     // Returns true once after the press was released
     bool TakeRelease();
 
-    // Returns true while the press is held
+    // Returns true while the press is held @SCRIPTABLE
     bool IsDown() const;
 
     // Returns the cursor in the frame: -1..1 from left to right and from bottom to top
@@ -76,7 +76,7 @@ CLASS_METHODS_META(AimArea)
     FUNCTION().PUBLIC().CONSTRUCTOR(const AimArea&);
     FUNCTION().PUBLIC().SIGNATURE(bool, TakePress);
     FUNCTION().PUBLIC().SIGNATURE(bool, TakeRelease);
-    FUNCTION().PUBLIC().SIGNATURE(bool, IsDown);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsDown);
     FUNCTION().PUBLIC().SIGNATURE(Vec2F, GetCursor);
     FUNCTION().PUBLIC().SIGNATURE(float, GetAspect);
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);

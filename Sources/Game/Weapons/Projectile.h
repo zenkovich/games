@@ -10,7 +10,9 @@ using namespace o2;
 
 // What a weapon fires. Lives on a RigidBody3D actor of a projectile prototype: the body does the
 // flying and the hitting, this component adds what the type of the shot is about - smashing through
-// several pieces, exploding on the first hit - and removes the shot when its time is over
+// several pieces, exploding, setting wood on fire, sticking in and being pulled back on a rope, following
+// the finger, splitting into bomblets, waiting stuck for the detonation - and removes the shot when its
+// time is over. A shot is used again and again
 class Projectile: public Component
 {
 public:
@@ -28,8 +30,27 @@ public:
     float explosionDamage = 0.0f;  // Damage to a piece at the center of the explosion @SERIALIZABLE @EDITOR_PROPERTY
     float explosionImpulse = 0.0f; // Push of the explosion per square meter of the surface facing it @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<ActorAsset> hitEffect;       // Spawned at the first hit @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ActorAsset> explosionEffect; // Spawned where it explodes @SERIALIZABLE @EDITOR_PROPERTY
+    float igniteRadius = 0.0f; // Sets the flammable pieces this close to the first hit on fire @SERIALIZABLE @EDITOR_PROPERTY
+
+    bool  harpoon = false;     // Sticks into what it hits; held, the rope reels it back @SERIALIZABLE @EDITOR_PROPERTY
+    float pullForce = 110.0f;  // Most the winch pulls with, newtons @SERIALIZABLE @EDITOR_PROPERTY
+    float pullSpeed = 4.5f;    // Speed the winch reels in at, meters a second @SERIALIZABLE @EDITOR_PROPERTY
+    float holdForce = 160.0f;  // Pull that tears the harpoon out of what it is stuck in @SERIALIZABLE @EDITOR_PROPERTY
+    float ropeTime = 7.0f;     // Seconds the rope holds after the harpoon has stuck @SERIALIZABLE @EDITOR_PROPERTY
+
+    bool  guided = false;      // Turns towards the point under the finger while it is held @SERIALIZABLE @EDITOR_PROPERTY
+    float turnRate = 2.4f;     // Radians a second @SERIALIZABLE @EDITOR_PROPERTY
+    float thrust = 2300.0f;    // Speed the engine keeps while the fuel lasts, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    float fuel = 4.0f;         // Seconds the engine works @SERIALIZABLE @EDITOR_PROPERTY
+
+    int   clusterCount = 0;        // Bomblets it splits into on a tap, or by itself when it starts to fall @SERIALIZABLE @EDITOR_PROPERTY
+    float clusterSpread = 380.0f;  // Speed the bomblets fly apart with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> cluster;  // Prototype of a bomblet @SERIALIZABLE @EDITOR_PROPERTY
+
+    bool  sticky = false;      // Sticks where it hits and waits for the detonation @SERIALIZABLE @EDITOR_PROPERTY
+
+    AssetRef<ActorAsset> hitEffect;       // Played at the first hit @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> explosionEffect; // Played where it explodes @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Starts the flight with a velocity in world units per second
@@ -43,6 +64,48 @@ public:
 
     // Takes the shot out of the game
     void Remove();
+
+    // Returns true while the player may steer, split or pull it
+    bool IsControllable() const;
+
+    // Returns true when it is a harpoon stuck in something, on its rope
+    bool IsHooked() const;
+
+    // Returns true while a harpoon has its rope: flying out or hooked
+    bool HasRope() const;
+
+    // Returns true when it is a charge stuck and waiting for the detonation
+    bool IsArmed() const;
+
+    // Where the rope of a harpoon goes from
+    void SetRopeAnchor(const Vec3F& anchor);
+
+    const Vec3F& GetRopeAnchor() const;
+
+    // Reels a hooked harpoon in while true
+    void SetPulling(bool pulling);
+
+    bool IsPulling() const;
+
+    // Turns a guided shot towards the point; StopSteering lets it fly on
+    void Steer(const Vec3F& target);
+
+    void StopSteering();
+
+    // Asks a cluster shot to split
+    void RequestSplit();
+
+    // Returns true once when a cluster shot should split now
+    bool TakeSplit();
+
+    // Sets a stuck charge off
+    void Detonate();
+
+    // Returns the position of the shot
+    Vec3F GetPosition() const;
+
+    // Returns the velocity of the shot, world units a second
+    Vec3F GetVelocity() const;
 
     SERIALIZABLE(Projectile);
     CLONEABLE_REF(Projectile);
@@ -59,6 +122,20 @@ private:
     bool  mExploded = false;
     bool  mDead = false;
 
+    b3JointId mStick = {};    // Weld of a harpoon or a charge to what it is stuck in
+    bool  mStuck = false;
+    bool  mPulling = false;
+    float mRopeLeft = 0.0f;
+    Vec3F mRopeAnchor;
+
+    float mFuelLeft = 0.0f;
+    bool  mSteering = false;
+    Vec3F mSteerTarget;
+
+    bool  mSplitWanted = false;
+    bool  mSplit = false;
+    float mFalling = 0.0f;
+
     UInt64 mLastHitsSignature = 0;
 
 private:
@@ -67,6 +144,11 @@ private:
 
     void ProcessHits();
     void OnHit(b3BodyId other, bool otherValid, const Vec3F& point);
+    void Stick(b3BodyId other, bool otherValid, const Vec3F& point);
+    void Unhook();
+    void UpdateHarpoon(float dt);
+    void UpdateGuidance(float dt);
+    void FaceVelocity();
 
     REF_COUNTERABLE_IMPL(Component);
 };
@@ -89,6 +171,20 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionDamage);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionImpulse);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(igniteRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(harpoon);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(110.0f).NAME(pullForce);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.5f).NAME(pullSpeed);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(holdForce);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7.0f).NAME(ropeTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(guided);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.4f).NAME(turnRate);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2300.0f).NAME(thrust);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.0f).NAME(fuel);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(clusterCount);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(380.0f).NAME(clusterSpread);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(cluster);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(sticky);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(hitEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(explosionEffect);
     FIELD().PRIVATE().NAME(mCastle);
@@ -100,6 +196,17 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHit);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mExploded);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mDead);
+    FIELD().PRIVATE().NAME(mStick);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mStuck);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPulling);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRopeLeft);
+    FIELD().PRIVATE().NAME(mRopeAnchor);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mFuelLeft);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSteering);
+    FIELD().PRIVATE().NAME(mSteerTarget);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSplitWanted);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSplit);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mFalling);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLastHitsSignature);
 }
 END_META;
@@ -110,10 +217,30 @@ CLASS_METHODS_META(Projectile)
     FUNCTION().PUBLIC().SIGNATURE(bool, TakeExplosion);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsDead);
     FUNCTION().PUBLIC().SIGNATURE(void, Remove);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsControllable);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsHooked);
+    FUNCTION().PUBLIC().SIGNATURE(bool, HasRope);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsArmed);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetRopeAnchor, const Vec3F&);
+    FUNCTION().PUBLIC().SIGNATURE(const Vec3F&, GetRopeAnchor);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetPulling, bool);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsPulling);
+    FUNCTION().PUBLIC().SIGNATURE(void, Steer, const Vec3F&);
+    FUNCTION().PUBLIC().SIGNATURE(void, StopSteering);
+    FUNCTION().PUBLIC().SIGNATURE(void, RequestSplit);
+    FUNCTION().PUBLIC().SIGNATURE(bool, TakeSplit);
+    FUNCTION().PUBLIC().SIGNATURE(void, Detonate);
+    FUNCTION().PUBLIC().SIGNATURE(Vec3F, GetPosition);
+    FUNCTION().PUBLIC().SIGNATURE(Vec3F, GetVelocity);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnFixedUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, ProcessHits);
     FUNCTION().PRIVATE().SIGNATURE(void, OnHit, b3BodyId, bool, const Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, Stick, b3BodyId, bool, const Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, Unhook);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateHarpoon, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateGuidance, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, FaceVelocity);
 }
 END_META;
 // --- END META ---

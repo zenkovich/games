@@ -1,0 +1,392 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "rocket",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 743929137848600523,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::BoxCollider3D",
+                    "Data": {
+                        "mSize": {
+                            "x": 30.0,
+                            "y": 120.0,
+                            "z": 30.0
+                        },
+                        "mDensity": 10.0,
+                        "mFriction": 0.5,
+                        "mId": 7929946896159033660
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 8.0,
+                        "guided": true,
+                        "turnRate": 2.4,
+                        "thrust": 2300.0,
+                        "fuel": 4.0,
+                        "explosionRadius": 170.0,
+                        "explosionDamage": 7.5,
+                        "explosionImpulse": 1.3,
+                        "explosionEffect": {
+                            "id": "0523188ec60c83d609d85b5d40e1e274",
+                            "path": "Effects/Explosion.proto"
+                        },
+                        "mId": 2992906262785078851
+                    }
+                }
+            ],
+            "Children": [
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "body",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 8541026359696495935,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 30.0,
+                                        "y": 100.0,
+                                        "z": 30.0
+                                    },
+                                    "mColor": {
+                                        "r": 214,
+                                        "g": 60,
+                                        "b": 52,
+                                        "a": 255
+                                    },
+                                    "mPrimitiveType": "Cylinder",
+                                    "mSegments": 10,
+                                    "mId": 5018049450531850587
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "tip",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 481347077465950124,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "position": {
+                                "x": 0.0,
+                                "y": 56.0,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 30.0,
+                                        "y": 40.0,
+                                        "z": 30.0
+                                    },
+                                    "mColor": {
+                                        "r": 210,
+                                        "g": 164,
+                                        "b": 74,
+                                        "a": 255
+                                    },
+                                    "mPrimitiveType": "Sphere",
+                                    "mSegments": 8,
+                                    "mId": 4856710088770154272
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "fin a",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 8560866798106747480,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "position": {
+                                "x": 0.0,
+                                "y": -44.0,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 60.0,
+                                        "y": 24.0,
+                                        "z": 4.0
+                                    },
+                                    "mColor": {
+                                        "r": 240,
+                                        "g": 200,
+                                        "b": 70,
+                                        "a": 255
+                                    },
+                                    "mId": 8255483922767538379
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "fin b",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 3997896518949122772,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "position": {
+                                "x": 0.0,
+                                "y": -44.0,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 4.0,
+                                        "y": 24.0,
+                                        "z": 60.0
+                                    },
+                                    "mColor": {
+                                        "r": 240,
+                                        "g": 200,
+                                        "b": 70,
+                                        "a": 255
+                                    },
+                                    "mId": 7119736608619409252
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "trail",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 5604549048204747836,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "position": {
+                                "x": 0.0,
+                                "y": -62.0,
+                                "z": 0.0
+                            },
+                            "size": {
+                                "x": 12.0,
+                                "y": 12.0,
+                                "z": 12.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::ParticlesEmitterComponent",
+                                "Data": {
+                                    "mDuration": 0.76,
+                                    "mEndTime": 0.76,
+                                    "mPlaying": true,
+                                    "mParticlesSource": {
+                                        "Type": "o2::SingleSpriteParticleSource",
+                                        "Value": {
+                                            "image": {
+                                                "id": "735775b2d5b5b33661bc7b203bd30eb0",
+                                                "path": "Effects/Sprites/smoke.png"
+                                            }
+                                        }
+                                    },
+                                    "mShape": {
+                                        "Type": "o2::SphereParticlesEmitterShape",
+                                        "Value": {}
+                                    },
+                                    "mEffects": [
+                                        {
+                                            "Type": "o2::ParticlesDampingEffect",
+                                            "Value": {
+                                                "mDamping": 1.5
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesColorEffect",
+                                            "Value": {
+                                                "colorGradient": {
+                                                    "Type": "o2::ColorGradient",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 5975897745634185380,
+                                                                "color": {
+                                                                    "r": 255,
+                                                                    "g": 220,
+                                                                    "b": 120,
+                                                                    "a": 230
+                                                                },
+                                                                "position": 0.0
+                                                            },
+                                                            {
+                                                                "uid": 1101261068408472629,
+                                                                "color": {
+                                                                    "r": 230,
+                                                                    "g": 230,
+                                                                    "b": 230,
+                                                                    "a": 180
+                                                                },
+                                                                "position": 0.2
+                                                            },
+                                                            {
+                                                                "uid": 5095116270618702308,
+                                                                "color": {
+                                                                    "r": 220,
+                                                                    "g": 220,
+                                                                    "b": 220,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 1.0
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesSizeEffect",
+                                            "Value": {
+                                                "curve": {
+                                                    "Type": "o2::Curve",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 8871743713808956920,
+                                                                "value": 0.4,
+                                                                "position": 0.0,
+                                                                "supportsType": "Linear"
+                                                            },
+                                                            {
+                                                                "uid": 5177355295355096048,
+                                                                "value": 1.3,
+                                                                "position": 1.0,
+                                                                "supportsType": "Linear"
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "mParticlesNumLimit": 34,
+                                    "mIsParticlesRelative": false,
+                                    "mIs3D": true,
+                                    "mEmissionDuration": 0.06,
+                                    "mParticlesLifetime": 0.7,
+                                    "mParticlesLifetimeRange": 0.0,
+                                    "mEmitParticlesPerSecond": 40.0,
+                                    "mInitialAngle": 0.0,
+                                    "mInitialAngleRange": 180.0,
+                                    "mInitialSize": 0.4,
+                                    "mInitialSizeRange": 0.12,
+                                    "mInitialSpeed": 40.0,
+                                    "mInitialSpeedRangle": 16.0,
+                                    "mInitialMoveDirectionRange": 25.0,
+                                    "mInitialMoveDirection3D": {
+                                        "x": 0.0,
+                                        "y": -1.0,
+                                        "z": 0.0
+                                    },
+                                    "mPivot": {
+                                        "x": 0.5,
+                                        "y": 0.5,
+                                        "z": 0.0
+                                    },
+                                    "mLoop": "Repeat",
+                                    "mId": 3007307106686027104
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    }
+}

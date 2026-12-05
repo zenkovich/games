@@ -8,32 +8,55 @@
 
 using namespace o2;
 
-// One rigid piece of a castle: a brick, a timber of the frame, a slab of a roof, a door leaf or a flag pole
+// What a castle piece is made of; the castle keeps a table of their physics and looks by these indices
+namespace CastleMaterials
+{
+    const int Stone = 0;     // Ordinary bricks
+    const int Sandstone = 1; // Softer bricks
+    const int Adobe = 2;     // Mud bricks: crumble at once
+    const int Granite = 3;   // Hard dark stone
+    const int Timber = 4;    // Posts, beams, rafters: bend, then snap
+    const int Planks = 5;    // Boards, floors, doors: snap in two
+    const int Glass = 6;     // Window panes: shatter at a touch
+    const int Iron = 7;      // Bands, bars, gates: bend and hardly break
+    const int Tiles = 8;     // Roof sheets
+    const int Barrel = 9;    // Powder barrels: explode
+    const int Powder = 10;   // Powder crates: explode harder
+    const int Count = 11;
+}
+
+// One rigid piece of a castle
 struct CastlePieceDef
 {
-    enum class Kind { Brick, Wood, Roof, Door, Pole };
-    enum class Shape { Box, Prism };
+    enum class Kind { Brick, Wood, Roof, Door, Pole, Glass, Explosive };
+    enum class Shape { Box, Prism, Slab };
 
     Kind  kind = Kind::Brick;
     Shape shape = Shape::Box;
-    Vec3F position;        // Center of a box; origin of the points of a prism, castle local space
-    Vec3F size;            // Box extents; bounds of a prism
-    Vector<Vec3F> points;  // Prism: its bottom ring, then the top ring of the same count, counter-clockwise from above
-    Vec3F outward;         // Unit normal of the face a brick shows outside of the wall, zero for the rest
-    float relief = 0.0f;   // How far that face stands out of the wall; the look only, the body stays on the grid
-    int   tint = 0;        // Shade variant inside the kind
-    float strength = 1.0f; // Multiplier of the kind's base strength
+    int   material = CastleMaterials::Stone;
+    int   stage = 0;           // Barrier the piece belongs to, from the front one
+    Vec3F position;            // Center of a box; origin of the points of a prism or a slab, castle local space
+    Quat  rotation;            // Turn of a box
+    Vec3F size;                // Box extents; bounds of a prism; a slab: bounds and its thickness in z
+    Vector<Vec3F> points;      // Prism: bottom ring then top ring, counter-clockwise from above;
+                               // slab: corners of its outer face, counter-clockwise seen from outside
+    Vec3F outward;             // Unit normal of the face a brick shows outside of the wall, zero for the rest
+    float relief = 0.0f;       // How far that face stands out of the wall; the look only, the body stays on the grid
+    int   tint = 0;            // Shade variant inside the material
+    float strength = 1.0f;     // Multiplier of the material's strength
 };
 
-// A breakable weld between two pieces; pieceB < 0 welds to the ground. A tie is a soft weld that
-// holds masonry to the timber frame and gives before it tears
+// A weld between two pieces; pieceB < 0 welds to the ground. A tie is a soft weld that holds masonry
+// and sheets to timber; a bend joins the two halves of a beam and yields before it breaks
 struct CastleJointDef
 {
+    enum class Kind { Weld, Tie, Bend };
+
     int   pieceA = -1;
     int   pieceB = -1;
     Vec3F anchor;
     float strength = 1.0f;
-    bool  tie = false;
+    Kind  kind = Kind::Weld;
 };
 
 // A cloth on a pole piece
@@ -46,12 +69,21 @@ struct CastleFlagDef
     int   style = 0;     // 0 banner, 1 pennant, 2 swallowtail
 };
 
-// What the architect hands to the builder: every piece and joint of one castle
+// One barrier of a level: the first is the closest to the player, the last is the castle itself
+struct CastleStageDef
+{
+    String name;
+    Vec3F  boundsMin;
+    Vec3F  boundsMax;
+};
+
+// What the architect hands to the builder: every piece and joint of one level
 struct CastleBlueprint
 {
     Vector<CastlePieceDef> pieces;
     Vector<CastleJointDef> joints;
     Vector<CastleFlagDef>  flags;
+    Vector<CastleStageDef> stages;
 
     Vec3F  boundsMin;
     Vec3F  boundsMax;
@@ -65,4 +97,6 @@ struct CastleBlueprint
 PRE_ENUM_META(CastlePieceDef::Kind);
 
 PRE_ENUM_META(CastlePieceDef::Shape);
+
+PRE_ENUM_META(CastleJointDef::Kind);
 // --- END META ---
