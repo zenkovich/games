@@ -1,0 +1,168 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "bomb",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 8193370327701997138,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::MeshPrimitiveComponent",
+                    "Data": {
+                        "mSize": {
+                            "x": 62.0,
+                            "y": 62.0,
+                            "z": 62.0
+                        },
+                        "mColor": {
+                            "r": 38,
+                            "g": 38,
+                            "b": 46,
+                            "a": 255
+                        },
+                        "mPrimitiveType": "Sphere",
+                        "mSegments": 14,
+                        "mId": 529213958719612697
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 31.0,
+                        "mDensity": 6.0,
+                        "mFriction": 0.6,
+                        "mId": 6721611563360685912
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 8.0,
+                        "explosionRadius": 280.0,
+                        "explosionDamage": 12.0,
+                        "explosionImpulse": 5.0,
+                        "explosionEffect": {
+                            "id": "0523188ec60c83d609d85b5d40e1e274",
+                            "path": "Effects/Explosion.proto"
+                        },
+                        "mId": 6504748092109920373
+                    }
+                }
+            ],
+            "Children": [
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "fuse",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 7325634191837982616,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "position": {
+                                "x": 0.0,
+                                "y": 0.0,
+                                "z": 36.0
+                            },
+                            "eulerAngles": {
+                                "x": 1.5707963267948966,
+                                "y": 0.0,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 9.0,
+                                        "y": 22.0,
+                                        "z": 9.0
+                                    },
+                                    "mColor": {
+                                        "r": 218,
+                                        "g": 200,
+                                        "b": 152,
+                                        "a": 255
+                                    },
+                                    "mPrimitiveType": "Cylinder",
+                                    "mId": 8568113098853489610
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "spark",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 1443711674381170248,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "position": {
+                                "x": 0.0,
+                                "y": 0.0,
+                                "z": 50.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 14.0,
+                                        "y": 14.0,
+                                        "z": 14.0
+                                    },
+                                    "mColor": {
+                                        "r": 255,
+                                        "g": 190,
+                                        "b": 60,
+                                        "a": 255
+                                    },
+                                    "mPrimitiveType": "Sphere",
+                                    "mSegments": 6,
+                                    "mId": 1945900600672861347
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    }
+}

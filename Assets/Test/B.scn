@@ -1,0 +1,347 @@
+{
+    "Layers": [
+        {
+            "mName": "Default"
+        },
+        {
+            "mName": "3D"
+        },
+        {
+            "mName": "2D"
+        }
+    ],
+    "DefaultLayer": "Default",
+    "Tags": null,
+    "Actors": [
+        {
+            "Type": "o2::Actor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "player",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "3D"
+                    }
+                },
+                "Id": 3102627818950866133,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    },
+                    "position": {
+                        "x": 0.0,
+                        "y": -1750.0,
+                        "z": 0.0
+                    }
+                },
+                "Children": [
+                    {
+                        "Type": "o2::Actor",
+                        "Data": {
+                            "mInheritDrawingDepthFromParent": false,
+                            "mName": "camera rig",
+                            "mSceneLayer": {
+                                "Type": "o2::SceneLayer",
+                                "Value": {
+                                    "mName": "3D"
+                                }
+                            },
+                            "Id": 2670912520087353615,
+                            "Transform": {
+                                "pivot": {
+                                    "x": 0.5,
+                                    "y": 0.5,
+                                    "z": 0.0
+                                },
+                                "position": {
+                                    "x": 0.0,
+                                    "y": -800.0,
+                                    "z": 320.0
+                                }
+                            },
+                            "Children": [
+                                {
+                                    "Type": "o2::CameraActor",
+                                    "Data": {
+                                        "mInheritDrawingDepthFromParent": false,
+                                        "mName": "camera 3d",
+                                        "mSceneLayer": {
+                                            "Type": "o2::SceneLayer",
+                                            "Value": {
+                                                "mName": "3D"
+                                            }
+                                        },
+                                        "Id": 8823304728070135118,
+                                        "Transform": {
+                                            "pivot": {
+                                                "x": 0.5,
+                                                "y": 0.5,
+                                                "z": 0.0
+                                            },
+                                            "eulerAngles": {
+                                                "x": 1.4507963267948965,
+                                                "y": 0.0,
+                                                "z": 0.0
+                                            }
+                                        },
+                                        "drawLayers": {
+                                            "mAllLayers": false,
+                                            "mLayers": [
+                                                "3D"
+                                            ]
+                                        },
+                                        "fillColor": {
+                                            "r": 120,
+                                            "g": 190,
+                                            "b": 240,
+                                            "a": 255
+                                        },
+                                        "mType": "Perspective",
+                                        "mFov": 1.0471975511965976,
+                                        "mNearClip": 10.0,
+                                        "mFarClip": 20000.0,
+                                        "mPipeline": {
+                                            "Type": "o2::DeferredPipeline",
+                                            "Value": {
+                                                "mPasses": [
+                                                    {
+                                                        "Type": "o2::ShadowMapPass",
+                                                        "Value": {}
+                                                    },
+                                                    {
+                                                        "Type": "o2::GBufferPass",
+                                                        "Value": {}
+                                                    },
+                                                    {
+                                                        "Type": "o2::DeferredLightingPass",
+                                                        "Value": {
+                                                            "mAmbient": 0.55
+                                                        }
+                                                    },
+                                                    {
+                                                        "Type": "o2::Scene3DTransparentPass",
+                                                        "Value": {
+                                                            "useDepthTest": false
+                                                        }
+                                                    },
+                                                    {
+                                                        "Type": "o2::Scene2DPass",
+                                                        "Value": {}
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "o2::Actor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "sun",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "3D"
+                    }
+                },
+                "Id": 5199390606445772578,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    },
+                    "position": {
+                        "x": -600.0,
+                        "y": -900.0,
+                        "z": 1500.0
+                    },
+                    "eulerAngles": {
+                        "x": 0.75,
+                        "y": 0.0,
+                        "z": -0.5
+                    }
+                },
+                "Components": [
+                    {
+                        "Type": "o2::LightComponent",
+                        "Data": {
+                            "mColor": {
+                                "r": 255,
+                                "g": 248,
+                                "b": 232,
+                                "a": 255
+                            },
+                            "mIntensity": 0.75,
+                            "mRange": 0.0,
+                            "mId": 2498027660471738392
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "o2::RigidBody3D",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "ground",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "3D"
+                    }
+                },
+                "Id": 7382468822505506398,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    },
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": -100.0
+                    }
+                },
+                "mBodyType": "Static",
+                "Components": [
+                    {
+                        "Type": "o2::BoxCollider3D",
+                        "Data": {
+                            "mSize": {
+                                "x": 20000.0,
+                                "y": 20000.0,
+                                "z": 200.0
+                            },
+                            "mFriction": 0.8,
+                            "mId": 3805393875509449984
+                        }
+                    }
+                ],
+                "Children": [
+                    {
+                        "Type": "o2::Actor",
+                        "Data": {
+                            "mInheritDrawingDepthFromParent": false,
+                            "mName": "grass",
+                            "mSceneLayer": {
+                                "Type": "o2::SceneLayer",
+                                "Value": {
+                                    "mName": "3D"
+                                }
+                            },
+                            "Id": 3952663888326194039,
+                            "Transform": {
+                                "pivot": {
+                                    "x": 0.5,
+                                    "y": 0.5,
+                                    "z": 0.0
+                                },
+                                "position": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 100.0
+                                }
+                            },
+                            "Components": [
+                                {
+                                    "Type": "o2::MeshPrimitiveComponent",
+                                    "Data": {
+                                        "mSize": {
+                                            "x": 20000.0,
+                                            "y": 20000.0,
+                                            "z": 0.0
+                                        },
+                                        "mColor": {
+                                            "r": 124,
+                                            "g": 190,
+                                            "b": 92,
+                                            "a": 255
+                                        },
+                                        "mPrimitiveType": "Plane",
+                                        "mId": 3706724704524334507
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "o2::Actor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "castle",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "3D"
+                    }
+                },
+                "Id": 501364754354601905,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    }
+                },
+                "Components": [
+                    {
+                        "Type": "Castle",
+                        "Data": {
+                            "seed": 1,
+                            "level": 1,
+                            "mId": 3242586305419904911
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "o2::CameraActor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "ui camera",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "2D"
+                    }
+                },
+                "Id": 1829463311450412085,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    }
+                },
+                "drawLayers": {
+                    "mAllLayers": false,
+                    "mLayers": [
+                        "2D"
+                    ]
+                },
+                "fillBackground": false,
+                "mType": "FittedSize",
+                "mFixedOrFittedSize": {
+                    "x": 720.0,
+                    "y": 1280.0
+                },
+                "mUnits": "Pixels"
+            }
+        }
+    ]
+}

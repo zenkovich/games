@@ -1,0 +1,61 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "pellet",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 4845613474461986828,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::MeshPrimitiveComponent",
+                    "Data": {
+                        "mSize": {
+                            "x": 26.0,
+                            "y": 26.0,
+                            "z": 26.0
+                        },
+                        "mColor": {
+                            "r": 64,
+                            "g": 66,
+                            "b": 78,
+                            "a": 255
+                        },
+                        "mPrimitiveType": "Sphere",
+                        "mSegments": 8,
+                        "mId": 5677087018104345704
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 13.0,
+                        "mDensity": 14.0,
+                        "mFriction": 0.5,
+                        "mId": 7817027524152977186
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 5.0,
+                        "mId": 4551227676702729980
+                    }
+                }
+            ]
+        }
+    }
+}
