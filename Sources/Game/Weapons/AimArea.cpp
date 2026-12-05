@@ -72,6 +72,21 @@ Vec2F AimArea::GetCursor() const
     return Vec2F((mCursor.x - center.x)/(frame.Width()*0.5f), (mCursor.y - center.y)/(frame.Height()*0.5f));
 }
 
+float AimArea::GetCursorX() const
+{
+    return GetCursor().x;
+}
+
+float AimArea::GetCursorY() const
+{
+    return GetCursor().y;
+}
+
+float AimArea::GetFrameWidth() const
+{
+    return GetFrame().Width();
+}
+
 float AimArea::GetAspect() const
 {
     RectF frame = GetFrame();

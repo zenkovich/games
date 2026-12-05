@@ -20,10 +20,10 @@ public:
     AimArea(const AimArea& other);
     AimArea& operator=(const AimArea& other);
 
-    // Returns true once after a press has begun on the field
+    // Returns true once after a press has begun on the field @SCRIPTABLE
     bool TakePress();
 
-    // Returns true once after the press was released
+    // Returns true once after the press was released @SCRIPTABLE
     bool TakeRelease();
 
     // Returns true while the press is held @SCRIPTABLE
@@ -31,6 +31,15 @@ public:
 
     // Returns the cursor in the frame: -1..1 from left to right and from bottom to top
     Vec2F GetCursor() const;
+
+    // Returns the cursor across the frame, -1..1 from left to right @SCRIPTABLE
+    float GetCursorX() const;
+
+    // Returns the cursor up the frame, -1..1 from bottom to top @SCRIPTABLE
+    float GetCursorY() const;
+
+    // Returns the width of the frame in the units of its camera @SCRIPTABLE
+    float GetFrameWidth() const;
 
     // Returns width to height of the frame
     float GetAspect() const;
@@ -74,10 +83,13 @@ CLASS_METHODS_META(AimArea)
 
     FUNCTION().PUBLIC().CONSTRUCTOR();
     FUNCTION().PUBLIC().CONSTRUCTOR(const AimArea&);
-    FUNCTION().PUBLIC().SIGNATURE(bool, TakePress);
-    FUNCTION().PUBLIC().SIGNATURE(bool, TakeRelease);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, TakePress);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, TakeRelease);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsDown);
     FUNCTION().PUBLIC().SIGNATURE(Vec2F, GetCursor);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetCursorX);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetCursorY);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetFrameWidth);
     FUNCTION().PUBLIC().SIGNATURE(float, GetAspect);
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);
     FUNCTION().PRIVATE().SIGNATURE(void, InitArea);

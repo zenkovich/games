@@ -1,14 +1,30 @@
 {
-  "stageGoal": 0.4,
+  "stageGoal": 0.3,
   "stars": [
     0.55,
     0.75,
     0.92
   ],
   "repeatFrom": 8,
+  "coins": {
+    "perStar": 40,
+    "perLevel": 30,
+    "testLevels": 0
+  },
+  "upgrades": {
+    "maxLevel": 4,
+    "prices": [
+      60,
+      120,
+      220,
+      380
+    ],
+    "ammoPerLevel": 0.5
+  },
   "levels": [
     {
       "name": "Хижина",
+      "terrain": "field",
       "stages": [
         {
           "layout": "house",
@@ -24,13 +40,14 @@
     },
     {
       "name": "Глиняный дом",
+      "terrain": "hills",
       "stages": [
         {
           "layout": "house",
           "width": 9,
           "wall": "adobe",
           "barrels": 1,
-          "glass": 0.9
+          "shift": 3
         }
       ],
       "weapons": {
@@ -39,14 +56,15 @@
       }
     },
     {
-      "name": "Сторожевая башня",
+      "name": "Башня на кургане",
+      "terrain": "mounds",
       "stages": [
         {
           "layout": "tower",
           "width": 6,
           "wall": "sandstone",
-          "glass": 0.9,
-          "barrels": 1
+          "barrels": 1,
+          "rise": 3
         }
       ],
       "weapons": {
@@ -56,10 +74,12 @@
     },
     {
       "name": "Хутор",
+      "terrain": "field",
       "stages": [
         {
           "layout": "palisade",
-          "width": 14,
+          "width": 12,
+          "span": 70,
           "barrels": 1,
           "budget": 120
         },
@@ -71,21 +91,23 @@
         }
       ],
       "weapons": {
-        "cannon": 3,
+        "cannon": 4,
         "fire": 2,
         "harpoon": 2
       }
     },
     {
-      "name": "Каменный дом",
+      "name": "Дом на холме",
+      "terrain": "hills",
       "stages": [
         {
           "layout": "house",
           "width": 10,
           "wall": "stone",
-          "iron": 0.3,
           "barrels": 1,
-          "crates": 1
+          "crates": 1,
+          "rise": 4,
+          "shift": -3
         }
       ],
       "weapons": {
@@ -96,10 +118,12 @@
     },
     {
       "name": "Застава",
+      "terrain": "terraces",
       "stages": [
         {
           "layout": "wall",
           "width": 12,
+          "span": 80,
           "wall": "sandstone",
           "barrels": 2,
           "budget": 160
@@ -108,11 +132,12 @@
           "layout": "tower",
           "width": 7,
           "wall": "stone",
-          "barrels": 1
+          "barrels": 1,
+          "rise": 3
         }
       ],
       "weapons": {
-        "cannon": 4,
+        "cannon": 5,
         "catapult": 2,
         "harpoon": 2
       },
@@ -124,24 +149,27 @@
     },
     {
       "name": "Форпост",
+      "terrain": "terraces",
       "stages": [
         {
           "layout": "palisade",
-          "width": 16,
+          "width": 14,
+          "span": 70,
           "barrels": 2,
           "budget": 140
         },
         {
           "layout": "fort",
           "width": 16,
+          "span": 90,
           "wall": "stone",
-          "iron": 0.2,
           "barrels": 2,
-          "budget": 300
+          "budget": 300,
+          "rise": 2
         }
       ],
       "weapons": {
-        "cannon": 4,
+        "cannon": 6,
         "mortar": 2,
         "rocket": 2
       },
@@ -153,10 +181,12 @@
     },
     {
       "name": "Замок барона",
+      "terrain": "hills",
       "stages": [
         {
           "layout": "wall",
           "width": 14,
+          "span": 90,
           "wall": "sandstone",
           "barrels": 2,
           "budget": 180
@@ -167,14 +197,15 @@
           "width": 16,
           "wall": "stone",
           "barrels": 2,
-          "budget": 360
+          "budget": 360,
+          "rise": 3
         }
       ],
       "weapons": {
-        "cannon": 4,
+        "cannon": 7,
         "cluster": 2,
         "mine": 2,
-        "catapult": 1
+        "catapult": 2
       },
       "stars": [
         0.4,
@@ -183,68 +214,71 @@
       ]
     },
     {
-      "name": "Крепость на холме",
+      "name": "Крепость на скале",
+      "terrain": "cliff",
       "stages": [
         {
           "layout": "palisade",
-          "width": 16,
+          "width": 14,
+          "span": 70,
           "barrels": 2,
           "budget": 140
         },
         {
           "layout": "fort",
           "width": 18,
+          "span": 90,
           "wall": "stone",
-          "iron": 0.3,
           "barrels": 2,
           "budget": 280
         },
         {
           "layout": "keep",
-          "archetype": "fortress",
           "width": 16,
           "wall": "stone",
           "barrels": 2,
-          "budget": 340
+          "budget": 340,
+          "rise": 9
         }
       ],
       "weapons": {
-        "cannon": 5,
+        "cannon": 9,
         "ballista": 2,
-        "rocket": 2,
-        "mine": 2
+        "rocket": 3,
+        "mine": 3
       },
       "stars": [
-        0.4,
-        0.6,
+        0.35,
+        0.55,
         0.8
       ]
     },
     {
       "name": "Гранитный бастион",
+      "terrain": "terraces",
       "stages": [
         {
           "layout": "fort",
           "width": 18,
+          "span": 100,
           "wall": "granite",
-          "iron": 0.6,
           "barrels": 2,
           "crates": 1,
-          "budget": 300
+          "budget": 300,
+          "rise": 1
         },
         {
           "layout": "keep",
-          "archetype": "spires",
           "width": 16,
           "wall": "granite",
-          "iron": 0.4,
           "barrels": 3,
-          "budget": 360
+          "budget": 360,
+          "rise": 5
         }
       ],
       "weapons": {
-        "cannon": 7,
-        "mortar": 2,
+        "cannon": 10,
+        "mortar": 3,
         "harpoon": 2,
         "cluster": 2
       },
@@ -256,10 +290,12 @@
     },
     {
       "name": "Цитадель",
+      "terrain": "hills",
       "stages": [
         {
           "layout": "wall",
           "width": 16,
+          "span": 90,
           "wall": "stone",
           "barrels": 2,
           "budget": 180
@@ -267,28 +303,29 @@
         {
           "layout": "fort",
           "width": 18,
+          "span": 90,
           "wall": "granite",
-          "iron": 0.5,
           "crates": 2,
-          "budget": 280
+          "budget": 280,
+          "rise": 2
         },
         {
           "layout": "keep",
-          "archetype": "citadel",
           "width": 18,
           "wall": "granite",
-          "iron": 0.5,
           "barrels": 3,
+          "crates": 1,
           "budget": 360,
-          "crates": 1
+          "rise": 4,
+          "shift": 3
         }
       ],
       "weapons": {
-        "cannon": 7,
-        "rocket": 2,
+        "cannon": 10,
+        "rocket": 3,
         "cluster": 2,
         "fire": 2,
-        "mine": 2
+        "mine": 3
       },
       "stars": [
         0.3,
@@ -298,47 +335,230 @@
     },
     {
       "name": "Королевский замок",
+      "terrain": "cliff",
       "stages": [
         {
           "layout": "palisade",
           "width": 18,
+          "span": 80,
           "barrels": 3,
           "budget": 150
         },
         {
           "layout": "fort",
           "width": 20,
+          "span": 100,
           "wall": "granite",
-          "iron": 0.7,
           "barrels": 2,
           "crates": 2,
-          "budget": 300
+          "budget": 300,
+          "rise": 2
         },
         {
           "layout": "keep",
-          "archetype": "row",
           "width": 20,
           "wall": "granite",
-          "iron": 0.7,
           "barrels": 4,
           "crates": 2,
-          "budget": 380
+          "budget": 380,
+          "rise": 8
         }
       ],
       "weapons": {
-        "cannon": 8,
+        "cannon": 12,
         "ballista": 3,
-        "catapult": 2,
+        "catapult": 3,
         "mortar": 2,
-        "rocket": 2,
+        "rocket": 3,
         "cluster": 2,
-        "mine": 2
+        "mine": 3
       },
       "stars": [
         0.3,
         0.5,
         0.75
       ]
+    }
+  ],
+  "tests": [
+    {
+      "name": "Доски: забор",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 16
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Брус и доски: дом",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "house",
+          "width": 12,
+          "wall": "planks",
+          "roof": "gable"
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Саман",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "house",
+          "width": 10,
+          "wall": "adobe"
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Песчаник",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 16,
+          "wall": "sandstone"
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Камень",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "tower",
+          "width": 7,
+          "wall": "stone"
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Гранит",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "fort",
+          "width": 16,
+          "wall": "granite"
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Стекло и железо",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "fort",
+          "width": 18,
+          "wall": "stone",
+          "glass": 1,
+          "iron": 1
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Бочки и порох",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 16,
+          "wall": "stone",
+          "barrels": 6,
+          "crates": 3
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Крыши и флаги",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "keep",
+          "archetype": "spires",
+          "width": 16,
+          "wall": "stone"
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Длинная стена",
+      "terrain": "terraces",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 14,
+          "span": 100,
+          "wall": "sandstone",
+          "barrels": 2,
+          "rise": 2
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Рельеф: скала",
+      "terrain": "cliff",
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 12,
+          "span": 60
+        },
+        {
+          "layout": "keep",
+          "width": 14,
+          "wall": "stone",
+          "rise": 8
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Рельеф: холмы",
+      "terrain": "hills",
+      "stages": [
+        {
+          "layout": "house",
+          "width": 8,
+          "wall": "planks",
+          "rise": 3,
+          "shift": -4
+        },
+        {
+          "layout": "tower",
+          "width": 6,
+          "wall": "stone",
+          "rise": 4,
+          "shift": 4
+        }
+      ],
+      "weapons": {},
+      "test": true
     }
   ]
 }

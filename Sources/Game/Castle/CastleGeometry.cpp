@@ -313,3 +313,117 @@ void CastleGeometry::AddSlab(std::vector<PieceVertex>& vertices, std::vector<UIn
             indexes.push_back(first + index);
     }
 }
+
+namespace
+{
+    // A triangle with its own flat normal
+    void AddFlatTriangle(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& a, const Vec3F& b,
+                         const Vec3F& c, const Vec2F& uvA, const Vec2F& uvB, const Vec2F& uvC, const Color4& color)
+    {
+        Vec3F normal = (b - a).Cross(c - a);
+        normal = normal.SqrLength() > 1e-12f ? normal.Normalized() : Vec3F(0.0f, 0.0f, 1.0f);
+
+        UInt base = (UInt)vertices.size();
+        AddVertex(vertices, a, normal, uvA, color);
+        AddVertex(vertices, b, normal, uvB, color);
+        AddVertex(vertices, c, normal, uvC, color);
+        indexes.push_back(base);
+        indexes.push_back(base + 1);
+        indexes.push_back(base + 2);
+    }
+}
+
+void CastleGeometry::AddPointedTop(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& min,
+                                   const Vec3F& max, float tip, const Color4& color, const Look& look)
+{
+    // The ridge runs across the thin side, the slopes go down to the wide sides
+    bool alongY = max.x - min.x >= max.y - min.y;
+    float top = max.z;
+    Vec3F middle = (min + max)*0.5f;
+
+    Vec3F a0, a1, b0, b1, r0, r1;
+    if (alongY)
+    {
+        a0 = Vec3F(min.x, min.y, top); a1 = Vec3F(min.x, max.y, top);
+        b0 = Vec3F(max.x, min.y, top); b1 = Vec3F(max.x, max.y, top);
+        r0 = Vec3F(middle.x, min.y, top + tip); r1 = Vec3F(middle.x, max.y, top + tip);
+    }
+    else
+    {
+        a0 = Vec3F(max.x, min.y, top); a1 = Vec3F(min.x, min.y, top);
+        b0 = Vec3F(max.x, max.y, top); b1 = Vec3F(min.x, max.y, top);
+        r0 = Vec3F(max.x, middle.y, top + tip); r1 = Vec3F(min.x, middle.y, top + tip);
+    }
+
+    Vec2F low = TilePoint(look.tile, 0.1f, 0.85f);
+    Vec2F high = TilePoint(look.tile, 0.5f, 1.0f);
+    Vec2F side = TilePoint(look.tile, 0.9f, 0.85f);
+    Color4 slope = Shade(color, 0.92f);
+
+    // Slopes, each looking out and up
+    AddFlatTriangle(vertices, indexes, a0, r0, r1, low, high, high, slope);
+    AddFlatTriangle(vertices, indexes, a0, r1, a1, low, high, side, slope);
+    AddFlatTriangle(vertices, indexes, b0, b1, r1, low, side, high, slope);
+    AddFlatTriangle(vertices, indexes, b0, r1, r0, low, high, high, slope);
+
+    // The ends of the point
+    AddFlatTriangle(vertices, indexes, a0, b0, r0, low, side, high, color);
+    AddFlatTriangle(vertices, indexes, a1, r1, b1, low, high, side, color);
+}
+
+void CastleGeometry::AddSplinters(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& extents,
+                                  int axis, float side, int teeth, const Color4& color, const Look& look)
+{
+    Vec3F half = extents;
+    int first = (axis + 1)%3;
+    int second = (axis + 2)%3;
+    Vec3F out = Axis(axis)*(side >= 0.0f ? 1.0f : -1.0f);
+    Vec3F face = out*half.Get(axis);
+
+    // The end is cut into cells along its longer side, each one ends with a splinter of its own length
+    bool wide = half.Get(first) >= half.Get(second);
+    int along = wide ? first : second;
+    int across = wide ? second : first;
+    float spanAlong = half.Get(along);
+    float spanAcross = half.Get(across);
+    int rows = teeth >= 4 && spanAcross > spanAlong*0.45f ? 2 : 1;
+    int columns = Math::Max(1, teeth/rows);
+    float reach = Math::Min(Math::Max(spanAcross, spanAlong*0.6f)*1.2f + 3.0f, 30.0f);
+
+    Color4 light = Shade(color, 1.08f);
+    for (int row = 0; row < rows; row++)
+    {
+        for (int column = 0; column < columns; column++)
+        {
+            float a0 = -spanAlong + 2.0f*spanAlong*(float)column/(float)columns;
+            float a1 = -spanAlong + 2.0f*spanAlong*(float)(column + 1)/(float)columns;
+            float c0 = -spanAcross + 2.0f*spanAcross*(float)row/(float)rows;
+            float c1 = -spanAcross + 2.0f*spanAcross*(float)(row + 1)/(float)rows;
+
+            Vec3F corners[4];
+            float as[4] = { a0, a1, a1, a0 };
+            float cs[4] = { c0, c0, c1, c1 };
+            for (int i = 0; i < 4; i++)
+                corners[i] = face + Axis(along)*as[i] + Axis(across)*cs[i];
+
+            Vec3F apex = face + out*(reach*Math::Random(0.35f, 1.0f)) +
+                Axis(along)*((a0 + a1)*0.5f + (a1 - a0)*Math::Random(-0.3f, 0.3f)) +
+                Axis(across)*((c0 + c1)*0.5f + (c1 - c0)*Math::Random(-0.3f, 0.3f));
+
+            // Seen from outside the faces go counter-clockwise: the order flips with the side of the end
+            bool flip = (side >= 0.0f) != ((along == (axis + 1)%3));
+            Vec2F tipUV = TilePoint(look.tile, Math::Random(0.2f, 0.8f), 0.95f);
+            for (int i = 0; i < 4; i++)
+            {
+                const Vec3F& p = corners[i];
+                const Vec3F& q = corners[(i + 1)%4];
+                Vec2F uvP = TilePoint(look.tile, 0.25f*(float)i, 0.1f);
+                Vec2F uvQ = TilePoint(look.tile, 0.25f*(float)(i + 1), 0.1f);
+                if (flip)
+                    AddFlatTriangle(vertices, indexes, q, p, apex, uvQ, uvP, tipUV, i%2 == 0 ? color : light);
+                else
+                    AddFlatTriangle(vertices, indexes, p, q, apex, uvP, uvQ, tipUV, i%2 == 0 ? color : light);
+            }
+        }
+    }
+}

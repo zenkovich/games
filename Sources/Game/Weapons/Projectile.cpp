@@ -38,6 +38,9 @@ void Projectile::Launch(const Ref<Castle>& castle, const Vec3F& velocity)
     mStuck = false;
     mPulling = false;
     mRopeLeft = 0.0f;
+    mHoldTime = 0.0f;
+    mStickBody = {};
+    mGrabs.clear();
     mFuelLeft = guided ? fuel : 0.0f;
     mSteering = false;
     mSplitWanted = false;
@@ -146,6 +149,35 @@ Vec3F Projectile::GetPosition() const
 Vec3F Projectile::GetVelocity() const
 {
     return mVelocity;
+}
+
+void Projectile::SetUpgrade(int level, float damageGrowth, float reachGrowth)
+{
+    if (!mHasBase)
+    {
+        mHasBase = true;
+        mBaseShockDamage = shockDamage;
+        mBaseShockRadius = shockRadius;
+        mBaseExplosionDamage = explosionDamage;
+        mBaseExplosionRadius = explosionRadius;
+        mBaseIgniteRadius = igniteRadius;
+        mBasePullForceMax = pullForceMax;
+        mBasePierce = pierce;
+        mBaseClusterCount = clusterCount;
+    }
+
+    level = Math::Clamp(level, 0, 4);
+    float damage = 1.0f + damageGrowth*(float)level;
+    float reach = 1.0f + reachGrowth*(float)level;
+
+    shockDamage = mBaseShockDamage*damage;
+    shockRadius = mBaseShockRadius*reach;
+    explosionDamage = mBaseExplosionDamage*damage;
+    explosionRadius = mBaseExplosionRadius*reach;
+    igniteRadius = mBaseIgniteRadius*reach;
+    pullForceMax = mBasePullForceMax*damage;
+    pierce = mBasePierce > 0 ? mBasePierce + level/2 : 0;
+    clusterCount = mBaseClusterCount > 0 ? mBaseClusterCount + level/2 : 0;
 }
 
 void Projectile::OnUpdate(float dt)
@@ -267,7 +299,9 @@ void Projectile::FaceVelocity()
     b3Body_SetTransform(id, b3Body_GetPosition(id), b3Quat{ b3Vec3{ heading.x, heading.y, heading.z }, heading.w });
 }
 
-// The winch reels the harpoon in at a steady speed with no more than its force; the rope runs out in time
+// The winch reels the harpoon in at a steady speed, pulling harder the longer it is held, until what it
+// drags comes close to the battery; the rope runs out in time. Every piece of the bundle is pulled by its
+// share, so the bundle keeps coming when one of its pieces breaks
 void Projectile::UpdateHarpoon(float dt)
 {
     if (mRopeLeft <= 0.0f)
@@ -276,8 +310,19 @@ void Projectile::UpdateHarpoon(float dt)
     auto body = DynamicCast<RigidBody3D>(GetActor());
     b3BodyId id = body->GetBodyId();
 
-    // The harpoon was torn out, or what it held broke
-    if (B3_IS_NULL(mStick) || !b3Joint_IsValid(mStick))
+    Vector<b3BodyId> dragged;
+    bool holds = !B3_IS_NULL(mStick) && b3Joint_IsValid(mStick);
+    if (holds && !B3_IS_NULL(mStickBody) && b3Body_IsValid(mStickBody) && b3Body_GetType(mStickBody) == b3_dynamicBody)
+        dragged.Add(mStickBody);
+
+    for (auto& grab : mGrabs)
+    {
+        if (b3Joint_IsValid(grab))
+            dragged.Add(b3Joint_GetBodyB(grab));
+    }
+
+    // The harpoon was torn out, or all it held broke
+    if (!holds && dragged.IsEmpty())
     {
         bool torn = !B3_IS_NULL(mStick);
         mStick = {};
@@ -288,7 +333,7 @@ void Projectile::UpdateHarpoon(float dt)
         }
     }
 
-    mRopeLeft -= dt;
+    mRopeLeft -= dt*(mPulling ? 0.25f : 1.0f);
     if (mRopeLeft <= 0.0f)
     {
         Unhook();
@@ -296,7 +341,7 @@ void Projectile::UpdateHarpoon(float dt)
     }
 
     // Pulled harder than it holds, the harpoon tears out
-    if (!B3_IS_NULL(mStick) && b3Joint_IsValid(mStick))
+    if (holds)
     {
         b3Vec3 force = b3Joint_GetConstraintForce(mStick);
         if (force.x*force.x + force.y*force.y + force.z*force.z > holdForce*holdForce)
@@ -311,31 +356,49 @@ void Projectile::UpdateHarpoon(float dt)
     if (!mPulling)
         return;
 
+    mHoldTime += dt;
+
     Vec3F toAnchor = mRopeAnchor - GetPosition();
     float distance = toAnchor.Length();
-    if (distance < 60.0f)
+    if (distance < releaseDistance || mHookDistance - distance > pullTravel)
     {
         Unhook();
         return;
     }
 
+    dragged.Add(id);
+    float mass = 0.0f;
+    for (auto& part : dragged)
+        mass += b3Body_GetMass(part);
+
     Vec3F direction = toAnchor*(1.0f/distance);
-    Vec3F velocity = PhysicsUtils::VectorToWorld(b3Body_GetLinearVelocity(id));
-    float along = velocity.Dot(direction)/PhysicsUtils::Scale();
+    float limit = Math::Min(pullForceMax, pullForce + pullRamp*mHoldTime);
 
-    float mass = b3Body_GetMass(id);
-    if (!B3_IS_NULL(mStick) && b3Joint_IsValid(mStick))
-        mass += b3Body_GetMass(b3Joint_GetBodyB(mStick));
-
-    float wanted = Math::Clamp((pullSpeed - along)*mass/Math::Max(dt, 0.001f), 0.0f, pullForce);
-    b3Vec3 impulse = PhysicsUtils::VectorToPhysics(direction*(wanted*dt*PhysicsUtils::Scale()));
-    b3Body_ApplyLinearImpulseToCenter(id, impulse, true);
+    for (auto& part : dragged)
+    {
+        float share = b3Body_GetMass(part)/Math::Max(mass, 0.001f);
+        Vec3F velocity = PhysicsUtils::VectorToWorld(b3Body_GetLinearVelocity(part));
+        float along = velocity.Dot(direction)/PhysicsUtils::Scale();
+        float wanted = Math::Clamp((pullSpeed - along)*b3Body_GetMass(part)/Math::Max(dt, 0.001f), 0.0f, limit*share);
+        b3Vec3 impulse = PhysicsUtils::VectorToPhysics(direction*(wanted*dt*PhysicsUtils::Scale()));
+        b3Body_ApplyLinearImpulseToCenter(part, impulse, true);
+    }
 }
 
 void Projectile::Unhook()
 {
     if (!B3_IS_NULL(mStick) && b3Joint_IsValid(mStick))
         b3DestroyJoint(mStick, true);
+
+    for (auto& grab : mGrabs)
+    {
+        if (b3Joint_IsValid(grab))
+            b3DestroyJoint(grab, true);
+    }
+
+    mGrabs.clear();
+    mStickBody = {};
+    mHoldTime = 0.0f;
 
     // Lies a moment where it fell, then goes
     mStick = {};
@@ -443,7 +506,10 @@ void Projectile::Stick(b3BodyId other, bool otherValid, const Vec3F& point)
     b3Body_SetGravityScale(id, 1.0f);
 
     if (harpoon)
+    {
         mRopeLeft = ropeTime;
+        mHookDistance = (mRopeAnchor - point).Length();
+    }
 
     bool piece = otherValid && castle && castle->FindPiece(other) >= 0;
     if (!otherValid || (!piece && b3Body_GetType(other) != b3_staticBody))
@@ -463,9 +529,16 @@ void Projectile::Stick(b3BodyId other, bool otherValid, const Vec3F& point)
     weld.base.collideConnected = false;
     mStick = b3CreateWeldJoint(b3Body_GetWorld(id), &weld);
 
-    // A harpoon is torn out by a strong pull; it is checked by the joint's force each frame
+    mStickBody = other;
+
+    // A harpoon is torn out by a strong pull; it is checked by the joint's force each frame. It drags out
+    // a bundle of the pieces around the one it holds
     if (harpoon)
+    {
         b3Joint_SetForceThreshold(mStick, holdForce);
+        if (piece && castle)
+            castle->GrabAround(id, other, point, grabRadius, grabCount, mGrabs);
+    }
 }
 
 void Projectile::Detonate()

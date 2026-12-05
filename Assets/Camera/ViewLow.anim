@@ -1,0 +1,62 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<o2::Vec3F>",
+                    "Value": {
+                        "path": "transform/position",
+                        "mKeys": [
+                            {
+                                "uid": 7695114011616637121,
+                                "position": 0.0,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 279875608991142252,
+                                "position": 0.1,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<o2::Vec3F>",
+                    "Value": {
+                        "path": "transform/eulerAngles",
+                        "mKeys": [
+                            {
+                                "uid": 2266360132451107224,
+                                "position": 0.0,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 983156623096710927,
+                                "position": 0.1,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            }
+                        ]
+                    }
+                }
+            ],
+            "mDuration": 0.1
+        }
+    }
+}

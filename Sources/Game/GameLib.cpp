@@ -9,6 +9,8 @@ extern void __RegisterClass__CastleMaterialInfo();
 extern void __RegisterClass__Castle();
 extern void __RegisterClass__EffectPool();
 extern void __RegisterClass__PyramidSpawner();
+extern void __RegisterClass__PostProcessBeginPass();
+extern void __RegisterClass__PostProcessPass();
 extern void __RegisterClass__SoftLightingPass();
 extern void __RegisterClass__StableShadowPass();
 extern void __RegisterClass__RotatorBalance();
@@ -33,6 +35,8 @@ extern void InitializeTypesGameLib()
     __RegisterClass__Castle();
     __RegisterClass__EffectPool();
     __RegisterClass__PyramidSpawner();
+    __RegisterClass__PostProcessBeginPass();
+    __RegisterClass__PostProcessPass();
     __RegisterClass__SoftLightingPass();
     __RegisterClass__StableShadowPass();
     __RegisterClass__RotatorBalance();

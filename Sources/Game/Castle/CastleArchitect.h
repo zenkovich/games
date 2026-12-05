@@ -38,6 +38,9 @@ public:
         int    crates = 0;
         int    gap = 9;         // Units of free ground before the next barrier
         int    budget = 420;    // Upper bound of masonry pieces; heights shrink until it fits
+        int    span = 0;        // Units of a barrier running across the whole field; its middle width units are to break
+        float  rise = 0.0f;     // Units the ground under the barrier stands above the field
+        float  shift = 0.0f;    // Units the barrier stands aside of the line of fire
     };
 
     static const int archetypesCount = 5;
@@ -108,6 +111,8 @@ private:
     float mHeightScale = 1.0f;
     int   mBrickMaterial = CastleMaterials::Stone;
     bool  mBands = false; // Iron band courses in the masonry being laid
+    float mZone0 = -1e9f; // Along X, the part of a long barrier to break
+    float mZone1 = 1e9f;
 
     Vector<TowerPlan> mTowers;
     Vector<WallPlan>  mWalls;
@@ -184,6 +189,7 @@ private:
     bool Overlaps(const Vec3F& center, const Vec3F& size, int firstPiece = 0) const;
     void PieceBounds(const CastlePieceDef& piece, Vec3F& min, Vec3F& max) const;
     void PlaceStage(int index, int firstPiece, int firstJoint, int firstFlag, float backY);
+    int  MarkFixed(int firstPiece);
 
     void Finish();
 };

@@ -3,6 +3,7 @@
 
 #include "o2/Utils/Math/Math.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -192,6 +193,8 @@ void CastleArchitect::BuildStage(int seed, int index)
         mHeightScale = Math::Max(0.3f, mPlan.height*(1.0f - 0.11f*(float)attempt));
         mWidth = Math::Max(4, mPlan.width);
         mBrickMaterial = mPlan.wall;
+        mZone0 = -1e9f;
+        mZone1 = 1e9f;
 
         String name;
         switch (mPlan.layout)
@@ -236,7 +239,7 @@ void CastleArchitect::BuildStage(int seed, int index)
 
         EmitExplosives();
 
-        if (mStageBricks <= mPlan.budget)
+        if (MarkFixed(firstPiece) <= mPlan.budget)
             break;
     }
 
@@ -262,8 +265,32 @@ void CastleArchitect::PlaceStage(int index, int firstPiece, int firstJoint, int 
         max = Vec3F();
     }
 
+    Vec3F zoneMin(1e9f, 1e9f, 1e9f);
+    Vec3F zoneMax(-1e9f, -1e9f, -1e9f);
+    bool across = false;
+    for (int i = firstPiece; i < mOut->pieces.Count(); i++)
+    {
+        if (mOut->pieces[i].fixed)
+        {
+            across = true;
+            continue;
+        }
+
+        Vec3F low, high;
+        PieceBounds(mOut->pieces[i], low, high);
+        zoneMin = Vec3F(Math::Min(zoneMin.x, low.x), Math::Min(zoneMin.y, low.y), Math::Min(zoneMin.z, low.z));
+        zoneMax = Vec3F(Math::Max(zoneMax.x, high.x), Math::Max(zoneMax.y, high.y), Math::Max(zoneMax.z, high.z));
+    }
+
+    if (zoneMin.x > zoneMax.x)
+    {
+        zoneMin = min;
+        zoneMax = max;
+    }
+
+    // The part to break stands in the line of fire, or aside of it by the shift; its ground rises by the rise
     bool last = index == mOut->stages.Count() - 1;
-    Vec3F offset(-(min.x + max.x)*0.5f, last ? -min.y : backY - max.y, 0.0f);
+    Vec3F offset(-(zoneMin.x + zoneMax.x)*0.5f + mPlan.shift, last ? -min.y : backY - max.y, mPlan.rise);
 
     for (int i = firstPiece; i < mOut->pieces.Count(); i++)
     {
@@ -279,6 +306,28 @@ void CastleArchitect::PlaceStage(int index, int firstPiece, int firstJoint, int 
 
     mOut->stages[index].boundsMin = min + offset;
     mOut->stages[index].boundsMax = max + offset;
+    mOut->stages[index].zoneMin = zoneMin + offset;
+    mOut->stages[index].zoneMax = zoneMax + offset;
+    mOut->stages[index].base = mPlan.rise;
+    mOut->stages[index].across = across;
+}
+
+// Pieces of a long barrier out of the part to break stand fixed; returns the masonry and boards left to break
+int CastleArchitect::MarkFixed(int firstPiece)
+{
+    int count = 0;
+    for (int i = firstPiece; i < mOut->pieces.Count(); i++)
+    {
+        CastlePieceDef& piece = mOut->pieces[i];
+        Vec3F min, max;
+        PieceBounds(piece, min, max);
+        piece.fixed = max.x < mZone0 - 0.3f || min.x > mZone1 + 0.3f;
+
+        if (!piece.fixed && (piece.kind == Kind::Brick || piece.material == M::Boards))
+            count++;
+    }
+
+    return count;
 }
 
 Vector<CastleArchitect::StagePlan> CastleArchitect::DefaultPlan(int level, int seed)
@@ -708,37 +757,63 @@ void CastleArchitect::LayoutTower()
 }
 
 // A curtain wall across the field with a gate, between two towers for a fort
+// A curtain wall across the field with a gate, between two towers for a fort. A long one runs on to both
+// sides out of sight: only its middle is to break
 void CastleArchitect::LayoutWall(bool towers)
 {
     int width = Math::Max(mWidth, towers ? 14 : 8);
+    int total = Math::Max(width, mPlan.span);
+    int left = (total - width)/2;
     int towerSize = towers ? Range(4, 5) : 0;
 
+    if (total > width)
+    {
+        mZone0 = (float)left;
+        mZone1 = (float)(left + width);
+    }
+
     WallPlan wall;
-    wall.a0 = towerSize;
-    wall.a1 = width - towerSize;
+    wall.a0 = left + towerSize;
+    wall.a1 = left + width - towerSize;
     wall.c = towers ? 1 : 0;
-    wall.courses = Height(Range(6, 8));
+    wall.courses = Height(Range(8, 10));
     wall.walkway = wall.a1 - wall.a0 >= 5;
     wall.gateWidth = wall.a1 - wall.a0 >= 9 ? 3 : 2;
-    wall.gateHeight = Math::Min(Range(3, 4), wall.courses - 2);
+    wall.gateHeight = Math::Min(Range(4, 5), wall.courses - 3);
     mWalls.Add(wall);
+
+    if (total > width)
+    {
+        WallPlan side = wall;
+        side.gateWidth = 0;
+        side.gateHeight = 0;
+        side.a0 = 0;
+        side.a1 = left;
+        side.walkway = side.a1 - side.a0 >= 5;
+        mWalls.Add(side);
+
+        side.a0 = left + width;
+        side.a1 = total;
+        mWalls.Add(side);
+    }
 
     if (!towers)
         return;
 
-    TowerPlan left;
-    left.sx = left.sy = towerSize;
-    left.tiers.Add(Math::Max(wall.courses + 3, Height(Range(9, 11))));
-    left.top = PickTop(false);
-    left.flag = Chance(0.6f);
-    left.storey = Range(4, 5);
-    left.windows = 0.4f;
+    TowerPlan leftTower;
+    leftTower.x0 = left;
+    leftTower.sx = leftTower.sy = towerSize;
+    leftTower.tiers.Add(Math::Max(wall.courses + 3, Height(Range(11, 13))));
+    leftTower.top = PickTop(false);
+    leftTower.flag = Chance(0.6f);
+    leftTower.storey = Range(4, 5);
+    leftTower.windows = 0.4f;
 
-    TowerPlan right = left;
-    right.x0 = width - towerSize;
+    TowerPlan rightTower = leftTower;
+    rightTower.x0 = left + width - towerSize;
 
-    mTowers.Add(left);
-    mTowers.Add(right);
+    mTowers.Add(leftTower);
+    mTowers.Add(rightTower);
 }
 
 void CastleArchitect::EmitTower(const TowerPlan& tower)
@@ -1285,71 +1360,135 @@ void CastleArchitect::EmitWallFrame(const WallPlan& wall)
     }
 }
 
-// A row of logs dug into the ground, held together by two rails behind them, with a gate in the middle
+// A fence of boards with pointed tops nailed to two rails, the rails nailed to posts dug in the ground, a
+// gate of two leaves in the middle. A long one runs on to both sides out of sight: only its middle is to break
 void CastleArchitect::EmitPalisade()
 {
-    const float log = 0.62f;
-    const float step = 0.68f;
+    const float post = 0.44f;     // Section of a post
+    const float spacing = 2.3f;   // Between the posts
+    const float board = 0.5f;     // Width of a board
+    const float thick = 0.14f;    // Thickness of a board
+    const float slit = 0.05f;     // Between the boards
+    const float tip = 0.4f;       // Pointed top of a board
+    const float lift = 0.06f;     // Boards hang above the ground on the rails
 
-    int count = Math::Max(6, (int)((float)mWidth/step));
-    float width = (float)count*step;
-    float gate0 = width*0.5f - 1.4f;
-    float gate1 = width*0.5f + 1.4f;
-    float base = (float)Height(Range(6, 8))*0.85f;
-    float railY = log*0.5f + kTimber*0.5f + 0.02f;
-
-    Beam rails[2];
-    float railZ[2] = { base*0.3f, base*0.7f };
-    Vector<int> logs;
-    Vector<float> heights;
-    Vector<float> xs;
-
-    for (int i = 0; i < count; i++)
+    int width = Math::Max(mWidth, 8);
+    int total = Math::Max(width, mPlan.span);
+    float length = (float)total;
+    float middle = length*0.5f;
+    if (total > width)
     {
-        float x = ((float)i + 0.5f)*step;
-        if (x > gate0 && x < gate1)
+        mZone0 = middle - (float)width*0.5f;
+        mZone1 = middle + (float)width*0.5f;
+    }
+
+    float height = (float)Height(Range(7, 9))*0.9f;
+    float gate0 = middle - 1.7f;
+    float gate1 = middle + 1.7f;
+    float postHeight = height - 0.5f;
+    float railZ[2] = { height*0.24f, height*0.72f };
+    float railY = -(post*0.5f + kTimber*0.5f + 0.01f);
+    float boardY = railY - kTimber*0.5f - 0.02f - thick*0.5f;
+
+    // Posts on the grid, none in the gate but the two that carry its leaves
+    Vector<float> postsX;
+    for (float x = post*0.5f; x <= length - post*0.5f + 0.001f; x += spacing)
+    {
+        if (x > gate0 - post && x < gate1 + post)
             continue;
 
-        float height = base + (Unit() - 0.5f)*0.8f;
-        int piece = AddPiece(Kind::Wood, M::Timber, Vec3F(x, 0.0f, height*0.5f), Vec3F(log, log, height), 0, 1.3f);
-        AddJoint(piece, -1, Vec3F(x, 0.0f, 0.0f), 0.8f);
-        logs.Add(piece);
-        heights.Add(height);
-        xs.Add(x);
+        postsX.Add(x);
+    }
+
+    postsX.Add(gate0 - post*0.5f);
+    postsX.Add(gate1 + post*0.5f);
+    std::sort(postsX.begin(), postsX.end());
+
+    Vector<int> posts;
+    for (int i = 0; i < postsX.Count(); i++)
+    {
+        float x = postsX[i];
+        if (i > 0 && x - postsX[i - 1] < post + 0.05f)
+        {
+            posts.Add(posts[posts.Count() - 1]);
+            continue;
+        }
+
+        int piece = AddPiece(Kind::Wood, M::Timber, Vec3F(x, 0.0f, postHeight*0.5f), Vec3F(post, post, postHeight), 0, 1.4f);
+        AddJoint(piece, -1, Vec3F(x, 0.0f, 0.0f), 2.5f);
+        posts.Add(piece);
+    }
+
+    // Rails from post to post in front of them; none across the gate
+    Vector<Vector<int>> rails;
+    Vector<Vec2F> railSpans;
+    for (int i = 0; i + 1 < postsX.Count(); i++)
+    {
+        float from = postsX[i] - (i == 0 ? post*0.5f : 0.0f);
+        float to = postsX[i + 1] + (i + 2 == postsX.Count() ? post*0.5f : 0.0f);
+        if ((from >= gate0 - post && to <= gate1 + post) || to - from < 0.3f || posts[i] == posts[i + 1])
+            continue;
+
+        Vector<int> pair;
+        for (int r = 0; r < 2; r++)
+        {
+            int rail = AddPiece(Kind::Wood, M::Timber, Vec3F((from + to)*0.5f, railY, railZ[r]),
+                                Vec3F(to - from - 0.02f, kTimber, kTimber), 1, 1.0f);
+            AddJoint(rail, posts[i], Vec3F(postsX[i], railY, railZ[r]), 1.2f);
+            AddJoint(rail, posts[i + 1], Vec3F(postsX[i + 1], railY, railZ[r]), 1.2f);
+            pair.Add(rail);
+        }
+
+        rails.Add(pair);
+        railSpans.Add(Vec2F(from, to));
+    }
+
+    // Boards nailed to the rails they cross
+    for (float x = board*0.5f; x <= length - board*0.5f + 0.001f; x += board + slit)
+    {
+        if (x + board*0.5f > gate0 && x - board*0.5f < gate1)
+            continue;
+
+        int span = -1;
+        for (int i = 0; i < railSpans.Count(); i++)
+        {
+            if (x >= railSpans[i].x - 0.01f && x <= railSpans[i].y + 0.01f)
+                span = i;
+        }
+
+        if (span < 0)
+            continue;
+
+        float boardHeight = height - lift - tip + (Unit() - 0.5f)*0.25f;
+        int piece = AddPiece(Kind::Wood, M::Boards, Vec3F(x, boardY, lift + boardHeight*0.5f),
+                             Vec3F(board, thick, boardHeight), Range(0, 3), 1.0f);
+        mOut->pieces[piece].tip = tip;
         mStageBricks++;
 
-        // Pointed tops
-        Vector<Vec3F> points;
-        for (int k = 0; k < 4; k++)
-        {
-            float angle = Math::PI()*0.5f*((float)k + 0.5f);
-            points.Add(Vec3F(std::cos(angle)*log*0.7071f, std::sin(angle)*log*0.7071f, 0.0f));
-        }
-
-        for (int k = 0; k < 4; k++)
-            points.Add(Vec3F(0.0f, 0.0f, log*1.1f));
-
-        int tip = AddPrism(Kind::Wood, M::Timber, Vec3F(x, 0.0f, height + 0.01f), points, 0, 1.0f);
-        AddJoint(tip, piece, Vec3F(x, 0.0f, height), 1.2f);
+        for (int r = 0; r < 2; r++)
+            AddJoint(piece, rails[span][r], Vec3F(x, boardY + thick*0.5f, railZ[r]), 0.8f, JointKind::Tie);
     }
 
-    for (int r = 0; r < 2; r++)
+    // The leaves of the gate hang on the gate posts
+    int gatePosts[2] = { -1, -1 };
+    for (int i = 0; i < postsX.Count(); i++)
     {
-        rails[r] = AddBeam(M::Timber, Vec3F(0.1f, railY, railZ[r]), Vec3F(width - 0.1f, railY, railZ[r]), kTimber, kTimber, 1.2f, true);
-
-        for (int i = 0; i < logs.Count(); i++)
-        {
-            Vec3F nail(xs[i], log*0.5f, railZ[r]);
-            AddJoint(logs[i], BeamPiece(rails[r], nail), nail, 0.9f, JointKind::Tie);
-        }
+        if (Math::Abs(postsX[i] - (gate0 - post*0.5f)) < 0.01f)
+            gatePosts[0] = posts[i];
+        if (Math::Abs(postsX[i] - (gate1 + post*0.5f)) < 0.01f)
+            gatePosts[1] = posts[i];
     }
 
-    // The leaves of the gate
+    float leafHeight = height*0.82f;
     for (int i = 0; i < 2; i++)
     {
-        float along = gate0 + (gate1 - gate0)*0.25f*(float)(1 + 2*i);
-        int leaf = AddPiece(Kind::Door, M::Planks, Vec3F(along, 0.0f, base*0.4f), Vec3F((gate1 - gate0)*0.5f - 0.06f, 0.3f, base*0.8f), 0);
-        AddJoint(leaf, -1, Vec3F(along, 0.0f, 0.0f), 0.5f);
+        float from = i == 0 ? gate0 + 0.02f : middle + 0.03f;
+        float to = i == 0 ? middle - 0.03f : gate1 - 0.02f;
+        int leaf = AddPiece(Kind::Door, M::Planks, Vec3F((from + to)*0.5f, 0.0f, lift + leafHeight*0.5f),
+                            Vec3F(to - from, 0.3f, leafHeight), 0, 1.2f);
+        float hinge = i == 0 ? gate0 : gate1;
+        for (int k = 0; k < 2; k++)
+            AddJoint(leaf, gatePosts[i], Vec3F(hinge, 0.0f, lift + leafHeight*(k == 0 ? 0.25f : 0.75f)), 0.7f);
     }
 }
 
@@ -1377,6 +1516,9 @@ void CastleArchitect::EmitExplosives()
     if (first >= mOut->pieces.Count())
         return;
 
+    min.x = Math::Max(min.x, mZone0);
+    max.x = Math::Min(max.x, mZone1);
+
     for (int i = 0; i < total; i++)
     {
         bool crate = i >= mPlan.barrels;
@@ -1389,7 +1531,8 @@ void CastleArchitect::EmitExplosives()
             int spot = Range(0, mTops.Count() - 1);
             base = mTops[spot];
             mTops.RemoveAt(spot);
-            placed = !Overlaps(base + Vec3F(0.0f, 0.0f, 0.65f), Vec3F(1.1f, 1.1f, 1.2f), first);
+            placed = base.x > mZone0 + 0.8f && base.x < mZone1 - 0.8f &&
+                !Overlaps(base + Vec3F(0.0f, 0.0f, 0.65f), Vec3F(1.1f, 1.1f, 1.2f), first);
         }
 
         for (int attempt = 0; attempt < 8 && !placed; attempt++)
@@ -2374,6 +2517,9 @@ void CastleArchitect::Finish()
         max = Vec3F(Math::Max(max.x, stage.boundsMax.x), Math::Max(max.y, stage.boundsMax.y), Math::Max(max.z, stage.boundsMax.z));
         stage.boundsMin = stage.boundsMin*unit;
         stage.boundsMax = stage.boundsMax*unit;
+        stage.zoneMin = stage.zoneMin*unit;
+        stage.zoneMax = stage.zoneMax*unit;
+        stage.base *= unit;
     }
 
     for (auto& piece : mOut->pieces)
@@ -2381,13 +2527,26 @@ void CastleArchitect::Finish()
         piece.position = piece.position*unit;
         piece.size = piece.size*unit;
         piece.relief *= unit;
+        piece.tip *= unit;
 
         for (auto& point : piece.points)
             point = point*unit;
     }
 
+    // Fixed pieces hold by themselves
+    Vector<CastleJointDef> joints;
     for (auto& joint : mOut->joints)
+    {
+        bool fixedA = mOut->pieces[joint.pieceA].fixed;
+        bool fixedB = joint.pieceB < 0 || mOut->pieces[joint.pieceB].fixed;
+        if (fixedA && fixedB)
+            continue;
+
         joint.anchor = joint.anchor*unit;
+        joints.Add(joint);
+    }
+
+    mOut->joints = joints;
 
     for (auto& flag : mOut->flags)
     {

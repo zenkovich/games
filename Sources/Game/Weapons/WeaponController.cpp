@@ -156,6 +156,12 @@ int WeaponController::GetSelectedWeapon() const
     return mSelected;
 }
 
+void WeaponController::SetWeaponUpgrade(int index, int level)
+{
+    if (auto weapon = GetWeapon(index))
+        weapon->upgrade = Math::Clamp(level, 0, 4);
+}
+
 int WeaponController::GetAmmo(int index)
 {
     auto weapon = GetWeapon(index);
@@ -399,13 +405,14 @@ bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
     return true;
 }
 
+// The point a finger aims at stands a little above it, out from under the finger
 Vec2F WeaponController::GetCursor() const
 {
     if (demoAim && !mAiming)
         return demoCursor;
 
     auto area = aimArea.Get();
-    return area ? area->GetCursor() : Vec2F();
+    return area ? area->GetCursor() + Vec2F(0.0f, aimLift) : Vec2F();
 }
 
 bool WeaponController::FindTarget(Vec3F& target)
@@ -483,20 +490,30 @@ void WeaponController::UpdateAim()
     Vec3F velocity;
     for (int pass = 0; pass < 3; pass++)
     {
-        velocity = SolveVelocity(muzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
+        velocity = weapon->straight ? SolveStraight(muzzle, target, weapon->muzzleSpeed, flightTime) :
+            SolveVelocity(muzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
         muzzle = weapon->AimAt(velocity.Normalized());
     }
 
     mMuzzle = muzzle;
     mTarget = target;
-    mVelocity = SolveVelocity(muzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
+    mVelocity = weapon->straight ? SolveStraight(muzzle, target, weapon->muzzleSpeed, flightTime) :
+        SolveVelocity(muzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
 
-    ShowTrajectory(flightTime, weapon->markRadius);
+    ShowTrajectory(flightTime, weapon->markRadius, weapon->straight);
 }
 
-void WeaponController::ShowTrajectory(float flightTime, float markRadius)
+Vec3F WeaponController::SolveStraight(const Vec3F& from, const Vec3F& to, float speed, float& flightTime)
 {
-    Vec3F gravity = o2Config.physics3D.gravity*PhysicsUtils::Scale();
+    Vec3F delta = to - from;
+    float distance = Math::Max(1.0f, delta.Length());
+    flightTime = distance/Math::Max(1.0f, speed);
+    return delta*(speed/distance);
+}
+
+void WeaponController::ShowTrajectory(float flightTime, float markRadius, bool straight)
+{
+    Vec3F gravity = straight ? Vec3F() : o2Config.physics3D.gravity*PhysicsUtils::Scale();
     int count = Math::Max(trajectoryPoints, 2);
 
     mPath.Clear();
@@ -620,6 +637,9 @@ Ref<Projectile> WeaponController::LaunchShot(const ActorAsset* source, const Vec
 
     if (!shot.projectile)
         return nullptr;
+
+    if (auto weapon = GetWeapon(mSelected))
+        shot.projectile->SetUpgrade(weapon->upgrade, weapon->damageGrowth, weapon->reachGrowth);
 
     shot.projectile->Launch(castle.GetRef(), velocity);
     mShots.Add(shot);

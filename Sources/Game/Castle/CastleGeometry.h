@@ -53,4 +53,13 @@ namespace CastleGeometry
     // the plate goes thickness deep under them. The outer face carries the tile at its world size
     void AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
                  float thickness, const Color4& color, const Look& look, float tileSize);
+
+    // Adds a pointed top over a box between two corners: a ridge across its thin side, tip high over its top
+    void AddPointedTop(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& min, const Vec3F& max,
+                       float tip, const Color4& color, const Look& look);
+
+    // Adds splinters sticking out of the end of a box of the half extents at the side of the axis: the place
+    // wood broke at. Up to teeth of them, four triangles each
+    void AddSplinters(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& half, int axis,
+                      float side, int teeth, const Color4& color, const Look& look);
 }

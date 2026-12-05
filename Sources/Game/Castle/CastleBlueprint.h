@@ -22,7 +22,8 @@ namespace CastleMaterials
     const int Tiles = 8;     // Roof sheets
     const int Barrel = 9;    // Powder barrels: explode
     const int Powder = 10;   // Powder crates: explode harder
-    const int Count = 11;
+    const int Boards = 11;   // Thin boards of fences and sheds: split along, splinter
+    const int Count = 12;
 }
 
 // One rigid piece of a castle
@@ -44,6 +45,8 @@ struct CastlePieceDef
     float relief = 0.0f;       // How far that face stands out of the wall; the look only, the body stays on the grid
     int   tint = 0;            // Shade variant inside the material
     float strength = 1.0f;     // Multiplier of the material's strength
+    float tip = 0.0f;          // Height of the pointed top drawn over a box: the look only
+    bool  fixed = false;       // Stands in the far part of a long barrier: a static body that breaks but never falls
 };
 
 // A weld between two pieces; pieceB < 0 welds to the ground. A tie is a soft weld that holds masonry
@@ -75,6 +78,10 @@ struct CastleStageDef
     String name;
     Vec3F  boundsMin;
     Vec3F  boundsMax;
+    Vec3F  zoneMin;     // The part to break: all of a barrier but the far parts of a long one
+    Vec3F  zoneMax;
+    float  base = 0.0f; // Height of the ground the barrier stands on
+    bool   across = false; // Runs across the whole field
 };
 
 // What the architect hands to the builder: every piece and joint of one level
@@ -90,6 +97,7 @@ struct CastleBlueprint
     int    bricks = 0;
     int    ties = 0;
     int    theme = 0;
+    int    terrain = 0;
     String archetype;
 };
 // --- META ---

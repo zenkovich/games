@@ -42,6 +42,7 @@ public:
     bool inputEnabled = true; // Aiming and firing react to the cursor @SERIALIZABLE @EDITOR_PROPERTY
     bool  demoAim = false;    // Holds the aim at demoCursor without a press: for checking the aim visuals @SERIALIZABLE @EDITOR_PROPERTY
     Vec2F demoCursor;         // Point of the screen the demo aim holds, -1..1 @SERIALIZABLE @EDITOR_PROPERTY
+    float aimLift = 0.12f;     // The aim stands this far above the finger, share of the half height of the view @SERIALIZABLE @EDITOR_PROPERTY
     bool  holdControl = false; // A controlled shot acts as if the finger were held down: for checking the controls @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
     bool debugLog = false;    // Logs every shot @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -54,6 +55,9 @@ public:
 
     // Returns the index of the selected weapon @SCRIPTABLE
     int GetSelectedWeapon() const;
+
+    // Sets the upgrade level of the weapon, 0..4 @SCRIPTABLE
+    void SetWeaponUpgrade(int index, int level);
 
     // Returns the shots left for the weapon @SCRIPTABLE
     int GetAmmo(int index);
@@ -151,7 +155,8 @@ private:
     Vec3F SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime);
 
     void UpdateAim();
-    void ShowTrajectory(float flightTime, float markRadius);
+    void ShowTrajectory(float flightTime, float markRadius, bool straight);
+    Vec3F SolveStraight(const Vec3F& from, const Vec3F& to, float speed, float& flightTime);
     void HideAim();
     void Fire();
     Ref<Projectile> LaunchShot(const ActorAsset* source, const Vec3F& position, const Quat& heading, const Vec3F& velocity);
@@ -190,6 +195,7 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(inputEnabled);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(demoAim);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(demoCursor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.12f).NAME(aimLift);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SCRIPTABLE_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(holdControl);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(debugLog);
     FIELD().PRIVATE().NAME(mWeapons);
@@ -215,6 +221,7 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetWeaponsCount);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SelectWeapon, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetSelectedWeapon);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetWeaponUpgrade, int, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetAmmo, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetTotalAmmo);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetWeaponTitle, int);
@@ -241,7 +248,8 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PRIVATE().SIGNATURE(bool, FindTarget, Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(Vec3F, SolveVelocity, const Vec3F&, const Vec3F&, float, bool, float&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateAim);
-    FUNCTION().PRIVATE().SIGNATURE(void, ShowTrajectory, float, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, ShowTrajectory, float, float, bool);
+    FUNCTION().PRIVATE().SIGNATURE(Vec3F, SolveStraight, const Vec3F&, const Vec3F&, float, float&);
     FUNCTION().PRIVATE().SIGNATURE(void, HideAim);
     FUNCTION().PRIVATE().SIGNATURE(void, Fire);
     FUNCTION().PRIVATE().SIGNATURE(Ref<Projectile>, LaunchShot, const ActorAsset*, const Vec3F&, const Quat&, const Vec3F&);
