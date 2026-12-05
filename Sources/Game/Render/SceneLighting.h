@@ -6,6 +6,7 @@
 #include "o2/Utils/Math/Color.h"
 #include "o2/Utils/Math/Rect.h"
 #include "o2/Utils/Math/Vector3.h"
+#include "o2/Utils/Types/Containers/Vector.h"
 
 using namespace o2;
 
@@ -47,6 +48,42 @@ namespace SceneLighting
     void SetAimMark(const AimMark& mark);
 
     const AimMark& GetAimMark();
+
+    // A light of a moment or of a fire lighting what is around it; the shader fades a timed one by itself
+    struct Glow
+    {
+        Vec3F  position;
+        float  radius = 300.0f;
+        Color4 color = Color4(255, 180, 90, 255);
+        float  intensity = 1.0f;
+        float  start = -1.0f;    // Application time it flared up at; below zero for a steady flickering one
+        float  duration = 0.5f;
+    };
+
+    const int maxGlows = 4;
+
+    // Flares a light up for a moment: an explosion, a shot
+    void AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration);
+
+    // Sets the steady flickering lights of the fires, the brightest first
+    void SetFireLights(const Vector<Vec3F>& points, float radius, const Color4& color, float intensity);
+
+    // Fills the lights to draw now, the fires after the flashes; returns their number
+    int CollectGlows(Glow* out, int max);
+
+    // Water lies over everything lower than its level
+    void SetWater(bool enabled, float level);
+    bool GetWater(float& level);
+
+    // 0 low, 1 medium, 2 high: the size of the frame and of the shadow map, the softness of the shadows, the
+    // glow and the shading of the corners
+    void SetQuality(int quality);
+    int  GetQuality();
+    float GetRenderScale();
+    int  GetShadowMapSize();
+    int  GetShadowSamples();
+    bool IsBloomOn();
+    bool IsOcclusionOn();
 
     // Compiles a shader from the text of the asset; null and a line in the log when it fails
     Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type);

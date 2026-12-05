@@ -3,6 +3,7 @@
 #include "box3d/box3d.h"
 #include "o2/Assets/Types/ActorAsset.h"
 #include "o2/Assets/Types/ImageAsset.h"
+#include "o2/Assets/Types/Mesh3DAsset.h"
 #include "o2/Render/Meshes/Mesh.h"
 #include "o2/Scene/Component.h"
 #include "o2/Utils/Math/Color.h"
@@ -29,6 +30,25 @@ public:
     bool operator==(const CastleTheme& other) const;
 
     SERIALIZABLE(CastleTheme);
+};
+
+// A model of the landscape kit and where the castle places it around the barriers
+class CastleDecor: public ISerializable
+{
+public:
+    enum class Place { Forest, Rock, Cliff, Bush };
+
+public:
+    AssetRef<Mesh3DAsset> model; // Low-poly model, Z up, one unit high; u of a face picks its color from the palette @SERIALIZABLE
+    Place place = Place::Rock;   // Forests away from the field, boulders on the slopes, cliffs along the raised ground, bushes at the edges @SERIALIZABLE
+    float sizeMin = 150.0f;      // Height of the smallest, world units; a cliff block takes the height of its ground @SERIALIZABLE
+    float sizeMax = 300.0f;      // @SERIALIZABLE
+    float weight = 1.0f;         // Chance against the other models of its place @SERIALIZABLE
+    bool  collide = false;       // Stands in the way of the shots and the pieces @SERIALIZABLE
+
+    bool operator==(const CastleDecor& other) const;
+
+    SERIALIZABLE(CastleDecor);
 };
 
 // How a material of the castle behaves and looks; the table of the castle is indexed by CastleMaterials
@@ -161,6 +181,20 @@ public:
     float  hillHeight = 520.0f;     // Height of the hills around the field @SERIALIZABLE @EDITOR_PROPERTY
     float  hillSize = 2200.0f;      // Size of a hill @SERIALIZABLE @EDITOR_PROPERTY
 
+    Vector<CastleDecor> decor;      // The landscape kit @SERIALIZABLE @EDITOR_PROPERTY
+    Vector<Color4> decorPalette;    // Colors the faces of the kit pick by their u @SERIALIZABLE @EDITOR_PROPERTY
+    float  decorDensity = 1.0f;     // Share of the trees, bushes and boulders placed @SERIALIZABLE @EDITOR_PROPERTY
+    float  treeSpacing = 420.0f;    // Between the trees of a forest, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float  rockSpacing = 900.0f;    // Between the boulders @SERIALIZABLE @EDITOR_PROPERTY
+    float  decorReach = 6500.0f;    // How far around the barriers the kit is placed @SERIALIZABLE @EDITOR_PROPERTY
+    float  cliffRise = 120.0f;      // Raised ground this high gets cliffs along its slopes @SERIALIZABLE @EDITOR_PROPERTY
+    float  waterLevel = -40.0f;     // Water fills the ground lower than this @SERIALIZABLE @EDITOR_PROPERTY
+    float  waterDepth = 170.0f;     // Depth of the moats, rivers and lakes @SERIALIZABLE @EDITOR_PROPERTY
+    float  moatWidth = 340.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 waterColor = Color4(60, 130, 160, 255); // @SERIALIZABLE @EDITOR_PROPERTY
+
+    float  rumbleSpeed = 4.0f;      // Pieces hitting harder than this, meters a second, shake the camera @SERIALIZABLE @EDITOR_PROPERTY
+
     bool logStats = false; // Logs frame times, physics and drawing costs every few seconds @SERIALIZABLE @EDITOR_PROPERTY
 
     int   sweepCastles = 0;        // Stability check: builds this many barriers one after another and logs how each stands; 0 is off @SERIALIZABLE @EDITOR_PROPERTY
@@ -217,6 +251,13 @@ public:
 
     // Returns true when the barrier runs across the whole field @SCRIPTABLE
     bool IsStageAcross(int stage) const;
+
+    // Sets the quality: 0 low, 1 medium, 2 high - the frame, the shadows, the effects, the chips and the kit
+    // placed; the kit and the fragments change with the next castle @SCRIPTABLE
+    void SetQuality(int quality);
+
+    // Returns how hard the pieces have hit the ground and each other since the last call: weight by speed @SCRIPTABLE
+    float TakeRumble();
 
     // Returns the height of the ground at the point, world units @SCRIPTABLE
     float GetGroundHeight(float x, float y) const;
@@ -437,7 +478,15 @@ private:
     b3BodyId mAnchor = {};      // Static body the posts are welded to
     bool     mHasAnchor = false;
 
-    int         mTerrain = 0;           // 0 field, 1 terraces, 2 cliff, 3 hills, 4 mounds
+    int         mTerrain = 0;           // 0 field, 1 terraces, 2 cliff, 3 hills, 4 mounds, 5 valley
+    int         mWater = 0;             // 0 none, 1 moat, 2 river, 3 lakes
+    float       mTrees = 1.0f;          // Density of the kit of the level
+    float       mRocks = 1.0f;
+    float       mRumble = 0.0f;
+    Vector<Ref<Mesh>> mDecorMeshes;    // Casters first
+    int         mDecorCasters = 0;
+    Ref<Mesh>   mWaterMesh;
+    std::vector<b3BodyId> mDecorBodies;
     Ref<Mesh>   mTerrainMesh;
     b3BodyId    mTerrainBody = {};
     b3MeshData* mTerrainData = nullptr;
@@ -501,7 +550,9 @@ private:
 
     void BuildTerrain();
     void ClearTerrain();
-    float TerrainProfile(float x, float y, float& yard) const;
+    float TerrainProfile(float x, float y, float& yard, float& clear) const;
+    void BuildDecor();
+    void BuildWater();
 
     void SyncPieces();
     void WritePiece(Piece& piece, const b3WorldTransform& transform);
@@ -530,11 +581,21 @@ private:
     void StartSweepCastle();
     void FinishSweepCastle();
 
-    static bool ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& plans, int& terrain);
+    struct LevelLook
+    {
+        int   terrain = 0;
+        int   water = 0;
+        float trees = 1.0f;
+        float rocks = 1.0f;
+    };
+
+    static bool ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& plans, LevelLook& look);
 
     REF_COUNTERABLE_IMPL(Component);
 };
 // --- META ---
+
+PRE_ENUM_META(CastleDecor::Place);
 
 PRE_ENUM_META(CastleMaterialInfo::Fracture);
 
@@ -552,6 +613,26 @@ CLASS_FIELDS_META(CastleTheme)
 }
 END_META;
 CLASS_METHODS_META(CastleTheme)
+{
+}
+END_META;
+
+CLASS_BASES_META(CastleDecor)
+{
+    BASE_CLASS(ISerializable);
+}
+END_META;
+CLASS_FIELDS_META(CastleDecor)
+{
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(model);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Place::Rock).NAME(place);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(150.0f).NAME(sizeMin);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(sizeMax);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(weight);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(collide);
+}
+END_META;
+CLASS_METHODS_META(CastleDecor)
 {
 }
 END_META;
@@ -668,6 +749,18 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(yardMargin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(520.0f).NAME(hillHeight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2200.0f).NAME(hillSize);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(decor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(decorPalette);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(decorDensity);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(treeSpacing);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(900.0f).NAME(rockSpacing);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6500.0f).NAME(decorReach);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(120.0f).NAME(cliffRise);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(-40.0f).NAME(waterLevel);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170.0f).NAME(waterDepth);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(340.0f).NAME(moatWidth);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(60, 130, 160, 255)).NAME(waterColor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.0f).NAME(rumbleSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(logStats);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(sweepCastles);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1).NAME(sweepFirstSeed);
@@ -697,6 +790,14 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mAnchor);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasAnchor);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mTerrain);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mWater);
+    FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mTrees);
+    FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mRocks);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRumble);
+    FIELD().PRIVATE().NAME(mDecorMeshes);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mDecorCasters);
+    FIELD().PRIVATE().NAME(mWaterMesh);
+    FIELD().PRIVATE().NAME(mDecorBodies);
     FIELD().PRIVATE().NAME(mTerrainMesh);
     FIELD().PRIVATE().NAME(mTerrainBody);
     FIELD().PRIVATE().DEFAULT_VALUE(nullptr).NAME(mTerrainData);
@@ -742,6 +843,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetStageCenterX, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetStageBase, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsStageAcross, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetQuality, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, TakeRumble);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetGroundHeight, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFocusStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, ClearStagesBefore, int);
@@ -788,7 +891,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, RetilePiece, Piece&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildTerrain);
     FUNCTION().PRIVATE().SIGNATURE(void, ClearTerrain);
-    FUNCTION().PRIVATE().SIGNATURE(float, TerrainProfile, float, float, float&);
+    FUNCTION().PRIVATE().SIGNATURE(float, TerrainProfile, float, float, float&, float&);
+    FUNCTION().PRIVATE().SIGNATURE(void, BuildDecor);
+    FUNCTION().PRIVATE().SIGNATURE(void, BuildWater);
     FUNCTION().PRIVATE().SIGNATURE(void, SyncPieces);
     FUNCTION().PRIVATE().SIGNATURE(void, WritePiece, Piece&, const b3WorldTransform&);
     FUNCTION().PRIVATE().SIGNATURE(void, HidePiece, Piece&);
@@ -813,7 +918,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateSweep);
     FUNCTION().PRIVATE().SIGNATURE(void, StartSweepCastle);
     FUNCTION().PRIVATE().SIGNATURE(void, FinishSweepCastle);
-    FUNCTION().PRIVATE().SIGNATURE_STATIC(bool, ParsePlan, const String&, Vector<CastleArchitect::StagePlan>&, int&);
+    FUNCTION().PRIVATE().SIGNATURE_STATIC(bool, ParsePlan, const String&, Vector<CastleArchitect::StagePlan>&, LevelLook&);
 }
 END_META;
 // --- END META ---

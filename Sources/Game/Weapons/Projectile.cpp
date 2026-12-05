@@ -1,6 +1,8 @@
 #include "o2/stdafx.h"
 #include "Projectile.h"
 
+#include "Render/SceneLighting.h"
+
 #include "Effects/EffectPool.h"
 #include "Physics/PhysicsUtils.h"
 #include "o2/Scene/Scene.h"
@@ -467,6 +469,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
             castle->Explode(point, explosionRadius, explosionDamage, explosionImpulse);
 
         EffectPool::Play(explosionEffect, point);
+        SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, 60.0f), explosionRadius*2.6f, Color4(255, 176, 90, 255), 1.7f, 0.45f);
         mExploded = true;
         Remove();
         return;
@@ -553,6 +556,7 @@ void Projectile::Detonate()
         castle->Explode(point, explosionRadius, explosionDamage, explosionImpulse);
 
     EffectPool::Play(explosionEffect, point);
+    SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, 60.0f), explosionRadius*2.6f, Color4(255, 176, 90, 255), 1.7f, 0.45f);
     mExploded = true;
     Remove();
 }

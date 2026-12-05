@@ -14,6 +14,7 @@ GameFlow = class GameFlow extends o2.Component
         this.hud = new o2.LinkRefActor();         // Actor with the GameHud script
         this.cheatCorner = new o2.LinkRefActor(); // Actor with the AimArea of the corner that opens the cheats
         this.view = new o2.LinkRefActor();        // Pivot of the camera with the AnimationComponent of its views
+        this.cameraRig = new o2.LinkRefActor();   // Camera rig with the AnimationComponent of its shakes
         this.strip = new o2.LinkRefActor();       // Actor with the AimArea over the weapon strip
         this.levels = new o2.AssetRefDataAsset(); // Config of the levels
 
@@ -38,11 +39,21 @@ GameFlow = class GameFlow extends o2.Component
         this.topViewAngle = 27;      // Angle above the horizon the barrier top may reach, degrees
         this.minDistance = 1500;     // Closest the camera comes to the barrier front
         this.maxDistance = 3200;
+        this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
 
         // States of the camera pivot per weapon: high over the battery for the lobbing ones, close for the harpoon
         this.weaponViews = { mortar: "high", catapult: "high", cluster: "high", fire: "high", harpoon: "close" };
         this.defaultView = "low";
         this.viewBlend = 0.6;        // Seconds the camera moves between the views
+
+        // Quality: 0 low, 1 medium, 2 high. In the auto mode it starts high and steps down while the frames are slow
+        this.autoWindow = 3.0;       // Seconds of the battle the frame time is averaged over
+        this.slowFrame = 1/42;       // Average frame time that steps the quality down
+        this.qualityNames = ["низкое", "среднее", "высокое"];
+
+        this.rumbleShake = 60;       // Weight by speed of the falling pieces that shakes the camera
+        this.bigRumbleShake = 260;   // ... and shakes it hard
+        this.rumbleCooldown = 0.6;   // Seconds between the shakes
 
         this.cardsPerPage = 6;
         this.upgradesPerPage = 5;
@@ -84,6 +95,13 @@ GameFlow = class GameFlow extends o2.Component
         this._viewAnimation = null;
         this._lastSelected = -1;
         this._earned = 0;
+        this._qualityMode = "auto";
+        this._quality = 2;
+        this._frameSum = 0;
+        this._frameCount = 0;
+        this._rig = null;
+        this._rumbleTimer = 0;
+        this._stageBase = 0;
     }
 
     OnStart()
@@ -102,6 +120,9 @@ GameFlow = class GameFlow extends o2.Component
         if (strip)
             this._hud.BindStrip(strip, strip.GetComponent("AimArea"));
 
+        const rig = this.cameraRig.Get();
+        this._rig = rig ? rig.GetComponent("o2::AnimationComponent") : null;
+
         this._config = this.LoadConfig();
         this._stars = this._config.stars || [this.winShare, this.twoStarsShare, this.threeStarsShare];
         this._goal = this._config.stageGoal || this.stageGoal;
@@ -119,8 +140,60 @@ GameFlow = class GameFlow extends o2.Component
 
         const progress = this.LoadProgress();
         this._level = Math.max(this.startLevel, progress.level || 1);
+        this._qualityMode = progress.qualityMode !== undefined ? progress.qualityMode : "auto";
+        this.ApplyQuality(progress.quality !== undefined ? progress.quality : 2);
         this.StartLevel();
         this.OpenMenu("campaign");
+    }
+
+    ApplyQuality(quality)
+    {
+        this._quality = Math.max(0, Math.min(2, quality));
+        this._castle.SetQuality(this._quality);
+        this._frameSum = 0;
+        this._frameCount = 0;
+    }
+
+    SaveQuality()
+    {
+        const progress = this.LoadProgress();
+        progress.quality = this._quality;
+        progress.qualityMode = this._qualityMode;
+        this.WriteProgress(progress);
+    }
+
+    // In the auto mode slow frames of the battle step the quality down; it is kept for the next start
+    UpdateQuality(dt)
+    {
+        if (this._qualityMode != "auto" || this._quality <= 0 || this._state != "play")
+            return;
+
+        this._frameSum += Math.min(dt, 0.25);
+        this._frameCount++;
+        if (this._frameSum < this.autoWindow)
+            return;
+
+        const average = this._frameSum/this._frameCount;
+        this._frameSum = 0;
+        this._frameCount = 0;
+        if (average > this.slowFrame)
+        {
+            this.ApplyQuality(this._quality - 1);
+            this.SaveQuality();
+            print("GameFlow: frames of " + Math.round(average*1000) + " ms, the quality goes down to " + this._quality);
+        }
+    }
+
+    // Heavy pieces hitting the ground shake the camera
+    UpdateRumble(dt)
+    {
+        const rumble = this._castle.TakeRumble();
+        this._rumbleTimer = Math.max(0, this._rumbleTimer - dt);
+        if (!this._rig || this._rumbleTimer > 0 || rumble < this.rumbleShake)
+            return;
+
+        this._rumbleTimer = this.rumbleCooldown;
+        this._rig.RewindAndPlay(rumble >= this.bigRumbleShake ? "explosion" : "shot");
     }
 
     WeaponName(title)
@@ -222,7 +295,20 @@ GameFlow = class GameFlow extends o2.Component
                 value = Math.min(value + round*0.15, 0.9);
 
             return key + "=" + value;
-        }).concat(index == 0 && level.terrain ? ["terrain=" + level.terrain] : []).join(",")).join("|");
+        }).concat(index == 0 ? this.LevelKeys(level) : []).join(",")).join("|");
+    }
+
+    // The keys of the whole level go with the first barrier: the ground, the water, the woods and the boulders
+    LevelKeys(level)
+    {
+        const keys = [];
+        ["terrain", "water", "trees", "rocks"].forEach((key) =>
+        {
+            if (level[key] !== undefined)
+                keys.push(key + "=" + level[key]);
+        });
+
+        return keys;
     }
 
     // The level being played: of the campaign, or a castle of the test ground
@@ -256,6 +342,7 @@ GameFlow = class GameFlow extends o2.Component
 
         this._stage = 0;
         this._castle.SetFocusStage(0);
+        this._stageBase = this._castle.GetStageDestruction(0);
         this.FrameStage(0);
 
         this._hud.HideResult();
@@ -329,6 +416,8 @@ GameFlow = class GameFlow extends o2.Component
 
         this._hud.UpdateStrip();
         this.UpdateView();
+        this.UpdateQuality(dt);
+        this.UpdateRumble(dt);
 
         const count = this._weapons.GetWeaponsCount();
         let ammo = [];
@@ -337,7 +426,7 @@ GameFlow = class GameFlow extends o2.Component
 
         const stages = this._castle.GetStagesCount();
         const last = this._stage >= stages - 1;
-        const share = this._castle.GetStageDestruction(this._stage);
+        const share = this.StageShare();
 
         if (last)
             this._hud.SetProgress(share, this._stars);
@@ -452,12 +541,21 @@ GameFlow = class GameFlow extends o2.Component
             this._hud.SetHint("");
     }
 
+    // Destroyed share of the current barrier since it became current: what shots and blasts knocked loose of it
+    // while it waited its turn does not count
+    StageShare()
+    {
+        const raw = this._castle.GetStageDestruction(this._stage);
+        return Math.max(0, (raw - this._stageBase)/Math.max(0.01, 1 - this._stageBase));
+    }
+
     // The battery moves up to the next barrier behind the shade
     NextStage()
     {
         this._stage++;
         this._castle.ClearStagesBefore(this._stage);
         this._castle.SetFocusStage(this._stage);
+        this._stageBase = this._castle.GetStageDestruction(this._stage);
         this.FrameStage(this._stage);
         this._weapons.ClearProjectiles();
         this._hud.SetStage(this._stage, this._castle.GetStagesCount());
@@ -483,7 +581,7 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetDetonateVisible(false);
 
         const last = this._castle.GetStagesCount() - 1;
-        const share = this._stage >= last ? this._castle.GetStageDestruction(last) : 0;
+        const share = this._stage >= last ? this.StageShare() : 0;
         const stars = win ? Math.max(1, this._hud.CountStars(share, this._stars)) : 0;
         const test = this._mode == "test";
         const coins = win && !test ? this.SaveProgress(stars) : 0;
@@ -642,6 +740,13 @@ GameFlow = class GameFlow extends o2.Component
             ground = this._castle.GetGroundHeight(x, y);
         }
 
+        // The ground lower than the field is water: the battery backs off to the bank
+        for (let i = 0; i < 30 && ground < this.waterGround; i++)
+        {
+            y -= 100;
+            ground = this._castle.GetGroundHeight(x, y);
+        }
+
         const transform = this.player.Get().GetTransform();
         transform.SetPositionX(x);
         transform.SetPositionY(y);
@@ -684,6 +789,8 @@ GameFlow = class GameFlow extends o2.Component
                                    this._castle.GetPiecesCount() + ", монет " + (this.LoadProgress().coins || 0));
             this._hud.SetCheatCaption("endless", "Бесконечно: " + (this._endless ? "вкл" : "выкл"));
             this._hud.SetCheatCaption("all_weapons", "Все орудия: " + (this._allWeapons ? "вкл" : "выкл"));
+            this._hud.SetCheatCaption("quality", "Качество: " + (this._qualityMode == "auto" ? "авто (" : "") +
+                                      this.qualityNames[this._quality] + (this._qualityMode == "auto" ? ")" : ""));
         }
     }
 
@@ -763,6 +870,25 @@ GameFlow = class GameFlow extends o2.Component
             },
             max_upgrades: () => this.SetAllUpgrades(this.UpgradeConfig().maxLevel || 4),
             reset_upgrades: () => this.SetAllUpgrades(0),
+            quality: () =>
+            {
+                // auto, then high, medium, low, and auto again
+                if (this._qualityMode == "auto")
+                {
+                    this._qualityMode = "fixed";
+                    this.ApplyQuality(2);
+                }
+                else if (this._quality > 0)
+                    this.ApplyQuality(this._quality - 1);
+                else
+                {
+                    this._qualityMode = "auto";
+                    this.ApplyQuality(2);
+                }
+
+                this.SaveQuality();
+                this.ShowCheats(true);
+            },
             reroll: () => { this._seedShift++; this.ShowCheats(false); this.StartLevel(); },
             reset: () =>
             {

@@ -6,6 +6,7 @@
 #include "o2/Utils/FileSystem/FileSystem.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2/Utils/Math/Math.h"
+#include "o2/Utils/System/Time/Time.h"
 
 #include <string>
 
@@ -24,6 +25,112 @@ namespace
     SceneLighting::AimMark aimMark;
     bool shadowsDirty = true;
     bool drawingShadows = false;
+
+    SceneLighting::Glow flashes[SceneLighting::maxGlows];
+    int nextFlash = 0;
+    Vector<SceneLighting::Glow> fireLights;
+
+    bool  water = false;
+    float waterLevel = 0.0f;
+    int   quality = 2;
+}
+
+void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration)
+{
+    Glow& flash = flashes[nextFlash];
+    nextFlash = (nextFlash + 1)%maxGlows;
+
+    flash.position = position;
+    flash.radius = radius;
+    flash.color = color;
+    flash.intensity = intensity;
+    flash.start = o2Time.GetApplicationTime();
+    flash.duration = Math::Max(duration, 0.05f);
+}
+
+void SceneLighting::SetFireLights(const Vector<Vec3F>& points, float radius, const Color4& color, float intensity)
+{
+    fireLights.Clear();
+    for (int i = 0; i < points.Count() && i < maxGlows; i++)
+    {
+        Glow glow;
+        glow.position = points[i];
+        glow.radius = radius;
+        glow.color = color;
+        glow.intensity = intensity;
+        glow.start = -1.0f;
+        fireLights.Add(glow);
+    }
+}
+
+int SceneLighting::CollectGlows(Glow* out, int max)
+{
+    float now = o2Time.GetApplicationTime();
+    int count = 0;
+    for (int i = 0; i < maxGlows && count < max; i++)
+    {
+        if (flashes[i].start >= 0.0f && now < flashes[i].start + flashes[i].duration)
+            out[count++] = flashes[i];
+    }
+
+    for (int i = 0; i < fireLights.Count() && count < max; i++)
+        out[count++] = fireLights[i];
+
+    return count;
+}
+
+void SceneLighting::SetWater(bool enabled, float level)
+{
+    water = enabled;
+    waterLevel = level;
+}
+
+bool SceneLighting::GetWater(float& level)
+{
+    level = waterLevel;
+    return water;
+}
+
+void SceneLighting::SetQuality(int level)
+{
+    int clamped = Math::Clamp(level, 0, 2);
+    if (clamped != quality)
+        shadowsDirty = true;
+
+    quality = clamped;
+}
+
+int SceneLighting::GetQuality()
+{
+    return quality;
+}
+
+float SceneLighting::GetRenderScale()
+{
+    const float scales[3] = { 0.62f, 0.8f, 1.0f };
+    return scales[quality];
+}
+
+int SceneLighting::GetShadowMapSize()
+{
+    const int sizes[3] = { 768, 1280, 2048 };
+    return sizes[quality];
+}
+
+int SceneLighting::GetShadowSamples()
+{
+    const int samples[3] = { 4, 8, 12 };
+    return samples[quality];
+}
+
+bool SceneLighting::IsBloomOn()
+{
+    return quality >= 1;
+}
+
+bool SceneLighting::IsOcclusionOn()
+{
+    return quality >= 2;
 }
 
 void SceneLighting::SetFocusPart(int part, const Vec3F& min, const Vec3F& max)

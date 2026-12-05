@@ -137,8 +137,11 @@ void PostProcessBeginPass::Execute(RenderPassContext& context)
 {
     mOpen = false;
 
-    Vec2I size = o2Render.GetCurrentResolution();
-    if (size.x < 2 || size.y < 2)
+    // A frame smaller than the target is drawn when the quality asks for it, and stretched over the target at the end
+    Vec2I target = o2Render.GetCurrentResolution();
+    float scale = Math::Clamp(SceneLighting::GetRenderScale(), 0.25f, 1.0f);
+    Vec2I size(Math::Max(2, (int)((float)target.x*scale)), Math::Max(2, (int)((float)target.y*scale)));
+    if (target.x < 2 || target.y < 2)
         return;
 
     if (!mFrame || mSize != size)
@@ -260,6 +263,7 @@ void PostProcessPass::Execute(RenderPassContext& context)
         return;
 
     Vec2I size = o2Render.GetCurrentResolution();
+    Vec2I frameSize = frame->GetSize();
     Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
     o2Render.SetOverrideMaterial(nullptr);
     o2Render.SetDepthTestEnabled(false);
@@ -278,7 +282,8 @@ void PostProcessPass::Execute(RenderPassContext& context)
     auto composite = DynamicCast<PostEffectStage>(mComposite);
 
     float scale = Math::Max(bloomScale, 1.0f);
-    Vec2I glowSize(Math::Max(2, (int)((float)size.x/scale)), Math::Max(2, (int)((float)size.y/scale)));
+    Vec2I glowSize(Math::Max(2, (int)((float)frameSize.x/scale)), Math::Max(2, (int)((float)frameSize.y/scale)));
+    bool bloom = SceneLighting::IsBloomOn() && bloomIntensity > 0.0f;
     if (!mGlowA || mGlowSize != glowSize)
     {
         mGlowA = TextureRef(glowSize, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
@@ -293,15 +298,19 @@ void PostProcessPass::Execute(RenderPassContext& context)
     auto post = [&](const Vec2I& source, float mode)
     {
         return Vector<float>({
-            1.0f/(float)source.x, 1.0f/(float)source.y, mode, debugView == 2 ? -bloomIntensity : bloomIntensity,
+            1.0f/(float)source.x, 1.0f/(float)source.y, mode, !bloom ? 0.0f : (debugView == 2 ? -bloomIntensity : bloomIntensity),
             bloomThreshold, Math::Max(bloomSoftness, 0.01f), saturation, contrast,
             (float)shadowTint.r/255.0f, (float)shadowTint.g/255.0f, (float)shadowTint.b/255.0f, brightness });
     };
 
-    bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(size, 0.0f), tint);
-    blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint);
-    blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint);
-    composite->Draw(frame, mGlowA, TextureRef(), size, flipY, post(size, 3.0f), tint);
+    if (bloom)
+    {
+        bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(frameSize, 0.0f), tint);
+        blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint);
+        blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint);
+    }
+
+    composite->Draw(frame, bloom ? mGlowA : frame, TextureRef(), size, flipY, post(frameSize, 3.0f), tint);
 
     float now = o2Time.GetApplicationTime();
     if (now > mLogTime)

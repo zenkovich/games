@@ -177,7 +177,8 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
 
 bool StableShadowPass::EnsureMaterial()
 {
-    mShadowMapSize = Math::Clamp(mShadowMapSize, 256, 4096);
+    // The map follows the quality the game runs at
+    mShadowMapSize = Math::Clamp(SceneLighting::GetShadowMapSize(), 256, 4096);
 
     if (!ownMaterial)
     {

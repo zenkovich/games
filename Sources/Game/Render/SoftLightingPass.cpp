@@ -8,6 +8,8 @@
 #include "o2/Scene/CameraActor.h"
 #include "o2/Utils/System/Time/Time.h"
 
+#include <cmath>
+
 namespace
 {
     Ref<ShaderParamFloatVector> AddVector(const Ref<Material>& material, const String& name, int vectors)
@@ -46,7 +48,9 @@ SoftLightingPass::SoftLightingPass(const SoftLightingPass& other):
     shadowBias(other.shadowBias), normalOffset(other.normalOffset), rimStrength(other.rimStrength),
     fogColor(other.fogColor), fogStart(other.fogStart), fogEnd(other.fogEnd), fogMax(other.fogMax),
     groundNoise(other.groundNoise), groundNoiseScale(other.groundNoiseScale), aimColor(other.aimColor),
-    aimOpacity(other.aimOpacity), aimSpin(other.aimSpin), aimPulse(other.aimPulse), ownMaterial(other.ownMaterial),
+    aimOpacity(other.aimOpacity), aimSpin(other.aimSpin), aimPulse(other.aimPulse), waterColor(other.waterColor),
+    waveSize(other.waveSize), occlusionRadius(other.occlusionRadius), occlusionStrength(other.occlusionStrength),
+    ownMaterial(other.ownMaterial),
     flipY(other.flipY), shadowFlipY(other.shadowFlipY), debugView(other.debugView), vertexShader(other.vertexShader),
     fragmentShader(other.fragmentShader)
 {}
@@ -195,6 +199,8 @@ void SoftLightingPass::AddParams(const Ref<Material>& material)
     mViewParam = AddVector(material, "u_view", 2);
     mAimParam = AddVector(material, "u_aim", 3);
     mMiscParam = AddVector(material, "u_misc", 2);
+    mGlowParam = AddVector(material, "u_glow", SceneLighting::maxGlows*3);
+    mExtraParam = AddVector(material, "u_extra", 3);
 }
 
 // A quad over the whole target, in the space of a camera of the target's size
@@ -281,7 +287,7 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
         values.Add(1.0f);
         values.Add(Math::Clamp01(shadowStrength));
         values.Add(shadowFlipY ? 1.0f : 0.0f);
-        values.Add(0.0f);
+        values.Add((float)SceneLighting::GetShadowSamples());
     }
     else
     {
@@ -324,6 +330,44 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
     values.Add(aimPulse);
     values.Add(0.0f);
     mMiscParam->SetValue(values);
+
+    // Lights of the explosions and the fires: position and reach, color by strength, the moment and the length
+    SceneLighting::Glow glows[SceneLighting::maxGlows];
+    int glowsCount = SceneLighting::CollectGlows(glows, SceneLighting::maxGlows);
+    values.Clear();
+    for (int i = 0; i < SceneLighting::maxGlows; i++)
+    {
+        bool used = i < glowsCount;
+        AddPoint(values, used ? glows[i].position : Vec3F());
+        values.Add(used ? Math::Max(glows[i].radius, 1.0f) : 1.0f);
+        AddColor(values, used ? glows[i].color : Color4::Black(), used ? glows[i].intensity : 0.0f);
+        values.Add(0.0f);
+        values.Add(used ? glows[i].start : 0.0f);
+        values.Add(used ? glows[i].duration : 1.0f);
+        values.Add(0.0f);
+        values.Add(0.0f);
+    }
+
+    mGlowParam->SetValue(values);
+
+    float level = 0.0f;
+    bool water = SceneLighting::GetWater(level);
+    Vec2I resolution = o2Render.GetCurrentResolution();
+    float fov = context.cameraActor ? context.cameraActor->GetFov() : Math::Deg2rad(64.0f);
+    float focal = (float)Math::Max(resolution.y, 1)*0.5f/Math::Max(std::tan(fov*0.5f), 0.01f);
+
+    values.Clear();
+    values.Add(level);
+    values.Add(water ? 1.0f : 0.0f);
+    values.Add(SceneLighting::IsOcclusionOn() ? occlusionStrength : 0.0f);
+    values.Add(Math::Max(waveSize, 1.0f));
+    values.Add(1.0f/(float)Math::Max(resolution.x, 1));
+    values.Add(1.0f/(float)Math::Max(resolution.y, 1));
+    values.Add(focal);
+    values.Add(occlusionRadius);
+    AddColor(values, waterColor, 1.0f);
+    values.Add(0.0f);
+    mExtraParam->SetValue(values);
 
     material->InvalidateHash();
 }

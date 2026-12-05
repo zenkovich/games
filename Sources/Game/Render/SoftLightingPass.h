@@ -35,6 +35,10 @@ public:
     float  aimOpacity = 0.9f;       // @SERIALIZABLE @EDITOR_PROPERTY
     float  aimSpin = 1.6f;          // Turns of the ticks of the mark, radians a second @SERIALIZABLE @EDITOR_PROPERTY
     float  aimPulse = 1.2f;         // Waves running out of the middle of the mark a second @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 waterColor = Color4(52, 120, 150, 255); // Deep water; the shallow and the sky's reflection mix in @SERIALIZABLE @EDITOR_PROPERTY
+    float  waveSize = 160.0f;       // Size of the ripples, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float  occlusionRadius = 70.0f; // Reach of the shading of the corners, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float  occlusionStrength = 0.55f; // @SERIALIZABLE @EDITOR_PROPERTY
     bool   ownMaterial = false;     // Draws the frame with a material and a quad of its own instead of the engine's ones @SERIALIZABLE @EDITOR_PROPERTY
     bool   flipY = false;           // Reads the G-buffer upside down; the own quad only @SERIALIZABLE @EDITOR_PROPERTY
     bool   shadowFlipY = false;     // Reads the shadow map upside down @SERIALIZABLE @EDITOR_PROPERTY
@@ -71,6 +75,8 @@ protected:
     Ref<ShaderParamFloatVector> mViewParam;
     Ref<ShaderParamFloatVector> mAimParam;
     Ref<ShaderParamFloatVector> mMiscParam;
+    Ref<ShaderParamFloatVector> mGlowParam;
+    Ref<ShaderParamFloatVector> mExtraParam;
 
 protected:
     void ExecuteOwn(RenderPassContext& context);
@@ -109,6 +115,10 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(aimOpacity);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(aimSpin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(aimPulse);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(52, 120, 150, 255)).NAME(waterColor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(waveSize);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(70.0f).NAME(occlusionRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.55f).NAME(occlusionStrength);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(ownMaterial);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(flipY);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(shadowFlipY);
@@ -130,6 +140,8 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PROTECTED().NAME(mViewParam);
     FIELD().PROTECTED().NAME(mAimParam);
     FIELD().PROTECTED().NAME(mMiscParam);
+    FIELD().PROTECTED().NAME(mGlowParam);
+    FIELD().PROTECTED().NAME(mExtraParam);
 }
 END_META;
 CLASS_METHODS_META(SoftLightingPass)
