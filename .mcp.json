@@ -1,0 +1,18 @@
+{
+    "mcpServers": {
+        "imagegen": {
+            "type": "stdio",
+            "command": "python3",
+            "args": [
+                "o2/Tools/ImageGen/mcp_server.py"
+            ]
+        },
+        "o2editor": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "Platforms/WebAssembly/mcp/o2editor-mcp.mjs"
+            ]
+        }
+    }
+}

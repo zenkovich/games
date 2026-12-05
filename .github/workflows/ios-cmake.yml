@@ -1,0 +1,42 @@
+name: iOS CMake
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Select Xcode
+      run: |
+        sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+        echo "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer" >> "$GITHUB_ENV"
+
+    - name: Configure CMake
+      run: >-
+        cmake -S . -B build-ios-sim-ci -G Xcode
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+        -DCMAKE_SYSTEM_NAME=iOS
+        -DCMAKE_OSX_SYSROOT=iphonesimulator
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+        -DO2_EDITOR=OFF
+        -DO2_TESTS=OFF
+        -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+        -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
+        -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY=
+        -DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM=
+
+    - name: Build with CMake
+      run: cmake --build build-ios-sim-ci --config Debug --parallel 3 --target Game
