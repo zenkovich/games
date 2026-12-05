@@ -6,18 +6,21 @@
 
 // Procedural castle generator. Works on a grid of units (one unit is half a brick): picks a layout
 // archetype, sizes its towers and walls, cuts windows and gates, lays the masonry course by course
-// with broken joints, then builds the timber frame inside and the tops. Deterministic for a seed
+// with broken joints and a relief of plinths, cornices and quoins, builds the timber frame inside,
+// ties the masonry that touches the frame to it and tops the towers. Deterministic for a seed
 class CastleArchitect
 {
 public:
     struct Settings
     {
-        float unit = 50.0f;      // World size of the grid unit
-        int   brickBudget = 420; // Upper bound of masonry pieces; heights shrink until it fits
-        int   baseWidth = 16;    // Castle width in units at level 1
-        int   maxWidth = 22;     // Castle width cap
-        int   archetype = -1;    // Forces a layout, -1 picks by seed
-        int   themes = 4;        // Number of color themes to pick from
+        float unit = 50.0f;       // World size of the grid unit
+        int   brickBudget = 420;  // Upper bound of masonry pieces; heights shrink until it fits
+        int   baseWidth = 16;     // Castle width in units at level 1
+        int   maxWidth = 22;      // Castle width cap
+        int   archetype = -1;     // Forces a layout, -1 picks by seed
+        int   themes = 4;         // Number of color themes to pick from
+        float tieSpacing = 2.9f;  // Units between the ties of one timber; zero builds no ties
+        float relief = 1.0f;      // Scale of how far bricks stand out of the walls
     };
 
     static const int archetypesCount = 5;
@@ -57,11 +60,13 @@ private:
         int  a0 = 0, a1 = 0; // Extent along its axis
         int  c = 0;          // Position across
         int  courses = 6;
-        int  side = 1;       // Where the walkway hangs: +1 behind, -1 in front
+        int  side = 1;       // Where the frame and the walkway stand: +1 behind, -1 in front
         bool walkway = false;
         int  gateWidth = 0;
         int  gateHeight = 0;
         bool gateDoors = true;
+
+        int  deck = -1;      // Piece of the walkway deck, set when the wall is laid
     };
 
 private:
@@ -95,26 +100,33 @@ private:
     void LayoutZiggurat();
 
     void EmitTower(const TowerPlan& tower);
-    void EmitWall(const WallPlan& wall);
+    void EmitWall(WallPlan& wall);
+    void EmitWallFrame(const WallPlan& wall);
 
-    void EmitTube(int x0, int y0, int sx, int sy, float z0, int courses, const Vector<Opening>& openings);
+    void EmitTube(int x0, int y0, int sx, int sy, float z0, int courses, const Vector<Opening>& openings,
+                  bool plinth, bool cornice);
     void EmitCourse(bool alongX, int a0, int a1, int c, float z, int course, const Vector<Opening>& openings,
-                    int face, int faceKey);
-    void EmitSegment(bool alongX, int from, int to, int c, float z, const Vector<int>& prevJoints, Vector<int>& joints);
+                    int face, int faceKey, int look);
+    void EmitSegment(bool alongX, int from, int to, int c, float z, const Vector<int>& prevJoints, Vector<int>& joints,
+                     int face, int look, int startLook, int endLook);
     Vector<int> ComposeRun(int length, int origin, const Vector<int>& prevJoints);
 
     int  EmitFrame(int x0, int y0, int sx, int sy, float z0, int courses, int storey, int support);
     int  EmitStorey(float ix0, float iy0, float ix1, float iy1, float z, float height, int support);
     void EmitTop(const TowerPlan& tower, int x0, int y0, int sx, int sy, float z, int plate, bool tight);
+    void EmitRoof(bool cone, float cx, float cy, float halfX, float halfY, float z, int plate, bool flag);
     void EmitMerlons(int x0, int y0, int sx, int sy, float z);
-    void EmitMerlonRow(bool alongX, int a0, int a1, int c, float z);
+    void EmitMerlonRow(bool alongX, int a0, int a1, int c, float z, int face);
     void EmitFlag(float x, float y, float z, int support);
+    void EmitTies();
 
     Vector<Opening> MakeOpenings(const TowerPlan& tower, int x0, int y0, int sx, int sy, int courses, bool door);
 
-    int AddPiece(CastlePieceDef::Kind kind, const Vec3F& center, const Vec3F& size, int tint, float strength = 1.0f);
-    int AddBrick(bool alongX, float from, float to, float c, float z);
-    void AddJoint(int pieceA, int pieceB, const Vec3F& anchor, float strength);
+    int  AddPiece(CastlePieceDef::Kind kind, const Vec3F& center, const Vec3F& size, int tint, float strength = 1.0f);
+    int  AddPrism(CastlePieceDef::Kind kind, const Vec3F& origin, const Vector<Vec3F>& points, int tint, float strength);
+    int  AddBrick(bool alongX, float from, float to, float c, float z, int face, int look);
+    void AddJoint(int pieceA, int pieceB, const Vec3F& anchor, float strength, bool tie = false);
+    bool Overlaps(const Vec3F& center, const Vec3F& size) const;
 
     void Finish();
 };

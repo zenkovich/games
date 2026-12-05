@@ -10,8 +10,35 @@ namespace
     const float kGap = 0.04f;    // Clearance between the frame and the masonry, units
     const float kMortar = 0.02f; // Horizontal gap between bricks, units
 
+    const float kPoleHeight = 5.2f;   // Flag pole, units
+    const float kPoleSection = 0.2f;
+    const float kRoofHole = 0.25f;    // Half of the square hole a roof leaves for its king post, units
+    const float kRoofInner = 0.47f;   // Radius of that hole in a round roof
+
+    // What a brick is in the look of its wall
+    const int kPlinth = 1;
+    const int kCornice = 2;
+    const int kQuoin = 4;
+    const int kJamb = 8;
+
     typedef CastlePieceDef::Kind Kind;
     typedef CastlePieceDef::Shape Shape;
+
+    Vec3F FaceNormal(int face)
+    {
+        switch (face)
+        {
+            case 0: return Vec3F(0.0f, -1.0f, 0.0f);
+            case 1: return Vec3F(0.0f, 1.0f, 0.0f);
+            case 2: return Vec3F(-1.0f, 0.0f, 0.0f);
+            default: return Vec3F(1.0f, 0.0f, 0.0f);
+        }
+    }
+
+    bool BoxesOverlap(const Vec3F& minA, const Vec3F& maxA, const Vec3F& minB, const Vec3F& maxB)
+    {
+        return minA.x < maxB.x && maxA.x > minB.x && minA.y < maxB.y && maxA.y > minB.y && minA.z < maxB.z && maxA.z > minB.z;
+    }
 
     Vec3F Along(bool alongX, float along, float across, float z)
     {
@@ -75,10 +102,15 @@ CastleBlueprint CastleArchitect::Build(int seed, int level, const Settings& sett
         for (auto& tower : mTowers)
             EmitTower(tower);
 
+        // After all the masonry: the frames of the walls keep clear of what stands next to them
+        for (auto& wall : mWalls)
+            EmitWallFrame(wall);
+
         if (result.bricks <= settings.brickBudget)
             break;
     }
 
+    EmitTies();
     Finish();
     mOut = nullptr;
 
@@ -248,6 +280,7 @@ void CastleArchitect::LayoutCitadel()
 
     WallPlan rightReturn = leftReturn;
     rightReturn.c = total - 1;
+    rightReturn.side = -1;
 
     mTowers.Add(keep);
     mTowers.Add(left);
@@ -403,7 +436,7 @@ void CastleArchitect::EmitTower(const TowerPlan& tower)
         bool door = tower.door && i == 0;
         Vector<Opening> openings = MakeOpenings(tower, x0, y0, sx, sy, courses, door);
 
-        EmitTube(x0, y0, sx, sy, z, courses, openings);
+        EmitTube(x0, y0, sx, sy, z, courses, openings, i == 0, true);
 
         if (door && !openings.IsEmpty() && openings[0].face == 0 && openings[0].k0 == 0)
         {
@@ -514,18 +547,21 @@ Vector<CastleArchitect::Opening> CastleArchitect::MakeOpenings(const TowerPlan& 
     return result;
 }
 
-void CastleArchitect::EmitWall(const WallPlan& wall)
+void CastleArchitect::EmitWall(WallPlan& wall)
 {
     bool alongX = wall.alongX;
     int length = wall.a1 - wall.a0;
     if (length <= 0)
         return;
 
+    // The frame stands behind, so the wall shows its other face
+    int face = alongX ? (wall.side > 0 ? 0 : 1) : (wall.side > 0 ? 2 : 3);
+
     Vector<Opening> openings;
     if (wall.gateWidth > 0 && wall.gateHeight > 0 && length >= wall.gateWidth + 2)
     {
         Opening gate;
-        gate.face = 0;
+        gate.face = face;
         gate.a0 = wall.a0 + (length - wall.gateWidth)/2;
         gate.a1 = gate.a0 + wall.gateWidth;
         gate.k0 = 0;
@@ -548,7 +584,10 @@ void CastleArchitect::EmitWall(const WallPlan& wall)
 
     int faceKey = mNextFaceKey++;
     for (int k = 0; k < wall.courses; k++)
-        EmitCourse(alongX, wall.a0, wall.a1, wall.c, (float)k, k, openings, 0, faceKey);
+    {
+        int look = (k == 0 ? kPlinth : 0) | (k == wall.courses - 1 ? kCornice : 0);
+        EmitCourse(alongX, wall.a0, wall.a1, wall.c, (float)k, k, openings, face, faceKey, look);
+    }
 
     float top = (float)wall.courses;
     float middle = (float)(wall.a0 + wall.a1)*0.5f;
@@ -573,53 +612,137 @@ void CastleArchitect::EmitWall(const WallPlan& wall)
             AddJoint(post, beam, Along(alongX, along, postsAcross, postHeight), 1.0f);
         }
 
-        int deck = AddPiece(Kind::Wood, Along(alongX, middle, deckAcross, top + kPlate*0.5f),
-                            Along(alongX, (float)length - kMortar, 3.0f - kMortar, kPlate), 1, 2.5f);
-        AddJoint(deck, beam, Along(alongX, middle, postsAcross, top), 1.0f);
+        wall.deck = AddPiece(Kind::Wood, Along(alongX, middle, deckAcross, top + kPlate*0.5f),
+                             Along(alongX, (float)length - kMortar, 3.0f - kMortar, kPlate), 1, 2.5f);
+        AddJoint(wall.deck, beam, Along(alongX, middle, postsAcross, top), 1.0f);
 
         top += kPlate;
     }
 
-    EmitMerlonRow(alongX, wall.a0, wall.a1, wall.c, top);
+    EmitMerlonRow(alongX, wall.a0, wall.a1, wall.c, top, face);
 }
 
-void CastleArchitect::EmitTube(int x0, int y0, int sx, int sy, float z0, int courses, const Vector<Opening>& openings)
+// Timber behind a wall: posts standing against its back and a rail on them under its top course.
+// The masonry that touches them gets tied to them, which is what holds a wall with a hole in it
+void CastleArchitect::EmitWallFrame(const WallPlan& wall)
+{
+    bool alongX = wall.alongX;
+    int length = wall.a1 - wall.a0;
+    if (length < 3 || wall.courses < 3)
+        return;
+
+    float across = wall.side > 0 ? (float)wall.c + 1.0f + kGap + kTimber*0.5f : (float)wall.c - kGap - kTimber*0.5f;
+    float top = (float)wall.courses;
+    float postHeight = top - kTimber;
+
+    int gate0 = 0, gate1 = 0;
+    if (wall.gateWidth > 0 && wall.gateHeight > 0 && length >= wall.gateWidth + 2)
+    {
+        gate0 = wall.a0 + (length - wall.gateWidth)/2;
+        gate1 = gate0 + wall.gateWidth;
+    }
+
+    Vector<float> spots;
+    spots.Add((float)wall.a0 + 0.5f);
+    if (gate1 > gate0)
+    {
+        spots.Add((float)gate0 - 0.5f);
+        spots.Add((float)gate1 + 0.5f);
+    }
+    spots.Add((float)wall.a1 - 0.5f);
+
+    // Long clear spans get a post in the middle
+    for (int i = 0; i + 1 < spots.Count(); i++)
+    {
+        bool overGate = gate1 > gate0 && spots[i] < (float)gate0 && spots[i + 1] > (float)gate1;
+        if (!overGate && spots[i + 1] - spots[i] > 4.6f)
+        {
+            spots.Insert((spots[i] + spots[i + 1])*0.5f, i + 1);
+            i--;
+        }
+    }
+
+    float middle = (float)(wall.a0 + wall.a1)*0.5f;
+    Vec3F railCenter = Along(alongX, middle, across, top - kTimber*0.5f);
+
+    // A wall that meets another one at its end has no room for the full rail
+    int rail = -1;
+    for (float trim = 0.1f; trim < 2.5f && rail < 0; trim += 1.1f)
+    {
+        Vec3F railSize = Along(alongX, (float)length - trim, kTimber, kTimber);
+        if (!Overlaps(railCenter, railSize))
+            rail = AddPiece(Kind::Wood, railCenter, railSize, 0, 1.5f);
+    }
+
+    if (rail >= 0 && wall.deck >= 0)
+        AddJoint(wall.deck, rail, Along(alongX, middle, across, top), 1.0f);
+
+    float last = -100.0f;
+    for (float along : spots)
+    {
+        if (along - last < 1.2f)
+            continue;
+
+        Vec3F center = Along(alongX, along, across, postHeight*0.5f);
+        Vec3F size = Along(alongX, kTimber, kTimber, postHeight);
+        if (Overlaps(center, size))
+            continue;
+
+        last = along;
+
+        int post = AddPiece(Kind::Wood, center, size, 0);
+        AddJoint(post, -1, Along(alongX, along, across, 0.0f), 1.5f);
+
+        if (rail >= 0)
+            AddJoint(post, rail, Along(alongX, along, across, postHeight), 1.0f);
+    }
+}
+
+void CastleArchitect::EmitTube(int x0, int y0, int sx, int sy, float z0, int courses, const Vector<Opening>& openings,
+                               bool plinth, bool cornice)
 {
     int faceKey = mNextFaceKey;
     mNextFaceKey += 4;
 
-    // Courses alternate which pair of faces runs the full length, so the corners interlock
+    // Courses alternate which pair of faces runs the full length, so the corners interlock;
+    // the bricks that end a full run are the quoins of the corner
     for (int k = 0; k < courses; k++)
     {
         bool xFull = k%2 == 0;
         float z = z0 + (float)k;
+        int look = (plinth && k == 0 ? kPlinth : 0) | (cornice && k == courses - 1 ? kCornice : 0);
 
         int xa0 = xFull ? x0 : x0 + 1;
         int xa1 = xFull ? x0 + sx : x0 + sx - 1;
-        EmitCourse(true, xa0, xa1, y0, z, k, openings, 0, faceKey);
-        EmitCourse(true, xa0, xa1, y0 + sy - 1, z, k, openings, 1, faceKey + 1);
+        EmitCourse(true, xa0, xa1, y0, z, k, openings, 0, faceKey, look | (xFull ? kQuoin : 0));
+        EmitCourse(true, xa0, xa1, y0 + sy - 1, z, k, openings, 1, faceKey + 1, look | (xFull ? kQuoin : 0));
 
         int ya0 = xFull ? y0 + 1 : y0;
         int ya1 = xFull ? y0 + sy - 1 : y0 + sy;
-        EmitCourse(false, ya0, ya1, x0, z, k, openings, 2, faceKey + 2);
-        EmitCourse(false, ya0, ya1, x0 + sx - 1, z, k, openings, 3, faceKey + 3);
+        EmitCourse(false, ya0, ya1, x0, z, k, openings, 2, faceKey + 2, look | (xFull ? 0 : kQuoin));
+        EmitCourse(false, ya0, ya1, x0 + sx - 1, z, k, openings, 3, faceKey + 3, look | (xFull ? 0 : kQuoin));
     }
 }
 
 void CastleArchitect::EmitCourse(bool alongX, int a0, int a1, int c, float z, int course,
-                                 const Vector<Opening>& openings, int face, int faceKey)
+                                 const Vector<Opening>& openings, int face, int faceKey, int look)
 {
     if (a1 <= a0)
         return;
 
+    // x and y of a cut are its ends; a lintel is a cut too, but the bricks next to it are no jambs
     Vector<Vec2I> cuts;
+    Vector<int> jambs;
     for (auto& opening : openings)
     {
         if (opening.face != face)
             continue;
 
         if (course >= opening.k0 && course < opening.k1)
+        {
             cuts.Add(Vec2I(opening.a0, opening.a1));
+            jambs.Add(1);
+        }
         else if (course == opening.k1)
         {
             // A timber lintel bridges the opening and bears one unit on each jamb
@@ -628,6 +751,7 @@ void CastleArchitect::EmitCourse(bool alongX, int a0, int a1, int c, float z, in
             if (to > from)
             {
                 cuts.Add(Vec2I(from, to));
+                jambs.Add(0);
                 AddPiece(Kind::Wood, Along(alongX, (float)(from + to)*0.5f, (float)c + 0.5f, z + 0.5f),
                          Along(alongX, (float)(to - from) - kMortar, 1.0f - kMortar, 1.0f), 2, 1.5f);
             }
@@ -641,36 +765,50 @@ void CastleArchitect::EmitCourse(bool alongX, int a0, int a1, int c, float z, in
             Vec2I tmp = cuts[j];
             cuts[j] = cuts[j - 1];
             cuts[j - 1] = tmp;
+
+            int jamb = jambs[j];
+            jambs[j] = jambs[j - 1];
+            jambs[j - 1] = jamb;
         }
     }
 
     Vector<int> prevJoints = mJointMemory[faceKey];
     Vector<int> joints;
 
-    int position = a0;
-    for (auto& cut : cuts)
-    {
-        if (cut.x > position)
-            EmitSegment(alongX, position, Math::Min(cut.x, a1), c, z, prevJoints, joints);
+    int quoin = look & kQuoin;
+    int base = look & ~kQuoin;
 
-        position = Math::Max(position, cut.y);
+    int position = a0;
+    int startLook = quoin;
+    for (int i = 0; i < cuts.Count(); i++)
+    {
+        int cutLook = jambs[i] ? kJamb : 0;
+        if (cuts[i].x > position)
+            EmitSegment(alongX, position, Math::Min(cuts[i].x, a1), c, z, prevJoints, joints, face, base, startLook, cutLook);
+
+        if (cuts[i].y > position)
+        {
+            position = cuts[i].y;
+            startLook = cutLook;
+        }
     }
 
     if (position < a1)
-        EmitSegment(alongX, position, a1, c, z, prevJoints, joints);
+        EmitSegment(alongX, position, a1, c, z, prevJoints, joints, face, base, startLook, quoin);
 
     mJointMemory[faceKey] = joints;
 }
 
 void CastleArchitect::EmitSegment(bool alongX, int from, int to, int c, float z, const Vector<int>& prevJoints,
-                                  Vector<int>& joints)
+                                  Vector<int>& joints, int face, int look, int startLook, int endLook)
 {
     Vector<int> run = ComposeRun(to - from, from, prevJoints);
 
     int position = from;
     for (int i = 0; i < run.Count(); i++)
     {
-        AddBrick(alongX, (float)position, (float)(position + run[i]), (float)c, z);
+        int brickLook = look | (i == 0 ? startLook : 0) | (i + 1 == run.Count() ? endLook : 0);
+        AddBrick(alongX, (float)position, (float)(position + run[i]), (float)c, z, face, brickLook);
         position += run[i];
 
         if (i + 1 < run.Count())
@@ -810,7 +948,7 @@ void CastleArchitect::EmitTop(const TowerPlan& tower, int x0, int y0, int sx, in
         AddJoint(cap, plate, Vec3F(cx, cy, z), 1.5f);
 
         float top = z + kPlate;
-        EmitTube(x0 - 1, y0 - 1, sx + 2, sy + 2, top, 2, Vector<Opening>());
+        EmitTube(x0 - 1, y0 - 1, sx + 2, sy + 2, top, 2, Vector<Opening>(), false, true);
         EmitMerlons(x0 - 1, y0 - 1, sx + 2, sy + 2, top + 2.0f);
 
         if (tower.flag)
@@ -818,22 +956,121 @@ void CastleArchitect::EmitTop(const TowerPlan& tower, int x0, int y0, int sx, in
     }
     else
     {
-        float height = (float)Math::Max(sx, sy)*(0.9f + 0.4f*Unit());
         float eaves = tight ? -0.1f : 1.2f;
-        int roof = AddPiece(Kind::Roof, Vec3F(cx, cy, z + height*0.5f),
-                            Vec3F((float)sx + eaves, (float)sy + eaves, height), 0);
-        mOut->pieces[roof].shape = tower.top == Top::Cone ? Shape::Cone : Shape::Pyramid;
-        AddJoint(roof, plate, Vec3F(cx, cy, z), 1.0f);
-
-        if (tower.flag)
-            EmitFlag(cx, cy, z + height - 0.5f, roof);
+        EmitRoof(tower.top == Top::Cone, cx, cy, ((float)sx + eaves)*0.5f, ((float)sy + eaves)*0.5f, z, plate, tower.flag);
     }
+}
+
+// A roof is built to fall apart: rings of slabs, four to a ring, lie on each other around a king post
+// they are tied to, and a solid tip sits on the post
+void CastleArchitect::EmitRoof(bool cone, float cx, float cy, float halfX, float halfY, float z, int plate, bool flag)
+{
+    const float gap = 0.02f;
+
+    float height = Math::Max(halfX, halfY)*2.0f*(0.82f + 0.36f*Unit());
+    int layers = height > 6.4f ? 4 : 3;
+    float layerHeight = height/(float)layers;
+    float tipBase = layerHeight*(float)(layers - 1);
+
+    int post = AddPiece(Kind::Wood, Vec3F(cx, cy, z + tipBase*0.5f), Vec3F(kTimber, kTimber, tipBase - gap), 0, 1.2f);
+    AddJoint(post, plate, Vec3F(cx, cy, z), 1.5f);
+
+    for (int layer = 0; layer + 1 < layers; layer++)
+    {
+        float low = 1.0f - (float)layer/(float)layers;
+        float high = 1.0f - (float)(layer + 1)/(float)layers;
+        float base = z + layerHeight*(float)layer;
+        float slabHeight = layerHeight - gap;
+
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            Vector<Vec3F> bottom, top;
+            Vec3F hold;
+
+            if (cone)
+            {
+                // The seams of a ring fall on the middles of the slabs under it
+                const int arc = 3;
+                float turn = Math::PI()*0.5f;
+                float from = turn*((float)quarter + (layer%2 == 0 ? 0.0f : 0.5f)) + 0.012f;
+                float to = from + turn - 0.024f;
+
+                for (int i = 0; i <= arc; i++)
+                {
+                    float angle = from + (to - from)*(float)i/(float)arc;
+                    Vec3F dir(Math::Cos(angle), Math::Sin(angle), 0.0f);
+                    bottom.Add(Vec3F(dir.x*halfX*low, dir.y*halfY*low, 0.0f));
+                    top.Add(Vec3F(dir.x*halfX*high, dir.y*halfY*high, slabHeight));
+                }
+
+                Vec3F innerTo(Math::Cos(to)*kRoofInner, Math::Sin(to)*kRoofInner, 0.0f);
+                Vec3F innerFrom(Math::Cos(from)*kRoofInner, Math::Sin(from)*kRoofInner, 0.0f);
+                bottom.Add(innerTo);
+                bottom.Add(innerFrom);
+                top.Add(innerTo + Vec3F(0.0f, 0.0f, slabHeight));
+                top.Add(innerFrom + Vec3F(0.0f, 0.0f, slabHeight));
+
+                float middle = (from + to)*0.5f;
+                hold = Vec3F(Math::Cos(middle), Math::Sin(middle), 0.0f)*kRoofInner;
+            }
+            else
+            {
+                // A slab is the part of the ring under one slope, cut along the hips
+                const float signsX[4] = { 1.0f, 1.0f, -1.0f, -1.0f };
+                const float signsY[4] = { -1.0f, 1.0f, 1.0f, -1.0f };
+                int next = (quarter + 1)%4;
+                float inset = gap*0.5f;
+
+                Vec3F holeA(signsX[quarter]*kRoofHole, signsY[quarter]*kRoofHole, 0.0f);
+                Vec3F holeB(signsX[next]*kRoofHole, signsY[next]*kRoofHole, 0.0f);
+                Vec3F lift(0.0f, 0.0f, slabHeight);
+
+                bottom.Add(holeA);
+                bottom.Add(Vec3F(signsX[quarter]*(halfX*low - inset), signsY[quarter]*(halfY*low - inset), 0.0f));
+                bottom.Add(Vec3F(signsX[next]*(halfX*low - inset), signsY[next]*(halfY*low - inset), 0.0f));
+                bottom.Add(holeB);
+
+                top.Add(holeA + lift);
+                top.Add(Vec3F(signsX[quarter]*(halfX*high - inset), signsY[quarter]*(halfY*high - inset), slabHeight));
+                top.Add(Vec3F(signsX[next]*(halfX*high - inset), signsY[next]*(halfY*high - inset), slabHeight));
+                top.Add(holeB + lift);
+
+                hold = (holeA + holeB)*0.5f;
+            }
+
+            Vector<Vec3F> points = bottom;
+            points.Add(top);
+
+            int slab = AddPrism(Kind::Roof, Vec3F(cx, cy, base), points, layer%2, 1.0f);
+            AddJoint(slab, post, Vec3F(cx + hold.x, cy + hold.y, base + slabHeight*0.5f), 0.6f, true);
+        }
+    }
+
+    float tipLow = 1.0f/(float)layers;
+    Vector<Vec3F> bottom, top;
+    int corners = cone ? 8 : 4;
+    for (int i = 0; i < corners; i++)
+    {
+        float angle = Math::PI()*2.0f*((float)i + 0.5f)/(float)corners;
+        float reach = cone ? 1.0f : 1.41421356f;
+        bottom.Add(Vec3F(Math::Cos(angle)*halfX*tipLow*reach, Math::Sin(angle)*halfY*tipLow*reach, 0.0f));
+        top.Add(Vec3F(0.0f, 0.0f, layerHeight));
+    }
+
+    Vector<Vec3F> points = bottom;
+    points.Add(top);
+
+    int tip = AddPrism(Kind::Roof, Vec3F(cx, cy, z + tipBase), points, (layers - 1)%2, 1.2f);
+    AddJoint(tip, post, Vec3F(cx, cy, z + tipBase), 1.0f);
+
+    if (flag)
+        EmitFlag(cx, cy, z + height - 0.35f, tip);
 }
 
 void CastleArchitect::EmitMerlons(int x0, int y0, int sx, int sy, float z)
 {
-    EmitMerlonRow(true, x0, x0 + sx, y0, z);
-    EmitMerlonRow(true, x0, x0 + sx, y0 + sy - 1, z);
+    EmitMerlonRow(true, x0, x0 + sx, y0, z, 0);
+    EmitMerlonRow(true, x0, x0 + sx, y0 + sy - 1, z, 1);
 
     // The corners belong to the front and back rows
     for (int i = 1; i < sy - 1; i++)
@@ -841,12 +1078,12 @@ void CastleArchitect::EmitMerlons(int x0, int y0, int sx, int sy, float z)
         if (!IsMerlon(i, sy))
             continue;
 
-        AddBrick(false, (float)(y0 + i), (float)(y0 + i + 1), (float)x0, z);
-        AddBrick(false, (float)(y0 + i), (float)(y0 + i + 1), (float)(x0 + sx - 1), z);
+        AddBrick(false, (float)(y0 + i), (float)(y0 + i + 1), (float)x0, z, 2, 0);
+        AddBrick(false, (float)(y0 + i), (float)(y0 + i + 1), (float)(x0 + sx - 1), z, 3, 0);
     }
 }
 
-void CastleArchitect::EmitMerlonRow(bool alongX, int a0, int a1, int c, float z)
+void CastleArchitect::EmitMerlonRow(bool alongX, int a0, int a1, int c, float z, int face)
 {
     int count = a1 - a0;
     for (int i = 0; i < count; i++)
@@ -855,18 +1092,89 @@ void CastleArchitect::EmitMerlonRow(bool alongX, int a0, int a1, int c, float z)
             continue;
 
         int width = i + 1 < count && IsMerlon(i + 1, count) ? 2 : 1;
-        AddBrick(alongX, (float)(a0 + i), (float)(a0 + i + width), (float)c, z);
+        AddBrick(alongX, (float)(a0 + i), (float)(a0 + i + width), (float)c, z, face, 0);
         i += width - 1;
     }
 }
 
 void CastleArchitect::EmitFlag(float x, float y, float z, int support)
 {
-    const float poleHeight = 3.2f;
+    int pole = AddPiece(Kind::Pole, Vec3F(x, y, z + kPoleHeight*0.5f), Vec3F(kPoleSection, kPoleSection, kPoleHeight), 0, 0.6f);
+    AddJoint(pole, support, Vec3F(x, y, z), 0.8f);
 
-    int flag = AddPiece(Kind::Flag, Vec3F(x, y, z + poleHeight*0.5f), Vec3F(1.8f, 0.16f, poleHeight), 0, 0.6f);
-    mOut->pieces[flag].shape = Shape::Flag;
-    AddJoint(flag, support, Vec3F(x, y, z), 0.6f);
+    CastleFlagDef flag;
+    flag.pole = pole;
+    flag.top = Vec3F(x, y, z + kPoleHeight - 0.15f);
+    flag.width = 3.0f + 0.8f*Unit();
+    flag.height = 1.9f + 0.3f*Unit();
+    flag.style = Range(0, 2);
+    mOut->flags.Add(flag);
+}
+
+// Welds softly the masonry that touches a timber to it: the bricks at the posts, under the floors, on
+// the caps and around the lintels. The tied bricks hang on the frame when what was under them is gone,
+// and the walls between them stay loose
+void CastleArchitect::EmitTies()
+{
+    if (mSettings.tieSpacing <= 0.0f)
+        return;
+
+    const float reach = kGap + 0.05f;
+    auto& pieces = mOut->pieces;
+    int count = pieces.Count();
+
+    Vector<int> tied;
+    for (int i = 0; i < count; i++)
+        tied.Add(0);
+
+    for (int w = 0; w < count; w++)
+    {
+        if (pieces[w].kind != Kind::Wood || pieces[w].shape != Shape::Box)
+            continue;
+
+        Vec3F woodMin = pieces[w].position - pieces[w].size*0.5f - Vec3F(reach, reach, reach);
+        Vec3F woodMax = pieces[w].position + pieces[w].size*0.5f + Vec3F(reach, reach, reach);
+        float spacing = pieces[w].tint == 2 ? mSettings.tieSpacing*0.5f : mSettings.tieSpacing;
+
+        Vector<Vec3F> anchors;
+        for (int b = 0; b < count; b++)
+        {
+            if (pieces[b].kind != Kind::Brick || tied[b])
+                continue;
+
+            Vec3F brickMin = pieces[b].position - pieces[b].size*0.5f;
+            Vec3F brickMax = pieces[b].position + pieces[b].size*0.5f;
+            if (!BoxesOverlap(woodMin, woodMax, brickMin, brickMax))
+                continue;
+
+            Vec3F low(Math::Max(woodMin.x, brickMin.x), Math::Max(woodMin.y, brickMin.y), Math::Max(woodMin.z, brickMin.z));
+            Vec3F high(Math::Min(woodMax.x, brickMax.x), Math::Min(woodMax.y, brickMax.y), Math::Min(woodMax.z, brickMax.z));
+
+            // Touching by an edge is no bearing
+            int wide = (high.x - low.x > 0.2f ? 1 : 0) + (high.y - low.y > 0.2f ? 1 : 0) + (high.z - low.z > 0.2f ? 1 : 0);
+            if (wide < 2)
+                continue;
+
+            Vec3F anchor = (low + high)*0.5f;
+            bool crowded = false;
+            for (auto& other : anchors)
+            {
+                if ((other - anchor).Length() < spacing)
+                {
+                    crowded = true;
+                    break;
+                }
+            }
+
+            if (crowded)
+                continue;
+
+            anchors.Add(anchor);
+            tied[b] = 1;
+            AddJoint(b, w, anchor, 1.0f, true);
+            mOut->ties++;
+        }
+    }
 }
 
 int CastleArchitect::AddPiece(Kind kind, const Vec3F& center, const Vec3F& size, int tint, float strength)
@@ -882,24 +1190,107 @@ int CastleArchitect::AddPiece(Kind kind, const Vec3F& center, const Vec3F& size,
     return mOut->pieces.Count() - 1;
 }
 
-int CastleArchitect::AddBrick(bool alongX, float from, float to, float c, float z)
+int CastleArchitect::AddPrism(Kind kind, const Vec3F& origin, const Vector<Vec3F>& points, int tint, float strength)
+{
+    Vec3F min(1e9f, 1e9f, 1e9f);
+    Vec3F max(-1e9f, -1e9f, -1e9f);
+    for (Vec3F point : points)
+    {
+        for (int axis = 0; axis < 3; axis++)
+        {
+            min.Get(axis) = Math::Min(min.Get(axis), point.Get(axis));
+            max.Get(axis) = Math::Max(max.Get(axis), point.Get(axis));
+        }
+    }
+
+    CastlePieceDef piece;
+    piece.kind = kind;
+    piece.shape = Shape::Prism;
+    piece.position = origin;
+    piece.size = max - min;
+    piece.points = points;
+    piece.tint = tint;
+    piece.strength = strength;
+
+    mOut->pieces.Add(piece);
+    return mOut->pieces.Count() - 1;
+}
+
+int CastleArchitect::AddBrick(bool alongX, float from, float to, float c, float z, int face, int look)
 {
     float length = to - from;
     mOut->bricks++;
 
-    return AddPiece(Kind::Brick, Along(alongX, (from + to)*0.5f, c + 0.5f, z + 0.5f),
-                    Along(alongX, length - kMortar, 1.0f - kMortar, 1.0f), Range(0, 3), 0.7f + 0.15f*length);
+    int brick = AddPiece(Kind::Brick, Along(alongX, (from + to)*0.5f, c + 0.5f, z + 0.5f),
+                         Along(alongX, length - kMortar, 1.0f - kMortar, 1.0f), Range(0, 3), 0.7f + 0.15f*length);
+
+    // Rough masonry: every brick stands out of the wall by its own bit, some by a lot; the base, the
+    // top band, the corners and the frames of the openings stand out together and are lighter or darker
+    float relief = 0.02f + 0.07f*Unit();
+    if (Chance(0.14f))
+        relief = 0.11f + 0.05f*Unit();
+
+    CastlePieceDef& def = mOut->pieces[brick];
+    if (look & kPlinth)
+    {
+        relief = 0.15f + 0.03f*Unit();
+        def.tint = 5;
+    }
+    else if (look & kCornice)
+    {
+        relief = 0.14f;
+        def.tint = 4;
+    }
+    else if (look & kQuoin)
+    {
+        relief = 0.12f;
+        def.tint = 4;
+    }
+    else if (look & kJamb)
+    {
+        relief = 0.1f;
+        def.tint = 4;
+    }
+
+    def.outward = FaceNormal(face);
+    def.relief = relief*mSettings.relief;
+
+    return brick;
 }
 
-void CastleArchitect::AddJoint(int pieceA, int pieceB, const Vec3F& anchor, float strength)
+void CastleArchitect::AddJoint(int pieceA, int pieceB, const Vec3F& anchor, float strength, bool tie)
 {
     CastleJointDef joint;
     joint.pieceA = pieceA;
     joint.pieceB = pieceB;
     joint.anchor = anchor;
     joint.strength = strength;
+    joint.tie = tie;
 
     mOut->joints.Add(joint);
+}
+
+bool CastleArchitect::Overlaps(const Vec3F& center, const Vec3F& size) const
+{
+    const float slack = 0.01f;
+    Vec3F min = center - size*0.5f + Vec3F(slack, slack, slack);
+    Vec3F max = center + size*0.5f - Vec3F(slack, slack, slack);
+
+    for (auto& piece : mOut->pieces)
+    {
+        Vec3F pieceMin = piece.position - piece.size*0.5f;
+        Vec3F pieceMax = piece.position + piece.size*0.5f;
+        if (piece.shape == Shape::Prism)
+        {
+            pieceMin = piece.position - Vec3F(piece.size.x*0.5f, piece.size.y*0.5f, 0.0f);
+            pieceMax = piece.position + Vec3F(piece.size.x*0.5f, piece.size.y*0.5f, piece.size.z);
+        }
+
+        if (BoxesOverlap(min, max, pieceMin, pieceMax))
+            return true;
+    }
+
+    return false;
 }
 
 // Centers the castle on the origin and converts units to world size
@@ -912,14 +1303,18 @@ void CastleArchitect::Finish()
     Vec3F max(-1e9f, -1e9f, -1e9f);
     for (auto& piece : mOut->pieces)
     {
-        Vec3F half = piece.size*0.5f;
-        if (piece.shape == Shape::Flag)
-            half = Vec3F(piece.size.y*0.5f, piece.size.y*0.5f, piece.size.z*0.5f);
+        Vec3F low = piece.position - piece.size*0.5f;
+        Vec3F high = piece.position + piece.size*0.5f;
+        if (piece.shape == Shape::Prism)
+        {
+            low = piece.position - Vec3F(piece.size.x*0.5f, piece.size.y*0.5f, 0.0f);
+            high = piece.position + Vec3F(piece.size.x*0.5f, piece.size.y*0.5f, piece.size.z);
+        }
 
         for (int axis = 0; axis < 3; axis++)
         {
-            min.Get(axis) = Math::Min(min.Get(axis), piece.position.Get(axis) - half.Get(axis));
-            max.Get(axis) = Math::Max(max.Get(axis), piece.position.Get(axis) + half.Get(axis));
+            min.Get(axis) = Math::Min(min.Get(axis), low.Get(axis));
+            max.Get(axis) = Math::Max(max.Get(axis), high.Get(axis));
         }
     }
 
@@ -930,10 +1325,21 @@ void CastleArchitect::Finish()
     {
         piece.position = (piece.position + offset)*unit;
         piece.size = piece.size*unit;
+        piece.relief *= unit;
+
+        for (auto& point : piece.points)
+            point = point*unit;
     }
 
     for (auto& joint : mOut->joints)
         joint.anchor = (joint.anchor + offset)*unit;
+
+    for (auto& flag : mOut->flags)
+    {
+        flag.top = (flag.top + offset)*unit;
+        flag.width *= unit;
+        flag.height *= unit;
+    }
 
     mOut->boundsMin = (min + offset)*unit;
     mOut->boundsMax = (max + offset)*unit;

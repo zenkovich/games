@@ -20,6 +20,7 @@ public:
     int   shots = 1;              // Projectiles in one shot @SERIALIZABLE @EDITOR_PROPERTY
     float spread = 0.0f;          // Scatter of the projectiles of one shot, degrees @SERIALIZABLE @EDITOR_PROPERTY
     float reloadTime = 0.7f;      // Seconds before the next shot @SERIALIZABLE @EDITOR_PROPERTY
+    float markRadius = 90.0f;     // Radius of the aim mark laid on the aimed place, world units @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> projectile; // Projectile prototype: a RigidBody3D with a Projectile component @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> fireEffect; // Spawned at the muzzle on a shot, looking along the barrel @SERIALIZABLE @EDITOR_PROPERTY
@@ -76,6 +77,7 @@ CLASS_FIELDS_META(Weapon)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1).NAME(shots);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(spread);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(reloadTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90.0f).NAME(markRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(projectile);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fireEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pitchPivot);

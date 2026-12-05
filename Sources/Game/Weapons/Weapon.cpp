@@ -1,7 +1,7 @@
 #include "o2/stdafx.h"
 #include "Weapon.h"
 
-#include "Effects/TimedDestroy.h"
+#include "Effects/EffectPool.h"
 #include "o2/Scene/Components/AnimationComponent.h"
 
 #include <cmath>
@@ -71,7 +71,7 @@ void Weapon::PlayFire(const Vec3F& muzzlePosition, const Quat& heading)
     if (animation && animation->GetState(fireAnimation))
         animation->RewindAndPlay(fireAnimation);
 
-    TimedDestroy::Spawn(fireEffect, muzzlePosition, heading);
+    EffectPool::Play(fireEffect, muzzlePosition, heading);
 }
 // --- META ---
 

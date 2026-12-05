@@ -2,8 +2,8 @@
 #include "WeaponController.h"
 
 #include "Physics/PhysicsUtils.h"
+#include "Render/SceneLighting.h"
 #include "o2/Scene/Components/AnimationComponent.h"
-#include "o2/Scene/Components/MeshPrimitiveComponent.h"
 #include "o2/Scene/Scene.h"
 
 #include <cmath>
@@ -14,7 +14,7 @@ void WeaponController::OnStart()
     mWeapons.Clear();
     mShots.Clear();
     mSpares.Clear();
-    mDots.Clear();
+    mPath.Clear();
     mCollected = false;
     mShown = false;
     mAiming = false;
@@ -32,6 +32,14 @@ void WeaponController::OnUpdate(float dt)
 
     mReload = Math::Max(0.0f, mReload - dt);
     UpdateProjectiles();
+
+    Vec3F base = GetActor()->transform->GetWorldPosition();
+    Vec3F around(shadowFocus, shadowFocus, 0.0f);
+    SceneLighting::SetFocusPart(SceneLighting::batteryPart, base - around, base + around + Vec3F(0.0f, 0.0f, shadowFocus));
+
+    // The turning barrel and the shots in the air move their shadows
+    if (mAiming || demoAim || !mShots.IsEmpty())
+        SceneLighting::MarkShadowsDirty();
 
     auto area = aimArea.Get();
     if (!area)
@@ -53,6 +61,12 @@ void WeaponController::OnUpdate(float dt)
 
     if (pressed)
         mAiming = true;
+
+    if (demoAim && !mAiming)
+    {
+        UpdateAim();
+        return;
+    }
 
     if (!mAiming)
         return;
@@ -189,7 +203,7 @@ bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
 
     // Both cameras fill the same view, so a point of the HUD frame is the same point of the 3D one.
     // The camera looks along its -Z
-    Vec2F cursor = area->GetCursor();
+    Vec2F cursor = GetCursor();
     float tangent = std::tan(cameraActor->GetFov()*0.5f);
     Vec3F local(cursor.x*tangent*area->GetAspect(), cursor.y*tangent, -1.0f);
 
@@ -197,6 +211,15 @@ bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
     direction = (cameraActor->transform->GetWorldRotation()*local).Normalized();
 
     return true;
+}
+
+Vec2F WeaponController::GetCursor() const
+{
+    if (demoAim && !mAiming)
+        return demoCursor;
+
+    auto area = aimArea.Get();
+    return area ? area->GetCursor() : Vec2F();
 }
 
 bool WeaponController::FindTarget(Vec3F& target)
@@ -279,72 +302,47 @@ void WeaponController::UpdateAim()
     }
 
     mMuzzle = muzzle;
+    mTarget = target;
     mVelocity = SolveVelocity(muzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
 
-    ShowTrajectory(flightTime);
-
-    if (auto marker = aimMarker.Get())
-    {
-        marker->SetEnabled(true);
-        marker->transform->SetWorldPosition(target);
-    }
+    ShowTrajectory(flightTime, weapon->markRadius);
 }
 
-void WeaponController::ShowTrajectory(float flightTime)
+void WeaponController::ShowTrajectory(float flightTime, float markRadius)
 {
-    auto prevMode = Actor::GetDefaultCreationMode();
-    Actor::SetDefaultCreationMode(ActorCreateMode::InScene);
-
-    while (mDots.Count() < trajectoryDots)
-    {
-        Ref<Actor> dot;
-        if (trajectoryDot)
-            dot = trajectoryDot.Get()->Instantiate();
-
-        if (!dot)
-        {
-            dot = mmake<Actor>();
-            dot->SetName("dot");
-
-            auto mesh = mmake<MeshPrimitiveComponent>();
-            mesh->SetPrimitiveType(PrimitiveType3D::Sphere);
-            mesh->SetSize(Vec3F(9.0f, 9.0f, 9.0f));
-            mesh->SetSegments(8);
-            dot->AddComponent(mesh);
-        }
-
-        GetActor()->AddChild(dot);
-        dot->SetLayer(GetActor()->GetLayer());
-        mDots.Add(dot);
-    }
-
-    Actor::SetDefaultCreationMode(prevMode);
-
     Vec3F gravity = o2Config.physics3D.gravity*PhysicsUtils::Scale();
-    int count = Math::Min(trajectoryDots, mDots.Count());
+    int count = Math::Max(trajectoryPoints, 2);
 
-    for (int i = 0; i < mDots.Count(); i++)
+    mPath.Clear();
+    for (int i = 0; i < count; i++)
     {
-        auto& dot = mDots[i];
-        if (i >= count)
-        {
-            dot->SetEnabled(false);
-            continue;
-        }
-
-        float time = flightTime*trajectoryLength*(float)(i + 1)/(float)count;
-        dot->SetEnabled(true);
-        dot->transform->SetWorldPosition(mMuzzle + mVelocity*time + gravity*(0.5f*time*time));
+        float time = flightTime*trajectoryLength*(float)i/(float)(count - 1);
+        mPath.Add(mMuzzle + mVelocity*time + gravity*(0.5f*time*time));
     }
+
+    Vec3F eye = mMuzzle + Vec3F(0.0f, -1000.0f, 400.0f);
+    if (auto cameraActor = camera.Get())
+        eye = cameraActor->transform->GetWorldPosition();
+
+    if (auto line = trajectory.Get())
+        line->Show(mPath, eye);
+
+    // The mark lies across the way the shot comes down
+    SceneLighting::AimMark mark;
+    mark.visible = true;
+    mark.point = mTarget;
+    mark.direction = (mVelocity + gravity*flightTime).Normalized();
+    mark.radius = markRadius;
+    mark.depth = markDepth;
+    SceneLighting::SetAimMark(mark);
 }
 
 void WeaponController::HideAim()
 {
-    for (auto& dot : mDots)
-        dot->SetEnabled(false);
+    if (auto line = trajectory.Get())
+        line->Hide();
 
-    if (auto marker = aimMarker.Get())
-        marker->SetEnabled(false);
+    SceneLighting::SetAimMark(SceneLighting::AimMark());
 }
 
 void WeaponController::Fire()

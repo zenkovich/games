@@ -1,7 +1,7 @@
 #include "o2/stdafx.h"
 #include "Projectile.h"
 
-#include "Effects/TimedDestroy.h"
+#include "Effects/EffectPool.h"
 #include "Physics/PhysicsUtils.h"
 #include "o2/Scene/Scene.h"
 
@@ -118,7 +118,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
     if (!mHit)
     {
         mHit = true;
-        TimedDestroy::Spawn(hitEffect, point);
+        EffectPool::Play(hitEffect, point);
 
         if (castle && shockRadius > 0.0f)
             castle->Explode(point, shockRadius, shockDamage, shockImpulse);
@@ -129,7 +129,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
         if (castle)
             castle->Explode(point, explosionRadius, explosionDamage, explosionImpulse);
 
-        TimedDestroy::Spawn(explosionEffect, point);
+        EffectPool::Play(explosionEffect, point);
         mExploded = true;
         Remove();
         return;

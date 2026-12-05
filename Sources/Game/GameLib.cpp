@@ -3,12 +3,15 @@ extern void __RegisterEnum__CastlePieceDef__Kind();
 extern void __RegisterEnum__CastlePieceDef__Shape();
 extern void __RegisterClass__CastleTheme();
 extern void __RegisterClass__Castle();
-extern void __RegisterClass__TimedDestroy();
+extern void __RegisterClass__EffectPool();
 extern void __RegisterClass__PyramidSpawner();
+extern void __RegisterClass__SoftLightingPass();
+extern void __RegisterClass__StableShadowPass();
 extern void __RegisterClass__RotatorBalance();
 extern void __RegisterClass__RotatorComponent();
 extern void __RegisterClass__AimArea();
 extern void __RegisterClass__Projectile();
+extern void __RegisterClass__TrajectoryLine();
 extern void __RegisterClass__Weapon();
 extern void __RegisterClass__WeaponController();
 
@@ -20,12 +23,15 @@ extern void InitializeTypesGameLib()
     __RegisterEnum__CastlePieceDef__Shape();
     __RegisterClass__CastleTheme();
     __RegisterClass__Castle();
-    __RegisterClass__TimedDestroy();
+    __RegisterClass__EffectPool();
     __RegisterClass__PyramidSpawner();
+    __RegisterClass__SoftLightingPass();
+    __RegisterClass__StableShadowPass();
     __RegisterClass__RotatorBalance();
     __RegisterClass__RotatorComponent();
     __RegisterClass__AimArea();
     __RegisterClass__Projectile();
+    __RegisterClass__TrajectoryLine();
     __RegisterClass__Weapon();
     __RegisterClass__WeaponController();
 }

@@ -9,14 +9,15 @@
 #include "Castle/Castle.h"
 #include "Weapons/AimArea.h"
 #include "Weapons/Projectile.h"
+#include "Weapons/TrajectoryLine.h"
 #include "Weapons/Weapon.h"
 
 using namespace o2;
 
 // The player's battery. Its weapons are the Weapon components on the children of its actor, in the
 // order of the HUD buttons; one is selected and shown. Pressing on the field aims the selected weapon
-// at the point under the cursor - the model turns, a dotted trajectory and a marker show the shot -
-// and releasing fires. Presses on UI widgets are left to the UI
+// at the point under the cursor - the model turns, a dashed line shows the flight and the lighting lays
+// the aim mark over the place it comes down to - and releasing fires. Presses on UI widgets are left to the UI
 class WeaponController: public Component
 {
 public:
@@ -24,17 +25,20 @@ public:
     LinkRef<Castle>      castle;  // Castle the shots are fired at @SERIALIZABLE @EDITOR_PROPERTY
     LinkRef<AimArea>     aimArea; // Field of the HUD the presses are taken from @SERIALIZABLE @EDITOR_PROPERTY
 
-    LinkRef<Actor> aimMarker;  // Shown at the aimed point while aiming @SERIALIZABLE @EDITOR_PROPERTY
-    LinkRef<Actor> cameraRig;  // Its AnimationComponent plays the shake states @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Actor>          cameraRig;  // Its AnimationComponent plays the shake states @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<TrajectoryLine> trajectory; // Shows the flight of the aimed shot @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<ActorAsset> trajectoryDot; // Prototype of a dot of the trajectory @SERIALIZABLE @EDITOR_PROPERTY
-    int   trajectoryDots = 20;          // Dots of the trajectory @SERIALIZABLE @EDITOR_PROPERTY
-    float trajectoryLength = 0.85f;     // Share of the flight the dots cover @SERIALIZABLE @EDITOR_PROPERTY
+    int   trajectoryPoints = 32;    // Points the flight is drawn through @SERIALIZABLE @EDITOR_PROPERTY
+    float trajectoryLength = 0.92f; // Share of the flight the line covers @SERIALIZABLE @EDITOR_PROPERTY
+    float markDepth = 160.0f;       // How deep along the shot the aim mark is laid on the scene @SERIALIZABLE @EDITOR_PROPERTY
+    float shadowFocus = 450.0f;     // Half of the box around the battery the shadows are kept sharp in @SERIALIZABLE @EDITOR_PROPERTY
 
     String shotShake = String("shot");           // Shake state played on a shot @SERIALIZABLE @EDITOR_PROPERTY
     String explosionShake = String("explosion"); // Shake state played on an explosion @SERIALIZABLE @EDITOR_PROPERTY
 
     bool inputEnabled = true; // Aiming and firing react to the cursor @SERIALIZABLE @EDITOR_PROPERTY
+    bool  demoAim = false;    // Holds the aim at demoCursor without a press: for checking the aim visuals @SERIALIZABLE @EDITOR_PROPERTY
+    Vec2F demoCursor;         // Point of the screen the demo aim holds, -1..1 @SERIALIZABLE @EDITOR_PROPERTY
     bool debugLog = false;    // Logs every shot @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
@@ -90,7 +94,7 @@ private:
     Vector<Ref<Weapon>> mWeapons;
     Vector<Shot> mShots;  // Shots in the air
     Vector<Shot> mSpares; // Shots that have landed, switched off until the same weapon fires again
-    Vector<Ref<Actor>>      mDots;
+    Vector<Vec3F> mPath;
 
     int   mSelected = 0;
     int   mShotsFired = 0;
@@ -101,6 +105,7 @@ private:
 
     Vec3F mMuzzle;
     Vec3F mVelocity;
+    Vec3F mTarget;
 
 private:
     void OnStart() override;
@@ -110,11 +115,12 @@ private:
     Ref<Weapon> GetWeapon(int index);
 
     bool GetCursorRay(Vec3F& origin, Vec3F& direction);
+    Vec2F GetCursor() const;
     bool FindTarget(Vec3F& target);
     Vec3F SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime);
 
     void UpdateAim();
-    void ShowTrajectory(float flightTime);
+    void ShowTrajectory(float flightTime, float markRadius);
     void HideAim();
     void Fire();
     void UpdateProjectiles();
@@ -134,19 +140,22 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(camera);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(castle);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(aimArea);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(aimMarker);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(cameraRig);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(trajectoryDot);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(20).NAME(trajectoryDots);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.85f).NAME(trajectoryLength);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(trajectory);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(32).NAME(trajectoryPoints);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.92f).NAME(trajectoryLength);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(markDepth);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(450.0f).NAME(shadowFocus);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("shot")).NAME(shotShake);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("explosion")).NAME(explosionShake);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(inputEnabled);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(demoAim);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(demoCursor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(debugLog);
     FIELD().PRIVATE().NAME(mWeapons);
     FIELD().PRIVATE().NAME(mShots);
     FIELD().PRIVATE().NAME(mSpares);
-    FIELD().PRIVATE().NAME(mDots);
+    FIELD().PRIVATE().NAME(mPath);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mSelected);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mShotsFired);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mReload);
@@ -155,6 +164,7 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mShown);
     FIELD().PRIVATE().NAME(mMuzzle);
     FIELD().PRIVATE().NAME(mVelocity);
+    FIELD().PRIVATE().NAME(mTarget);
 }
 END_META;
 CLASS_METHODS_META(WeaponController)
@@ -177,10 +187,11 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PRIVATE().SIGNATURE(void, CollectWeapons);
     FUNCTION().PRIVATE().SIGNATURE(Ref<Weapon>, GetWeapon, int);
     FUNCTION().PRIVATE().SIGNATURE(bool, GetCursorRay, Vec3F&, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(Vec2F, GetCursor);
     FUNCTION().PRIVATE().SIGNATURE(bool, FindTarget, Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(Vec3F, SolveVelocity, const Vec3F&, const Vec3F&, float, bool, float&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateAim);
-    FUNCTION().PRIVATE().SIGNATURE(void, ShowTrajectory, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, ShowTrajectory, float, float);
     FUNCTION().PRIVATE().SIGNATURE(void, HideAim);
     FUNCTION().PRIVATE().SIGNATURE(void, Fire);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateProjectiles);

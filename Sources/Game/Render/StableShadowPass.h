@@ -1,0 +1,126 @@
+#pragma once
+
+#include "o2/Assets/Types/BinaryAsset.h"
+#include "o2/Render/Camera.h"
+#include "o2/Render/Pipeline/DeferredPasses.h"
+#include "o2/Render/Resources/Material.h"
+#include "o2/Render/Resources/TextureRef.h"
+#include "o2/Scene/Components/LightComponent.h"
+
+using namespace o2;
+
+// Shadow map of the sun for the game's lighting pass. Unlike a map fitted around everything in view, it
+// covers only the parts of the world the game names (the castle, the battery) with a square that
+// changes size by whole steps and moves by whole texels, so the shadows stay still and sharp. It is
+// drawn again only when something casting shadows has moved. The map keeps the depth along the light
+// in two channels: r and g/1024. It is the engine's shadow pass with its own fitting and shaders, so
+// the engine's lighting pass finds the map where it looks for it; its texel count is mShadowMapSize
+class StableShadowPass: public ShadowMapPass
+{
+public:
+    float sizeStep = 250.0f;        // The covered square grows and shrinks by these steps, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float casterReach = 2500.0f;    // How far towards the sun out of the parts things still cast, world units @SERIALIZABLE @EDITOR_PROPERTY
+    bool  redrawEveryFrame = false; // Draws the map every frame, moved or not @SERIALIZABLE @EDITOR_PROPERTY
+    bool  ownMaterial = false;      // Draws with a material of its own instead of the engine's one with the shaders swapped @SERIALIZABLE @EDITOR_PROPERTY
+
+    AssetRef<BinaryAsset> vertexShader;   // Writes the depth along the light, GLSL text @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> fragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
+
+public:
+    StableShadowPass();
+
+    // Copies settings only, the clone makes its own map and material
+    StableShadowPass(const StableShadowPass& other);
+
+    void Execute(RenderPassContext& context) override;
+
+    // Returns true when the map holds the shadows of this frame
+    bool IsReady() const;
+
+    // Returns the texels on a side
+    int GetMapSize() const;
+
+    // Returns the direction the light goes
+    const Vec3F& GetDirection() const;
+
+    // Returns the depth along the light the map starts from
+    float GetDepthNear() const;
+
+    // Returns one over the depth the map covers
+    float GetDepthScale() const;
+
+    // Returns the world size of a texel
+    float GetTexelSize() const;
+
+    // Returns the first directional light of the scene
+    static Ref<LightComponent> FindSun();
+
+    SERIALIZABLE(StableShadowPass);
+    CLONEABLE_REF(StableShadowPass);
+
+protected:
+    Ref<ShaderParamFloatVector> mAxisParam;
+    Ref<ShaderParamFloat>       mScaleParam;
+    bool          mMaterialFailed = false;
+    bool          mPatched = false;
+    float         mStateLogTime = 0.0f;
+
+    Vec3F mDirection;
+    float mDepthNear = 0.0f;
+    float mDepthScale = 1.0f;
+    float mTexelSize = 1.0f;
+    bool  mReady = false;
+    bool  mDrawn = false;
+
+protected:
+    bool EnsureMaterial();
+    bool PatchEngineMaterial();
+    void DrawCasters(RenderPassContext& context, const Camera& camera);
+};
+// --- META ---
+
+CLASS_BASES_META(StableShadowPass)
+{
+    BASE_CLASS(ShadowMapPass);
+}
+END_META;
+CLASS_FIELDS_META(StableShadowPass)
+{
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(250.0f).NAME(sizeStep);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2500.0f).NAME(casterReach);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(redrawEveryFrame);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(ownMaterial);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
+    FIELD().PROTECTED().NAME(mAxisParam);
+    FIELD().PROTECTED().NAME(mScaleParam);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mMaterialFailed);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPatched);
+    FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mStateLogTime);
+    FIELD().PROTECTED().NAME(mDirection);
+    FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mDepthNear);
+    FIELD().PROTECTED().DEFAULT_VALUE(1.0f).NAME(mDepthScale);
+    FIELD().PROTECTED().DEFAULT_VALUE(1.0f).NAME(mTexelSize);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mReady);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mDrawn);
+}
+END_META;
+CLASS_METHODS_META(StableShadowPass)
+{
+
+    FUNCTION().PUBLIC().CONSTRUCTOR();
+    FUNCTION().PUBLIC().CONSTRUCTOR(const StableShadowPass&);
+    FUNCTION().PUBLIC().SIGNATURE(void, Execute, RenderPassContext&);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsReady);
+    FUNCTION().PUBLIC().SIGNATURE(int, GetMapSize);
+    FUNCTION().PUBLIC().SIGNATURE(const Vec3F&, GetDirection);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetDepthNear);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetDepthScale);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetTexelSize);
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(Ref<LightComponent>, FindSun);
+    FUNCTION().PROTECTED().SIGNATURE(bool, EnsureMaterial);
+    FUNCTION().PROTECTED().SIGNATURE(bool, PatchEngineMaterial);
+    FUNCTION().PROTECTED().SIGNATURE(void, DrawCasters, RenderPassContext&, const Camera&);
+}
+END_META;
+// --- END META ---
