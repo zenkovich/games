@@ -3,8 +3,8 @@
 #include "box3d/box3d.h"
 #include "o2/Config/ProjectConfig.h"
 #include "o2/Physics/PhysicsWorld3D.h"
+#include "o2/Physics/Box3DConvert.h"
 #include "o2/Scene/Physics3D/RigidBody3D.h"
-#include "o2/Scene/Scene.h"
 #include "o2/Utils/Math/Vector3.h"
 
 using namespace o2;
@@ -60,17 +60,36 @@ namespace PhysicsUtils
         return body && b3Body_IsValid(body->GetBodyId());
     }
 
-    // Takes the body out of the simulation at once; the actor itself goes at the end of the frame
-    inline void DestroyBody(const Ref<RigidBody3D>& body)
+    // Takes the body out of the game without destroying it. Destroying a rigid body actor in a scene
+    // of hundreds of bodies costs the engine hundreds of milliseconds - a second at the worst, which
+    // is a frozen frame per broken brick. A switched off body costs nothing and comes back as a
+    // new piece, a chip or a shot
+    inline void RetireBody(const Ref<RigidBody3D>& body)
     {
-        if (!body)
-            return;
+        if (body)
+            body->SetEnabled(false);
+    }
+
+    // Returns true when the body is simulated: created by the engine and switched on
+    inline bool IsBodyActive(const Ref<RigidBody3D>& body)
+    {
+        return IsBodyReady(body) && b3Body_IsEnabled(body->GetBodyId());
+    }
+
+    // Brings a retired body back at the world pose, at rest
+    inline void ReviveBody(const Ref<RigidBody3D>& body, const Vec3F& position, const Quat& rotation)
+    {
+        body->SetEnabled(true);
+        body->transform->SetWorldPosition(position);
+        body->transform->SetRotation(rotation);
 
         b3BodyId id = body->GetBodyId();
         if (b3Body_IsValid(id))
-            b3Body_Disable(id);
-
-        o2Scene.DestroyActor(body);
+        {
+            b3Body_SetTransform(id, ToPhysics(position), ToBox3D(rotation));
+            b3Body_SetLinearVelocity(id, b3Vec3{ 0.0f, 0.0f, 0.0f });
+            b3Body_SetAngularVelocity(id, b3Vec3{ 0.0f, 0.0f, 0.0f });
+        }
     }
 
     inline void SetupShapes(b3BodyId body, uint64_t category, uint64_t mask, bool hitEvents)

@@ -20,8 +20,9 @@ public:
     float pierceSpeedKeep = 0.85f; // Share of speed kept after each smashed piece @SERIALIZABLE @EDITOR_PROPERTY
     bool  keepHeading = false;     // Flies without tumbling until it stops piercing @SERIALIZABLE @EDITOR_PROPERTY
 
-    float shockRadius = 0.0f;  // The first hit shakes the pieces this close to it loose, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float shockImpulse = 0.0f; // Push of that shake per square meter of the surface facing the hit @SERIALIZABLE @EDITOR_PROPERTY
+    float shockRadius = 0.0f;  // The first hit shatters and shakes loose the pieces this close to it, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float shockDamage = 0.0f;  // Damage of that hit to a piece at its very point, fading to the radius @SERIALIZABLE @EDITOR_PROPERTY
+    float shockImpulse = 0.0f; // Push of that hit per square meter of the surface facing it @SERIALIZABLE @EDITOR_PROPERTY
 
     float explosionRadius = 0.0f;  // Explodes on the first hit when above zero, world units @SERIALIZABLE @EDITOR_PROPERTY
     float explosionDamage = 0.0f;  // Damage to a piece at the center of the explosion @SERIALIZABLE @EDITOR_PROPERTY
@@ -83,6 +84,7 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.85f).NAME(pierceSpeedKeep);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(keepHeading);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockDamage);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockImpulse);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionDamage);

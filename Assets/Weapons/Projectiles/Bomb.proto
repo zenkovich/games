@@ -10,7 +10,7 @@
                     "mName": "3D"
                 }
             },
-            "Id": 8193370327701997138,
+            "Id": 7817027524152977186,
             "Transform": {
                 "pivot": {
                     "x": 0.5,
@@ -36,7 +36,7 @@
                         },
                         "mPrimitiveType": "Sphere",
                         "mSegments": 14,
-                        "mId": 529213958719612697
+                        "mId": 6504748092109920373
                     }
                 },
                 {
@@ -45,21 +45,21 @@
                         "mRadius": 31.0,
                         "mDensity": 6.0,
                         "mFriction": 0.6,
-                        "mId": 6721611563360685912
+                        "mId": 8568113098853489610
                     }
                 },
                 {
                     "Type": "Projectile",
                     "Data": {
                         "lifetime": 8.0,
-                        "explosionRadius": 280.0,
-                        "explosionDamage": 12.0,
-                        "explosionImpulse": 5.0,
+                        "explosionRadius": 180.0,
+                        "explosionDamage": 7.4,
+                        "explosionImpulse": 1.5,
                         "explosionEffect": {
                             "id": "0523188ec60c83d609d85b5d40e1e274",
                             "path": "Effects/Explosion.proto"
                         },
-                        "mId": 6504748092109920373
+                        "mId": 7325634191837982616
                     }
                 }
             ],
@@ -75,7 +75,7 @@
                                 "mName": "3D"
                             }
                         },
-                        "Id": 7325634191837982616,
+                        "Id": 1443711674381170248,
                         "Transform": {
                             "pivot": {
                                 "x": 0.5,
@@ -109,7 +109,7 @@
                                         "a": 255
                                     },
                                     "mPrimitiveType": "Cylinder",
-                                    "mId": 8568113098853489610
+                                    "mId": 1945900600672861347
                                 }
                             }
                         ]
@@ -126,7 +126,7 @@
                                 "mName": "3D"
                             }
                         },
-                        "Id": 1443711674381170248,
+                        "Id": 5677087018104345704,
                         "Transform": {
                             "pivot": {
                                 "x": 0.5,
@@ -156,7 +156,7 @@
                                     },
                                     "mPrimitiveType": "Sphere",
                                     "mSegments": 6,
-                                    "mId": 1945900600672861347
+                                    "mId": 8193370327701997138
                                 }
                             }
                         ]

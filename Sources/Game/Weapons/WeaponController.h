@@ -7,6 +7,7 @@
 #include "o2/Scene/ComponentLinkRef.h"
 
 #include "Castle/Castle.h"
+#include "Weapons/AimArea.h"
 #include "Weapons/Projectile.h"
 #include "Weapons/Weapon.h"
 
@@ -19,8 +20,9 @@ using namespace o2;
 class WeaponController: public Component
 {
 public:
-    LinkRef<CameraActor> camera; // Camera the aim ray is cast through @SERIALIZABLE @EDITOR_PROPERTY
-    LinkRef<Castle>      castle; // Castle the shots are fired at @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<CameraActor> camera;  // Camera the aim ray is cast through @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Castle>      castle;  // Castle the shots are fired at @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<AimArea>     aimArea; // Field of the HUD the presses are taken from @SERIALIZABLE @EDITOR_PROPERTY
 
     LinkRef<Actor> aimMarker;  // Shown at the aimed point while aiming @SERIALIZABLE @EDITOR_PROPERTY
     LinkRef<Actor> cameraRig;  // Its AnimationComponent plays the shake states @SERIALIZABLE @EDITOR_PROPERTY
@@ -76,8 +78,18 @@ public:
     CLONEABLE_REF(WeaponController);
 
 private:
-    Vector<Ref<Weapon>>     mWeapons;
-    Vector<Ref<Projectile>> mProjectiles;
+    struct Shot
+    {
+        Ref<Projectile>   projectile;
+        const ActorAsset* source = nullptr; // Prototype it was made from
+
+        bool operator==(const Shot& other) const { return projectile == other.projectile; }
+    };
+
+private:
+    Vector<Ref<Weapon>> mWeapons;
+    Vector<Shot> mShots;  // Shots in the air
+    Vector<Shot> mSpares; // Shots that have landed, switched off until the same weapon fires again
     Vector<Ref<Actor>>      mDots;
 
     int   mSelected = 0;
@@ -97,7 +109,6 @@ private:
     void CollectWeapons();
     Ref<Weapon> GetWeapon(int index);
 
-    bool IsCursorOverUI();
     bool GetCursorRay(Vec3F& origin, Vec3F& direction);
     bool FindTarget(Vec3F& target);
     Vec3F SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime);
@@ -122,6 +133,7 @@ CLASS_FIELDS_META(WeaponController)
 {
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(camera);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(castle);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(aimArea);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(aimMarker);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(cameraRig);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(trajectoryDot);
@@ -132,7 +144,8 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(inputEnabled);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(debugLog);
     FIELD().PRIVATE().NAME(mWeapons);
-    FIELD().PRIVATE().NAME(mProjectiles);
+    FIELD().PRIVATE().NAME(mShots);
+    FIELD().PRIVATE().NAME(mSpares);
     FIELD().PRIVATE().NAME(mDots);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mSelected);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mShotsFired);
@@ -163,7 +176,6 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, CollectWeapons);
     FUNCTION().PRIVATE().SIGNATURE(Ref<Weapon>, GetWeapon, int);
-    FUNCTION().PRIVATE().SIGNATURE(bool, IsCursorOverUI);
     FUNCTION().PRIVATE().SIGNATURE(bool, GetCursorRay, Vec3F&, Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(bool, FindTarget, Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(Vec3F, SolveVelocity, const Vec3F&, const Vec3F&, float, bool, float&);

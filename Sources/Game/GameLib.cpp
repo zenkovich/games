@@ -7,6 +7,7 @@ extern void __RegisterClass__TimedDestroy();
 extern void __RegisterClass__PyramidSpawner();
 extern void __RegisterClass__RotatorBalance();
 extern void __RegisterClass__RotatorComponent();
+extern void __RegisterClass__AimArea();
 extern void __RegisterClass__Projectile();
 extern void __RegisterClass__Weapon();
 extern void __RegisterClass__WeaponController();
@@ -23,6 +24,7 @@ extern void InitializeTypesGameLib()
     __RegisterClass__PyramidSpawner();
     __RegisterClass__RotatorBalance();
     __RegisterClass__RotatorComponent();
+    __RegisterClass__AimArea();
     __RegisterClass__Projectile();
     __RegisterClass__Weapon();
     __RegisterClass__WeaponController();

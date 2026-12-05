@@ -17,6 +17,9 @@ public:
     // Puts an instance of the effect prototype into the scene at the world position and rotation
     static Ref<Actor> Spawn(const AssetRef<ActorAsset>& effect, const Vec3F& position, const Quat& rotation = Quat());
 
+    // Returns how many effects were spawned since the last call and the seconds it took
+    static void TakeSpawnStats(int& count, float& seconds);
+
     SERIALIZABLE(TimedDestroy);
     CLONEABLE_REF(TimedDestroy);
 
@@ -45,6 +48,7 @@ CLASS_METHODS_META(TimedDestroy)
 {
 
     FUNCTION().PUBLIC().SIGNATURE_STATIC(Ref<Actor>, Spawn, const AssetRef<ActorAsset>&, const Vec3F&, const Quat&);
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(void, TakeSpawnStats, int&, float&);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
 }
 END_META;

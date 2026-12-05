@@ -7,6 +7,7 @@
 #include "o2/Scene/Component.h"
 #include "o2/Scene/Physics3D/RigidBody3D.h"
 #include "o2/Utils/Math/Color.h"
+#include "o2/Utils/System/Time/Timer.h"
 
 #include "Castle/CastleBlueprint.h"
 
@@ -62,6 +63,8 @@ public:
 
     int   maxDebris = 48;         // Debris bodies alive at once @SERIALIZABLE @EDITOR_PROPERTY
     float debrisLifetime = 2.6f;  // Seconds a debris chunk lives @SERIALIZABLE @EDITOR_PROPERTY
+    int   debrisPerFrame = 10;    // Debris bodies spawned in one frame at most @SERIALIZABLE @EDITOR_PROPERTY
+    int   breakEffectsPerFrame = 3; // Break effects spawned in one frame at most @SERIALIZABLE @EDITOR_PROPERTY
 
     Vector<CastleTheme> themes; // Looks the generator picks from @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -81,7 +84,7 @@ public:
     AssetRef<ActorAsset> stoneBreakEffect; // Spawned where a brick breaks @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> woodBreakEffect;  // Spawned where a timber breaks @SERIALIZABLE @EDITOR_PROPERTY
 
-    bool logStats = false; // Logs frame rate, awake bodies and destruction every few seconds @SERIALIZABLE @EDITOR_PROPERTY
+    bool logStats = false; // Logs frame times, physics and destruction costs every few seconds @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     Castle();
@@ -138,6 +141,7 @@ private:
         float            strength = 1.0f;
         float            damage = 0.0f;
         float            weight = 1.0f;
+        UInt64           key = 0;
         bool             ready = false;
         bool             broken = false;
         bool             counted = false;
@@ -154,6 +158,38 @@ private:
         bool operator==(const Joint& other) const { return false; }
     };
 
+    // A body out of the game, kept to become a piece of the same shape and size again
+    struct Spare
+    {
+        Ref<RigidBody3D> body;
+        UInt64           key = 0;
+
+        bool operator==(const Spare& other) const { return false; }
+    };
+
+    // What the frames of one logging period cost
+    struct Stats
+    {
+        int   frames = 0;
+        float frameSum = 0.0f;
+        float frameMax = 0.0f;
+        float physicsMax = 0.0f;
+        float physicsPairs = 0.0f;
+        float physicsCollide = 0.0f;
+        float physicsSolve = 0.0f;
+        int   contactsMax = 0;
+        int   awakeMax = 0;
+        int   hits = 0;
+        int   breaks = 0;
+        int   debris = 0;
+        float hitsSum = 0.0f;
+        float hitsMax = 0.0f;
+        float debrisSum = 0.0f;
+        float explodeSum = 0.0f;
+        float updateSum = 0.0f;
+        float updateMax = 0.0f;
+    };
+
     struct Debris
     {
         Ref<RigidBody3D> body;
@@ -161,6 +197,7 @@ private:
         Vec3F            spin;
         float            timeLeft = 0.0f;
         bool             launched = false;
+        bool             active = false;
 
         bool operator==(const Debris& other) const { return false; }
     };
@@ -170,12 +207,15 @@ private:
 
     Vector<Piece>  mPieces;
     Vector<Joint>  mJoints;
-    Vector<Debris> mDebris;
+    Vector<Debris> mDebris; // Pool of chips: created once, shown and hidden
+    Vector<Spare>  mSpares; // Bodies of broken pieces and of the castles before
 
     std::unordered_map<int, int> mBodyToPiece; // Box3D body index to piece index
 
     b3BodyId mAnchor = {};      // Static body the posts are welded to
     bool     mHasAnchor = false;
+
+    Castle* mSelf = nullptr; // The component the runtime state belongs to; differs in a clone of it
 
     bool  mPiecesReady = true;
     float mTotalWeight = 0.0f;
@@ -184,14 +224,24 @@ private:
 
     UInt64 mLastHitsSignature = 0;
     float  mStatsTimer = 0.0f;
+    Stats  mStats;
+    Timer  mFrameTimer;
+    int    mDebrisThisFrame = 0;
+    int    mEffectsThisFrame = 0;
 
 private:
     void OnStart() override;
     void OnUpdate(float dt) override;
     void OnFixedUpdate(float dt) override;
     void OnRemoveFromScene() override;
+    void StartClean();
 
     void SpawnPiece(const CastlePieceDef& def);
+    Ref<RigidBody3D> BuildBody(const CastlePieceDef& def, const Color4& color);
+    Ref<RigidBody3D> TakeSpare(UInt64 key);
+    void Repaint(const Ref<RigidBody3D>& body, const CastlePieceDef& def, const Color4& color);
+    void RetirePiece(Piece& piece);
+    UInt64 PieceKey(const CastlePieceDef& def) const;
     Ref<RigidBody3D> MakeBody(const String& name, const Vec3F& position);
     Ref<Actor> MakePart(const Ref<Actor>& parent, const String& name, const Vec3F& position);
     void AddBoxMesh(const Ref<Actor>& actor, const Vec3F& size, const Color4& color, const AssetRef<ImageAsset>& texture);
@@ -207,9 +257,11 @@ private:
     void ProcessJoints();
     void DamagePiece(int index, float amount);
     void SpawnDebris(const Piece& piece, const Vec3F& position, const Quat& rotation, const Vec3F& velocity);
+    int  TakeDebris(const Piece& piece);
     void UpdateDebris(float dt);
     void UpdateScore();
     void CountDestroyed(Piece& piece);
+    void UpdateStats(float frameTime, float updateTime);
 
     REF_COUNTERABLE_IMPL(Component);
 };
@@ -264,6 +316,8 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(75.0f).NAME(displacedDistance);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(48).NAME(maxDebris);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.6f).NAME(debrisLifetime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(10).NAME(debrisPerFrame);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3).NAME(breakEffectsPerFrame);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(themes);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(126, 84, 48, 255)).NAME(timberColor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(184, 134, 82, 255)).NAME(planksColor);
@@ -282,15 +336,21 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mPieces);
     FIELD().PRIVATE().NAME(mJoints);
     FIELD().PRIVATE().NAME(mDebris);
+    FIELD().PRIVATE().NAME(mSpares);
     FIELD().PRIVATE().NAME(mBodyToPiece);
     FIELD().PRIVATE().NAME(mAnchor);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasAnchor);
+    FIELD().PRIVATE().DEFAULT_VALUE(nullptr).NAME(mSelf);
     FIELD().PRIVATE().DEFAULT_VALUE(true).NAME(mPiecesReady);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mTotalWeight);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mDestroyedWeight);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mScoreTimer);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLastHitsSignature);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStatsTimer);
+    FIELD().PRIVATE().NAME(mStats);
+    FIELD().PRIVATE().NAME(mFrameTimer);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mDebrisThisFrame);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mEffectsThisFrame);
 }
 END_META;
 CLASS_METHODS_META(Castle)
@@ -314,7 +374,13 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnFixedUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnRemoveFromScene);
+    FUNCTION().PRIVATE().SIGNATURE(void, StartClean);
     FUNCTION().PRIVATE().SIGNATURE(void, SpawnPiece, const CastlePieceDef&);
+    FUNCTION().PRIVATE().SIGNATURE(Ref<RigidBody3D>, BuildBody, const CastlePieceDef&, const Color4&);
+    FUNCTION().PRIVATE().SIGNATURE(Ref<RigidBody3D>, TakeSpare, UInt64);
+    FUNCTION().PRIVATE().SIGNATURE(void, Repaint, const Ref<RigidBody3D>&, const CastlePieceDef&, const Color4&);
+    FUNCTION().PRIVATE().SIGNATURE(void, RetirePiece, Piece&);
+    FUNCTION().PRIVATE().SIGNATURE(UInt64, PieceKey, const CastlePieceDef&);
     FUNCTION().PRIVATE().SIGNATURE(Ref<RigidBody3D>, MakeBody, const String&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(Ref<Actor>, MakePart, const Ref<Actor>&, const String&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(void, AddBoxMesh, const Ref<Actor>&, const Vec3F&, const Color4&, const AssetRef<ImageAsset>&);
@@ -328,9 +394,11 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, ProcessJoints);
     FUNCTION().PRIVATE().SIGNATURE(void, DamagePiece, int, float);
     FUNCTION().PRIVATE().SIGNATURE(void, SpawnDebris, const Piece&, const Vec3F&, const Quat&, const Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(int, TakeDebris, const Piece&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateDebris, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateScore);
     FUNCTION().PRIVATE().SIGNATURE(void, CountDestroyed, Piece&);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateStats, float, float);
 }
 END_META;
 // --- END META ---

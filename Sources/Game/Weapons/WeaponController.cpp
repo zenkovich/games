@@ -2,9 +2,6 @@
 #include "WeaponController.h"
 
 #include "Physics/PhysicsUtils.h"
-#include "o2/Application/Input.h"
-#include "o2/Events/EventSystem.h"
-#include "o2/Render/Render.h"
 #include "o2/Scene/Components/AnimationComponent.h"
 #include "o2/Scene/Components/MeshPrimitiveComponent.h"
 #include "o2/Scene/Scene.h"
@@ -15,7 +12,8 @@ void WeaponController::OnStart()
 {
     // A clone of a running controller starts from scratch: what it holds belongs to the original
     mWeapons.Clear();
-    mProjectiles.Clear();
+    mShots.Clear();
+    mSpares.Clear();
     mDots.Clear();
     mCollected = false;
     mShown = false;
@@ -35,6 +33,13 @@ void WeaponController::OnUpdate(float dt)
     mReload = Math::Max(0.0f, mReload - dt);
     UpdateProjectiles();
 
+    auto area = aimArea.Get();
+    if (!area)
+        return;
+
+    bool pressed = area->TakePress();
+    bool released = area->TakeRelease();
+
     if (!inputEnabled)
     {
         if (mAiming)
@@ -46,11 +51,7 @@ void WeaponController::OnUpdate(float dt)
         return;
     }
 
-    bool pressed = o2Input.IsCursorPressed();
-    bool down = o2Input.IsCursorDown();
-    bool released = o2Input.IsCursorReleased();
-
-    if (pressed && !mAiming && !IsCursorOverUI())
+    if (pressed)
         mAiming = true;
 
     if (!mAiming)
@@ -58,9 +59,12 @@ void WeaponController::OnUpdate(float dt)
 
     UpdateAim();
 
-    if (released || (!down && !pressed))
+    // A press broken by the events system ends the aim without a shot
+    if (released || !area->IsDown())
     {
-        Fire();
+        if (released)
+            Fire();
+
         mAiming = false;
         HideAim();
     }
@@ -150,13 +154,15 @@ void WeaponController::SetInputEnabled(bool enabled)
 
 void WeaponController::ClearProjectiles()
 {
-    for (auto& projectile : mProjectiles)
+    for (auto& shot : mShots)
     {
-        if (!projectile->IsDead())
-            projectile->Remove();
+        if (!shot.projectile->IsDead())
+            shot.projectile->Remove();
+
+        mSpares.Add(shot);
     }
 
-    mProjectiles.Clear();
+    mShots.Clear();
 }
 
 bool WeaponController::IsAiming() const
@@ -166,7 +172,7 @@ bool WeaponController::IsAiming() const
 
 int WeaponController::GetFlyingProjectiles() const
 {
-    return mProjectiles.Count();
+    return mShots.Count();
 }
 
 int WeaponController::GetShotsFired() const
@@ -174,28 +180,18 @@ int WeaponController::GetShotsFired() const
     return mShotsFired;
 }
 
-bool WeaponController::IsCursorOverUI()
-{
-    return !o2Events.GetAllCursorListenersUnderCursor(0).IsEmpty();
-}
-
 bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
 {
     auto cameraActor = camera.Get();
-    if (!cameraActor)
+    auto area = aimArea.Get();
+    if (!cameraActor || !area)
         return false;
 
-    Vec2F resolution = cameraActor->GetRenderResolution();
-    if (resolution.x < 1.0f || resolution.y < 1.0f)
-    {
-        Vec2I screen = o2Render.GetResolution();
-        resolution = Vec2F((float)screen.x, (float)screen.y);
-    }
-
-    // The cursor comes in pixels from the screen center, Y up; the camera looks along its -Z
-    Vec2F cursor = o2Input.GetCursorPos();
+    // Both cameras fill the same view, so a point of the HUD frame is the same point of the 3D one.
+    // The camera looks along its -Z
+    Vec2F cursor = area->GetCursor();
     float tangent = std::tan(cameraActor->GetFov()*0.5f);
-    Vec3F local(cursor.x/(resolution.y*0.5f)*tangent, cursor.y/(resolution.y*0.5f)*tangent, -1.0f);
+    Vec3F local(cursor.x*tangent*area->GetAspect(), cursor.y*tangent, -1.0f);
 
     origin = cameraActor->transform->GetWorldPosition();
     direction = (cameraActor->transform->GetWorldRotation()*local).Normalized();
@@ -391,18 +387,34 @@ void WeaponController::Fire()
             position += scatter*Math::Random(0.0f, 18.0f);
         }
 
-        auto actor = weapon->projectile.Get()->Instantiate();
-        if (!actor)
+        Shot shot;
+        shot.source = weapon->projectile.Get();
+
+        // A landed shot of the same prototype flies again; a new one is made when there is none
+        for (int k = mSpares.Count() - 1; k >= 0; k--)
+        {
+            if (mSpares[k].source != shot.source)
+                continue;
+
+            shot.projectile = mSpares[k].projectile;
+            mSpares.RemoveAt(k);
+            break;
+        }
+
+        if (shot.projectile)
+            PhysicsUtils::ReviveBody(DynamicCast<RigidBody3D>(shot.projectile->GetActor()), position, heading);
+        else if (auto actor = weapon->projectile.Get()->Instantiate())
+        {
+            actor->transform->SetWorldPosition(position);
+            actor->transform->SetRotation(heading);
+            shot.projectile = actor->GetComponent<Projectile>();
+        }
+
+        if (!shot.projectile)
             continue;
 
-        actor->transform->SetWorldPosition(position);
-        actor->transform->SetRotation(heading);
-
-        if (auto projectile = actor->GetComponent<Projectile>())
-        {
-            projectile->Launch(castle.GetRef(), velocity);
-            mProjectiles.Add(projectile);
-        }
+        shot.projectile->Launch(castle.GetRef(), velocity);
+        mShots.Add(shot);
     }
 
     Actor::SetDefaultCreationMode(prevMode);
@@ -412,7 +424,7 @@ void WeaponController::Fire()
 
     if (debugLog)
     {
-        Vec2F cursor = o2Input.GetCursorPos();
+        Vec2F cursor = aimArea ? aimArea.Get()->GetCursor() : Vec2F();
         o2Debug.LogStr(String("Shot: cursor ") + String(cursor) + ", muzzle " + String(mMuzzle.x) + " " +
                        String(mMuzzle.y) + " " + String(mMuzzle.z) + ", velocity " + String(mVelocity.x) + " " +
                        String(mVelocity.y) + " " + String(mVelocity.z));
@@ -421,13 +433,16 @@ void WeaponController::Fire()
 
 void WeaponController::UpdateProjectiles()
 {
-    for (int i = mProjectiles.Count() - 1; i >= 0; i--)
+    for (int i = mShots.Count() - 1; i >= 0; i--)
     {
-        if (mProjectiles[i]->TakeExplosion())
+        if (mShots[i].projectile->TakeExplosion())
             PlayShake(explosionShake);
 
-        if (mProjectiles[i]->IsDead())
-            mProjectiles.RemoveAt(i);
+        if (mShots[i].projectile->IsDead())
+        {
+            mSpares.Add(mShots[i]);
+            mShots.RemoveAt(i);
+        }
     }
 }
 

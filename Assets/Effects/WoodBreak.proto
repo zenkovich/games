@@ -10,7 +10,7 @@
                     "mName": "3D"
                 }
             },
-            "Id": 4819868245913603024,
+            "Id": 941534348260959249,
             "Transform": {
                 "pivot": {
                     "x": 0.5,
@@ -23,7 +23,7 @@
                     "Type": "TimedDestroy",
                     "Data": {
                         "lifetime": 1.4,
-                        "mId": 8566129089610512211
+                        "mId": 3615361010165762562
                     }
                 }
             ],
@@ -39,7 +39,7 @@
                                 "mName": "3D"
                             }
                         },
-                        "Id": 501364754354601905,
+                        "Id": 2670912520087353615,
                         "Transform": {
                             "pivot": {
                                 "x": 0.5,
@@ -87,21 +87,31 @@
                                                     "Value": {
                                                         "mKeys": [
                                                             {
-                                                                "uid": 3805393875509449984,
+                                                                "uid": 3706724704524334507,
                                                                 "color": {
-                                                                    "r": 214,
-                                                                    "g": 190,
-                                                                    "b": 150,
-                                                                    "a": 190
+                                                                    "r": 230,
+                                                                    "g": 210,
+                                                                    "b": 176,
+                                                                    "a": 0
                                                                 },
                                                                 "position": 0.0
                                                             },
                                                             {
-                                                                "uid": 3706724704524334507,
+                                                                "uid": 3952663888326194039,
                                                                 "color": {
-                                                                    "r": 214,
-                                                                    "g": 190,
-                                                                    "b": 150,
+                                                                    "r": 230,
+                                                                    "g": 210,
+                                                                    "b": 176,
+                                                                    "a": 120
+                                                                },
+                                                                "position": 0.15
+                                                            },
+                                                            {
+                                                                "uid": 7382468822505506398,
+                                                                "color": {
+                                                                    "r": 230,
+                                                                    "g": 210,
+                                                                    "b": 176,
                                                                     "a": 0
                                                                 },
                                                                 "position": 1.0
@@ -119,13 +129,13 @@
                                                     "Value": {
                                                         "mKeys": [
                                                             {
-                                                                "uid": 3952663888326194039,
+                                                                "uid": 3242586305419904911,
                                                                 "value": 0.6,
                                                                 "position": 0.0,
                                                                 "supportsType": "Linear"
                                                             },
                                                             {
-                                                                "uid": 7382468822505506398,
+                                                                "uid": 501364754354601905,
                                                                 "value": 1.4,
                                                                 "position": 1.0,
                                                                 "supportsType": "Linear"
@@ -136,17 +146,17 @@
                                             }
                                         }
                                     ],
-                                    "mParticlesNumLimit": 7,
+                                    "mParticlesNumLimit": 6,
                                     "mIsParticlesRelative": false,
                                     "mIs3D": true,
                                     "mEmissionDuration": 0.06,
                                     "mParticlesLifetime": 0.6,
                                     "mParticlesLifetimeRange": 0.0,
-                                    "mEmitParticlesPerSecond": 50.0,
+                                    "mEmitParticlesPerSecond": 33.333333333333336,
                                     "mInitialAngle": 0.0,
                                     "mInitialAngleRange": 180.0,
-                                    "mInitialSize": 0.45,
-                                    "mInitialSizeRange": 0.135,
+                                    "mInitialSize": 0.6,
+                                    "mInitialSizeRange": 0.18,
                                     "mInitialSpeed": 60.0,
                                     "mInitialSpeedRangle": 24.0,
                                     "mInitialMoveDirectionRange": 120.0,
@@ -160,7 +170,7 @@
                                         "y": 0.5,
                                         "z": 0.0
                                     },
-                                    "mId": 3242586305419904911
+                                    "mId": 1829463311450412085
                                 }
                             }
                         ]
@@ -177,7 +187,7 @@
                                 "mName": "3D"
                             }
                         },
-                        "Id": 5389762599753764784,
+                        "Id": 4819868245913603024,
                         "Transform": {
                             "pivot": {
                                 "x": 0.5,
@@ -229,7 +239,7 @@
                                                     "Value": {
                                                         "mKeys": [
                                                             {
-                                                                "uid": 1829463311450412085,
+                                                                "uid": 3102627818950866133,
                                                                 "color": {
                                                                     "r": 255,
                                                                     "g": 255,
@@ -239,7 +249,7 @@
                                                                 "position": 0.0
                                                             },
                                                             {
-                                                                "uid": 2670912520087353615,
+                                                                "uid": 7932010434318124371,
                                                                 "color": {
                                                                     "r": 255,
                                                                     "g": 255,
@@ -249,7 +259,7 @@
                                                                 "position": 0.8
                                                             },
                                                             {
-                                                                "uid": 3102627818950866133,
+                                                                "uid": 5389762599753764784,
                                                                 "color": {
                                                                     "r": 255,
                                                                     "g": 255,
@@ -264,13 +274,13 @@
                                             }
                                         }
                                     ],
-                                    "mParticlesNumLimit": 11,
+                                    "mParticlesNumLimit": 10,
                                     "mIsParticlesRelative": false,
                                     "mIs3D": true,
                                     "mEmissionDuration": 0.06,
                                     "mParticlesLifetime": 0.85,
                                     "mParticlesLifetimeRange": 0.0,
-                                    "mEmitParticlesPerSecond": 116.66666666666667,
+                                    "mEmitParticlesPerSecond": 100.0,
                                     "mInitialAngle": 0.0,
                                     "mInitialAngleRange": 180.0,
                                     "mInitialSize": 0.2,
@@ -288,7 +298,7 @@
                                         "y": 0.5,
                                         "z": 0.0
                                     },
-                                    "mId": 7932010434318124371
+                                    "mId": 8566129089610512211
                                 }
                             }
                         ]

@@ -13,12 +13,19 @@ namespace
     }
 }
 
+// A shot is launched many times: its actor is switched off when the flight is over and reused
 void Projectile::Launch(const Ref<Castle>& castle, const Vec3F& velocity)
 {
     mCastle = castle;
     mVelocity = velocity;
     mPierceLeft = pierce;
+    mAge = 0.0f;
     mPending = true;
+    mFlying = false;
+    mHit = false;
+    mExploded = false;
+    mDead = false;
+    mLastHitsSignature = 0;
 }
 
 bool Projectile::TakeExplosion()
@@ -40,7 +47,7 @@ void Projectile::OnUpdate(float dt)
         return;
 
     // The engine creates the Box3D body a moment after the actor: the launch waits for it
-    if (mPending && PhysicsUtils::IsBodyReady(body))
+    if (mPending && PhysicsUtils::IsBodyActive(body))
     {
         b3BodyId id = body->GetBodyId();
         // Shots pass through debris and through each other
@@ -48,9 +55,8 @@ void Projectile::OnUpdate(float dt)
                                   PhysicsLayers::All & ~(PhysicsLayers::Debris | PhysicsLayers::Projectile), true);
         b3Body_SetBullet(id, true);
         b3Body_SetLinearVelocity(id, PhysicsUtils::VectorToPhysics(mVelocity));
-
-        if (keepHeading)
-            body->SetIsFixedRotation(true);
+        b3Body_SetAngularVelocity(id, b3Vec3{ 0.0f, 0.0f, 0.0f });
+        body->SetIsFixedRotation(keepHeading);
 
         mPending = false;
         mFlying = true;
@@ -115,7 +121,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
         TimedDestroy::Spawn(hitEffect, point);
 
         if (castle && shockRadius > 0.0f)
-            castle->Push(point, shockRadius, shockImpulse);
+            castle->Explode(point, shockRadius, shockDamage, shockImpulse);
     }
 
     if (explosionRadius > 0.0f)
@@ -153,7 +159,8 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
 void Projectile::Remove()
 {
     mDead = true;
-    PhysicsUtils::DestroyBody(DynamicCast<RigidBody3D>(GetActor()));
+    mFlying = false;
+    PhysicsUtils::RetireBody(DynamicCast<RigidBody3D>(GetActor()));
 }
 // --- META ---
 

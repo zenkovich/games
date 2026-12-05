@@ -10,7 +10,7 @@
                     "mName": "3D"
                 }
             },
-            "Id": 928446781802259591,
+            "Id": 6721611563360685912,
             "Transform": {
                 "pivot": {
                     "x": 0.5,
@@ -36,27 +36,30 @@
                         },
                         "mPrimitiveType": "Sphere",
                         "mSegments": 7,
-                        "mId": 4295155673966678464
+                        "mId": 8630749905479541673
                     }
                 },
                 {
                     "Type": "o2::SphereCollider3D",
                     "Data": {
                         "mRadius": 44.0,
-                        "mDensity": 5.5,
+                        "mDensity": 4.5,
                         "mFriction": 0.8,
-                        "mId": 3179228987117840720
+                        "mId": 928446781802259591
                     }
                 },
                 {
                     "Type": "Projectile",
                     "Data": {
                         "lifetime": 7.0,
+                        "shockRadius": 175.0,
+                        "shockDamage": 7.8,
+                        "shockImpulse": 1.1,
                         "hitEffect": {
                             "id": "5740aa05ebad8762fe079423d2db3890",
                             "path": "Effects/Hit.proto"
                         },
-                        "mId": 8630749905479541673
+                        "mId": 529213958719612697
                     }
                 }
             ]
