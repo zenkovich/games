@@ -1,0 +1,121 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "transform/scaleX",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 2671825528787686662,
+                                        "value": 0.3,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 6344594504344685567,
+                                        "value": 0.3,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 1150541590064813480,
+                                        "value": 1.08,
+                                        "position": 0.22,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 7536586218214797506,
+                                        "value": 1.0,
+                                        "position": 0.38,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "transform/scaleY",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 4173807114081643645,
+                                        "value": 0.3,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 883800690124271889,
+                                        "value": 0.3,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 4292212625077752071,
+                                        "value": 1.08,
+                                        "position": 0.22,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 5698825987914091377,
+                                        "value": 1.0,
+                                        "position": 0.38,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 2400329532322425994,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 9128107128844984960,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 3661890939427321348,
+                                        "value": 1.0,
+                                        "position": 0.12,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 7718452336983744316,
+                                        "value": 1.0,
+                                        "position": 0.38,
+                                        "supportsType": "Linear"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "mDuration": 0.38
+        }
+    }
+}
