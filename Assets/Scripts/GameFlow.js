@@ -29,7 +29,7 @@ GameFlow = class GameFlow extends o2.Component
         this.stageGoal = 0.4;        // Destroyed share of a barrier that opens the way to the next one, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.winDelay = 1.2;         // Seconds the full destruction is shown before the result window
-        this.stageDelay = 1.0;       // Seconds a fallen barrier is shown before the battery moves on
+        this.stageDelay = 1.0;       // Seconds at least a fallen barrier is shown before the battery moves on; its demolition may take longer
         this.moveTime = 1.4;         // Seconds the battery travels to the next barrier
         this.chargesWait = 6.0;      // Seconds the stuck charges wait for the detonation once the ammo is out
         this.lostShotWait = 3.5;     // Seconds after the last shot the shots still in the air stop being waited for
@@ -109,6 +109,7 @@ GameFlow = class GameFlow extends o2.Component
         this._level = 1;
         this._seedShift = 0;
         this._stage = 0;
+        this._stageWait = 0;
         this._stars = [0.55, 0.75, 0.92];
         this._goal = 0.4;
         this._state = "menu";
@@ -250,7 +251,7 @@ GameFlow = class GameFlow extends o2.Component
         if (this._state == "stage")
         {
             this._timer += dt;
-            if (this._timer >= this.stageDelay)
+            if (this._timer >= this._stageWait)
                 this.MoveToStage(this._stage + 1);
 
             return;
@@ -299,12 +300,9 @@ GameFlow = class GameFlow extends o2.Component
             if (share >= this._goal && !controlled)
             {
                 this._hud.ShowToast("Барьер пал!");
-                this.PlayShow("Барьер рушится", () => { this._state = "stage"; this._timer = 0; });
+                this.PlayShow("Барьер рушится", () => this.DemolishStage());
                 if (this._state == "play")
-                {
-                    this._state = "stage";
-                    this._timer = 0;
-                }
+                    this.DemolishStage();
             }
 
             return;
@@ -573,6 +571,15 @@ GameFlow = class GameFlow extends o2.Component
         return Math.max(0, (raw - this._stageBase)/Math.max(0.01, 1 - this._stageBase));
     }
 
+    // The fallen barrier is blown up and its pieces vanish; the battery moves on when they are gone
+    DemolishStage()
+    {
+        this._stageWait = Math.max(this.stageDelay, this._castle.DemolishStage(this._stage));
+        this._state = "stage";
+        this._timer = 0;
+        this.UpdateInput();
+    }
+
     // The battery travels over the ruins to the next barrier; the camera goes with it
     MoveToStage(stage)
     {
@@ -606,6 +613,7 @@ GameFlow = class GameFlow extends o2.Component
             this._state = "play";
             this._timer = 0;
             this._showTimer = this.showGap*0.5;
+            this.UpdateInput();
         }
     }
 
@@ -1293,7 +1301,7 @@ GameFlow = class GameFlow extends o2.Component
             {
                 this.ShowCheats(false);
                 if (this._stage < this._castle.GetStagesCount() - 1)
-                    this.MoveToStage(this._stage + 1);
+                    this.DemolishStage();
                 else
                 {
                     this._state = "play";

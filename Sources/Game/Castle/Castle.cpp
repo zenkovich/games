@@ -120,14 +120,16 @@ namespace
         return Vec3F(Math::Random(-1.0f, 1.0f), Math::Random(-1.0f, 1.0f), Math::Random(-1.0f, 1.0f));
     }
 
-    void WriteVertices(Vertex* out, const PieceVertex* in, int count, const b3WorldTransform& transform)
+    // A scale below one shrinks the vertices to the pivot, in the space of the body
+    void WriteVertices(Vertex* out, const PieceVertex* in, int count, const b3WorldTransform& transform,
+                       const Vec3F& pivot = Vec3F(), float scale = 1.0f)
     {
         Rotation r(transform.q);
         Vec3F origin = PhysicsUtils::PointToWorld(transform.p);
 
         for (int i = 0; i < count; i++)
         {
-            const Vec3F& p = in[i].position;
+            const Vec3F p = scale < 1.0f ? pivot + (in[i].position - pivot)*scale : in[i].position;
             const Vec3F& n = in[i].normal;
             Vertex& v = out[i];
 
@@ -393,6 +395,7 @@ void Castle::Forget()
     mDebris.Clear();
     mFlags.Clear();
     mBlasts.Clear();
+    mDemolitions.Clear();
     mBurning.Clear();
     mFires.Clear();
     mFlowing.Clear();
@@ -479,6 +482,7 @@ void Castle::OnUpdate(float dt)
     ProcessJoints();
     UpdatePlastic(dt);
     UpdateBlasts(dt);
+    UpdateDemolition();
     UpdateFires(dt);
     UpdateVents(dt);
     UpdateShards();
@@ -858,6 +862,7 @@ void Castle::Clear()
     mStages.Clear();
     mFlags.Clear();
     mBlasts.Clear();
+    mDemolitions.Clear();
     mBurning.Clear();
     mFlowing.Clear();
     mShards.Clear();
@@ -1004,6 +1009,8 @@ void Castle::ClearStagesBefore(int stage)
             mBlasts.RemoveAt(i);
     }
 
+    mDemolitions.Clear();
+
     for (auto& debris : mDebris)
     {
         if (debris.active)
@@ -1041,6 +1048,145 @@ void Castle::DetonateExplosives()
     {
         if (mPieces[i].alive && MaterialOf(mPieces[i].material).explosionRadius > 0.0f)
             StartBurning(i);
+    }
+}
+
+// The pieces left are split by their place across the barrier between a few blasts, each at the middle of its
+// pieces; the blasts go off in a random order. The pieces switch to the wreck layer at once: from now on they
+// touch only the ground, the kit and each other
+float Castle::DemolishStage(int stage)
+{
+    if (stage < 0 || stage >= mStages.Count())
+        return 0.0f;
+
+    Vector<int> doomed;
+    float minX = FLT_MAX, maxX = -FLT_MAX;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        const Piece& piece = mPieces[i];
+        if (!piece.alive || piece.fixed || piece.stage > stage || piece.demolition >= 0)
+            continue;
+
+        doomed.Add(i);
+        minX = Math::Min(minX, piece.position.x);
+        maxX = Math::Max(maxX, piece.position.x);
+    }
+
+    if (doomed.IsEmpty())
+        return 0.0f;
+
+    int cells = Math::Clamp((int)std::ceil((maxX - minX)/Math::Max(demolishSpacing, 1.0f)), 1, Math::Max(1, demolishMaxBlasts));
+    float cellWidth = Math::Max((maxX - minX)/(float)cells, 1.0f);
+    auto cellOf = [&](const Piece& piece) { return Math::Clamp((int)((piece.position.x - minX)/cellWidth), 0, cells - 1); };
+
+    Vector<Vec3F> sums;
+    Vector<int> counts;
+    for (int i = 0; i < cells; i++)
+    {
+        sums.Add(Vec3F());
+        counts.Add(0);
+    }
+
+    for (int index : doomed)
+    {
+        int cell = cellOf(mPieces[index]);
+        sums[cell] += mPieces[index].position;
+        counts[cell]++;
+    }
+
+    Vector<int> order;
+    for (int i = 0; i < cells; i++)
+        order.Add(i);
+
+    for (int i = cells - 1; i > 0; i--)
+        std::swap(order[i], order[Math::Min(i, (int)Math::Random(0.0f, (float)(i + 1)))]);
+
+    Vector<int> blastOf;
+    for (int i = 0; i < cells; i++)
+        blastOf.Add(-1);
+
+    int made = 0;
+    for (int cell : order)
+    {
+        if (counts[cell] == 0)
+            continue;
+
+        Demolition blast;
+        blast.position = sums[cell]/(float)counts[cell];
+        blast.time = mTime + made*demolishInterval;
+        blastOf[cell] = mDemolitions.Count();
+        mDemolitions.Add(blast);
+        made++;
+    }
+
+    uint64_t wreckMask = PhysicsLayers::All & ~(PhysicsLayers::Piece | PhysicsLayers::Projectile | PhysicsLayers::Debris);
+    for (int index : doomed)
+    {
+        Piece& piece = mPieces[index];
+        piece.demolition = blastOf[cellOf(piece)];
+        piece.fuse = -1.0f;
+        PhysicsUtils::SetupShapes(piece.body, PhysicsLayers::Wreck, wreckMask, false);
+    }
+
+    return (float)(made - 1)*demolishInterval + vanishDelay + vanishSpread + vanishTime;
+}
+
+void Castle::UpdateDemolition()
+{
+    for (int i = 0; i < mDemolitions.Count(); i++)
+    {
+        Demolition& blast = mDemolitions[i];
+        if (blast.done || mTime < blast.time)
+            continue;
+
+        blast.done = true;
+        EffectPool::Play(demolishEffect ? demolishEffect : explosionEffect, blast.position);
+        SceneLighting::AddFlash(blast.position + Vec3F(0.0f, 0.0f, 80.0f), demolishSpacing*1.6f, Color4(255, 168, 80, 255), 1.8f, 0.5f);
+        mRumble += demolishRumble;
+        ReleaseJoints(i);
+
+        // Up and to the sides or back to the battery, never on to the barriers ahead
+        for (auto& piece : mPieces)
+        {
+            if (!piece.alive || piece.demolition != i)
+                continue;
+
+            Vec3F away = piece.position - blast.position;
+            away.y = -Math::Abs(away.y)*0.5f;
+            float distance = away.Length();
+            Vec3F direction = distance > 1.0f ? away/distance : Vec3F();
+            direction.z = Math::Abs(direction.z) + 0.8f;
+            direction = direction.Normalized();
+
+            float falloff = Math::Clamp(1.0f - distance/(demolishSpacing*1.5f), 0.35f, 1.0f);
+            Vec3F velocity = direction*(demolishSpeed*falloff*Math::Random(0.7f, 1.1f));
+
+            b3Body_SetAwake(piece.body, true);
+            b3Body_SetLinearVelocity(piece.body, PhysicsUtils::VectorToPhysics(velocity));
+            b3Body_SetAngularVelocity(piece.body, b3Vec3{ RandomSigned()*demolishSpin, RandomSigned()*demolishSpin,
+                                                          RandomSigned()*demolishSpin });
+            piece.awake = true;
+            piece.vanish = mTime + vanishDelay + Math::Random(0.0f, vanishSpread);
+        }
+    }
+}
+
+// The welds and ties of the pieces of a blast let go: the pieces fly free
+void Castle::ReleaseJoints(int demolition)
+{
+    for (auto& joint : mJoints)
+    {
+        if (!joint.alive || !b3Joint_IsValid(joint.id))
+            continue;
+
+        int a = FindPiece(b3Joint_GetBodyA(joint.id));
+        int b = FindPiece(b3Joint_GetBodyB(joint.id));
+        if ((a < 0 || mPieces[a].demolition != demolition) && (b < 0 || mPieces[b].demolition != demolition))
+            continue;
+
+        b3DestroyJoint(joint.id, true);
+        joint.alive = false;
+        joint.flowing = false;
     }
 }
 
@@ -1684,8 +1830,9 @@ void Castle::WritePiece(Piece& piece, const b3WorldTransform& transform)
 {
     Chunk& chunk = mChunks[piece.chunk];
     Vertex* vertices = chunk.mesh->GetVertices<Vertex>() + piece.meshOffset;
-    WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform);
-    if (piece.skinCount > 0)
+    float scale = piece.vanish >= 0.0f ? Math::Clamp01(1.0f - (mTime - piece.vanish)/Math::Max(vanishTime, 0.01f)) : 1.0f;
+    WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform, piece.center, scale);
+    if (piece.skinCount > 0 && scale >= 1.0f)
         ApplySkin(piece, vertices);
 
     piece.position = PhysicsUtils::PointToWorld(transform.p) + Rotation(transform.q)*piece.center;
@@ -1713,14 +1860,30 @@ void Castle::SyncPieces()
 {
     float limitSqr = displacedDistance*displacedDistance;
     int moved = 0;
+    int puffs = 0;
     Vector<int> knocked;
     for (auto& piece : mPieces)
     {
         if (!piece.alive)
             continue;
 
+        // A piece of a demolished barrier shrinks even lying still, and is gone with a puff
+        bool vanishing = piece.vanish >= 0.0f && mTime >= piece.vanish;
+        if (vanishing && mTime >= piece.vanish + vanishTime)
+        {
+            if (puffs < vanishEffectsPerFrame)
+            {
+                puffs++;
+                EffectPool::Play(MaterialOf(piece.material).breakEffect, piece.position);
+            }
+
+            RemoveQuietly((int)(&piece - mPieces.Data()));
+            moved++;
+            continue;
+        }
+
         bool awake = b3Body_IsAwake(piece.body);
-        if (!awake && !piece.awake)
+        if (!awake && !piece.awake && !vanishing)
             continue;
 
         piece.awake = awake;
@@ -1728,7 +1891,7 @@ void Castle::SyncPieces()
         WritePiece(piece, transform);
         moved++;
 
-        if (!piece.counted && (PhysicsUtils::PointToWorld(transform.p) - piece.home).SqrLength() > limitSqr)
+        if (!piece.counted && piece.demolition < 0 && (PhysicsUtils::PointToWorld(transform.p) - piece.home).SqrLength() > limitSqr)
         {
             CountDestroyed(piece);
             if (piece.loot > 0)
@@ -1920,7 +2083,7 @@ void Castle::YieldJoint(int index)
 void Castle::DamagePiece(int index, float amount)
 {
     Piece& piece = mPieces[index];
-    if (!piece.alive || IsAhead(piece))
+    if (!piece.alive || IsAhead(piece) || piece.demolition >= 0)
         return;
 
     piece.damage += amount;
@@ -1954,7 +2117,8 @@ void Castle::DamagePiece(int index, float amount)
 
 void Castle::BreakPiece(int index)
 {
-    if (index < 0 || index >= mPieces.Count() || !mPieces[index].alive)
+    // A piece of a demolished barrier only vanishes: a barrel of it sets nothing off, a chest of it pays nothing
+    if (index < 0 || index >= mPieces.Count() || !mPieces[index].alive || mPieces[index].demolition >= 0)
         return;
 
     // A copy: the pieces split off it go to the same list
@@ -2264,7 +2428,7 @@ void Castle::Ignite(const Vec3F& center, float radius)
 void Castle::StartBurning(int index)
 {
     Piece& piece = mPieces[index];
-    if (!piece.alive || piece.burning || IsAhead(piece))
+    if (!piece.alive || piece.burning || IsAhead(piece) || piece.demolition >= 0)
         return;
 
     const CastleMaterialInfo& material = MaterialOf(piece.material);
@@ -4218,7 +4382,7 @@ void Castle::UpdateShards()
 void Castle::StartVent(int index)
 {
     Piece& piece = mPieces[index];
-    if (!piece.alive || piece.vent >= 0.0f || IsAhead(piece))
+    if (!piece.alive || piece.vent >= 0.0f || IsAhead(piece) || piece.demolition >= 0)
         return;
 
     const CastleMaterialInfo& material = MaterialOf(piece.material);
