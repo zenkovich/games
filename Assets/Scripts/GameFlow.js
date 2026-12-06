@@ -843,7 +843,7 @@ GameFlow = class GameFlow extends o2.Component
         {
             return { index: index, icon: "UI/icon_" + title + ".png", owned: owned, level: level, maxLevel: maxLevel,
                      price: price, affordable: (progress.coins || 0) >= price, locked: false, info: "", lockText: "",
-                     title: owned ? name + " → " + (level + 1) + "/" + maxLevel : "Новое: " + name };
+                     title: owned ? name + " +1" : "Новое: " + name };
         }
 
         return {
