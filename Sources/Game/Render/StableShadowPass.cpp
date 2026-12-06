@@ -1,0 +1,263 @@
+#include "o2/stdafx.h"
+#include "StableShadowPass.h"
+
+#include "Render/SceneLighting.h"
+#include "o2/Render/Pipeline/ScenePasses.h"
+#include "o2/Render/Render.h"
+#include "o2/Scene/Scene.h"
+#include "o2/Scene/SceneDrawableCategory.h"
+
+#include <cmath>
+
+StableShadowPass::StableShadowPass()
+{
+    mLightViewProj.Resize(16);
+}
+
+StableShadowPass::StableShadowPass(const StableShadowPass& other):
+    ShadowMapPass(other), sizeStep(other.sizeStep), casterReach(other.casterReach),
+    redrawEveryFrame(other.redrawEveryFrame), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
+    fragmentShader(other.fragmentShader)
+{
+    mLightViewProj.Resize(16);
+}
+
+bool StableShadowPass::IsReady() const
+{
+    return mReady;
+}
+
+int StableShadowPass::GetMapSize() const
+{
+    return mShadowMapSize;
+}
+
+const Vec3F& StableShadowPass::GetDirection() const
+{
+    return mDirection;
+}
+
+float StableShadowPass::GetDepthNear() const
+{
+    return mDepthNear;
+}
+
+float StableShadowPass::GetDepthScale() const
+{
+    return mDepthScale;
+}
+
+float StableShadowPass::GetTexelSize() const
+{
+    return mTexelSize;
+}
+
+Ref<LightComponent> StableShadowPass::FindSun()
+{
+    for (auto& weakLight : o2Scene.GetLights())
+    {
+        auto light = weakLight.Lock();
+        if (light && light->GetLightType() == LightComponent::Type::Directional && light->IsEnabledInHierarchy())
+            return light;
+    }
+
+    return nullptr;
+}
+
+void StableShadowPass::Execute(RenderPassContext& context)
+{
+    mReady = false;
+    mShadowAvailable = false;
+
+    auto sun = FindSun();
+    Vec3F focusMin, focusMax;
+    bool ready = sun && SceneLighting::GetFocus(focusMin, focusMax) && EnsureMaterial();
+
+    float now = o2Time.GetApplicationTime();
+    if (now > mStateLogTime)
+    {
+        mStateLogTime = now + 5.0f;
+        o2Debug.LogStr(String("StableShadowPass: sun ") + String(sun ? 1 : 0) + ", ready " + String(ready ? 1 : 0) +
+                       ", patched " + String(mPatched ? 1 : 0) + ", material " +
+                       String(mMaterial && mMaterial->IsReady() ? 1 : 0) + ", drawn " + String(mDrawn ? 1 : 0) +
+                       ", texel " + String(mTexelSize));
+    }
+
+    if (!ready)
+        return;
+
+    Quat rotation = sun->GetWorldRotation();
+    Vec3F forward = rotation*Vec3F(0.0f, 0.0f, -1.0f);
+    Vec3F right = rotation*Vec3F(1.0f, 0.0f, 0.0f);
+    Vec3F up = rotation*Vec3F(0.0f, 1.0f, 0.0f);
+
+    // The focus box in the axes of the light
+    Vec3F low(1e9f, 1e9f, 1e9f);
+    Vec3F high(-1e9f, -1e9f, -1e9f);
+    for (int i = 0; i < 8; i++)
+    {
+        Vec3F corner((i & 1) ? focusMax.x : focusMin.x, (i & 2) ? focusMax.y : focusMin.y, (i & 4) ? focusMax.z : focusMin.z);
+        Vec3F local(corner.Dot(right), corner.Dot(up), corner.Dot(forward));
+        low = Vec3F(Math::Min(low.x, local.x), Math::Min(low.y, local.y), Math::Min(low.z, local.z));
+        high = Vec3F(Math::Max(high.x, local.x), Math::Max(high.y, local.y), Math::Max(high.z, local.z));
+    }
+
+    float step = Math::Max(sizeStep, 1.0f);
+    float size = std::ceil(Math::Max(high.x - low.x, high.y - low.y)/step)*step;
+    float texel = size/(float)mShadowMapSize;
+    float centerX = std::floor((low.x + high.x)*0.5f/texel)*texel;
+    float centerY = std::floor((low.y + high.y)*0.5f/texel)*texel;
+    float depthNear = std::floor((low.z - casterReach)/step)*step;
+    float depthFar = std::ceil((high.z + 50.0f)/step)*step;
+
+    Camera camera = Camera::Orthographic3D(size, size, 1.0f, depthFar - depthNear + 2.0f);
+    camera.SetPosition(right*centerX + up*centerY + forward*(depthNear - 1.0f));
+    camera.SetRotation(rotation);
+
+    Mat4 viewProjection = camera.GetProjectionMatrix(Vec2F((float)mShadowMapSize, (float)mShadowMapSize))*
+        camera.GetViewMatrix3D();
+
+    mLightViewProj.Resize(16);
+    bool moved = forward != mDirection || depthNear != mDepthNear || texel != mTexelSize;
+    for (int i = 0; i < 16 && !moved; i++)
+        moved = Math::Abs(viewProjection.m[i] - mLightViewProj[i]) > 1e-7f;
+
+    for (int i = 0; i < 16; i++)
+        mLightViewProj[i] = viewProjection.m[i];
+
+    mDirection = forward;
+    mDepthNear = depthNear;
+    mDepthScale = 1.0f/(depthFar - depthNear);
+    mTexelSize = texel;
+
+    bool dirty = SceneLighting::TakeShadowsDirty();
+    if (moved || dirty || redrawEveryFrame || !mDrawn)
+        DrawCasters(context, camera);
+
+    mReady = mDrawn;
+    mShadowAvailable = mDrawn;
+}
+
+void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& camera)
+{
+    mAxisParam->SetValue({ mDirection.x, mDirection.y, mDirection.z, mDepthNear });
+    mScaleParam->SetValue(mDepthScale);
+    mMaterial->InvalidateHash();
+
+    RenderPassContext casters = context;
+    casters.camera = camera;
+    casters.fillBackground = false;
+
+    bool rawAlbedo = ScenePassFilters::IsRawAlbedoMode();
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+
+    o2Render.PushRenderTargets({ mShadowMap });
+    o2Render.Clear(Color4::White());
+    o2Render.SetCamera(camera);
+    o2Render.SetDepthTestEnabled(true);
+    o2Render.SetOverrideMaterial(mMaterial);
+
+    // Raw albedo, like the G-buffer pass: meshes that bake lighting into their colors do not fill again
+    ScenePassFilters::SetRawAlbedoMode(true);
+    SceneLighting::SetDrawingShadows(true);
+    {
+        ScenePassCategoryScope scope(SceneDrawableCategory::Scene3D);
+        Scene3DForwardPass::DrawScene3DContent(casters, false);
+    }
+    SceneLighting::SetDrawingShadows(false);
+    ScenePassFilters::SetRawAlbedoMode(rawAlbedo);
+
+    o2Render.SetOverrideMaterial(previousOverride);
+    o2Render.SetDepthTestEnabled(false);
+    o2Render.PopRenderTargets();
+    o2Render.SetCamera(context.camera);
+
+    mDrawn = true;
+}
+
+bool StableShadowPass::EnsureMaterial()
+{
+    // The map follows the quality the game runs at
+    mShadowMapSize = Math::Clamp(SceneLighting::GetShadowMapSize(), 256, 4096);
+
+    if (!ownMaterial)
+    {
+        // The engine makes the map and its depth material; the material gets the shaders of this pass
+        if (!ShadowMapPass::EnsureResources())
+            return false;
+
+        if (!mPatched && !mMaterialFailed && !PatchEngineMaterial())
+            mMaterialFailed = true;
+
+        if (!mPatched)
+            return false;
+    }
+    else
+    {
+        if (!mShadowMap || mShadowMap->GetSize() != Vec2I(mShadowMapSize, mShadowMapSize))
+        {
+            mShadowMap = TextureRef(Vec2I(mShadowMapSize, mShadowMapSize), TextureFormat::R16G16B16A16F,
+                                    Texture::Usage::RenderTarget);
+            mDrawn = false;
+        }
+
+        if (!mPatched)
+        {
+            if (mMaterialFailed)
+                return false;
+
+            mMaterial = mmake<Material>();
+            mMaterial->SetColorAttachmentFormats({ TextureFormat::R16G16B16A16F });
+            if (!PatchEngineMaterial())
+            {
+                mMaterial = nullptr;
+                mMaterialFailed = true;
+                return false;
+            }
+        }
+    }
+
+    if (mShadowMap && mShadowMap->GetFilter() != Texture::Filter::Nearest)
+    {
+        mShadowMap->SetFilter(Texture::Filter::Nearest);
+        mDrawn = false;
+    }
+
+    return true;
+}
+
+bool StableShadowPass::PatchEngineMaterial()
+{
+    auto vertex = SceneLighting::CompileShader(vertexShader, Shader::Type::Vertex);
+    auto fragment = SceneLighting::CompileShader(fragmentShader, Shader::Type::Fragment);
+    if (!vertex || !fragment || !mMaterial)
+        return false;
+
+    Ref<Shader> originalVertex = mMaterial->GetVertexShader();
+    Ref<Shader> originalFragment = mMaterial->GetFragmentShader();
+
+    mMaterial->SetVertexShader(vertex);
+    mMaterial->SetFragmentShader(fragment);
+
+    mAxisParam = mmake<ShaderParamFloatVector>("u_shadowAxis", Vector<float>({ 0.0f, 0.0f, -1.0f, 0.0f }));
+    mScaleParam = mmake<ShaderParamFloat>("u_shadowScale", 1.0f);
+    mMaterial->AddParam(mAxisParam);
+    mMaterial->AddParam(mScaleParam);
+
+    if (!mMaterial->Build())
+    {
+        o2Debug.LogError("StableShadowPass: the depth shaders are not linked, the shadows are off");
+        mMaterial->SetVertexShader(originalVertex);
+        mMaterial->SetFragmentShader(originalFragment);
+        mMaterial->Build();
+        return false;
+    }
+
+    mPatched = true;
+    mDrawn = false;
+    return true;
+}
+// --- META ---
+
+DECLARE_CLASS(StableShadowPass, StableShadowPass);
+// --- END META ---

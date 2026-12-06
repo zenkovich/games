@@ -1,0 +1,68 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "bomblet",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 7050717888025413725,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::MeshPrimitiveComponent",
+                    "Data": {
+                        "mSize": {
+                            "x": 26.0,
+                            "y": 26.0,
+                            "z": 26.0
+                        },
+                        "mColor": {
+                            "r": 40,
+                            "g": 40,
+                            "b": 46,
+                            "a": 255
+                        },
+                        "mPrimitiveType": "Sphere",
+                        "mSegments": 8,
+                        "mId": 2726626949434957535
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 13.0,
+                        "mDensity": 10.0,
+                        "mFriction": 0.6,
+                        "mId": 7696149302184981290
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 6.0,
+                        "explosionRadius": 105.0,
+                        "explosionDamage": 4.2,
+                        "explosionImpulse": 0.7,
+                        "explosionEffect": {
+                            "id": "0523188ec60c83d609d85b5d40e1e274",
+                            "path": "Effects/Explosion.proto"
+                        },
+                        "mId": 5933290513534134575
+                    }
+                }
+            ]
+        }
+    }
+}

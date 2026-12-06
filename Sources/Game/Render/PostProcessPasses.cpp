@@ -1,0 +1,332 @@
+#include "o2/stdafx.h"
+#include "PostProcessPasses.h"
+
+#include "Render/SceneLighting.h"
+#include "o2/Render/Pipeline/DeferredPasses.h"
+#include "o2/Render/Pipeline/RenderPipeline.h"
+#include "o2/Render/Render.h"
+#include "o2/Utils/Debug/Debug.h"
+#include "o2/Utils/System/Time/Time.h"
+
+namespace
+{
+    // A quad over a target of the size, in the space of a camera of that size
+    void FillQuad(const Ref<Mesh>& quad, const Vec2I& size, bool flip, const RectF& uv)
+    {
+        float halfWidth = (float)size.x*0.5f;
+        float halfHeight = (float)size.y*0.5f;
+        float topV = flip ? uv.bottom : uv.top;
+        float bottomV = flip ? uv.top : uv.bottom;
+        UInt white = Color4::White().ABGR();
+
+        Vertex* vertices = quad->GetVertices<Vertex>();
+        vertices[0] = Vertex(-halfWidth, halfHeight, 0.0f, white, uv.left, topV);
+        vertices[1] = Vertex(halfWidth, halfHeight, 0.0f, white, uv.right, topV);
+        vertices[2] = Vertex(halfWidth, -halfHeight, 0.0f, white, uv.right, bottomV);
+        vertices[3] = Vertex(-halfWidth, -halfHeight, 0.0f, white, uv.left, bottomV);
+
+        VertexIndex* indexes = quad->GetIndexes();
+        const VertexIndex triangles[6] = { 0, 1, 2, 0, 2, 3 };
+        for (int i = 0; i < 6; i++)
+            indexes[i] = triangles[i];
+
+        quad->vertexCount = 4;
+        quad->polyCount = 2;
+    }
+
+    RectF WholeUV()
+    {
+        RectF rect;
+        rect.left = 0.0f;
+        rect.right = 1.0f;
+        rect.bottom = 0.0f;
+        rect.top = 1.0f;
+        return rect;
+    }
+}
+
+// One step of the post effects: the engine's material of a full frame quad with the fragment shader of the
+// effects swapped in, so it draws to whatever targets the engine's own does
+class PostEffectStage: public DeferredLightingPass
+{
+public:
+    bool Prepare(const AssetRef<BinaryAsset>& shader)
+    {
+        if (mReady)
+            return true;
+
+        if (!DeferredLightingPass::EnsureResources() || !mMaterial)
+            return false;
+
+        auto fragment = SceneLighting::CompileShader(shader, Shader::Type::Fragment);
+        if (!fragment)
+            return false;
+
+        mMaterial->SetFragmentShader(fragment);
+        mPost = AddVector("u_post", 3);
+        mTint = AddVector("u_tint", 2);
+
+        if (!mMaterial->Build())
+        {
+            o2Debug.LogError("PostProcessPass: the shader of the effects is not linked");
+            return false;
+        }
+
+        mQuad = mmake<Mesh>(TextureRef(), 4, 2);
+        mReady = true;
+        return true;
+    }
+
+    // Draws the source over the whole of the target, or of the camera's target when there is none
+    void Draw(const TextureRef& source, const TextureRef& extra, const TextureRef& target, const Vec2I& size, bool flip,
+              const Vector<float>& post, const Vector<float>& tint)
+    {
+        if (target)
+            o2Render.PushRenderTargets({ target });
+
+        FillQuad(mQuad, size, flip, WholeUV());
+        mPost->SetValue(post);
+        mTint->SetValue(tint);
+
+        mMaterial->SetSamplerTextureOverride("u_normalsTex", extra ? extra : source);
+        mMaterial->InvalidateHash();
+
+        o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+        o2Render.BindMaterial(mMaterial);
+        o2Render.DrawBuffer(PrimitiveType::Polygon, mQuad->GetVertices<Vertex>(), mQuad->vertexCount, mQuad->GetIndexes(),
+                            mQuad->polyCount, mMaterial, source, RectI(), true);
+        o2Render.BindMaterial(o2Render.GetDefaultMaterial());
+
+        if (target)
+            o2Render.PopRenderTargets();
+    }
+
+    bool IsCompatible() const
+    {
+        return mMaterial && mMaterial->IsReady() && o2Render.IsMaterialCompatibleWithCurrentTargets(mMaterial);
+    }
+
+private:
+    Ref<Mesh> mQuad;
+    Ref<ShaderParamFloatVector> mPost;
+    Ref<ShaderParamFloatVector> mTint;
+    bool mReady = false;
+
+private:
+    Ref<ShaderParamFloatVector> AddVector(const String& name, int vectors)
+    {
+        Vector<float> values;
+        values.Resize(vectors*4);
+        for (int i = 0; i < values.Count(); i++)
+            values[i] = 0.0f;
+
+        auto param = mmake<ShaderParamFloatVector>(name, values);
+        mMaterial->AddParam(param);
+        return param;
+    }
+};
+
+PostProcessBeginPass::PostProcessBeginPass()
+{}
+
+PostProcessBeginPass::PostProcessBeginPass(const PostProcessBeginPass& other):
+    RenderPass(other), backdrop(other.backdrop), fillColor(other.fillColor), flipBackdrop(other.flipBackdrop)
+{}
+
+void PostProcessBeginPass::Execute(RenderPassContext& context)
+{
+    mOpen = false;
+
+    // A frame smaller than the target is drawn when the quality asks for it, and stretched over the target at the end
+    Vec2I target = o2Render.GetCurrentResolution();
+    float scale = Math::Clamp(SceneLighting::GetRenderScale(), 0.25f, 1.0f);
+    Vec2I size(Math::Max(2, (int)((float)target.x*scale)), Math::Max(2, (int)((float)target.y*scale)));
+    if (target.x < 2 || target.y < 2)
+        return;
+
+    if (!mFrame || mSize != size)
+    {
+        mFrame = TextureRef(size, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
+        mSize = size;
+    }
+
+    if (!mFrame)
+        return;
+
+    o2Render.PushRenderTargets({ mFrame });
+    o2Render.Clear(fillColor);
+    mOpen = true;
+
+    // The backdrop covers the frame and is cropped at the sides or at the top and bottom
+    if (backdrop)
+    {
+        if (!mQuad)
+            mQuad = mmake<Mesh>(TextureRef(), 4, 2);
+
+        RectF uv = SceneLighting::GetTextureRect(backdrop);
+        Vec2F picture = backdrop->GetSize();
+        float frameAspect = (float)size.x/(float)size.y;
+        float pictureAspect = picture.y > 0.0f ? picture.x/picture.y : frameAspect;
+        if (pictureAspect > frameAspect)
+        {
+            float keep = frameAspect/pictureAspect;
+            float middle = (uv.left + uv.right)*0.5f;
+            float half = (uv.right - uv.left)*keep*0.5f;
+            uv.left = middle - half;
+            uv.right = middle + half;
+        }
+        else
+        {
+            float keep = pictureAspect/frameAspect;
+            float middle = (uv.bottom + uv.top)*0.5f;
+            float half = (uv.top - uv.bottom)*keep*0.5f;
+            uv.bottom = middle - half;
+            uv.top = middle + half;
+        }
+
+        FillQuad(mQuad, size, flipBackdrop, uv);
+        mQuad->SetTexture(backdrop->GetTextureSource().texture);
+
+        Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+        o2Render.SetOverrideMaterial(nullptr);
+        o2Render.SetDepthTestEnabled(false);
+        o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+        mQuad->Draw();
+        o2Render.SetCamera(context.camera);
+        o2Render.SetOverrideMaterial(previousOverride);
+    }
+}
+
+TextureRef PostProcessBeginPass::TakeFrame()
+{
+    if (!mOpen)
+        return TextureRef();
+
+    mOpen = false;
+    o2Render.PopRenderTargets();
+    return mFrame;
+}
+
+PostProcessPass::PostProcessPass()
+{}
+
+PostProcessPass::PostProcessPass(const PostProcessPass& other):
+    RenderPass(other), bloomThreshold(other.bloomThreshold), bloomSoftness(other.bloomSoftness),
+    bloomIntensity(other.bloomIntensity), bloomScale(other.bloomScale), bloomTint(other.bloomTint),
+    saturation(other.saturation), contrast(other.contrast), brightness(other.brightness), shadowTint(other.shadowTint),
+    highlightTint(other.highlightTint), flipY(other.flipY), debugView(other.debugView), fragmentShader(other.fragmentShader)
+{}
+
+bool PostProcessPass::EnsureStages()
+{
+    if (mComposite)
+        return true;
+
+    if (mFailed)
+        return false;
+
+    auto bright = mmake<PostEffectStage>();
+    auto blurX = mmake<PostEffectStage>();
+    auto blurY = mmake<PostEffectStage>();
+    auto composite = mmake<PostEffectStage>();
+    if (!bright->Prepare(fragmentShader) || !blurX->Prepare(fragmentShader) || !blurY->Prepare(fragmentShader) ||
+        !composite->Prepare(fragmentShader))
+    {
+        mFailed = true;
+        return false;
+    }
+
+    mBright = bright;
+    mBlurX = blurX;
+    mBlurY = blurY;
+    mComposite = composite;
+    return true;
+}
+
+// The frame as it is, when the effects cannot be drawn
+void PostProcessPass::DrawPlain(const TextureRef& frame, const Vec2I& size)
+{
+    if (!mPlainQuad)
+        mPlainQuad = mmake<Mesh>(TextureRef(), 4, 2);
+
+    FillQuad(mPlainQuad, size, flipY, WholeUV());
+    mPlainQuad->SetTexture(frame);
+    o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+    mPlainQuad->Draw();
+}
+
+void PostProcessPass::Execute(RenderPassContext& context)
+{
+    Ref<PostProcessBeginPass> begin = context.pipeline ? context.pipeline->GetPass<PostProcessBeginPass>() : nullptr;
+    TextureRef frame = begin ? begin->TakeFrame() : TextureRef();
+    if (!frame)
+        return;
+
+    Vec2I size = o2Render.GetCurrentResolution();
+    Vec2I frameSize = frame->GetSize();
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+    o2Render.SetOverrideMaterial(nullptr);
+    o2Render.SetDepthTestEnabled(false);
+
+    if (!EnsureStages() || debugView == 1)
+    {
+        DrawPlain(frame, size);
+        o2Render.SetCamera(context.camera);
+        o2Render.SetOverrideMaterial(previousOverride);
+        return;
+    }
+
+    auto bright = DynamicCast<PostEffectStage>(mBright);
+    auto blurX = DynamicCast<PostEffectStage>(mBlurX);
+    auto blurY = DynamicCast<PostEffectStage>(mBlurY);
+    auto composite = DynamicCast<PostEffectStage>(mComposite);
+
+    float scale = Math::Max(bloomScale, 1.0f);
+    Vec2I glowSize(Math::Max(2, (int)((float)frameSize.x/scale)), Math::Max(2, (int)((float)frameSize.y/scale)));
+    bool bloom = SceneLighting::IsBloomOn() && bloomIntensity > 0.0f;
+    if (!mGlowA || mGlowSize != glowSize)
+    {
+        mGlowA = TextureRef(glowSize, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
+        mGlowB = TextureRef(glowSize, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
+        mGlowSize = glowSize;
+    }
+
+    Vector<float> tint = {
+        (float)highlightTint.r/255.0f, (float)highlightTint.g/255.0f, (float)highlightTint.b/255.0f, 0.0f,
+        (float)bloomTint.r/255.0f, (float)bloomTint.g/255.0f, (float)bloomTint.b/255.0f, 0.0f };
+
+    auto post = [&](const Vec2I& source, float mode)
+    {
+        return Vector<float>({
+            1.0f/(float)source.x, 1.0f/(float)source.y, mode, !bloom ? 0.0f : (debugView == 2 ? -bloomIntensity : bloomIntensity),
+            bloomThreshold, Math::Max(bloomSoftness, 0.01f), saturation, contrast,
+            (float)shadowTint.r/255.0f, (float)shadowTint.g/255.0f, (float)shadowTint.b/255.0f, brightness });
+    };
+
+    if (bloom)
+    {
+        bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(frameSize, 0.0f), tint);
+        blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint);
+        blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint);
+    }
+
+    composite->Draw(frame, bloom ? mGlowA : frame, TextureRef(), size, flipY, post(frameSize, 3.0f), tint);
+
+    float now = o2Time.GetApplicationTime();
+    if (now > mLogTime)
+    {
+        mLogTime = now + 10.0f;
+        o2Debug.LogStr(String("PostProcessPass: frame ") + String(size.x) + "x" + String(size.y) + ", glow " +
+                       String(glowSize.x) + "x" + String(glowSize.y) + ", compatible " +
+                       String(composite->IsCompatible() ? 1 : 0));
+    }
+
+    o2Render.SetCamera(context.camera);
+    o2Render.SetOverrideMaterial(previousOverride);
+}
+// --- META ---
+
+DECLARE_CLASS(PostProcessBeginPass, PostProcessBeginPass);
+
+DECLARE_CLASS(PostProcessPass, PostProcessPass);
+// --- END META ---

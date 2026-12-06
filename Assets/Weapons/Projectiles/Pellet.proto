@@ -1,0 +1,64 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "pellet",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 141574185347790628,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::MeshPrimitiveComponent",
+                    "Data": {
+                        "mSize": {
+                            "x": 26.0,
+                            "y": 26.0,
+                            "z": 26.0
+                        },
+                        "mColor": {
+                            "r": 64,
+                            "g": 66,
+                            "b": 78,
+                            "a": 255
+                        },
+                        "mPrimitiveType": "Sphere",
+                        "mSegments": 8,
+                        "mId": 1995340060951511634
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 13.0,
+                        "mDensity": 14.0,
+                        "mFriction": 0.5,
+                        "mId": 2586136965667622314
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 5.0,
+                        "shockRadius": 70.0,
+                        "shockDamage": 4.6,
+                        "shockImpulse": 0.35,
+                        "mId": 8994218769345270533
+                    }
+                }
+            ]
+        }
+    }
+}

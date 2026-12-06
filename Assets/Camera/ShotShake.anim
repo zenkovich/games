@@ -1,0 +1,72 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<o2::Vec3F>",
+                    "Value": {
+                        "path": "child/camera 3d/transform/position",
+                        "mKeys": [
+                            {
+                                "uid": 6960764362738845960,
+                                "position": 0.0,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 217627202574644400,
+                                "position": 0.04,
+                                "value": {
+                                    "x": 4.0,
+                                    "y": 0.0,
+                                    "z": -5.0
+                                }
+                            },
+                            {
+                                "uid": 2510064450613447425,
+                                "position": 0.1,
+                                "value": {
+                                    "x": -3.0,
+                                    "y": 0.0,
+                                    "z": 3.5
+                                }
+                            },
+                            {
+                                "uid": 4005077854300420685,
+                                "position": 0.17,
+                                "value": {
+                                    "x": 2.0,
+                                    "y": 0.0,
+                                    "z": -2.0
+                                }
+                            },
+                            {
+                                "uid": 8942859959783810746,
+                                "position": 0.25,
+                                "value": {
+                                    "x": -1.0,
+                                    "y": 0.0,
+                                    "z": 1.0
+                                }
+                            },
+                            {
+                                "uid": 2351097360798710743,
+                                "position": 0.34,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            }
+                        ]
+                    }
+                }
+            ],
+            "mDuration": 0.34
+        }
+    }
+}

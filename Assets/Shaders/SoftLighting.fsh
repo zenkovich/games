@@ -1,0 +1,251 @@
+precision highp float;
+
+varying vec4 v_color;
+varying vec2 v_texCoords;
+
+uniform sampler2D u_texture;      // G-buffer albedo
+uniform sampler2D u_normalsTex;   // G-buffer world normals, alpha 0 where nothing was drawn
+uniform sampler2D u_positionsTex; // G-buffer world positions
+uniform sampler2D u_shadowMap;    // Depth along the light: r + g/1024
+
+uniform vec4 u_sun[2];      // [0] xyz - direction to the sun, w - wrap; [1] rgb - color by intensity
+uniform vec4 u_ambient[2];  // [0] rgb - light of the sky; [1] rgb - light of the ground, w - rim
+uniform vec4 u_shadowVP[4]; // View-projection of the light by columns
+uniform vec4 u_shadow[3];   // [0] xyz - direction the light goes, w - depth the map starts from;
+                            // [1] x - one over the depth range, y - bias, z - normal offset, w - blur radius;
+                            // [2] x - shadows on, y - strength, z - read upside down
+uniform vec4 u_view[2];     // [0] xyz - camera position, w - fog start; [1] rgb - fog color, w - fog end
+uniform vec4 u_aim[3];      // [0] xyz - aimed point, w - radius; [1] xyz - direction of the shot, w - depth;
+                            // [2] rgb - color, w - opacity
+uniform vec4 u_misc[2];     // [0] x - time, y - debug view, z - ground patches, w - their size;
+                            // [1] x - fog max, y - spin of the mark, z - pulses of the mark
+uniform vec4 u_glow[12];    // Four lights of explosions and fires, three vectors each: xyz - position, w - reach;
+                            // rgb - color by strength; x - the moment it flared, y - how long, a moment below zero flickers
+uniform vec4 u_extra[3];    // [0] x - water level, y - water on, z - shading of the corners, w - ripple size;
+                            // [1] xy - texel of the frame, z - focal length in pixels, w - reach of the corner shading;
+                            // [2] rgb - deep water
+
+float hash(vec2 p)
+{
+    return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453);
+}
+
+float noise(vec2 p)
+{
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f*f*(3.0 - 2.0*f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+vec2 shadowUV(vec3 position)
+{
+    mat4 vp = mat4(u_shadowVP[0], u_shadowVP[1], u_shadowVP[2], u_shadowVP[3]);
+    vec4 clip = vp*vec4(position, 1.0);
+    vec2 ndc = clip.xy/clip.w;
+    return vec2(ndc.x*0.5 + 0.5, u_shadow[2].z > 0.5 ? 0.5 + ndc.y*0.5 : 0.5 - ndc.y*0.5);
+}
+
+float readDepth(vec2 uv)
+{
+    vec4 texel = texture2D(u_shadowMap, uv);
+    return texel.r + texel.g/1024.0;
+}
+
+// Share of the sun that gets to the point: twelve looks around it in a disk turned differently in every
+// pixel, which blurs the edge of the shadow into a soft one
+float sunShare(vec3 position, vec3 normal, float facing)
+{
+    if (u_shadow[2].x < 0.5)
+        return 1.0;
+
+    vec3 shifted = position + normal*u_shadow[1].z*(1.5 - facing);
+    vec2 uv = shadowUV(shifted);
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)
+        return 1.0;
+
+    float depth = (dot(shifted, u_shadow[0].xyz) - u_shadow[0].w)*u_shadow[1].x - u_shadow[1].y;
+
+    // As many looks as the quality allows; a few of them turned in every pixel would only make grain
+    float looks = clamp(u_shadow[2].w, 1.0, 12.0);
+    float turn = looks < 6.0 ? 0.4 : hash(gl_FragCoord.xy)*6.2831853;
+    float lit = 0.0;
+    for (int i = 0; i < 12; i++)
+    {
+        if (float(i) >= looks)
+            break;
+
+        float angle = float(i)*2.3999632 + turn;
+        float reach = sqrt((float(i) + 0.5)/looks)*u_shadow[1].w;
+        lit += depth > readDepth(uv + vec2(cos(angle), sin(angle))*reach) ? 0.0 : 1.0;
+    }
+
+    return lit/looks;
+}
+
+// How open the point is to the sky: six looks at the positions around it in the frame, a neighbour standing
+// over the surface darkens it
+float openness(vec2 uv, vec3 position, vec3 normal, float distance)
+{
+    if (u_extra[0].z <= 0.0)
+        return 1.0;
+
+    // A fixed pattern turned by a 2x2 dither: no grain, and the looks still cover the circle
+    float pixels = clamp(u_extra[1].w*u_extra[1].z/max(distance, 1.0), 3.0, 40.0);
+    vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
+    float turn = (cell.x*2.0 + cell.y)*0.3926991;
+    float closed = 0.0;
+    for (int i = 0; i < 6; i++)
+    {
+        float angle = float(i)*1.0471976 + turn;
+        float reach = pixels*(0.4 + 0.12*float(i));
+        vec2 at = uv + vec2(cos(angle), sin(angle))*reach*u_extra[1].xy;
+        if (texture2D(u_normalsTex, at).a < 0.5)
+            continue;
+
+        vec4 other = texture2D(u_positionsTex, at);
+        vec3 toOther = other.xyz - position;
+        float length2 = dot(toOther, toOther);
+        float along = dot(normal, toOther)/sqrt(length2 + 0.01);
+        float near = 1.0 - smoothstep(u_extra[1].w*0.4, u_extra[1].w*1.6, sqrt(length2));
+        closed += max(along - 0.12, 0.0)*near;
+    }
+
+    return clamp(1.0 - closed/6.0*u_extra[0].z*2.2, 0.0, 1.0);
+}
+
+// Light of the explosions and the fires around the point
+vec3 glows(vec3 position, vec3 normal)
+{
+    float time = u_misc[0].x;
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 4; i++)
+    {
+        vec4 place = u_glow[i*3];
+        vec4 color = u_glow[i*3 + 1];
+        vec4 moment = u_glow[i*3 + 2];
+        vec3 toLight = place.xyz - position;
+        float distance = length(toLight);
+        float fade = 1.0 - clamp(distance/place.w, 0.0, 1.0);
+        if (fade <= 0.0)
+            continue;
+
+        float strength = moment.x < 0.0 ? 0.75 + 0.25*noise(vec2(time*9.0 + float(i)*7.3, float(i))) :
+            pow(clamp(1.0 - (time - moment.x)/moment.y, 0.0, 1.0), 1.6);
+        float facing = clamp(dot(normal, toLight/max(distance, 1.0))*0.8 + 0.2, 0.0, 1.0);
+        sum += color.rgb*fade*fade*facing*strength;
+    }
+
+    return sum;
+}
+
+// The aim mark projected along the shot on whatever is around the aimed point: a ring, four ticks
+// turning inside it, waves running out of the middle and a dot in it
+float aimMark(vec3 position)
+{
+    if (u_aim[2].w <= 0.0)
+        return 0.0;
+
+    vec3 direction = u_aim[1].xyz;
+    vec3 delta = position - u_aim[0].xyz;
+    float along = dot(delta, direction);
+    float soak = 1.0 - smoothstep(0.5, 1.0, abs(along)/u_aim[1].w);
+    if (soak <= 0.0)
+        return 0.0;
+
+    vec3 across = delta - direction*along;
+    float r = length(across)/u_aim[0].w;
+    if (r > 1.1)
+        return 0.0;
+
+    vec3 side = normalize(abs(direction.z) < 0.95 ? cross(direction, vec3(0.0, 0.0, 1.0)) : cross(direction, vec3(1.0, 0.0, 0.0)));
+    vec3 up = cross(side, direction);
+    float time = u_misc[0].x;
+    float angle = atan(dot(across, up), dot(across, side)) + time*u_misc[1].y;
+
+    float ring = smoothstep(0.83, 0.88, r)*(1.0 - smoothstep(0.96, 1.01, r));
+    float ticks = smoothstep(0.5, 0.55, r)*(1.0 - smoothstep(0.72, 0.77, r))*smoothstep(0.86, 0.94, cos(angle*4.0));
+    float wave = fract(time*u_misc[1].z);
+    float pulse = (1.0 - smoothstep(0.0, 0.05, abs(r - wave*0.85)))*(1.0 - wave);
+    float center = 1.0 - smoothstep(0.09, 0.14, r);
+    float fill = (1.0 - smoothstep(0.9, 0.98, r))*0.16;
+
+    return clamp(max(max(ring, ticks), max(max(pulse, center), fill)), 0.0, 1.0)*soak*u_aim[2].w;
+}
+
+void main()
+{
+    vec4 albedo = texture2D(u_texture, v_texCoords);
+    vec4 normalSample = texture2D(u_normalsTex, v_texCoords);
+
+    // Nothing was drawn here: the backdrop shows through
+    if (normalSample.a < 0.5)
+    {
+        gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
+        return;
+    }
+
+    vec3 normal = normalize(normalSample.xyz);
+    vec3 position = texture2D(u_positionsTex, v_texCoords).xyz;
+    vec3 base = albedo.rgb;
+    float time = u_misc[0].x;
+    vec3 toCamera = normalize(u_view[0].xyz - position);
+
+    // The ground: patches of lighter and darker grass where it is green and flat
+    bool grassy = albedo.g > albedo.r*1.05 && albedo.g > albedo.b*1.1;
+    if (u_misc[0].z > 0.0 && normal.z > 0.75 && grassy)
+    {
+        float patches = noise(position.xy/u_misc[0].w)*0.65 + noise(position.xy/(u_misc[0].w*0.3))*0.35;
+        base *= 1.0 + (patches - 0.5)*2.0*u_misc[0].z;
+    }
+
+    // Water: ripples tilt its normal, the sky shows in it at a glancing look and the sun glints
+    bool water = u_extra[0].y > 0.5 && abs(position.z - u_extra[0].x) < 2.0 && normal.z > 0.98;
+    float glint = 0.0;
+    if (water)
+    {
+        vec2 flow = position.xy/u_extra[0].w;
+        float a = noise(flow + vec2(time*0.35, time*0.21));
+        float b = noise(flow*1.9 - vec2(time*0.27, -time*0.31));
+        normal = normalize(vec3((a - 0.5)*0.35 + (b - 0.5)*0.2, (b - 0.5)*0.35 - (a - 0.5)*0.15, 1.0));
+        float fresnel = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0);
+        base = mix(u_extra[2].rgb, u_ambient[0].rgb*0.9, 0.25 + 0.55*fresnel);
+        vec3 halfway = normalize(u_sun[0].xyz + toCamera);
+        glint = pow(clamp(dot(normal, halfway), 0.0, 1.0), 90.0)*1.6;
+    }
+
+    float facing = dot(normal, u_sun[0].xyz);
+    float diffuse = clamp((facing + u_sun[0].w)/(1.0 + u_sun[0].w), 0.0, 1.0);
+    float sun = sunShare(position, normal, clamp(facing, 0.0, 1.0));
+    float shadow = mix(1.0, sun, u_shadow[2].y);
+
+    float distance = length(u_view[0].xyz - position);
+    float open = water ? 1.0 : openness(v_texCoords, position, normal, distance);
+
+    vec3 sky = mix(u_ambient[1].rgb, u_ambient[0].rgb, normal.z*0.5 + 0.5);
+    float rim = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0)*u_ambient[1].w;
+
+    vec3 light = sky*(0.8 + 0.2*sun)*open + u_sun[1].rgb*diffuse*shadow*(0.75 + 0.25*open) + u_ambient[0].rgb*rim +
+        glows(position, normal);
+    vec3 color = base*light + u_sun[1].rgb*glint*shadow;
+
+    float fog = clamp((distance - u_view[0].w)/max(u_view[1].w - u_view[0].w, 1.0), 0.0, 1.0)*u_misc[1].x;
+    color = mix(color, u_view[1].rgb, fog);
+    color = mix(color, u_aim[2].rgb, aimMark(position));
+
+    int view = int(u_misc[0].y + 0.5);
+    if (view == 1)
+        color = albedo.rgb;
+    else if (view == 2)
+        color = normal*0.5 + 0.5;
+    else if (view == 3)
+        color = vec3(sun);
+    else if (view == 4)
+        color = fract(position/500.0);
+    else if (view == 5)
+        color = vec3(readDepth(v_texCoords));
+    else if (view == 6)
+        color = vec3(open);
+
+    gl_FragColor = vec4(color, 1.0);
+}

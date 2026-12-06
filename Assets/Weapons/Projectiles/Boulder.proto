@@ -1,0 +1,68 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "boulder",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 6142760838206978321,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::MeshPrimitiveComponent",
+                    "Data": {
+                        "mSize": {
+                            "x": 92.0,
+                            "y": 92.0,
+                            "z": 92.0
+                        },
+                        "mColor": {
+                            "r": 128,
+                            "g": 116,
+                            "b": 104,
+                            "a": 255
+                        },
+                        "mPrimitiveType": "Sphere",
+                        "mSegments": 7,
+                        "mId": 7710783621202946553
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 44.0,
+                        "mDensity": 4.5,
+                        "mFriction": 0.8,
+                        "mId": 6064803240891435725
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 7.0,
+                        "shockRadius": 175.0,
+                        "shockDamage": 7.8,
+                        "shockImpulse": 1.1,
+                        "hitEffect": {
+                            "id": "5740aa05ebad8762fe079423d2db3890",
+                            "path": "Effects/Hit.proto"
+                        },
+                        "mId": 6892576213062025010
+                    }
+                }
+            ]
+        }
+    }
+}

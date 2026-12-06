@@ -1,0 +1,118 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "cluster shell",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 490430867924753927,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::MeshPrimitiveComponent",
+                    "Data": {
+                        "mSize": {
+                            "x": 58.0,
+                            "y": 58.0,
+                            "z": 58.0
+                        },
+                        "mColor": {
+                            "r": 52,
+                            "g": 54,
+                            "b": 62,
+                            "a": 255
+                        },
+                        "mPrimitiveType": "Sphere",
+                        "mSegments": 12,
+                        "mId": 4549502213610491564
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 29.0,
+                        "mDensity": 8.0,
+                        "mFriction": 0.6,
+                        "mId": 7628069344045775312
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 8.0,
+                        "clusterCount": 7,
+                        "clusterSpread": 380.0,
+                        "cluster": {
+                            "id": "3f2717b9eb2059f77758218f86b8e72f",
+                            "path": "Weapons/Projectiles/Bomblet.proto"
+                        },
+                        "shockRadius": 90.0,
+                        "shockDamage": 3.0,
+                        "shockImpulse": 0.4,
+                        "hitEffect": {
+                            "id": "5740aa05ebad8762fe079423d2db3890",
+                            "path": "Effects/Hit.proto"
+                        },
+                        "mId": 1058199938232632656
+                    }
+                }
+            ],
+            "Children": [
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "band",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 474460844060996759,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::MeshPrimitiveComponent",
+                                "Data": {
+                                    "mSize": {
+                                        "x": 64.0,
+                                        "y": 12.0,
+                                        "z": 64.0
+                                    },
+                                    "mColor": {
+                                        "r": 210,
+                                        "g": 164,
+                                        "b": 74,
+                                        "a": 255
+                                    },
+                                    "mPrimitiveType": "Cylinder",
+                                    "mSegments": 12,
+                                    "mId": 4507368001843999323
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    }
+}
