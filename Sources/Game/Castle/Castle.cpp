@@ -3681,10 +3681,10 @@ void Castle::ClearTerrain()
     mWaterMesh = nullptr;
 }
 
-// Barriers past the one in front of the battery wait for their turn: nothing damages or burns them
+// With protectAhead the barriers past the one in front of the battery wait for their turn: nothing damages or burns them
 bool Castle::IsAhead(const Piece& piece) const
 {
-    return piece.stage > mFocusStage;
+    return protectAhead && piece.stage > mFocusStage;
 }
 
 void Castle::CountDestroyed(Piece& piece)

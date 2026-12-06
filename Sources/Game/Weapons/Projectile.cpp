@@ -389,14 +389,6 @@ void Projectile::OnUpdate(float dt)
             UpdateGuidance(dt);
         else if (faceCourse && !mHit)
             FaceVelocity();
-
-        // A cluster shot left alone splits as it starts to come down
-        if (clusterCount > 0 && !mSplit && !mHit)
-        {
-            mFalling = mVelocity.z < 0.0f ? mFalling + dt : 0.0f;
-            if (mFalling > 0.12f)
-                mSplitWanted = true;
-        }
     }
 
     if (mStuck && harpoon)

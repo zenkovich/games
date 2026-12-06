@@ -48,7 +48,7 @@
                     "Data": {
                         "lifetime": 8.0,
                         "clusterCount": 7,
-                        "clusterSpread": 380.0,
+                        "clusterSpread": 150.0,
                         "cluster": {
                             "id": "3f2717b9eb2059f77758218f86b8e72f",
                             "path": "Weapons/Projectiles/Bomblet.proto"
