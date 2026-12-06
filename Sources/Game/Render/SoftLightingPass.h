@@ -47,11 +47,25 @@ public:
     AssetRef<BinaryAsset> vertexShader;   // GLSL text @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> fragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
 
+    AssetRef<BinaryAsset> pieceVertexShader;   // G-buffer shaders of the castle pieces: char and glowing coal of the burning wood @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> pieceFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> terrainFragmentShader; // G-buffer shader of the ground, with the pieces' vertex one @SERIALIZABLE @EDITOR_PROPERTY
+    float groundDetail = 1.0f;   // Strength of the painted details of the ground @SERIALIZABLE @EDITOR_PROPERTY
+    float groundFlowers = 1.0f;  // Share of the flowers in the grass @SERIALIZABLE @EDITOR_PROPERTY
+    float cloudShadows = 0.22f;  // Darkening of the sun light by the shadows of the clouds running over the field @SERIALIZABLE @EDITOR_PROPERTY
+    float cloudSize = 2400.0f;   // World units @SERIALIZABLE @EDITOR_PROPERTY
+    Vec2F cloudSpeed = Vec2F(70.0f, 24.0f); // World units a second @SERIALIZABLE @EDITOR_PROPERTY
+    float specular = 0.14f;      // Soft shine of the sun on everything but the grass @SERIALIZABLE @EDITOR_PROPERTY
+    float shoreFoam = 0.8f;      // Foam where the water meets the ground and what stands in it @SERIALIZABLE @EDITOR_PROPERTY
+
 public:
     SoftLightingPass();
 
     // Copies settings only, the clone makes its own material
     SoftLightingPass(const SoftLightingPass& other);
+
+    // Takes its pieces' material back from the castle
+    ~SoftLightingPass();
 
     void Execute(RenderPassContext& context) override;
 
@@ -67,6 +81,11 @@ protected:
     bool          mPatched = false;
     float         mStateLogTime = 0.0f;
     TextureRef    mBlank; // Bound in place of the shadow map when there is none
+    Ref<Material> mPieceMaterial;
+    Ref<Material> mTerrainMaterial;
+    bool          mPieceFailed = false;
+    Ref<ShaderParamFloatVector> mGroundParam;
+    Ref<ShaderParamFloatVector> mLookParam;
 
     Ref<ShaderParamFloatVector> mSunParam;
     Ref<ShaderParamFloatVector> mAmbientParam;
@@ -80,6 +99,9 @@ protected:
 
 protected:
     void ExecuteOwn(RenderPassContext& context);
+    void EnsurePieceMaterial();
+    Ref<Material> MakeSurfaceMaterial(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
+                                      const String& param, int vectors, Ref<ShaderParamFloatVector>* made);
     bool EnsureOwnResources();
     bool PatchEngineMaterial();
     void AddParams(const Ref<Material>& material);
@@ -125,6 +147,16 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(debugView);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(terrainFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(groundDetail);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(groundFlowers);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.22f).NAME(cloudShadows);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2400.0f).NAME(cloudSize);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Vec2F(70.0f, 24.0f)).NAME(cloudSpeed);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.14f).NAME(specular);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.8f).NAME(shoreFoam);
     FIELD().PROTECTED().NAME(mOwnMaterial);
     FIELD().PROTECTED().NAME(mOwnQuad);
     FIELD().PROTECTED().NAME(mQuadSize);
@@ -133,6 +165,11 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPatched);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mStateLogTime);
     FIELD().PROTECTED().NAME(mBlank);
+    FIELD().PROTECTED().NAME(mPieceMaterial);
+    FIELD().PROTECTED().NAME(mTerrainMaterial);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPieceFailed);
+    FIELD().PROTECTED().NAME(mGroundParam);
+    FIELD().PROTECTED().NAME(mLookParam);
     FIELD().PROTECTED().NAME(mSunParam);
     FIELD().PROTECTED().NAME(mAmbientParam);
     FIELD().PROTECTED().NAME(mShadowMatrixParam);
@@ -151,6 +188,8 @@ CLASS_METHODS_META(SoftLightingPass)
     FUNCTION().PUBLIC().CONSTRUCTOR(const SoftLightingPass&);
     FUNCTION().PUBLIC().SIGNATURE(void, Execute, RenderPassContext&);
     FUNCTION().PROTECTED().SIGNATURE(void, ExecuteOwn, RenderPassContext&);
+    FUNCTION().PROTECTED().SIGNATURE(void, EnsurePieceMaterial);
+    FUNCTION().PROTECTED().SIGNATURE(Ref<Material>, MakeSurfaceMaterial, const Ref<Shader>&, const AssetRef<BinaryAsset>&, const String&, int, Ref<ShaderParamFloatVector>*);
     FUNCTION().PROTECTED().SIGNATURE(bool, EnsureOwnResources);
     FUNCTION().PROTECTED().SIGNATURE(bool, PatchEngineMaterial);
     FUNCTION().PROTECTED().SIGNATURE(void, AddParams, const Ref<Material>&);

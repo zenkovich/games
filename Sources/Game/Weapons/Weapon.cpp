@@ -82,6 +82,61 @@ void Weapon::PlayFire(const Vec3F& muzzlePosition, const Quat& heading)
 
     EffectPool::Play(fireEffect, muzzlePosition, heading);
 }
+void Weapon::ShowLoaded(bool visible)
+{
+    if (auto shot = loaded.Get())
+    {
+        if (shot->IsEnabled() != visible)
+            shot->SetEnabled(visible);
+    }
+}
+
+void Weapon::SpinUp(float dt)
+{
+    mSpin = Math::Min(1.0f, mSpin + dt/Math::Max(spinUpTime, 0.01f));
+    mSpinning = true;
+}
+
+float Weapon::GetSpin() const
+{
+    return mSpin;
+}
+
+float Weapon::GetDamageScale() const
+{
+    return 1.0f + damageGrowth*(float)Math::Clamp(upgrade, 0, 4);
+}
+
+float Weapon::GetReachScale() const
+{
+    return 1.0f + reachGrowth*(float)Math::Clamp(upgrade, 0, 4);
+}
+
+bool Weapon::Discharge(const WeaponAim& aim)
+{
+    return false;
+}
+
+void Weapon::Stream(const WeaponAim& aim, float dt)
+{}
+
+void Weapon::EndStream()
+{}
+
+void Weapon::UpdateWeapon(float dt, const Vec3F& eye)
+{
+    if (!mSpinning)
+        mSpin = Math::Max(idleSpin, mSpin - dt/Math::Max(spinDown, 0.01f));
+
+    mSpinning = false;
+
+    auto part = spinner.Get();
+    if (!part || mSpin <= 0.0f)
+        return;
+
+    mSpinAngle = std::fmod(mSpinAngle + spinSpeed*mSpin*dt, Math::PI()*2.0f);
+    part->transform->SetRotation(Quat::FromAxisAngle(spinAxis.Normalized(), mSpinAngle));
+}
 // --- META ---
 
 DECLARE_CLASS(Weapon, Weapon);

@@ -3,6 +3,21 @@
 
 #include "o2/Scene/Actor.h"
 
+namespace
+{
+    // A quick second press is a press too, not a double click that would drop it - the tap that splits a cluster
+    // shot, the press that steers a rocket right after the shot; in the slow motion the clock of the double clicks
+    // runs slow and stretches that window
+    class PressArea: public CursorEventsArea
+    {
+    public:
+        void ForgetPress()
+        {
+            mLastPressedTime = -1000.0f;
+        }
+    };
+}
+
 AimArea::AimArea()
 {
     InitArea();
@@ -24,7 +39,8 @@ AimArea& AimArea::operator=(const AimArea& other)
 // Every instance listens by itself: the callbacks of a copied listener would report to the original
 void AimArea::InitArea()
 {
-    mArea = mmake<CursorEventsArea>();
+    auto area = mmake<PressArea>();
+    mArea = area;
 
     mArea->isUnderPoint = [this](const Vec2F& point) { return GetFrame().IsInside(point); };
 
@@ -36,10 +52,11 @@ void AimArea::InitArea()
 
     mArea->onMoved = [this](const Input::Cursor& cursor) { mCursor = cursor.position; };
 
-    mArea->onCursorReleased = [this](const Input::Cursor& cursor)
+    mArea->onCursorReleased = [this, area = area.Get()](const Input::Cursor& cursor)
     {
         mCursor = cursor.position;
         mReleased = true;
+        area->ForgetPress();
     };
 }
 
@@ -106,6 +123,7 @@ RectF AimArea::GetFrame() const
     auto owner = GetActor();
     return owner ? owner->transform->GetWorldRect() : RectF();
 }
+DECLARE_TEMPLATE_CLASS(o2::LinkRef<AimArea>);
 // --- META ---
 
 DECLARE_CLASS(AimArea, AimArea);

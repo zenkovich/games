@@ -21,22 +21,17 @@
             "mIsBullet": true,
             "Components": [
                 {
-                    "Type": "o2::MeshPrimitiveComponent",
+                    "Type": "o2::Mesh3DComponent",
                     "Data": {
-                        "mSize": {
-                            "x": 48.0,
-                            "y": 48.0,
-                            "z": 48.0
+                        "mMeshAsset": {
+                            "id": "2c217a6ad37f4a35b9f494b5d8073982",
+                            "path": "Weapons/Models/proj_sticky_charge.obj"
                         },
-                        "mColor": {
-                            "r": 110,
-                            "g": 190,
-                            "b": 60,
-                            "a": 255
+                        "mTexture": {
+                            "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                            "path": "Weapons/Models/weapon_atlas.png"
                         },
-                        "mPrimitiveType": "Sphere",
-                        "mSegments": 10,
-                        "mId": 1082704924381928010
+                        "mId": 7145754033749525664
                     }
                 },
                 {
@@ -69,53 +64,6 @@
                 }
             ],
             "Children": [
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "light",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 8640968069666052174,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            },
-                            "position": {
-                                "x": 0.0,
-                                "y": 0.0,
-                                "z": 26.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 16.0,
-                                        "y": 16.0,
-                                        "z": 16.0
-                                    },
-                                    "mColor": {
-                                        "r": 255,
-                                        "g": 60,
-                                        "b": 50,
-                                        "a": 255
-                                    },
-                                    "mPrimitiveType": "Sphere",
-                                    "mSegments": 6,
-                                    "mId": 4604611784129296982
-                                }
-                            }
-                        ]
-                    }
-                },
                 {
                     "Type": "o2::Actor",
                     "Data": {

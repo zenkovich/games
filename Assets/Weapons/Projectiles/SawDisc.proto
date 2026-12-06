@@ -1,0 +1,106 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "saw disc",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 8107653981572176763,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 22.0,
+                        "mDensity": 4.0,
+                        "mFriction": 0.4,
+                        "mRestitution": 0.3,
+                        "mId": 1971089360177826402
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 5.5,
+                        "pierce": 8,
+                        "pierceSpeedKeep": 0.94,
+                        "metalStops": true,
+                        "spin": 30.0,
+                        "discRadius": 95.0,
+                        "discThickness": 14.0,
+                        "discDensity": 3.5,
+                        "gravity": 0.8,
+                        "shockRadius": 60.0,
+                        "shockDamage": 2.0,
+                        "shockImpulse": 0.2,
+                        "hitEffect": {
+                            "id": "cf0590c28af3440fb8b24a97200edfba",
+                            "path": "Effects/SawSparks.proto"
+                        },
+                        "cutEffect": {
+                            "id": "cf0590c28af3440fb8b24a97200edfba",
+                            "path": "Effects/SawSparks.proto"
+                        },
+                        "mId": 3649078351300709095
+                    }
+                }
+            ],
+            "Children": [
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "model",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 8897025020532330496,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "eulerAngles": {
+                                "x": 0.0,
+                                "y": -1.5707963267948966,
+                                "z": 0.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::Mesh3DComponent",
+                                "Data": {
+                                    "mMeshAsset": {
+                                        "id": "b181268713be4ff1b4d2bb5f6751c855",
+                                        "path": "Weapons/Models/proj_saw_disc.obj"
+                                    },
+                                    "mTexture": {
+                                        "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                                        "path": "Weapons/Models/weapon_atlas.png"
+                                    },
+                                    "mId": 7583702617587420718
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,526 @@
+{
+    "mActor": {
+        "Type": "o2::Actor",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "AcidSplash",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 5995890265841098660,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "Children": [
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "drops",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 7629043298789992284,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "size": {
+                                "x": 40.0,
+                                "y": 40.0,
+                                "z": 40.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::ParticlesEmitterComponent",
+                                "Data": {
+                                    "mDuration": 0.96,
+                                    "mEndTime": 0.96,
+                                    "mPlaying": true,
+                                    "mParticlesSource": {
+                                        "Type": "o2::SingleSpriteParticleSource",
+                                        "Value": {
+                                            "image": {
+                                                "id": "d10bb15263b086e838f6968d779c3b13",
+                                                "path": "Effects/Sprites/spark.png"
+                                            }
+                                        }
+                                    },
+                                    "mShape": {
+                                        "Type": "o2::SphereParticlesEmitterShape",
+                                        "Value": {}
+                                    },
+                                    "mEffects": [
+                                        {
+                                            "Type": "o2::ParticlesGravityEffect",
+                                            "Value": {
+                                                "mGravity": {
+                                                    "x": 0.0,
+                                                    "y": 0.0,
+                                                    "z": -1500.0
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesDampingEffect",
+                                            "Value": {
+                                                "mDamping": 0.3
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesColorEffect",
+                                            "Value": {
+                                                "colorGradient": {
+                                                    "Type": "o2::ColorGradient",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 4346805821030309014,
+                                                                "color": {
+                                                                    "r": 210,
+                                                                    "g": 255,
+                                                                    "b": 120,
+                                                                    "a": 255
+                                                                },
+                                                                "position": 0.0
+                                                            },
+                                                            {
+                                                                "uid": 3932491729541311775,
+                                                                "color": {
+                                                                    "r": 120,
+                                                                    "g": 230,
+                                                                    "b": 50,
+                                                                    "a": 255
+                                                                },
+                                                                "position": 0.7
+                                                            },
+                                                            {
+                                                                "uid": 4511280041988118369,
+                                                                "color": {
+                                                                    "r": 90,
+                                                                    "g": 200,
+                                                                    "b": 40,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 1.0
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "mParticlesNumLimit": 30,
+                                    "mIsParticlesRelative": false,
+                                    "mIs3D": true,
+                                    "mEmissionDuration": 0.06,
+                                    "mParticlesLifetime": 0.9,
+                                    "mParticlesLifetimeRange": 0.0,
+                                    "mEmitParticlesPerSecond": 500.0,
+                                    "mInitialAngle": 0.0,
+                                    "mInitialAngleRange": 180.0,
+                                    "mInitialSize": 0.22,
+                                    "mInitialSizeRange": 0.1,
+                                    "mInitialSpeed": 700.0,
+                                    "mInitialSpeedRangle": 280.0,
+                                    "mInitialMoveDirectionRange": 150.0,
+                                    "mInitialMoveDirection3D": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 1.0
+                                    },
+                                    "mPivot": {
+                                        "x": 0.5,
+                                        "y": 0.5,
+                                        "z": 0.0
+                                    },
+                                    "mId": 3065572266717144533
+                                }
+                            },
+                            {
+                                "Type": "ParticleLook",
+                                "Data": {
+                                    "additive": false,
+                                    "columns": 1,
+                                    "rows": 1,
+                                    "frameRate": 0.0,
+                                    "randomFrame": true,
+                                    "randomFlip": true,
+                                    "softness": 30.0,
+                                    "stretch": 0.012,
+                                    "brightness": 1.3,
+                                    "nearFade": 120.0,
+                                    "depthBias": 40.0,
+                                    "mId": 222681842206352464
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "splat",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 8868331830033174478,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "size": {
+                                "x": 60.0,
+                                "y": 60.0,
+                                "z": 60.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::ParticlesEmitterComponent",
+                                "Data": {
+                                    "mDuration": 1.06,
+                                    "mEndTime": 1.06,
+                                    "mPlaying": true,
+                                    "mParticlesSource": {
+                                        "Type": "o2::SingleSpriteParticleSource",
+                                        "Value": {
+                                            "image": {
+                                                "id": "6bfe904faa34457c964f9c430815f2d3",
+                                                "path": "Effects/Sprites/smoke_sheet.png"
+                                            }
+                                        }
+                                    },
+                                    "mShape": {
+                                        "Type": "o2::SphereParticlesEmitterShape",
+                                        "Value": {}
+                                    },
+                                    "mEffects": [
+                                        {
+                                            "Type": "o2::ParticlesGravityEffect",
+                                            "Value": {
+                                                "mGravity": {
+                                                    "x": 0.0,
+                                                    "y": 0.0,
+                                                    "z": -200.0
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesDampingEffect",
+                                            "Value": {
+                                                "mDamping": 1.6
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesColorEffect",
+                                            "Value": {
+                                                "colorGradient": {
+                                                    "Type": "o2::ColorGradient",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 4774878067128420182,
+                                                                "color": {
+                                                                    "r": 170,
+                                                                    "g": 255,
+                                                                    "b": 90,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 0.0
+                                                            },
+                                                            {
+                                                                "uid": 6455233086369988667,
+                                                                "color": {
+                                                                    "r": 150,
+                                                                    "g": 245,
+                                                                    "b": 70,
+                                                                    "a": 220
+                                                                },
+                                                                "position": 0.1
+                                                            },
+                                                            {
+                                                                "uid": 2366047498035336387,
+                                                                "color": {
+                                                                    "r": 90,
+                                                                    "g": 190,
+                                                                    "b": 40,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 1.0
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesSizeEffect",
+                                            "Value": {
+                                                "curve": {
+                                                    "Type": "o2::Curve",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 1455541574424749357,
+                                                                "value": 0.6,
+                                                                "position": 0.0,
+                                                                "supportsType": "Linear"
+                                                            },
+                                                            {
+                                                                "uid": 5358472537441111557,
+                                                                "value": 1.6,
+                                                                "position": 1.0,
+                                                                "supportsType": "Linear"
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "mParticlesNumLimit": 10,
+                                    "mIsParticlesRelative": false,
+                                    "mIs3D": true,
+                                    "mEmissionDuration": 0.06,
+                                    "mParticlesLifetime": 1.0,
+                                    "mParticlesLifetimeRange": 0.0,
+                                    "mEmitParticlesPerSecond": 250.0,
+                                    "mInitialAngle": 0.0,
+                                    "mInitialAngleRange": 180.0,
+                                    "mInitialSize": 1.4,
+                                    "mInitialSizeRange": 0.42,
+                                    "mInitialSpeed": 300.0,
+                                    "mInitialSpeedRangle": 120.0,
+                                    "mInitialMoveDirectionRange": 120.0,
+                                    "mInitialMoveDirection3D": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 1.0
+                                    },
+                                    "mPivot": {
+                                        "x": 0.5,
+                                        "y": 0.5,
+                                        "z": 0.0
+                                    },
+                                    "mId": 4194738502157449124
+                                }
+                            },
+                            {
+                                "Type": "ParticleLook",
+                                "Data": {
+                                    "additive": false,
+                                    "columns": 2,
+                                    "rows": 2,
+                                    "frameRate": -1.0,
+                                    "randomFrame": true,
+                                    "randomFlip": true,
+                                    "softness": 90.0,
+                                    "stretch": 0.0,
+                                    "brightness": 1.0,
+                                    "nearFade": 200.0,
+                                    "depthBias": 40.0,
+                                    "mId": 3787459155863482163
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "mist",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 1524132524114959809,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "size": {
+                                "x": 80.0,
+                                "y": 80.0,
+                                "z": 80.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::ParticlesEmitterComponent",
+                                "Data": {
+                                    "mDuration": 2.06,
+                                    "mEndTime": 2.06,
+                                    "mPlaying": true,
+                                    "mParticlesSource": {
+                                        "Type": "o2::SingleSpriteParticleSource",
+                                        "Value": {
+                                            "image": {
+                                                "id": "6bfe904faa34457c964f9c430815f2d3",
+                                                "path": "Effects/Sprites/smoke_sheet.png"
+                                            }
+                                        }
+                                    },
+                                    "mShape": {
+                                        "Type": "o2::SphereParticlesEmitterShape",
+                                        "Value": {}
+                                    },
+                                    "mEffects": [
+                                        {
+                                            "Type": "o2::ParticlesGravityEffect",
+                                            "Value": {
+                                                "mGravity": {
+                                                    "x": 0.0,
+                                                    "y": 0.0,
+                                                    "z": 90.0
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesDampingEffect",
+                                            "Value": {
+                                                "mDamping": 0.8
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesColorEffect",
+                                            "Value": {
+                                                "colorGradient": {
+                                                    "Type": "o2::ColorGradient",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 5257031359942133844,
+                                                                "color": {
+                                                                    "r": 190,
+                                                                    "g": 255,
+                                                                    "b": 120,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 0.0
+                                                            },
+                                                            {
+                                                                "uid": 7201642272652431162,
+                                                                "color": {
+                                                                    "r": 170,
+                                                                    "g": 240,
+                                                                    "b": 100,
+                                                                    "a": 120
+                                                                },
+                                                                "position": 0.2
+                                                            },
+                                                            {
+                                                                "uid": 7920375301479468719,
+                                                                "color": {
+                                                                    "r": 200,
+                                                                    "g": 230,
+                                                                    "b": 160,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 1.0
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "Type": "o2::ParticlesSizeEffect",
+                                            "Value": {
+                                                "curve": {
+                                                    "Type": "o2::Curve",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 6286402365121836661,
+                                                                "value": 0.8,
+                                                                "position": 0.0,
+                                                                "supportsType": "Linear"
+                                                            },
+                                                            {
+                                                                "uid": 7948616418147328651,
+                                                                "value": 2.4,
+                                                                "position": 1.0,
+                                                                "supportsType": "Linear"
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "mParticlesNumLimit": 8,
+                                    "mIsParticlesRelative": false,
+                                    "mIs3D": true,
+                                    "mEmissionDuration": 0.06,
+                                    "mParticlesLifetime": 2.0,
+                                    "mParticlesLifetimeRange": 0.0,
+                                    "mEmitParticlesPerSecond": 150.0,
+                                    "mInitialAngle": 0.0,
+                                    "mInitialAngleRange": 180.0,
+                                    "mInitialSize": 2.0,
+                                    "mInitialSizeRange": 0.6,
+                                    "mInitialSpeed": 110.0,
+                                    "mInitialSpeedRangle": 44.0,
+                                    "mInitialMoveDirectionRange": 120.0,
+                                    "mInitialMoveDirection3D": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 1.0
+                                    },
+                                    "mPivot": {
+                                        "x": 0.5,
+                                        "y": 0.5,
+                                        "z": 0.0
+                                    },
+                                    "mId": 8878757910782658050
+                                }
+                            },
+                            {
+                                "Type": "ParticleLook",
+                                "Data": {
+                                    "additive": false,
+                                    "columns": 2,
+                                    "rows": 2,
+                                    "frameRate": -1.0,
+                                    "randomFrame": true,
+                                    "randomFlip": true,
+                                    "softness": 90.0,
+                                    "stretch": 0.0,
+                                    "brightness": 1.0,
+                                    "nearFade": 200.0,
+                                    "depthBias": 40.0,
+                                    "mId": 434098205243707435
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    }
+}

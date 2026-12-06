@@ -9,6 +9,7 @@
 #include "o2/Scene/Components/ImageComponent.h"
 #include "o2/Scene/Components/LightComponent.h"
 #include "o2/Scene/Components/MeshPrimitiveComponent.h"
+#include "o2/Scene/Components/ScriptableComponent.h"
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Bitmap/Bitmap.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
@@ -73,36 +74,38 @@ TEST_F(MainSceneUI, LoadsBothCameras)
 	EXPECT_TRUE(cameras.FindOrDefault([](auto& x) { return x->GetName() == "ui camera"; }));
 }
 
-TEST_F(MainSceneUI, Has3DObjects)
+TEST_F(MainSceneUI, HasTheBattleWorld)
 {
-	for (auto name : { "ground", "box", "sphere", "cylinder" })
-	{
-		auto actor = o2Scene.FindActor(name);
-		ASSERT_TRUE(actor) << name;
-		EXPECT_TRUE(actor->GetComponent<MeshPrimitiveComponent>()) << name;
-	}
+	for (auto name : { "ground", "castle", "player/battery", "player/view/camera rig/camera 3d", "sun" })
+		EXPECT_TRUE(o2Scene.FindActor(name)) << name;
 
-	auto sun = o2Scene.FindActor("sun");
-	ASSERT_TRUE(sun);
-	EXPECT_TRUE(sun->GetComponent<LightComponent>());
+	auto castle = o2Scene.FindActor("castle");
+	ASSERT_TRUE(castle);
+	EXPECT_TRUE(castle->GetComponent("Castle"));
 
-	auto pointLight = o2Scene.FindActor("point light");
-	ASSERT_TRUE(pointLight);
-	EXPECT_TRUE(pointLight->GetComponent<LightComponent>());
+	auto battery = o2Scene.FindActor("player/battery");
+	ASSERT_TRUE(battery);
+	EXPECT_TRUE(battery->GetComponent("WeaponController"));
+
+	auto camera = o2Scene.FindActor("player/view/camera rig/camera 3d");
+	ASSERT_TRUE(camera);
+	EXPECT_TRUE(camera->GetComponent("ViewDirector"));
 }
 
-TEST_F(MainSceneUI, Has2DObjects)
+TEST_F(MainSceneUI, HasTheScreens)
 {
-	auto logo = o2Scene.FindActor("logo");
-	ASSERT_TRUE(logo);
-	EXPECT_TRUE(logo->GetComponent<ImageComponent>());
+	auto hud = o2Scene.FindActor("ui camera/hud");
+	ASSERT_TRUE(hud);
+	EXPECT_TRUE(hud->GetComponent<ScriptableComponent>());
+	EXPECT_TRUE(hud->GetComponent("UiFactory"));
 
-	auto gem = o2Scene.FindActor("gem");
-	ASSERT_TRUE(gem);
-	EXPECT_TRUE(gem->GetComponent<ImageComponent>());
-	EXPECT_TRUE(gem->GetComponent<RotatorComponent>());
+	for (auto path : { "ui camera/hud/battle/top/pause", "ui camera/hud/battle/weapons", "ui camera/hud/result/buttons/next", "ui camera/hud/pause/window/resume",
+	                   "ui camera/hud/menu/list/content/campaign", "ui camera/hud/menu/bottom/play", "ui camera/hud/templates/card",
+	                   "ui camera/hud/templates/weapon" })
+		EXPECT_TRUE(o2Scene.FindActor(path)) << path;
 
-	EXPECT_TRUE(o2Scene.FindActor("title label"));
+	EXPECT_TRUE(o2Scene.FindActor("ui camera/list area"));
+	EXPECT_TRUE(o2Scene.FindActor("ui camera/strip area"));
 }
 
 // The composed frame shows the deferred 3D scene with the 2D overlay on top

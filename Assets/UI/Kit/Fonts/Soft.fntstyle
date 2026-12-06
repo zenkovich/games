@@ -1,0 +1,20 @@
+{
+    "mEffects": [
+        {
+            "Type": "o2::FontShadowEffect",
+            "Value": {
+                "blurRadius": 2.0,
+                "offset": {
+                    "x": 0,
+                    "y": 2
+                },
+                "color": {
+                    "r": 5,
+                    "g": 8,
+                    "b": 25,
+                    "a": 170
+                }
+            }
+        }
+    ]
+}

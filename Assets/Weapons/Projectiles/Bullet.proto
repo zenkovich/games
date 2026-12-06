@@ -1,0 +1,175 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "bullet",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 8548658599912386308,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::Mesh3DComponent",
+                    "Data": {
+                        "mMeshAsset": {
+                            "id": "7edf4d59b740493999ed93d8bd50d848",
+                            "path": "Weapons/Models/proj_bullet.obj"
+                        },
+                        "mTexture": {
+                            "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                            "path": "Weapons/Models/weapon_atlas.png"
+                        },
+                        "mId": 3587265563447262926
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 7.0,
+                        "mDensity": 30.0,
+                        "mFriction": 0.4,
+                        "mId": 153501864284845921
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 1.4,
+                        "gravity": 0.2,
+                        "shockRadius": 50.0,
+                        "shockDamage": 1.15,
+                        "shockImpulse": 0.12,
+                        "hitEffect": {
+                            "id": "decdaf40abd04aa3a66b2afe49904805",
+                            "path": "Effects/GatlingHit.proto"
+                        },
+                        "mId": 512489934138878938
+                    }
+                }
+            ],
+            "Children": [
+                {
+                    "Type": "o2::Actor",
+                    "Data": {
+                        "mInheritDrawingDepthFromParent": false,
+                        "mName": "tracer",
+                        "mSceneLayer": {
+                            "Type": "o2::SceneLayer",
+                            "Value": {
+                                "mName": "3D"
+                            }
+                        },
+                        "Id": 4404427610477734536,
+                        "Transform": {
+                            "pivot": {
+                                "x": 0.5,
+                                "y": 0.5,
+                                "z": 0.0
+                            },
+                            "size": {
+                                "x": 4.0,
+                                "y": 4.0,
+                                "z": 4.0
+                            }
+                        },
+                        "Components": [
+                            {
+                                "Type": "o2::ParticlesEmitterComponent",
+                                "Data": {
+                                    "mDuration": 0.13,
+                                    "mEndTime": 0.13,
+                                    "mPlaying": true,
+                                    "mParticlesSource": {
+                                        "Type": "o2::SingleSpriteParticleSource",
+                                        "Value": {
+                                            "image": {
+                                                "id": "d10bb15263b086e838f6968d779c3b13",
+                                                "path": "Effects/Sprites/spark.png"
+                                            }
+                                        }
+                                    },
+                                    "mShape": {
+                                        "Type": "o2::SphereParticlesEmitterShape",
+                                        "Value": {}
+                                    },
+                                    "mEffects": [
+                                        {
+                                            "Type": "o2::ParticlesColorEffect",
+                                            "Value": {
+                                                "colorGradient": {
+                                                    "Type": "o2::ColorGradient",
+                                                    "Value": {
+                                                        "mKeys": [
+                                                            {
+                                                                "uid": 6421507625004616948,
+                                                                "color": {
+                                                                    "r": 255,
+                                                                    "g": 250,
+                                                                    "b": 200,
+                                                                    "a": 255
+                                                                },
+                                                                "position": 0.0
+                                                            },
+                                                            {
+                                                                "uid": 5136199785241421248,
+                                                                "color": {
+                                                                    "r": 255,
+                                                                    "g": 170,
+                                                                    "b": 60,
+                                                                    "a": 0
+                                                                },
+                                                                "position": 1.0
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "mParticlesNumLimit": 10,
+                                    "mIsParticlesRelative": false,
+                                    "mIs3D": true,
+                                    "mEmissionDuration": 0.06,
+                                    "mParticlesLifetime": 0.07,
+                                    "mParticlesLifetimeRange": 0.0,
+                                    "mEmitParticlesPerSecond": 140.0,
+                                    "mInitialAngle": 0.0,
+                                    "mInitialAngleRange": 10.0,
+                                    "mInitialSize": 0.16,
+                                    "mInitialSizeRange": 0.03,
+                                    "mInitialSpeed": 8.0,
+                                    "mInitialSpeedRangle": 3.2,
+                                    "mInitialMoveDirectionRange": 5.0,
+                                    "mInitialMoveDirection3D": {
+                                        "x": 0.0,
+                                        "y": -1.0,
+                                        "z": 0.0
+                                    },
+                                    "mPivot": {
+                                        "x": 0.5,
+                                        "y": 0.5,
+                                        "z": 0.0
+                                    },
+                                    "mLoop": "Repeat",
+                                    "mId": 436701864084762669
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    }
+}

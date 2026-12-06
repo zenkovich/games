@@ -26,6 +26,10 @@ protected:
 	{
 		o2Scene.Load(o2Assets.GetBuiltAssetsPath() + String("Main.scn"));
 		AppTestDriver::PumpFrames(5); // let OnStart build the pyramid, floor and projectile
+
+		// A game made from the template replaces the demo scene
+		if (!o2Scene.FindActor("pyramid floor"))
+			GTEST_SKIP() << "the scene has no pyramid demo";
 	}
 
 	void TearDown() override

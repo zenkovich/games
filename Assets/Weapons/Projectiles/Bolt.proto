@@ -21,6 +21,20 @@
             "mIsBullet": true,
             "Components": [
                 {
+                    "Type": "o2::Mesh3DComponent",
+                    "Data": {
+                        "mMeshAsset": {
+                            "id": "547d27cf949347e8bb4499598c27cf87",
+                            "path": "Weapons/Models/proj_bolt.obj"
+                        },
+                        "mTexture": {
+                            "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                            "path": "Weapons/Models/weapon_atlas.png"
+                        },
+                        "mId": 1499673058738069501
+                    }
+                },
+                {
                     "Type": "o2::BoxCollider3D",
                     "Data": {
                         "mSize": {
@@ -48,188 +62,6 @@
                             "path": "Effects/Hit.proto"
                         },
                         "mId": 5281023594681642291
-                    }
-                }
-            ],
-            "Children": [
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "shaft",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 1845670803668546209,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 11.0,
-                                        "y": 170.0,
-                                        "z": 11.0
-                                    },
-                                    "mColor": {
-                                        "r": 170,
-                                        "g": 120,
-                                        "b": 70,
-                                        "a": 255
-                                    },
-                                    "mId": 4223910652501610356
-                                }
-                            }
-                        ]
-                    }
-                },
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "head",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 5662257605393486353,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            },
-                            "position": {
-                                "x": 0.0,
-                                "y": 88.0,
-                                "z": 0.0
-                            },
-                            "eulerAngles": {
-                                "x": 0.0,
-                                "y": 0.7853981633974483,
-                                "z": 0.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 24.0,
-                                        "y": 40.0,
-                                        "z": 24.0
-                                    },
-                                    "mColor": {
-                                        "r": 64,
-                                        "g": 66,
-                                        "b": 78,
-                                        "a": 255
-                                    },
-                                    "mId": 1254020046306373565
-                                }
-                            }
-                        ]
-                    }
-                },
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "feather a",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 2561013790800498887,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            },
-                            "position": {
-                                "x": 0.0,
-                                "y": -68.0,
-                                "z": 0.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 40.0,
-                                        "y": 34.0,
-                                        "z": 4.0
-                                    },
-                                    "mColor": {
-                                        "r": 214,
-                                        "g": 60,
-                                        "b": 52,
-                                        "a": 255
-                                    },
-                                    "mId": 5955168242097117809
-                                }
-                            }
-                        ]
-                    }
-                },
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "feather b",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 7306761712843661060,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            },
-                            "position": {
-                                "x": 0.0,
-                                "y": -68.0,
-                                "z": 0.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 4.0,
-                                        "y": 34.0,
-                                        "z": 40.0
-                                    },
-                                    "mColor": {
-                                        "r": 214,
-                                        "g": 60,
-                                        "b": 52,
-                                        "a": 255
-                                    },
-                                    "mId": 6433529991088935416
-                                }
-                            }
-                        ]
                     }
                 }
             ]

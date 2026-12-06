@@ -52,11 +52,81 @@ SoftLightingPass::SoftLightingPass(const SoftLightingPass& other):
     waveSize(other.waveSize), occlusionRadius(other.occlusionRadius), occlusionStrength(other.occlusionStrength),
     ownMaterial(other.ownMaterial),
     flipY(other.flipY), shadowFlipY(other.shadowFlipY), debugView(other.debugView), vertexShader(other.vertexShader),
-    fragmentShader(other.fragmentShader)
+    fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
+    terrainFragmentShader(other.terrainFragmentShader), groundDetail(other.groundDetail), groundFlowers(other.groundFlowers),
+    cloudShadows(other.cloudShadows), cloudSize(other.cloudSize), cloudSpeed(other.cloudSpeed), specular(other.specular),
+    shoreFoam(other.shoreFoam)
 {}
+
+SoftLightingPass::~SoftLightingPass()
+{
+    if (mPieceMaterial && SceneLighting::GetPieceMaterial() == mPieceMaterial)
+        SceneLighting::SetPieceMaterial(nullptr);
+
+    if (mTerrainMaterial && SceneLighting::GetTerrainMaterial() == mTerrainMaterial)
+        SceneLighting::SetTerrainMaterial(nullptr);
+}
+
+// The G-buffer materials of the castle: the pieces with the char and the coal of burning wood, the ground
+// with its details. Each is given to the castle through the SceneLighting
+void SoftLightingPass::EnsurePieceMaterial()
+{
+    if (mPieceFailed || mPieceMaterial || mTerrainMaterial)
+    {
+        if (mTerrainMaterial && mGroundParam)
+        {
+            // The low quality keeps the plain ground: the details cost the most on the weakest phones
+            float detail = SceneLighting::GetQuality() > 0 ? groundDetail : 0.0f;
+            mGroundParam->SetValue({ detail, groundFlowers, 0.0f, 0.0f });
+            mTerrainMaterial->InvalidateHash();
+        }
+
+        return;
+    }
+
+    mPieceFailed = true;
+    if (!pieceVertexShader || !o2Render.IsMRTSupported())
+        return;
+
+    auto vertex = SceneLighting::CompileShader(pieceVertexShader, Shader::Type::Vertex);
+    if (!vertex)
+        return;
+
+    mPieceMaterial = MakeSurfaceMaterial(vertex, pieceFragmentShader, "u_burn", 2, nullptr);
+    mTerrainMaterial = MakeSurfaceMaterial(vertex, terrainFragmentShader, "u_ground", 1, &mGroundParam);
+    SceneLighting::SetPieceMaterial(mPieceMaterial);
+    SceneLighting::SetTerrainMaterial(mTerrainMaterial);
+    mPieceFailed = !mPieceMaterial && !mTerrainMaterial;
+}
+
+Ref<Material> SoftLightingPass::MakeSurfaceMaterial(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
+                                                    const String& param, int vectors, Ref<ShaderParamFloatVector>* made)
+{
+    auto fragment = SceneLighting::CompileShader(fragmentShader, Shader::Type::Fragment);
+    if (!fragment)
+        return nullptr;
+
+    auto material = mmake<Material>();
+    material->SetVertexShader(vertex);
+    material->SetFragmentShader(fragment);
+    material->SetColorAttachmentFormats({ TextureFormat::R8G8B8A8, TextureFormat::R16G16B16A16F, TextureFormat::R16G16B16A16F });
+    auto values = AddVector(material, param, vectors);
+    if (made)
+        *made = values;
+
+    if (!material->Build())
+    {
+        o2Debug.LogError(String("SoftLightingPass: the G-buffer shader is not linked: ") + fragmentShader->GetPath());
+        return nullptr;
+    }
+
+    return material;
+}
 
 void SoftLightingPass::Execute(RenderPassContext& context)
 {
+    EnsurePieceMaterial();
+
     if (ownMaterial)
     {
         ExecuteOwn(context);
@@ -193,7 +263,7 @@ bool SoftLightingPass::EnsureOwnResources()
 void SoftLightingPass::AddParams(const Ref<Material>& material)
 {
     mSunParam = AddVector(material, "u_sun", 2);
-    mAmbientParam = AddVector(material, "u_ambient", 2);
+    mAmbientParam = AddVector(material, "u_skyLight", 2);
     mShadowMatrixParam = AddVector(material, "u_shadowVP", 4);
     mShadowParam = AddVector(material, "u_shadow", 3);
     mViewParam = AddVector(material, "u_view", 2);
@@ -201,6 +271,7 @@ void SoftLightingPass::AddParams(const Ref<Material>& material)
     mMiscParam = AddVector(material, "u_misc", 2);
     mGlowParam = AddVector(material, "u_glow", SceneLighting::maxGlows*3);
     mExtraParam = AddVector(material, "u_extra", 3);
+    mLookParam = AddVector(material, "u_look", 2);
 }
 
 // A quad over the whole target, in the space of a camera of the target's size
@@ -303,6 +374,8 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
     if (context.cameraActor)
         cameraPosition = context.cameraActor->transform->GetWorldPosition();
 
+    SceneLighting::SetViewPoint(cameraPosition);
+
     values.Clear();
     AddPoint(values, cameraPosition);
     values.Add(fogStart);
@@ -368,6 +441,17 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
     AddColor(values, waterColor, 1.0f);
     values.Add(0.0f);
     mExtraParam->SetValue(values);
+
+    values.Clear();
+    values.Add(cloudShadows);
+    values.Add(1.0f/Math::Max(cloudSize, 1.0f));
+    values.Add(cloudSpeed.x);
+    values.Add(cloudSpeed.y);
+    values.Add(specular);
+    values.Add(SceneLighting::GetQuality() >= 1 ? shoreFoam : 0.0f);
+    values.Add(0.0f);
+    values.Add(0.0f);
+    mLookParam->SetValue(values);
 
     material->InvalidateHash();
 }

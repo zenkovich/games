@@ -5,11 +5,12 @@
 #include <map>
 
 // Procedural castle generator. A level is a row of barriers - a house, a tower, a palisade, a wall, a
-// fort or a castle - each built on a grid of units (one unit is half a brick) and placed one behind
-// another, the castle itself the last. Masonry is laid course by course with broken joints and relief,
-// timber frames stand inside and are tied to the masonry, beams are made of two halves that bend before
-// they snap, roofs are rafters with tile sheets on them, windows get glass, gates get iron, powder
-// barrels stand around. Deterministic for a seed
+// fort or a castle, and later a factory, a water tower, a hangar, an office or a skyscraper - each built on
+// a grid of units (one unit is half a brick) and placed one behind another, the castle itself the last.
+// Masonry is laid course by course with broken joints and relief, timber frames stand inside and are tied to
+// the masonry, beams are made of two halves that bend before they snap, roofs are rafters with tile sheets
+// on them, windows get glass, gates get iron, powder barrels stand around. Steel members are chains of
+// segments on plastic joints, curtain walls are panes of glass between them. Deterministic for a seed
 class CastleArchitect
 {
 public:
@@ -21,8 +22,8 @@ public:
         float relief = 1.0f;     // Scale of how far bricks stand out of the walls
     };
 
-    enum class Layout { House, Tower, Palisade, Wall, Fort, Keep };
-    enum class Top { Battlements, Overhang, Cone, Pyramid, Gable };
+    enum class Layout { House, Tower, Palisade, Wall, Fort, Keep, Office, Skyscraper, Factory, WaterTower, Hangar, Bridge };
+    enum class Top { Battlements, Overhang, Cone, Pyramid, Gable, Flat, Sawtooth };
 
     struct StagePlan
     {
@@ -34,8 +35,13 @@ public:
         int    roof = -1;       // Top of the towers and houses as Top; -1 by seed
         float  glass = 0.5f;    // Chance of glass in a window
         float  iron = 0.0f;     // Chance of iron bands, bars and gates
+        int    floors = 0;      // Storeys of an office or a skyscraper; 0 by the layout
         int    barrels = 0;
         int    crates = 0;
+        int    dynamite = 0;
+        int    gas = 0;         // Gas cylinders
+        int    chests = 0;      // Chests of gold, the most of them in the places hard to reach
+        int    loot = 20;       // Coins in a chest
         int    gap = 9;         // Units of free ground before the next barrier
         int    budget = 420;    // Upper bound of masonry pieces; heights shrink until it fits
         int    span = 0;        // Units of a barrier running across the whole field; its middle width units are to break
@@ -98,6 +104,14 @@ private:
         Vec3F to;
     };
 
+    // A steel member or a sheet: segments from its start to its end joined by plastic joints
+    struct Member
+    {
+        Vector<int> parts;
+        Vec3F from;
+        Vec3F to;
+    };
+
 private:
     UInt     mRandomState = 1;
     Settings mSettings;
@@ -117,7 +131,12 @@ private:
     Vector<TowerPlan> mTowers;
     Vector<WallPlan>  mWalls;
     Vector<TowerPlan> mHouses;
-    Vector<Vec3F>     mTops; // Free spots on tops of towers and walkways, for barrels
+    Vector<Vec3F>     mTops;   // Free spots on tops of towers and walkways, for barrels
+    Vector<Vec3F>     mFloors; // Spots on the floors inside, for chests
+    bool              mModern = false; // The barrier counts all its pieces against its budget
+    bool              mTallFrame = false; // A frame of many storeys: stiffer and lighter
+    Vector<Vec3F>     mColumnTops;     // Tops of the columns of the storey below and their pieces
+    Vector<int>       mColumnTopPieces;
 
     std::map<int, Vector<int>> mJointMemory; // Joints of the previous course of every face
     int mNextFaceKey = 0;
@@ -151,6 +170,26 @@ private:
     void EmitPalisade();
     void EmitGlass(const Vector<Opening>& openings, int x0, int y0, int sx, int sy, float z0);
     void EmitExplosives();
+    void EmitChests(int firstPiece);
+
+    void LayoutModern();
+    void EmitOffice(bool tall);
+    void EmitStoreyFrame(float x0, float x1, float y0, float y1, float z, float height, int bays, const Vector<int>& below,
+                         Vector<int>& slabs, bool glassSides, bool glassBack, int tint);
+    void EmitRoofTop(float x0, float x1, float y0, float y1, float z, const Vector<int>& slabs, bool tall);
+    void EmitFactory();
+    void EmitChimney(int x0, int y0, int size, int courses);
+    void EmitSteppedGable(int a0, int a1, int c, float z, int face, int steps);
+    void EmitSheetRoof(float x0, float x1, float y0, float y1, float z, float rise, int plate, bool alongY);
+    void EmitWaterTower();
+    void EmitHangar();
+    void EmitBridge();
+    int  AddPane(const Vec3F& center, const Vec3F& size, int style, float strength = 1.0f);
+    int  AddSheet(const Vector<Vec3F>& corners, int segments, float thickness, int tint, Member* member = nullptr);
+    Member AddMember(int material, const Vec3F& from, const Vec3F& to, float width, float height, float strength, float segment,
+                     int tint, int style, const Vec3F& up = Vec3F(0.0f, 0.0f, 1.0f));
+    int  MemberPiece(const Member& member, const Vec3F& point) const;
+    void JoinMembers(const Member& a, const Member& b, const Vec3F& point, float strength);
 
     void EmitTube(int x0, int y0, int sx, int sy, float z0, int courses, const Vector<Opening>& openings,
                   bool plinth, bool cornice);

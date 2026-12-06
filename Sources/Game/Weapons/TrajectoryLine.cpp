@@ -195,6 +195,7 @@ void TrajectoryLine::Rebuild()
     mMesh->polyCount = index/3;
     mBounds = AABB(low, high);
 }
+DECLARE_TEMPLATE_CLASS(o2::LinkRef<TrajectoryLine>);
 // --- META ---
 
 DECLARE_CLASS(TrajectoryLine, TrajectoryLine);

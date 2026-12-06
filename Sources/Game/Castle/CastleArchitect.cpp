@@ -179,6 +179,7 @@ void CastleArchitect::BuildStage(int seed, int index)
         mWalls.Clear();
         mHouses.Clear();
         mTops.Clear();
+        mFloors.Clear();
         mJointMemory.clear();
         mNextFaceKey = 0;
         mStageBricks = 0;
@@ -195,10 +196,17 @@ void CastleArchitect::BuildStage(int seed, int index)
         mBrickMaterial = mPlan.wall;
         mZone0 = -1e9f;
         mZone1 = 1e9f;
+        mModern = (int)mPlan.layout >= (int)Layout::Office;
 
         String name;
         switch (mPlan.layout)
         {
+            case Layout::Office: name = "Office"; break;
+            case Layout::Skyscraper: name = "Skyscraper"; break;
+            case Layout::Factory: name = "Factory"; break;
+            case Layout::WaterTower: name = "WaterTower"; break;
+            case Layout::Hangar: name = "Hangar"; break;
+            case Layout::Bridge: name = "Bridge"; break;
             case Layout::House: LayoutHouse(); name = "House"; break;
             case Layout::Tower: LayoutTower(); name = "Tower"; break;
             case Layout::Palisade: name = "Palisade"; break;
@@ -224,6 +232,9 @@ void CastleArchitect::BuildStage(int seed, int index)
         if (mPlan.layout == Layout::Palisade)
             EmitPalisade();
 
+        if (mModern)
+            LayoutModern();
+
         for (auto& wall : mWalls)
             EmitWall(wall);
 
@@ -238,6 +249,7 @@ void CastleArchitect::BuildStage(int seed, int index)
             EmitWallFrame(wall);
 
         EmitExplosives();
+        EmitChests(firstPiece);
 
         if (MarkFixed(firstPiece) <= mPlan.budget)
             break;
@@ -323,7 +335,7 @@ int CastleArchitect::MarkFixed(int firstPiece)
         PieceBounds(piece, min, max);
         piece.fixed = max.x < mZone0 - 0.3f || min.x > mZone1 + 0.3f;
 
-        if (!piece.fixed && (piece.kind == Kind::Brick || piece.material == M::Boards))
+        if (!piece.fixed && (mModern || piece.kind == Kind::Brick || piece.material == M::Boards))
             count++;
     }
 
@@ -1382,6 +1394,8 @@ void CastleArchitect::EmitPalisade()
         mZone1 = middle + (float)width*0.5f;
     }
 
+    // A fence of corrugated sheets on steel posts when the wall is sheet
+    bool sheets = mPlan.wall == M::Sheet;
     float height = (float)Height(Range(7, 9))*0.9f;
     float gate0 = middle - 1.7f;
     float gate1 = middle + 1.7f;
@@ -1414,8 +1428,9 @@ void CastleArchitect::EmitPalisade()
             continue;
         }
 
-        int piece = AddPiece(Kind::Wood, M::Timber, Vec3F(x, 0.0f, postHeight*0.5f), Vec3F(post, post, postHeight), 0, 1.4f);
-        AddJoint(piece, -1, Vec3F(x, 0.0f, 0.0f), 2.5f);
+        int piece = AddPiece(sheets ? Kind::Metal : Kind::Wood, sheets ? M::Steel : M::Timber, Vec3F(x, 0.0f, postHeight*0.5f),
+                             Vec3F(post, post, postHeight), sheets ? 2 : 0, 1.4f);
+        AddJoint(piece, -1, Vec3F(x, 0.0f, 0.0f), 2.5f, sheets ? JointKind::Plastic : JointKind::Weld);
         posts.Add(piece);
     }
 
@@ -1432,10 +1447,11 @@ void CastleArchitect::EmitPalisade()
         Vector<int> pair;
         for (int r = 0; r < 2; r++)
         {
-            int rail = AddPiece(Kind::Wood, M::Timber, Vec3F((from + to)*0.5f, railY, railZ[r]),
-                                Vec3F(to - from - 0.02f, kTimber, kTimber), 1, 1.0f);
-            AddJoint(rail, posts[i], Vec3F(postsX[i], railY, railZ[r]), 1.2f);
-            AddJoint(rail, posts[i + 1], Vec3F(postsX[i + 1], railY, railZ[r]), 1.2f);
+            int rail = AddPiece(sheets ? Kind::Metal : Kind::Wood, sheets ? M::Steel : M::Timber, Vec3F((from + to)*0.5f, railY, railZ[r]),
+                                Vec3F(to - from - 0.02f, kTimber, kTimber), sheets ? 2 : 1, 1.0f);
+            JointKind railJoint = sheets ? JointKind::Plastic : JointKind::Weld;
+            AddJoint(rail, posts[i], Vec3F(postsX[i], railY, railZ[r]), 1.2f, railJoint);
+            AddJoint(rail, posts[i + 1], Vec3F(postsX[i + 1], railY, railZ[r]), 1.2f, railJoint);
             pair.Add(rail);
         }
 
@@ -1443,10 +1459,12 @@ void CastleArchitect::EmitPalisade()
         railSpans.Add(Vec2F(from, to));
     }
 
-    // Boards nailed to the rails they cross
-    for (float x = board*0.5f; x <= length - board*0.5f + 0.001f; x += board + slit)
+    // Boards nailed to the rails they cross; sheets are wider, overlap and fold
+    float step = sheets ? 1.2f : board + slit;
+    float boardWidth = sheets ? 1.24f : board;
+    for (float x = boardWidth*0.5f; x <= length - boardWidth*0.5f + 0.001f; x += step)
     {
-        if (x + board*0.5f > gate0 && x - board*0.5f < gate1)
+        if (x + boardWidth*0.5f > gate0 && x - boardWidth*0.5f < gate1)
             continue;
 
         int span = -1;
@@ -1458,6 +1476,25 @@ void CastleArchitect::EmitPalisade()
 
         if (span < 0)
             continue;
+
+        if (sheets)
+        {
+            float sheetHeight = height - lift - 0.1f;
+            Vector<Vec3F> corners;
+            float y = boardY + (((int)(x/step))%2 == 0 ? 0.0f : -0.05f);
+            corners.Add(Vec3F(x - boardWidth*0.5f, y, lift));
+            corners.Add(Vec3F(x + boardWidth*0.5f, y, lift));
+            corners.Add(Vec3F(x + boardWidth*0.5f, y, lift + sheetHeight));
+            corners.Add(Vec3F(x - boardWidth*0.5f, y, lift + sheetHeight));
+            Member sheet;
+            AddSheet(corners, 3, 0.1f, Range(0, 2) == 0 ? 3 : 0, &sheet);
+            mStageBricks++;
+
+            for (int r = 0; r < 2; r++)
+                AddJoint(MemberPiece(sheet, Vec3F(x, y, railZ[r])), rails[span][r], Vec3F(x, boardY + 0.05f, railZ[r]), 1.0f, JointKind::Tie);
+
+            continue;
+        }
 
         float boardHeight = height - lift - tip + (Unit() - 0.5f)*0.25f;
         int piece = AddPiece(Kind::Wood, M::Boards, Vec3F(x, boardY, lift + boardHeight*0.5f),
@@ -1484,18 +1521,18 @@ void CastleArchitect::EmitPalisade()
     {
         float from = i == 0 ? gate0 + 0.02f : middle + 0.03f;
         float to = i == 0 ? middle - 0.03f : gate1 - 0.02f;
-        int leaf = AddPiece(Kind::Door, M::Planks, Vec3F((from + to)*0.5f, 0.0f, lift + leafHeight*0.5f),
-                            Vec3F(to - from, 0.3f, leafHeight), 0, 1.2f);
+        int leaf = AddPiece(sheets ? Kind::Metal : Kind::Door, sheets ? M::Sheet : M::Planks, Vec3F((from + to)*0.5f, 0.0f, lift + leafHeight*0.5f),
+                            Vec3F(to - from, sheets ? 0.16f : 0.3f, leafHeight), sheets ? 1 : 0, 1.2f);
         float hinge = i == 0 ? gate0 : gate1;
         for (int k = 0; k < 2; k++)
-            AddJoint(leaf, gatePosts[i], Vec3F(hinge, 0.0f, lift + leafHeight*(k == 0 ? 0.25f : 0.75f)), 0.7f);
+            AddJoint(leaf, gatePosts[i], Vec3F(hinge, 0.0f, lift + leafHeight*(k == 0 ? 0.25f : 0.75f)), sheets ? 1.4f : 0.7f);
     }
 }
 
 // Powder barrels and crates: in front of the barrier on the ground and on its tops and walkways
 void CastleArchitect::EmitExplosives()
 {
-    int total = mPlan.barrels + mPlan.crates;
+    int total = mPlan.barrels + mPlan.crates + mPlan.dynamite + mPlan.gas;
     if (total <= 0)
         return;
 
@@ -1521,7 +1558,8 @@ void CastleArchitect::EmitExplosives()
 
     for (int i = 0; i < total; i++)
     {
-        bool crate = i >= mPlan.barrels;
+        int kind = i < mPlan.barrels ? 0 : (i < mPlan.barrels + mPlan.crates ? 1 : (i < mPlan.barrels + mPlan.crates + mPlan.dynamite ? 2 : 3));
+        bool crate = kind == 1;
         Vec3F base;
         bool placed = false;
 
@@ -1541,7 +1579,27 @@ void CastleArchitect::EmitExplosives()
             placed = !Overlaps(base + Vec3F(0.0f, 0.0f, 0.65f), Vec3F(1.2f, 1.2f, 1.3f), first);
         }
 
-        if (placed)
+        if (!placed)
+            continue;
+
+        if (kind == 2)
+            AddPiece(Kind::Explosive, M::Dynamite, base + Vec3F(0.0f, 0.0f, 0.4f), Vec3F(0.9f, 0.36f, 0.8f), 0, 1.0f);
+        else if (kind == 3)
+        {
+            const int sides = 10;
+            Vector<Vec3F> points;
+            for (int ring = 0; ring < 2; ring++)
+            {
+                for (int k = 0; k < sides; k++)
+                {
+                    float angle = Math::PI()*2.0f*((float)k + 0.5f)/(float)sides;
+                    points.Add(Vec3F(std::cos(angle)*0.36f, std::sin(angle)*0.36f, ring == 0 ? 0.0f : 1.5f));
+                }
+            }
+
+            AddPrism(Kind::Explosive, M::Gas, base, points, 0, 1.0f);
+        }
+        else
             AddBarrel(base, crate);
     }
 }
@@ -1780,6 +1838,8 @@ int CastleArchitect::EmitStorey(float ix0, float iy0, float ix1, float iy1, floa
 
     int plate = AddPiece(Kind::Wood, M::Planks, Vec3F(cx, cy, z + height - kPlate*0.5f),
                          Vec3F(ix1 - ix0, iy1 - iy0, kPlate), 1, 2.5f);
+    if (support >= 0 && ix1 - ix0 > 2.2f && iy1 - iy0 > 1.6f)
+        mFloors.Add(Vec3F(cx, cy, z));
 
     for (int j = 0; j < 2; j++)
     {
@@ -2562,12 +2622,18 @@ void CastleArchitect::Finish()
 
 ENUM_META(CastleArchitect::Layout, CastleArchitect__Layout)
 {
+    ENUM_ENTRY(Bridge);
+    ENUM_ENTRY(Factory);
     ENUM_ENTRY(Fort);
+    ENUM_ENTRY(Hangar);
     ENUM_ENTRY(House);
     ENUM_ENTRY(Keep);
+    ENUM_ENTRY(Office);
     ENUM_ENTRY(Palisade);
+    ENUM_ENTRY(Skyscraper);
     ENUM_ENTRY(Tower);
     ENUM_ENTRY(Wall);
+    ENUM_ENTRY(WaterTower);
 }
 END_ENUM_META;
 
@@ -2575,9 +2641,11 @@ ENUM_META(CastleArchitect::Top, CastleArchitect__Top)
 {
     ENUM_ENTRY(Battlements);
     ENUM_ENTRY(Cone);
+    ENUM_ENTRY(Flat);
     ENUM_ENTRY(Gable);
     ENUM_ENTRY(Overhang);
     ENUM_ENTRY(Pyramid);
+    ENUM_ENTRY(Sawtooth);
 }
 END_ENUM_META;
 // --- END META ---

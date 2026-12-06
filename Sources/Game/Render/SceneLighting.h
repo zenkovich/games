@@ -2,6 +2,7 @@
 
 #include "o2/Assets/Types/BinaryAsset.h"
 #include "o2/Assets/Types/ImageAsset.h"
+#include "o2/Render/Resources/Material.h"
 #include "o2/Render/Resources/Shader.h"
 #include "o2/Utils/Math/Color.h"
 #include "o2/Utils/Math/Rect.h"
@@ -62,8 +63,24 @@ namespace SceneLighting
 
     const int maxGlows = 4;
 
-    // Flares a light up for a moment: an explosion, a shot
+    // Flares a light up for a moment: an explosion, a shot; a big one sends a shockwave over the frame too
     void AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration);
+
+    // A ring of the air pushed out by an explosion, bending the picture as it runs out
+    struct Shockwave
+    {
+        Vec3F position;
+        float radius = 300.0f;  // World radius the ring reaches at the end
+        float start = -1.0f;    // Application time it started
+        float duration = 0.4f;
+    };
+
+    const int maxShockwaves = 2;
+
+    void AddShockwave(const Vec3F& position, float radius, float duration);
+
+    // Fills the shockwaves running now; returns their number
+    int CollectShockwaves(Shockwave* out, int max);
 
     // Sets the steady flickering lights of the fires, the brightest first
     void SetFireLights(const Vector<Vec3F>& points, float radius, const Color4& color, float intensity);
@@ -84,6 +101,19 @@ namespace SceneLighting
     int  GetShadowSamples();
     bool IsBloomOn();
     bool IsOcclusionOn();
+
+    // Where the 3D camera looked from in the last frame
+    void SetViewPoint(const Vec3F& point);
+    const Vec3F& GetViewPoint();
+
+    // The G-buffer material of the castle pieces: the char and the glowing coal of the burning wood. Null while
+    // the lighting has not made it or its shader is not there; the pieces are drawn the engine's way then
+    void SetPieceMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPieceMaterial();
+
+    // The G-buffer material of the ground with its painted details; null when it is not there
+    void SetTerrainMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetTerrainMaterial();
 
     // Compiles a shader from the text of the asset; null and a line in the log when it fails
     Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type);

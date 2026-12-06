@@ -6,6 +6,20 @@
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2libs/o2libs.h"
+#include "o2/Scripts/ScriptEngine.h"
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <string>
+
+// Runs JavaScript in the engine for the page around the game: test scenarios and tools drive the battle with it
+extern "C" EMSCRIPTEN_KEEPALIVE const char* castle_eval(const char* code)
+{
+	static std::string result;
+	result = code ? o2Scripts.Eval(String(code)).ToString().Data() : "";
+	return result.c_str();
+}
+#endif
 
 GameApplication::GameApplication(RefCounter* refCounter):
 	Application(refCounter)

@@ -10,6 +10,7 @@ uniform vec4 u_post[3]; // [0] xy - texel of the source, z - step: 0 hot parts, 
                         //     w - glow strength, below zero shows the glow alone;
                         // [1] x - threshold, y - softness, z - saturation, w - contrast; [2] rgb - shadow tint, w - brightness
 uniform vec4 u_tint[2]; // [0] rgb - highlight tint; [1] rgb - glow tint
+uniform vec4 u_shock[2]; // Rings of explosions: xy - the middle in pixels of the frame, z - radius in pixels, w - strength
 
 const vec3 kLuma = vec3(0.299, 0.587, 0.114);
 
@@ -52,8 +53,28 @@ void main()
         return;
     }
 
-    vec3 scene = texture2D(u_texture, v_texCoords).rgb;
-    vec3 glow = texture2D(u_normalsTex, v_texCoords).rgb*u_tint[1].rgb;
+    // The rings push the picture out at their front and pull it in behind, with a faint bright edge
+    vec2 pixel = v_texCoords/texel;
+    vec2 shift = vec2(0.0);
+    float edge = 0.0;
+    for (int i = 0; i < 2; i++)
+    {
+        vec4 wave = u_shock[i];
+        if (wave.w <= 0.0)
+            continue;
+
+        vec2 away = pixel - wave.xy;
+        float distance = length(away);
+        float band = wave.z*0.22 + 6.0;
+        float x = (distance - wave.z)/band;
+        float bell = exp(-x*x);
+        shift -= away/max(distance, 1.0)*wave.w*x*bell*2.0;
+        edge += bell*wave.w*0.004;
+    }
+
+    vec2 uv = v_texCoords + shift*texel;
+    vec3 scene = texture2D(u_texture, uv).rgb*(1.0 + edge);
+    vec3 glow = texture2D(u_normalsTex, uv).rgb*u_tint[1].rgb;
     if (u_post[0].w < 0.0)
     {
         gl_FragColor = vec4(glow*-u_post[0].w, 1.0);

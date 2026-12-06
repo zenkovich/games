@@ -1,0 +1,146 @@
+#include "o2/stdafx.h"
+#include "WeaponMath.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace WeaponMath
+{
+    Vector<int> AssignTeeth(const Vector<ToothCandidate>& candidates, int teeth)
+    {
+        Vector<int> result;
+        for (int i = 0; i < teeth; i++)
+            result.Add(-1);
+
+        std::vector<ToothCandidate> sorted(candidates.begin(), candidates.end());
+        std::stable_sort(sorted.begin(), sorted.end(),
+                         [](const ToothCandidate& a, const ToothCandidate& b) { return a.distance < b.distance; });
+
+        Vector<int> taken;
+        for (auto& candidate : sorted)
+        {
+            if (candidate.tooth < 0 || candidate.tooth >= teeth || result[candidate.tooth] >= 0 ||
+                taken.Contains(candidate.piece))
+            {
+                continue;
+            }
+
+            result[candidate.tooth] = candidate.piece;
+            taken.Add(candidate.piece);
+        }
+
+        for (auto& candidate : sorted)
+        {
+            if (candidate.tooth >= 0 && candidate.tooth < teeth && result[candidate.tooth] < 0)
+                result[candidate.tooth] = candidate.piece;
+        }
+
+        return result;
+    }
+
+    Vector<ArcJump> BuildArcChain(const Vector<Vec3F>& points, const Vector<int>& metal, int start, float range,
+                                  float metalRange, int jumps, int fork)
+    {
+        Vector<ArcJump> result;
+        if (start < 0 || start >= points.Count())
+            return result;
+
+        std::vector<char> reached((size_t)points.Count(), 0);
+        reached[(size_t)start] = 1;
+
+        Vector<int> queue;
+        queue.Add(start);
+        for (int head = 0; head < queue.Count() && result.Count() < jumps; head++)
+        {
+            int from = queue[head];
+            bool conductor = from < metal.Count() && metal[from] != 0;
+            float reach = conductor ? metalRange : range;
+            int forks = conductor ? fork + 1 : fork;
+
+            for (int k = 0; k < forks && result.Count() < jumps; k++)
+            {
+                int nearest = -1;
+                float best = reach*reach;
+                for (int i = 0; i < points.Count(); i++)
+                {
+                    if (reached[(size_t)i])
+                        continue;
+
+                    float distance = (points[i] - points[from]).SqrLength();
+                    if (distance <= best)
+                    {
+                        best = distance;
+                        nearest = i;
+                    }
+                }
+
+                if (nearest < 0)
+                    break;
+
+                reached[(size_t)nearest] = 1;
+                queue.Add(nearest);
+
+                ArcJump jump;
+                jump.from = from;
+                jump.to = nearest;
+                result.Add(jump);
+            }
+        }
+
+        return result;
+    }
+
+    void SplitChainShot(const Vec3F& muzzle, const Vec3F& velocity, float spacing, float spread, float spin,
+                        Vec3F& positionA, Vec3F& velocityA, Vec3F& positionB, Vec3F& velocityB)
+    {
+        Vec3F forward = velocity.Normalized();
+        if (forward.SqrLength() < 0.5f)
+            forward = Vec3F(0.0f, 1.0f, 0.0f);
+
+        Vec3F side = forward.Cross(Vec3F(0.0f, 0.0f, 1.0f));
+        if (side.SqrLength() < 0.0001f)
+            side = Vec3F(1.0f, 0.0f, 0.0f);
+
+        side = side.Normalized();
+        Vec3F flat = Vec3F(0.0f, 0.0f, 1.0f).Cross(side).Normalized();
+
+        positionA = muzzle - side*(spacing*0.5f);
+        positionB = muzzle + side*(spacing*0.5f);
+        velocityA = velocity - side*spread + flat*spin;
+        velocityB = velocity + side*spread - flat*spin;
+    }
+
+    int TakeStreamShots(float rate, float spin, float dt, float& carry)
+    {
+        carry += Math::Max(0.0f, rate*spin*dt);
+        int shots = (int)carry;
+        carry -= (float)shots;
+        return shots;
+    }
+
+    b3DistanceJointDef MakeRope(b3BodyId a, b3BodyId b, float length)
+    {
+        b3DistanceJointDef rope = b3DefaultDistanceJointDef();
+        rope.base.bodyIdA = a;
+        rope.base.bodyIdB = b;
+        rope.base.collideConnected = false;
+        rope.length = length;
+        rope.enableSpring = true;
+        rope.hertz = 0.0f;
+        rope.enableLimit = true;
+        rope.minLength = 0.0f;
+        rope.maxLength = length;
+        return rope;
+    }
+
+    void ChaseView(const Vec3F& position, const Vec3F& velocity, float back, float up, float ahead, Vec3F& eye,
+                   Vec3F& lookAt)
+    {
+        Vec3F forward = velocity.Normalized();
+        if (forward.SqrLength() < 0.5f)
+            forward = Vec3F(0.0f, 1.0f, 0.0f);
+
+        eye = position - forward*back + Vec3F(0.0f, 0.0f, up);
+        lookAt = position + forward*ahead;
+    }
+}

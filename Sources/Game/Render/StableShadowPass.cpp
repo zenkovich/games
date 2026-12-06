@@ -16,7 +16,7 @@ StableShadowPass::StableShadowPass()
 
 StableShadowPass::StableShadowPass(const StableShadowPass& other):
     ShadowMapPass(other), sizeStep(other.sizeStep), casterReach(other.casterReach),
-    redrawEveryFrame(other.redrawEveryFrame), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
+    redrawEveryFrame(other.redrawEveryFrame), dirtyInterval(other.dirtyInterval), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
     fragmentShader(other.fragmentShader)
 {
     mLightViewProj.Resize(16);
@@ -130,9 +130,14 @@ void StableShadowPass::Execute(RenderPassContext& context)
     mDepthScale = 1.0f/(depthFar - depthNear);
     mTexelSize = texel;
 
-    bool dirty = SceneLighting::TakeShadowsDirty();
-    if (moved || dirty || redrawEveryFrame || !mDrawn)
+    mPendingDirty = SceneLighting::TakeShadowsDirty() || mPendingDirty;
+    bool due = mPendingDirty && now - mLastDrawTime >= dirtyInterval;
+    if (moved || due || redrawEveryFrame || !mDrawn)
+    {
         DrawCasters(context, camera);
+        mPendingDirty = false;
+        mLastDrawTime = now;
+    }
 
     mReady = mDrawn;
     mShadowAvailable = mDrawn;

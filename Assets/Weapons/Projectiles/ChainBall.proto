@@ -1,0 +1,85 @@
+{
+    "mActor": {
+        "Type": "o2::RigidBody3D",
+        "Value": {
+            "mInheritDrawingDepthFromParent": false,
+            "mName": "chain ball",
+            "mSceneLayer": {
+                "Type": "o2::SceneLayer",
+                "Value": {
+                    "mName": "3D"
+                }
+            },
+            "Id": 4519745766506301107,
+            "Transform": {
+                "pivot": {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.0
+                }
+            },
+            "mIsBullet": true,
+            "Components": [
+                {
+                    "Type": "o2::Mesh3DComponent",
+                    "Data": {
+                        "mMeshAsset": {
+                            "id": "d059c9fbbe6f41adba232178735f6273",
+                            "path": "Weapons/Models/proj_chain_ball.obj"
+                        },
+                        "mTexture": {
+                            "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                            "path": "Weapons/Models/weapon_atlas.png"
+                        },
+                        "mId": 1806815177610637624
+                    }
+                },
+                {
+                    "Type": "o2::SphereCollider3D",
+                    "Data": {
+                        "mRadius": 22.0,
+                        "mDensity": 14.0,
+                        "mFriction": 0.5,
+                        "mId": 4986435722035408775
+                    }
+                },
+                {
+                    "Type": "Projectile",
+                    "Data": {
+                        "lifetime": 5.0,
+                        "pierce": 5,
+                        "pierceSpeedKeep": 0.9,
+                        "cutThickness": 75.0,
+                        "chainLength": 240.0,
+                        "chainSpacing": 60.0,
+                        "chainSpread": 430.0,
+                        "chainSpin": 700.0,
+                        "chainCuts": 14,
+                        "chainDamage": 2.6,
+                        "shockRadius": 70.0,
+                        "shockDamage": 3.0,
+                        "shockImpulse": 0.45,
+                        "hitEffect": {
+                            "id": "5740aa05ebad8762fe079423d2db3890",
+                            "path": "Effects/Hit.proto"
+                        },
+                        "cutEffect": {
+                            "id": "8d92dc33b35bd987ced84a4bda816319",
+                            "path": "Effects/WoodBreak.proto"
+                        },
+                        "mId": 2875738152818900761
+                    }
+                },
+                {
+                    "Type": "ChainLinks",
+                    "Data": {
+                        "links": 10,
+                        "linkWidth": 17.0,
+                        "wire": 5.5,
+                        "mId": 6757097863658073446
+                    }
+                }
+            ]
+        }
+    }
+}

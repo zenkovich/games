@@ -5,7 +5,7 @@
     0.75,
     0.92
   ],
-  "repeatFrom": 25,
+  "repeatFrom": 44,
   "coins": {
     "perStar": 40,
     "perLevel": 30,
@@ -21,6 +21,20 @@
     ],
     "ammoPerLevel": 0.5
   },
+  "chapters": [
+    {
+      "title": "Средневековье",
+      "from": 1
+    },
+    {
+      "title": "Промышленная эпоха",
+      "from": 38
+    },
+    {
+      "title": "Современность",
+      "from": 48
+    }
+  ],
   "levels": [
     {
       "name": "Хижина",
@@ -31,7 +45,9 @@
           "width": 7,
           "wall": "planks",
           "roof": "gable",
-          "barrels": 1
+          "barrels": 1,
+          "chests": 1,
+          "loot": 11
         }
       ],
       "weapons": {
@@ -47,7 +63,9 @@
           "width": 9,
           "wall": "adobe",
           "barrels": 1,
-          "shift": 3
+          "shift": 3,
+          "chests": 1,
+          "loot": 12
         }
       ],
       "weapons": {
@@ -64,7 +82,9 @@
           "width": 6,
           "wall": "sandstone",
           "barrels": 1,
-          "rise": 3
+          "rise": 3,
+          "chests": 1,
+          "loot": 13
         }
       ],
       "weapons": {
@@ -87,7 +107,9 @@
           "layout": "house",
           "width": 14,
           "wall": "planks",
-          "barrels": 2
+          "barrels": 2,
+          "chests": 1,
+          "loot": 14
         }
       ],
       "weapons": {
@@ -107,7 +129,9 @@
           "barrels": 1,
           "crates": 1,
           "rise": 4,
-          "shift": -3
+          "shift": -3,
+          "chests": 1,
+          "loot": 15
         }
       ],
       "weapons": {
@@ -133,7 +157,9 @@
           "width": 7,
           "wall": "stone",
           "barrels": 1,
-          "rise": 3
+          "rise": 3,
+          "chests": 1,
+          "loot": 16
         }
       ],
       "weapons": {
@@ -165,7 +191,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 300,
-          "rise": 2
+          "rise": 2,
+          "chests": 1,
+          "loot": 17
         }
       ],
       "weapons": {
@@ -198,7 +226,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 360,
-          "rise": 3
+          "rise": 3,
+          "chests": 1,
+          "loot": 18
         }
       ],
       "weapons": {
@@ -238,7 +268,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 340,
-          "rise": 9
+          "rise": 9,
+          "chests": 1,
+          "loot": 19
         }
       ],
       "weapons": {
@@ -273,7 +305,9 @@
           "wall": "granite",
           "barrels": 3,
           "budget": 360,
-          "rise": 5
+          "rise": 5,
+          "chests": 1,
+          "loot": 20
         }
       ],
       "weapons": {
@@ -317,7 +351,9 @@
           "crates": 1,
           "budget": 360,
           "rise": 4,
-          "shift": 3
+          "shift": 3,
+          "chests": 1,
+          "loot": 21
         }
       ],
       "weapons": {
@@ -361,7 +397,9 @@
           "barrels": 4,
           "crates": 2,
           "budget": 380,
-          "rise": 8
+          "rise": 8,
+          "chests": 1,
+          "loot": 22
         }
       ],
       "weapons": {
@@ -395,7 +433,9 @@
           "wall": "sandstone",
           "rise": 2,
           "shift": 4,
-          "barrels": 1
+          "barrels": 1,
+          "chests": 2,
+          "loot": 23
         }
       ],
       "weapons": {
@@ -426,7 +466,9 @@
           "width": 12,
           "wall": "stone",
           "barrels": 2,
-          "gap": 18
+          "gap": 18,
+          "chests": 2,
+          "loot": 24
         }
       ],
       "weapons": {
@@ -459,7 +501,9 @@
           "width": 7,
           "wall": "stone",
           "rise": 2,
-          "barrels": 1
+          "barrels": 1,
+          "chests": 2,
+          "loot": 25
         }
       ],
       "weapons": {
@@ -496,7 +540,9 @@
           "width": 7,
           "wall": "stone",
           "rise": 4,
-          "barrels": 1
+          "barrels": 1,
+          "chests": 2,
+          "loot": 26
         }
       ],
       "weapons": {
@@ -530,7 +576,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 360,
-          "rise": 2
+          "rise": 2,
+          "chests": 2,
+          "loot": 27
         }
       ],
       "weapons": {
@@ -563,7 +611,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 360,
-          "rise": 1
+          "rise": 1,
+          "chests": 2,
+          "loot": 28
         }
       ],
       "weapons": {
@@ -606,7 +656,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 340,
-          "rise": 6
+          "rise": 6,
+          "chests": 2,
+          "loot": 29
         }
       ],
       "weapons": {
@@ -639,7 +691,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 320,
-          "rise": 7
+          "rise": 7,
+          "chests": 2,
+          "loot": 30
         }
       ],
       "weapons": {
@@ -682,7 +736,9 @@
           "barrels": 2,
           "crates": 1,
           "budget": 300,
-          "rise": 2
+          "rise": 2,
+          "chests": 2,
+          "loot": 31
         }
       ],
       "weapons": {
@@ -717,7 +773,9 @@
           "wall": "granite",
           "barrels": 3,
           "budget": 360,
-          "gap": 18
+          "gap": 18,
+          "chests": 2,
+          "loot": 32
         }
       ],
       "weapons": {
@@ -756,7 +814,9 @@
           "glass": 1,
           "barrels": 3,
           "budget": 380,
-          "rise": 1
+          "rise": 1,
+          "chests": 2,
+          "loot": 33
         }
       ],
       "weapons": {
@@ -796,7 +856,9 @@
           "width": 12,
           "wall": "stone",
           "barrels": 2,
-          "rise": 3
+          "rise": 3,
+          "chests": 2,
+          "loot": 34
         }
       ],
       "weapons": {
@@ -832,7 +894,9 @@
           "wall": "granite",
           "barrels": 3,
           "budget": 360,
-          "rise": 4
+          "rise": 4,
+          "chests": 2,
+          "loot": 35
         }
       ],
       "weapons": {
@@ -866,7 +930,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 340,
-          "rise": 10
+          "rise": 10,
+          "chests": 2,
+          "loot": 36
         }
       ],
       "weapons": {
@@ -901,7 +967,9 @@
           "wall": "stone",
           "barrels": 3,
           "budget": 360,
-          "rise": 1
+          "rise": 1,
+          "chests": 2,
+          "loot": 37
         }
       ],
       "weapons": {
@@ -946,7 +1014,9 @@
           "wall": "granite",
           "barrels": 3,
           "budget": 380,
-          "rise": 6
+          "rise": 6,
+          "chests": 2,
+          "loot": 38
         }
       ],
       "weapons": {
@@ -982,7 +1052,9 @@
           "barrels": 5,
           "crates": 2,
           "budget": 360,
-          "rise": 1
+          "rise": 1,
+          "chests": 2,
+          "loot": 39
         }
       ],
       "weapons": {
@@ -1024,7 +1096,9 @@
           "wall": "stone",
           "barrels": 2,
           "budget": 360,
-          "rise": 3
+          "rise": 3,
+          "chests": 2,
+          "loot": 40
         }
       ],
       "weapons": {
@@ -1069,7 +1143,9 @@
           "wall": "granite",
           "barrels": 3,
           "budget": 380,
-          "rise": 4
+          "rise": 4,
+          "chests": 3,
+          "loot": 41
         }
       ],
       "weapons": {
@@ -1097,7 +1173,9 @@
           "barrels": 3,
           "crates": 1,
           "budget": 400,
-          "rise": 2
+          "rise": 2,
+          "chests": 3,
+          "loot": 42
         }
       ],
       "weapons": {
@@ -1144,7 +1222,9 @@
           "barrels": 3,
           "crates": 1,
           "budget": 400,
-          "rise": 7
+          "rise": 7,
+          "chests": 3,
+          "loot": 43
         }
       ],
       "weapons": {
@@ -1180,7 +1260,9 @@
           "barrels": 3,
           "crates": 2,
           "budget": 380,
-          "rise": 12
+          "rise": 12,
+          "chests": 3,
+          "loot": 44
         }
       ],
       "weapons": {
@@ -1223,7 +1305,9 @@
           "wall": "granite",
           "barrels": 3,
           "budget": 380,
-          "gap": 18
+          "gap": 18,
+          "chests": 3,
+          "loot": 45
         }
       ],
       "weapons": {
@@ -1271,7 +1355,9 @@
           "barrels": 4,
           "crates": 2,
           "budget": 420,
-          "rise": 5
+          "rise": 5,
+          "chests": 3,
+          "loot": 46
         }
       ],
       "weapons": {
@@ -1318,7 +1404,9 @@
           "barrels": 4,
           "crates": 2,
           "budget": 420,
-          "rise": 9
+          "rise": 9,
+          "chests": 3,
+          "loot": 47
         }
       ],
       "weapons": {
@@ -1333,6 +1421,776 @@
       },
       "water": "moat",
       "rocks": 1.4,
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Кирпичная мануфактура",
+      "terrain": "field",
+      "trees": 1.2,
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 14,
+          "span": 70,
+          "barrels": 1,
+          "budget": 140
+        },
+        {
+          "layout": "factory",
+          "width": 12,
+          "wall": "brick",
+          "iron": 0.3,
+          "barrels": 2,
+          "chests": 1,
+          "loot": 48
+        }
+      ],
+      "weapons": {
+        "cannon": 13,
+        "mortar": 2,
+        "flamethrower": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Ратуша",
+      "terrain": "terraces",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 14,
+          "span": 90,
+          "wall": "brick",
+          "barrels": 2,
+          "budget": 180
+        },
+        {
+          "layout": "keep",
+          "archetype": "row",
+          "width": 16,
+          "wall": "brick",
+          "glass": 1,
+          "iron": 0.4,
+          "barrels": 2,
+          "budget": 360,
+          "rise": 2,
+          "chests": 2,
+          "loot": 49
+        }
+      ],
+      "weapons": {
+        "cannon": 14,
+        "catapult": 2,
+        "rocket": 2,
+        "flamethrower": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Водокачка",
+      "terrain": "hills",
+      "trees": 1.3,
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 14,
+          "span": 70,
+          "wall": "sheet",
+          "barrels": 1,
+          "budget": 140
+        },
+        {
+          "layout": "watertower",
+          "width": 6,
+          "rise": 2,
+          "barrels": 2,
+          "chests": 1,
+          "loot": 50
+        }
+      ],
+      "weapons": {
+        "cannon": 12,
+        "ballista": 2,
+        "gatling": 3,
+        "flamethrower": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Железнодорожный мост",
+      "terrain": "field",
+      "water": "river",
+      "trees": 1.2,
+      "stages": [
+        {
+          "layout": "bridge",
+          "width": 18,
+          "barrels": 1,
+          "chests": 1,
+          "loot": 51
+        },
+        {
+          "layout": "factory",
+          "width": 14,
+          "wall": "brick",
+          "barrels": 2,
+          "crates": 1,
+          "gap": 18
+        }
+      ],
+      "weapons": {
+        "cannon": 14,
+        "mortar": 2,
+        "rocket": 2,
+        "gatling": 3
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Литейный цех",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "fort",
+          "width": 16,
+          "span": 90,
+          "wall": "brick",
+          "iron": 0.6,
+          "barrels": 2,
+          "budget": 300
+        },
+        {
+          "layout": "factory",
+          "width": 18,
+          "wall": "brick",
+          "iron": 0.6,
+          "barrels": 2,
+          "gas": 2,
+          "chests": 2,
+          "loot": 52
+        }
+      ],
+      "weapons": {
+        "cannon": 15,
+        "mortar": 2,
+        "flamethrower": 2,
+        "chainshot": 3
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Пакгаузы",
+      "terrain": "field",
+      "water": "lakes",
+      "stages": [
+        {
+          "layout": "hangar",
+          "width": 12,
+          "gas": 2,
+          "barrels": 1
+        },
+        {
+          "layout": "hangar",
+          "width": 16,
+          "rise": 1,
+          "gas": 2,
+          "crates": 1,
+          "chests": 2,
+          "loot": 53
+        }
+      ],
+      "weapons": {
+        "cannon": 13,
+        "rocket": 2,
+        "gatling": 3,
+        "chainshot": 3
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Пороховой завод",
+      "terrain": "terraces",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 16,
+          "span": 90,
+          "wall": "brick",
+          "barrels": 3,
+          "dynamite": 2,
+          "budget": 180
+        },
+        {
+          "layout": "factory",
+          "width": 14,
+          "wall": "brick",
+          "barrels": 3,
+          "crates": 2,
+          "dynamite": 3,
+          "rise": 2,
+          "chests": 2,
+          "loot": 54
+        }
+      ],
+      "weapons": {
+        "cannon": 13,
+        "fire": 2,
+        "mortar": 2,
+        "tesla": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Депо",
+      "terrain": "hills",
+      "trees": 1.2,
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 16,
+          "span": 80,
+          "wall": "sheet",
+          "barrels": 2,
+          "budget": 150
+        },
+        {
+          "layout": "hangar",
+          "width": 20,
+          "gas": 2,
+          "barrels": 1,
+          "rise": 1
+        },
+        {
+          "layout": "watertower",
+          "width": 7,
+          "rise": 3,
+          "chests": 2,
+          "loot": 55
+        }
+      ],
+      "weapons": {
+        "cannon": 19,
+        "gatling": 3,
+        "chainshot": 3,
+        "tesla": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Фабричный квартал",
+      "terrain": "valley",
+      "rocks": 1.2,
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 16,
+          "span": 100,
+          "wall": "brick",
+          "barrels": 2,
+          "budget": 200
+        },
+        {
+          "layout": "factory",
+          "width": 16,
+          "wall": "brick",
+          "iron": 0.5,
+          "barrels": 2,
+          "gas": 1
+        },
+        {
+          "layout": "factory",
+          "width": 18,
+          "wall": "brick",
+          "iron": 0.7,
+          "barrels": 2,
+          "gas": 2,
+          "rise": 3,
+          "chests": 3,
+          "loot": 56
+        }
+      ],
+      "weapons": {
+        "cannon": 21,
+        "mortar": 3,
+        "gatling": 3,
+        "chainshot": 3,
+        "flamethrower": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Стальной мост",
+      "terrain": "field",
+      "water": "river",
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 14,
+          "span": 70,
+          "wall": "sheet",
+          "barrels": 1,
+          "budget": 140
+        },
+        {
+          "layout": "bridge",
+          "width": 20,
+          "barrels": 2,
+          "chests": 1,
+          "loot": 57
+        },
+        {
+          "layout": "office",
+          "width": 8,
+          "floors": 3,
+          "gap": 18,
+          "barrels": 1,
+          "chests": 1,
+          "loot": 57
+        }
+      ],
+      "weapons": {
+        "cannon": 20,
+        "rocket": 3,
+        "tesla": 2,
+        "acid": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Контора",
+      "terrain": "field",
+      "trees": 1.1,
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 14,
+          "span": 80,
+          "wall": "concrete",
+          "barrels": 2,
+          "budget": 180
+        },
+        {
+          "layout": "office",
+          "width": 12,
+          "floors": 3,
+          "barrels": 1,
+          "gas": 1,
+          "chests": 2,
+          "loot": 58
+        }
+      ],
+      "weapons": {
+        "cannon": 14,
+        "gatling": 3,
+        "chainshot": 3,
+        "acid": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Бизнес-центр",
+      "terrain": "terraces",
+      "stages": [
+        {
+          "layout": "hangar",
+          "width": 12,
+          "gas": 2
+        },
+        {
+          "layout": "office",
+          "width": 16,
+          "floors": 4,
+          "rise": 2,
+          "barrels": 1,
+          "gas": 1,
+          "chests": 3,
+          "loot": 59
+        }
+      ],
+      "weapons": {
+        "cannon": 16,
+        "rocket": 3,
+        "tesla": 2,
+        "acid": 3
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Промзона",
+      "terrain": "field",
+      "water": "lakes",
+      "stages": [
+        {
+          "layout": "hangar",
+          "width": 16,
+          "gas": 3,
+          "barrels": 1
+        },
+        {
+          "layout": "factory",
+          "width": 18,
+          "wall": "brick",
+          "iron": 0.6,
+          "barrels": 2,
+          "gas": 1,
+          "rise": 1
+        },
+        {
+          "layout": "watertower",
+          "width": 6,
+          "rise": 2,
+          "chests": 2,
+          "loot": 60
+        }
+      ],
+      "weapons": {
+        "cannon": 21,
+        "gatling": 3,
+        "flamethrower": 3,
+        "saw": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Стеклянная башня",
+      "terrain": "field",
+      "trees": 1.1,
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 16,
+          "span": 90,
+          "wall": "concrete",
+          "barrels": 2,
+          "dynamite": 1,
+          "budget": 200
+        },
+        {
+          "layout": "skyscraper",
+          "width": 8,
+          "floors": 7,
+          "budget": 560,
+          "gas": 1,
+          "chests": 3,
+          "loot": 61
+        }
+      ],
+      "weapons": {
+        "cannon": 16,
+        "rocket": 3,
+        "chainshot": 3,
+        "acid": 2,
+        "saw": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Деловой квартал",
+      "terrain": "hills",
+      "stages": [
+        {
+          "layout": "office",
+          "width": 12,
+          "floors": 3,
+          "shift": -3,
+          "barrels": 1,
+          "gas": 1
+        },
+        {
+          "layout": "office",
+          "width": 16,
+          "floors": 5,
+          "rise": 2,
+          "gas": 2,
+          "chests": 3,
+          "loot": 62
+        }
+      ],
+      "weapons": {
+        "cannon": 17,
+        "gatling": 3,
+        "tesla": 3,
+        "saw": 3
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Небоскрёб",
+      "terrain": "valley",
+      "rocks": 1.2,
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 16,
+          "span": 80,
+          "wall": "sheet",
+          "barrels": 2,
+          "budget": 150
+        },
+        {
+          "layout": "skyscraper",
+          "width": 12,
+          "floors": 9,
+          "budget": 600,
+          "gas": 2,
+          "chests": 3,
+          "loot": 63
+        }
+      ],
+      "weapons": {
+        "cannon": 18,
+        "rocket": 3,
+        "chainshot": 3,
+        "acid": 3,
+        "saw": 3
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Порт",
+      "terrain": "field",
+      "water": "moat",
+      "stages": [
+        {
+          "layout": "hangar",
+          "width": 16,
+          "gas": 3,
+          "barrels": 2
+        },
+        {
+          "layout": "watertower",
+          "width": 6,
+          "rise": 1,
+          "dynamite": 1
+        },
+        {
+          "layout": "office",
+          "width": 12,
+          "floors": 4,
+          "gas": 2,
+          "dynamite": 1,
+          "chests": 3,
+          "loot": 64
+        }
+      ],
+      "weapons": {
+        "cannon": 22,
+        "mortar": 3,
+        "gatling": 3,
+        "tesla": 3,
+        "flamethrower": 2
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Корпорация",
+      "terrain": "terraces",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 16,
+          "span": 100,
+          "wall": "concrete",
+          "barrels": 2,
+          "dynamite": 2,
+          "budget": 200
+        },
+        {
+          "layout": "office",
+          "width": 16,
+          "floors": 5,
+          "rise": 2,
+          "gas": 2,
+          "chests": 2,
+          "loot": 65
+        },
+        {
+          "layout": "skyscraper",
+          "width": 12,
+          "floors": 10,
+          "budget": 620,
+          "rise": 4,
+          "gas": 2,
+          "chests": 2,
+          "loot": 65
+        }
+      ],
+      "weapons": {
+        "cannon": 24,
+        "rocket": 3,
+        "acid": 3,
+        "saw": 3,
+        "nuke": 1
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Мегаполис",
+      "terrain": "field",
+      "trees": 0.8,
+      "stages": [
+        {
+          "layout": "office",
+          "width": 12,
+          "floors": 4,
+          "shift": -4,
+          "gas": 2,
+          "barrels": 1
+        },
+        {
+          "layout": "skyscraper",
+          "width": 8,
+          "floors": 8,
+          "budget": 560,
+          "shift": 4,
+          "rise": 2,
+          "gas": 2,
+          "chests": 2,
+          "loot": 66
+        },
+        {
+          "layout": "skyscraper",
+          "width": 12,
+          "floors": 11,
+          "budget": 640,
+          "rise": 4,
+          "gas": 2,
+          "dynamite": 2,
+          "chests": 3,
+          "loot": 66
+        }
+      ],
+      "weapons": {
+        "cannon": 25,
+        "gatling": 3,
+        "chainshot": 3,
+        "tesla": 3,
+        "nuke": 1
+      },
+      "stars": [
+        0.3,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "name": "Последний небоскрёб",
+      "terrain": "cliff",
+      "rocks": 1.3,
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 18,
+          "span": 100,
+          "wall": "concrete",
+          "barrels": 2,
+          "dynamite": 3,
+          "budget": 220
+        },
+        {
+          "layout": "hangar",
+          "width": 16,
+          "gas": 3,
+          "dynamite": 1,
+          "rise": 2
+        },
+        {
+          "layout": "skyscraper",
+          "width": 12,
+          "floors": 12,
+          "budget": 680,
+          "rise": 6,
+          "gas": 2,
+          "dynamite": 2,
+          "chests": 5,
+          "loot": 67
+        }
+      ],
+      "weapons": {
+        "cannon": 27,
+        "mortar": 3,
+        "rocket": 3,
+        "tesla": 3,
+        "acid": 3,
+        "saw": 3,
+        "nuke": 2
+      },
       "stars": [
         0.3,
         0.5,
@@ -1515,6 +2373,140 @@
           "wall": "stone",
           "rise": 4,
           "shift": 4
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Стекло: офис",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "office",
+          "width": 12,
+          "floors": 4,
+          "chests": 2,
+          "loot": 20
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Сталь: водокачка",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "watertower",
+          "width": 6,
+          "chests": 1,
+          "loot": 20
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Листы: ангар",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "hangar",
+          "width": 16,
+          "gas": 2
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Кирпич: фабрика",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "factory",
+          "width": 18,
+          "wall": "brick",
+          "iron": 0.5,
+          "barrels": 1
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Небоскрёб",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "skyscraper",
+          "width": 12,
+          "floors": 9,
+          "budget": 560,
+          "chests": 2,
+          "loot": 30
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Мост",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "bridge",
+          "width": 18,
+          "chests": 1,
+          "loot": 20
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Взрывчатка",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "wall",
+          "width": 18,
+          "wall": "concrete",
+          "barrels": 2,
+          "crates": 2,
+          "dynamite": 3,
+          "gas": 3
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Сундуки",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "keep",
+          "archetype": "fortress",
+          "width": 16,
+          "wall": "brick",
+          "glass": 1,
+          "chests": 4,
+          "loot": 25
+        }
+      ],
+      "weapons": {},
+      "test": true
+    },
+    {
+      "name": "Забор из профлиста",
+      "terrain": "field",
+      "stages": [
+        {
+          "layout": "palisade",
+          "width": 16,
+          "wall": "sheet"
         }
       ],
       "weapons": {},

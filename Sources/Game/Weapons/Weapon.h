@@ -4,11 +4,24 @@
 #include "o2/Scene/ActorLinkRef.h"
 #include "o2/Scene/Component.h"
 
+#include "Castle/Castle.h"
+
 using namespace o2;
+
+// Where and how the selected weapon is aimed now: what a shot of it is made from
+struct WeaponAim
+{
+    Vec3F       muzzle;
+    Vec3F       velocity; // Launch velocity, world units a second
+    Vec3F       target;   // The aimed point
+    Vec3F       eye;      // The camera
+    Ref<Castle> castle;
+};
 
 // One of the player's weapons: its balance, the projectile it fires and the parts of its model that
 // follow the aim. The model turns around Z on the weapon actor itself; the pitch pivot is its child
-// and tilts around X, the muzzle is a child of the pivot
+// and tilts around X, the muzzle is a child of the pivot. A held weapon fires while the finger is down: one
+// shot of its ammo is a burst. A weapon that fires no projectile - a flame, a discharge - does its shot itself
 class Weapon: public Component
 {
 public:
@@ -23,6 +36,11 @@ public:
     float reloadTime = 0.7f;      // Seconds before the next shot @SERIALIZABLE @EDITOR_PROPERTY
     float markRadius = 90.0f;     // Radius of the aim mark laid on the aimed place, world units @SERIALIZABLE @EDITOR_PROPERTY
 
+    bool  held = false;           // Fires while the finger is down; a burst spends one shot of the ammo @SERIALIZABLE @EDITOR_PROPERTY
+    float fireRate = 12.0f;       // Projectiles a second of a held weapon at full spin @SERIALIZABLE @EDITOR_PROPERTY
+    float spinUpTime = 0.6f;      // Seconds a held weapon takes to come to full spin @SERIALIZABLE @EDITOR_PROPERTY
+    float burstTime = 2.0f;       // Longest burst, seconds @SERIALIZABLE @EDITOR_PROPERTY
+
     int   upgrade = 0;            // Level of the upgrade, 0..4 @SERIALIZABLE @EDITOR_PROPERTY
     float damageGrowth = 0.25f;   // Damage added by every level, share of the base @SERIALIZABLE @EDITOR_PROPERTY
     float reachGrowth = 0.1f;     // Radius of the blasts and the shocks added by every level @SERIALIZABLE @EDITOR_PROPERTY
@@ -32,6 +50,13 @@ public:
 
     LinkRef<Actor> pitchPivot; // Child that tilts up and down with the aim @SERIALIZABLE @EDITOR_PROPERTY
     LinkRef<Actor> muzzle;     // Child of the pivot where the projectiles appear @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Actor> loaded;     // The shot lying in the weapon: hidden when it flies, back when reloaded @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Actor> spinner;    // Part that spins up with the fire: barrels, a disc @SERIALIZABLE @EDITOR_PROPERTY
+
+    Vec3F spinAxis = Vec3F(0.0f, 1.0f, 0.0f); // Axis the spinner turns around, in its own space @SERIALIZABLE @EDITOR_PROPERTY
+    float spinSpeed = 25.0f;  // Radians a second of the spinner at full spin @SERIALIZABLE @EDITOR_PROPERTY
+    float idleSpin = 0.0f;    // Spin kept while the weapon is in hands and silent @SERIALIZABLE @EDITOR_PROPERTY
+    float spinDown = 1.2f;    // Seconds the spin takes to die down @SERIALIZABLE @EDITOR_PROPERTY
 
     String fireAnimation = String("fire"); // State of the weapon's AnimationComponent played on a shot @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -57,14 +82,42 @@ public:
     // Plays the fire animation of the model and spawns the fire effect at the muzzle
     void PlayFire(const Vec3F& muzzlePosition, const Quat& heading);
 
+    // Shows or hides the shot lying in the weapon
+    void ShowLoaded(bool visible);
+
+    // Spins the spinner up towards the share of its full speed, 0..1, over the spin up time
+    void SpinUp(float dt);
+
+    // Returns the share of the full spin, 0..1
+    float GetSpin() const;
+
+    // Returns how many times the upgrades make the damage and the reach of its own shots
+    float GetDamageScale() const;
+    float GetReachScale() const;
+
+    // Fires a shot of its own instead of a projectile; false lets the controller launch the projectile
+    virtual bool Discharge(const WeaponAim& aim);
+
+    // Called every frame of the burst of a held weapon without a projectile
+    virtual void Stream(const WeaponAim& aim, float dt);
+
+    // Called when the burst of a held weapon is over
+    virtual void EndStream();
+
+    // Called every frame while the weapon is in hands: the spinner slows down, the effects fade
+    virtual void UpdateWeapon(float dt, const Vec3F& eye);
+
     SERIALIZABLE(Weapon);
     CLONEABLE_REF(Weapon);
 
-private:
-    int  mAmmoLeft = 0;
-    bool mStarted = false;
+protected:
+    int   mAmmoLeft = 0;
+    bool  mStarted = false;
+    float mSpin = 0.0f;
+    float mSpinAngle = 0.0f;
+    bool  mSpinning = false; // Spun up this frame
 
-private:
+protected:
     void OnStart() override;
 
     REF_COUNTERABLE_IMPL(Component);
@@ -87,6 +140,10 @@ CLASS_FIELDS_META(Weapon)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(spread);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(reloadTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90.0f).NAME(markRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(held);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(12.0f).NAME(fireRate);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(spinUpTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.0f).NAME(burstTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(upgrade);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.25f).NAME(damageGrowth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.1f).NAME(reachGrowth);
@@ -94,9 +151,18 @@ CLASS_FIELDS_META(Weapon)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fireEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pitchPivot);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(muzzle);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(loaded);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(spinner);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Vec3F(0.0f, 1.0f, 0.0f)).NAME(spinAxis);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(25.0f).NAME(spinSpeed);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(idleSpin);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(spinDown);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("fire")).NAME(fireAnimation);
-    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mAmmoLeft);
-    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mStarted);
+    FIELD().PROTECTED().DEFAULT_VALUE(0).NAME(mAmmoLeft);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mStarted);
+    FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mSpin);
+    FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mSpinAngle);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mSpinning);
 }
 END_META;
 CLASS_METHODS_META(Weapon)
@@ -109,7 +175,16 @@ CLASS_METHODS_META(Weapon)
     FUNCTION().PUBLIC().SIGNATURE(bool, TakeShot, bool);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, AimAt, const Vec3F&);
     FUNCTION().PUBLIC().SIGNATURE(void, PlayFire, const Vec3F&, const Quat&);
-    FUNCTION().PRIVATE().SIGNATURE(void, OnStart);
+    FUNCTION().PUBLIC().SIGNATURE(void, ShowLoaded, bool);
+    FUNCTION().PUBLIC().SIGNATURE(void, SpinUp, float);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetSpin);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetDamageScale);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetReachScale);
+    FUNCTION().PUBLIC().SIGNATURE(bool, Discharge, const WeaponAim&);
+    FUNCTION().PUBLIC().SIGNATURE(void, Stream, const WeaponAim&, float);
+    FUNCTION().PUBLIC().SIGNATURE(void, EndStream);
+    FUNCTION().PUBLIC().SIGNATURE(void, UpdateWeapon, float, const Vec3F&);
+    FUNCTION().PROTECTED().SIGNATURE(void, OnStart);
 }
 END_META;
 // --- END META ---

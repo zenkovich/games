@@ -106,6 +106,16 @@ namespace PhysicsUtils
         }
     }
 
+    // Box3D prepares a joint with its second body awake: a static body goes first
+    inline void OrderWeldBodies(b3WeldJointDef& weld)
+    {
+        if (b3Body_GetType(weld.base.bodyIdB) != b3_staticBody || b3Body_GetType(weld.base.bodyIdA) == b3_staticBody)
+            return;
+
+        std::swap(weld.base.bodyIdA, weld.base.bodyIdB);
+        std::swap(weld.base.localFrameA, weld.base.localFrameB);
+    }
+
     // Hit events of the last physics step; the signature tells a new step from the one already seen
     inline b3ContactEvents GetHits(UInt64& signature)
     {

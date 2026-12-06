@@ -1,9 +1,11 @@
 #include "o2/stdafx.h"
 #include "WeaponController.h"
 
+#include "Camera/SlowMotion.h"
 #include "Physics/PhysicsUtils.h"
 #include "Effects/EffectPool.h"
 #include "Render/SceneLighting.h"
+#include "Weapons/WeaponMath.h"
 #include "o2/Scene/Components/AnimationComponent.h"
 #include "o2/Scene/Scene.h"
 
@@ -31,15 +33,32 @@ void WeaponController::OnUpdate(float dt)
         HideAim();
     }
 
+    SlowMotion::Update();
+
     mReload = Math::Max(0.0f, mReload - dt);
+    UpdateGround();
     UpdateProjectiles();
+    UpdateWaves(dt);
+    mCorrosion.Update(dt);
+    UpdateChase();
+
+    Vec3F eye = GetActor()->transform->GetWorldPosition() + Vec3F(0.0f, -1000.0f, 400.0f);
+    if (auto cameraActor = camera.Get())
+        eye = cameraActor->transform->GetWorldPosition();
+
+    if (auto weapon = GetWeapon(mSelected))
+    {
+        weapon->UpdateWeapon(dt, eye);
+        if (mReload <= 0.0f && !mBursting && (weapon->GetAmmoLeft() > 0 || mEndless) && !IsHookActive())
+            weapon->ShowLoaded(true);
+    }
 
     Vec3F base = GetActor()->transform->GetWorldPosition();
     Vec3F around(shadowFocus, shadowFocus, 0.0f);
     SceneLighting::SetFocusPart(SceneLighting::batteryPart, base - around, base + around + Vec3F(0.0f, 0.0f, shadowFocus));
 
     // The turning barrel and the shots in the air move their shadows
-    if (mAiming || demoAim || !mShots.IsEmpty())
+    if (mAiming || demoAim || !mShots.IsEmpty() || mBursting)
         SceneLighting::MarkShadowsDirty();
 
     auto area = aimArea.Get();
@@ -54,6 +73,7 @@ void WeaponController::OnUpdate(float dt)
         if (mAiming)
         {
             mAiming = false;
+            EndBurst();
             HideAim();
         }
 
@@ -66,6 +86,7 @@ void WeaponController::OnUpdate(float dt)
         if (mAiming)
         {
             mAiming = false;
+            EndBurst();
             HideAim();
         }
 
@@ -86,12 +107,30 @@ void WeaponController::OnUpdate(float dt)
 
     UpdateAim();
 
+    auto weapon = GetWeapon(mSelected);
+    bool held = weapon && weapon->held;
+    if (held)
+    {
+        if (pressed)
+            StartBurst();
+
+        if (mBursting)
+        {
+            UpdateBurst(dt);
+
+            // The stream shows the way itself; the mark stays
+            if (auto line = trajectory.Get())
+                line->Hide();
+        }
+    }
+
     // A press broken by the events system ends the aim without a shot
     if (released || !area->IsDown())
     {
-        if (released)
+        if (released && !held)
             Fire();
 
+        EndBurst();
         mAiming = false;
         HideAim();
     }
@@ -144,6 +183,9 @@ void WeaponController::SelectWeapon(int index)
             }
         }
     }
+
+    if (index != mSelected)
+        EndBurst();
 
     mSelected = index;
 
@@ -212,6 +254,17 @@ void WeaponController::ClearProjectiles()
     }
 
     mShots.Clear();
+    mWaves.Clear();
+    mCorrosion.Clear();
+    EndBurst();
+
+    mBlastSlow = 0.0f;
+    SlowMotion::Set("blast", 1.0f);
+    SlowMotion::Set("rocket", 1.0f);
+    mChased = nullptr;
+    mChasing = false;
+    mChaseWeight = 0.0f;
+    RestoreCamera();
 }
 
 bool WeaponController::IsAiming() const
@@ -296,6 +349,52 @@ String WeaponController::GetControlHint() const
     return String("split");
 }
 
+void WeaponController::ReleaseHook()
+{
+    for (auto& shot : mShots)
+    {
+        if (shot.projectile->HasRope())
+            shot.projectile->Release();
+    }
+
+    ShowRope();
+}
+
+bool WeaponController::IsHookActive() const
+{
+    for (auto& shot : mShots)
+    {
+        if (shot.projectile->HasRope())
+            return true;
+    }
+
+    return false;
+}
+
+int WeaponController::GetHookTeeth() const
+{
+    int count = 0;
+    for (auto& shot : mShots)
+        count += shot.projectile->GetBitingTeeth();
+
+    return count;
+}
+
+bool WeaponController::IsFollowingShot() const
+{
+    return mChaseWeight > 0.0f || mChasing;
+}
+
+int WeaponController::GetCorrodingPieces() const
+{
+    return mCorrosion.GetCount();
+}
+
+bool WeaponController::IsBursting() const
+{
+    return mBursting;
+}
+
 // The last shot fired that obeys the finger now
 Ref<Projectile> WeaponController::GetControlled() const
 {
@@ -333,7 +432,7 @@ bool WeaponController::UpdateControl()
     else if (shot->guided)
     {
         Vec3F target;
-        if (down && FindTarget(target))
+        if (down && FindTarget(target, false))
             shot->Steer(target);
         else
             shot->StopSteering();
@@ -368,7 +467,7 @@ void WeaponController::ShowRope()
     }
 
     Vec3F from = hooked->GetRopeAnchor();
-    Vec3F to = hooked->GetPosition();
+    Vec3F to = hooked->GetRopeEnd();
     float sag = hooked->IsPulling() ? ropeSag*0.1f : ropeSag;
     int count = Math::Max(ropePoints, 2);
 
@@ -386,7 +485,7 @@ void WeaponController::ShowRope()
     line->Show(points, eye);
 }
 
-bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
+bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction, bool lifted)
 {
     auto cameraActor = camera.Get();
     auto area = aimArea.Get();
@@ -395,7 +494,7 @@ bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
 
     // Both cameras fill the same view, so a point of the HUD frame is the same point of the 3D one.
     // The camera looks along its -Z
-    Vec2F cursor = GetCursor();
+    Vec2F cursor = GetCursor(lifted);
     float tangent = std::tan(cameraActor->GetFov()*0.5f);
     Vec3F local(cursor.x*tangent*area->GetAspect(), cursor.y*tangent, -1.0f);
 
@@ -405,20 +504,21 @@ bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction)
     return true;
 }
 
-// The point a finger aims at stands a little above it, out from under the finger
-Vec2F WeaponController::GetCursor() const
+// The point a finger aims at stands a little above it, out from under the finger; a steered shot goes right to
+// the finger
+Vec2F WeaponController::GetCursor(bool lifted) const
 {
     if (demoAim && !mAiming)
         return demoCursor;
 
     auto area = aimArea.Get();
-    return area ? area->GetCursor() + Vec2F(0.0f, aimLift) : Vec2F();
+    return area ? area->GetCursor() + Vec2F(0.0f, lifted ? aimLift : 0.0f) : Vec2F();
 }
 
-bool WeaponController::FindTarget(Vec3F& target)
+bool WeaponController::FindTarget(Vec3F& target, bool lifted)
 {
     Vec3F origin, direction;
-    if (!GetCursorRay(origin, direction))
+    if (!GetCursorRay(origin, direction, lifted))
         return false;
 
     const float reach = 30000.0f;
@@ -548,18 +648,66 @@ void WeaponController::HideAim()
     SceneLighting::SetAimMark(SceneLighting::AimMark());
 }
 
+WeaponAim WeaponController::MakeAim() const
+{
+    WeaponAim aim;
+    aim.muzzle = mMuzzle;
+    aim.velocity = mVelocity;
+    aim.target = mTarget;
+    aim.castle = castle.GetRef();
+    aim.eye = mMuzzle + Vec3F(0.0f, -1000.0f, 400.0f);
+    if (auto cameraActor = camera.Get())
+        aim.eye = cameraActor->transform->GetWorldPosition();
+
+    return aim;
+}
+
 void WeaponController::Fire()
 {
     auto weapon = GetWeapon(mSelected);
-    if (!weapon || mReload > 0.0f || !weapon->projectile)
+    if (!weapon || mReload > 0.0f)
         return;
+
+    WeaponAim aim = MakeAim();
+    if (!weapon->projectile)
+    {
+        if (!weapon->TakeShot(mEndless))
+            return;
+
+        mReload = weapon->reloadTime;
+        mShotsFired++;
+        weapon->Discharge(aim);
+
+        Vec3F forward = mVelocity.Normalized();
+        Quat heading = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), std::atan2(-forward.x, forward.y))*
+            Quat::FromAxisAngle(Vec3F(1.0f, 0.0f, 0.0f), std::asin(Math::Clamp(forward.z, -1.0f, 1.0f)));
+        weapon->PlayFire(mMuzzle, heading);
+        PlayShake(shotShake);
+        return;
+    }
 
     if (!weapon->TakeShot(mEndless))
         return;
 
     mReload = weapon->reloadTime;
     mShotsFired++;
+    weapon->ShowLoaded(false);
+    LaunchVolley(weapon, Math::Max(1, weapon->shots));
+    PlayShake(shotShake);
 
+    if (debugLog)
+    {
+        Vec2F cursor = aimArea ? aimArea.Get()->GetCursor() : Vec2F();
+        o2Debug.LogStr(String("Shot: cursor ") + String(cursor) + ", muzzle " + String(mMuzzle.x) + " " +
+                       String(mMuzzle.y) + " " + String(mMuzzle.z) + ", velocity " + String(mVelocity.x) + " " +
+                       String(mVelocity.y) + " " + String(mVelocity.z));
+    }
+}
+
+// The projectiles of one shot leave the muzzle along the aim, scattered by the spread of the weapon; the
+// balls of a chain shot leave in pairs joined by their chain
+void WeaponController::LaunchVolley(const Ref<Weapon>& weapon, int count)
+{
     float speed = mVelocity.Length();
     Vec3F forward = mVelocity.Normalized();
     Vec3F side = forward.Cross(Vec3F(0.0f, 0.0f, 1.0f)).Normalized();
@@ -569,35 +717,109 @@ void WeaponController::Fire()
     Quat heading = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), std::atan2(-forward.x, forward.y))*
         Quat::FromAxisAngle(Vec3F(1.0f, 0.0f, 0.0f), std::asin(Math::Clamp(forward.z, -1.0f, 1.0f)));
 
-    int shots = Math::Max(1, weapon->shots);
-    for (int i = 0; i < shots; i++)
+    const ActorAsset* source = weapon->projectile.Get();
+    Ref<Projectile> prototype;
+    if (source && source->GetActor())
+        prototype = source->GetActor()->GetComponent<Projectile>();
+
+    for (int i = 0; i < count; i++)
     {
         Vec3F velocity = mVelocity;
         Vec3F position = mMuzzle;
 
-        if (shots > 1)
+        if (count > 1 || weapon->spread > 0.0f)
         {
             float around = Math::Random(0.0f, Math::PI()*2.0f);
             float away = std::tan(Math::Deg2rad(weapon->spread))*std::sqrt(Math::Random(0.0f, 1.0f));
             Vec3F scatter = side*std::cos(around) + up*std::sin(around);
 
             velocity = (forward + scatter*away).Normalized()*(speed*Math::Random(0.95f, 1.05f));
-            position += scatter*Math::Random(0.0f, 18.0f);
+            if (count > 1)
+                position += scatter*Math::Random(0.0f, 18.0f);
         }
 
-        if (auto shot = LaunchShot(weapon->projectile.Get(), position, heading, velocity))
+        if (prototype && prototype->chainLength > 0.0f)
+        {
+            Vec3F positionA, velocityA, positionB, velocityB;
+            WeaponMath::SplitChainShot(position, velocity, prototype->chainSpacing, prototype->chainSpread,
+                                       prototype->chainSpin, positionA, velocityA, positionB, velocityB);
+
+            auto first = LaunchShot(source, positionA, heading, velocityA);
+            auto second = LaunchShot(source, positionB, heading, velocityB);
+            if (first && second)
+            {
+                first->SetChainPartner(second, true);
+                second->SetChainPartner(first, false);
+            }
+
+            continue;
+        }
+
+        if (auto shot = LaunchShot(source, position, heading, velocity))
             shot->SetRopeAnchor(mMuzzle);
     }
 
     weapon->PlayFire(mMuzzle, heading);
-    PlayShake(shotShake);
+}
 
-    if (debugLog)
+// A held weapon spends one shot of its ammo on a burst, which lasts while the finger is down
+void WeaponController::StartBurst()
+{
+    auto weapon = GetWeapon(mSelected);
+    if (!weapon || !weapon->held || mBursting || mReload > 0.0f)
+        return;
+
+    if (!weapon->TakeShot(mEndless))
+        return;
+
+    mBursting = true;
+    mBurstTime = 0.0f;
+    mStreamCarry = 0.7f;
+    mStreamShake = 0.0f;
+    mShotsFired++;
+}
+
+void WeaponController::UpdateBurst(float dt)
+{
+    auto weapon = GetWeapon(mSelected);
+    if (!weapon)
+        return;
+
+    weapon->SpinUp(dt);
+    mBurstTime += dt;
+
+    if (weapon->projectile)
     {
-        Vec2F cursor = aimArea ? aimArea.Get()->GetCursor() : Vec2F();
-        o2Debug.LogStr(String("Shot: cursor ") + String(cursor) + ", muzzle " + String(mMuzzle.x) + " " +
-                       String(mMuzzle.y) + " " + String(mMuzzle.z) + ", velocity " + String(mVelocity.x) + " " +
-                       String(mVelocity.y) + " " + String(mVelocity.z));
+        // The barrels give the first rounds as soon as they turn
+        float spin = Math::Max(0.25f, weapon->GetSpin());
+        int count = WeaponMath::TakeStreamShots(weapon->fireRate, spin, dt, mStreamCarry);
+        if (count > 0)
+            LaunchVolley(weapon, count);
+    }
+    else
+        weapon->Stream(MakeAim(), dt);
+
+    mStreamShake -= dt;
+    if (mStreamShake <= 0.0f)
+    {
+        mStreamShake = 0.3f;
+        PlayShake(shotShake);
+    }
+
+    if (mBurstTime >= weapon->burstTime)
+        EndBurst();
+}
+
+void WeaponController::EndBurst()
+{
+    if (!mBursting)
+        return;
+
+    mBursting = false;
+    if (auto weapon = GetWeapon(mSelected))
+    {
+        weapon->EndStream();
+        mReload = weapon->reloadTime;
     }
 }
 
@@ -673,14 +895,205 @@ void WeaponController::UpdateProjectiles()
         if (mShots[i].projectile->TakeSplit())
             SplitCluster(mShots[i].projectile);
 
-        if (mShots[i].projectile->TakeExplosion())
+        auto& projectile = mShots[i].projectile;
+        if (projectile->TakeExplosion())
+        {
             PlayShake(explosionShake);
+            if (projectile->shockwaveRadius > 0.0f)
+            {
+                Wave wave;
+                wave.center = projectile->GetPosition();
+                wave.radius = projectile->shockwaveRadius;
+                wave.impulse = projectile->shockwaveImpulse;
+                wave.time = Math::Max(projectile->shockwaveTime, 0.05f);
+                wave.cloud = projectile->cloudEffect;
+                wave.cloudDelay = projectile->cloudDelay;
+                wave.cloudHeight = projectile->cloudHeight;
+                mWaves.Add(wave);
+                mBlastSlow = blastSlowTime;
+            }
+        }
+
+        Vec3F splash;
+        if (projectile->TakeSplash(splash))
+        {
+            mCorrosion.Add(castle.GetRef(), splash, projectile->corrodeRadius, projectile->corrodeDamage,
+                           projectile->corrodeTime, projectile->corrodeEffect);
+        }
 
         if (mShots[i].projectile->IsDead())
         {
             mSpares.Add(mShots[i]);
             mShots.RemoveAt(i);
         }
+    }
+}
+
+// The battery stands on the highest ground under it, wherever the player has been moved
+void WeaponController::UpdateGround()
+{
+    auto castleComponent = castle.Get();
+    if (!castleComponent)
+        return;
+
+    Vec3F position = GetActor()->transform->GetWorldPosition();
+    Vec2F at(position.x, position.y);
+    if ((at - mGroundAt).SqrLength() < 1.0f)
+        return;
+
+    mGroundAt = at;
+    float ground = castleComponent->GetGroundHeight(at.x, at.y);
+    for (int i = 0; i < 8; i++)
+    {
+        float angle = Math::PI()*0.25f*(float)i;
+        Vec2F point = at + Vec2F(std::cos(angle), std::sin(angle))*footprint;
+        ground = Math::Max(ground, castleComponent->GetGroundHeight(point.x, point.y));
+    }
+
+    GetActor()->transform->SetWorldPosition(Vec3F(at.x, at.y, ground));
+}
+
+// The wave of a great blast runs out from it, throwing everything it passes outwards, weaker the further it
+// goes; the game slows down a moment to show it
+void WeaponController::UpdateWaves(float dt)
+{
+    float realDelta = SlowMotion::GetRealDelta();
+    if (mBlastSlow > 0.0f)
+    {
+        mBlastSlow -= realDelta;
+        SlowMotion::Set("blast", mBlastSlow > 0.0f ? blastSlowMotion : 1.0f);
+    }
+
+    auto castleComponent = castle.Get();
+    for (int i = mWaves.Count() - 1; i >= 0; i--)
+    {
+        Wave& wave = mWaves[i];
+        wave.age += dt;
+        wave.pulse -= dt;
+
+        if (!wave.cloudShown && wave.age >= wave.cloudDelay)
+        {
+            wave.cloudShown = true;
+            EffectPool::Play(wave.cloud, wave.center + Vec3F(0.0f, 0.0f, wave.cloudHeight));
+        }
+
+        if ((wave.age >= wave.time && wave.cloudShown) || !castleComponent)
+        {
+            mWaves.RemoveAt(i);
+            continue;
+        }
+
+        if (wave.pulse > 0.0f || wave.age >= wave.time)
+            continue;
+
+        wave.pulse = 0.07f;
+        float share = wave.age/wave.time;
+        float radius = wave.radius*Math::Max(0.15f, share);
+        castleComponent->Push(wave.center, radius, wave.impulse*(1.0f - share));
+        castleComponent->Ignite(wave.center, radius*0.45f);
+        SceneLighting::MarkShadowsDirty();
+    }
+}
+
+// A steered shot that asks for it takes the camera along: it flies behind and above it looking ahead, eased in
+// real time while the game is slowed down; after the shot is over the camera watches the place a moment, then
+// flies back to its own pose. The camera's own pose is kept and given back exactly
+void WeaponController::UpdateChase()
+{
+    auto cameraActor = camera.Get();
+    if (!cameraActor)
+        return;
+
+    float realDelta = SlowMotion::GetRealDelta();
+    auto followed = GetControlled();
+    if (followed && !(followed->guided && followed->followCamera))
+        followed = nullptr;
+
+    if (followed)
+    {
+        if (!mChasing)
+        {
+            if (!mCameraMoved)
+            {
+                mRestPosition = cameraActor->transform->GetPosition();
+                mRestRotation = cameraActor->transform->GetRotation();
+                mChaseEye = cameraActor->transform->GetWorldPosition();
+                mChaseLook = followed->GetPosition();
+            }
+
+            mChasing = true;
+        }
+
+        mChased = followed;
+        mChaseHoldLeft = chaseHold;
+        if (followed->GetVelocity().SqrLength() > 1.0f)
+            mChaseCourse = followed->GetVelocity().Normalized();
+        SlowMotion::Set("rocket", followed->slowMotion);
+
+        Vec3F eye, look;
+        WeaponMath::ChaseView(followed->GetPosition(), followed->GetVelocity(), chaseBack, chaseUp, chaseAhead, eye, look);
+        float smooth = 1.0f - std::exp(-realDelta/Math::Max(chaseLag, 0.001f));
+        mChaseEye = Math::Lerp(mChaseEye, eye, smooth);
+        mChaseLook = Math::Lerp(mChaseLook, look, smooth);
+        mChaseWeight = Math::Min(1.0f, mChaseWeight + realDelta/Math::Max(chaseBlend, 0.01f));
+    }
+    else if (mChasing || mChaseWeight > 0.0f)
+    {
+        mChasing = false;
+        SlowMotion::Set("rocket", 1.0f);
+
+        // The camera backs off from the blast and watches it
+        if (mChaseHoldLeft > 0.0f)
+        {
+            mChaseHoldLeft -= realDelta;
+            if (auto last = mChased.Lock())
+                mChaseLook = Math::Lerp(mChaseLook, last->GetPosition(), Math::Min(1.0f, realDelta*4.0f));
+
+            Vec3F course = Vec3F(mChaseCourse.x, mChaseCourse.y, 0.0f);
+            course = course.SqrLength() > 0.01f ? course.Normalized() : Vec3F(0.0f, 1.0f, 0.0f);
+            Vec3F watch = mChaseLook - course*watchBack + Vec3F(0.0f, 0.0f, watchUp);
+            mChaseEye = Math::Lerp(mChaseEye, watch, Math::Min(1.0f, realDelta*3.0f));
+        }
+        else
+            mChaseWeight = Math::Max(0.0f, mChaseWeight - realDelta/Math::Max(chaseBlend, 0.01f));
+    }
+
+    if (mChaseWeight <= 0.0f)
+    {
+        RestoreCamera();
+        return;
+    }
+
+    auto parent = cameraActor->GetParent().Lock();
+    Vec3F restPosition = mRestPosition;
+    Quat restRotation = mRestRotation;
+    if (parent)
+    {
+        restRotation = parent->transform->GetWorldRotation()*mRestRotation;
+        restPosition = parent->transform->GetWorldPosition() + parent->transform->GetWorldRotation()*mRestPosition;
+    }
+
+    // The camera looks along its -Z
+    Vec3F look = mChaseLook - mChaseEye;
+    Quat chaseRotation = look.SqrLength() > 1.0f ? Quat::LookRotation(-look, Vec3F(0.0f, 0.0f, 1.0f)) : restRotation;
+
+    float weight = mChaseWeight*mChaseWeight*(3.0f - 2.0f*mChaseWeight);
+    cameraActor->transform->SetWorldPosition(Math::Lerp(restPosition, mChaseEye, weight));
+    cameraActor->transform->SetWorldRotation(Quat::Slerp(restRotation, chaseRotation, weight));
+    mCameraMoved = true;
+    SceneLighting::MarkShadowsDirty();
+}
+
+void WeaponController::RestoreCamera()
+{
+    if (!mCameraMoved)
+        return;
+
+    mCameraMoved = false;
+    if (auto cameraActor = camera.Get())
+    {
+        cameraActor->transform->SetPosition(mRestPosition);
+        cameraActor->transform->SetRotation(mRestRotation);
     }
 }
 

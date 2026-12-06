@@ -21,22 +21,17 @@
             "mIsBullet": true,
             "Components": [
                 {
-                    "Type": "o2::MeshPrimitiveComponent",
+                    "Type": "o2::Mesh3DComponent",
                     "Data": {
-                        "mSize": {
-                            "x": 52.0,
-                            "y": 52.0,
-                            "z": 52.0
+                        "mMeshAsset": {
+                            "id": "7a7ff8bf9f5941aa9f3ba24c3f788950",
+                            "path": "Weapons/Models/proj_fire_pot.obj"
                         },
-                        "mColor": {
-                            "r": 196,
-                            "g": 112,
-                            "b": 62,
-                            "a": 255
+                        "mTexture": {
+                            "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                            "path": "Weapons/Models/weapon_atlas.png"
                         },
-                        "mPrimitiveType": "Sphere",
-                        "mSegments": 10,
-                        "mId": 7092768551764904709
+                        "mId": 7352465801074375834
                     }
                 },
                 {

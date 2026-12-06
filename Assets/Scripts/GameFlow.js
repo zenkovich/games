@@ -1,7 +1,7 @@
-// Rules of the battle: builds the level from the config, frames its current barrier with the camera,
-// watches the destruction and the ammo, moves the battery on when a barrier falls, decides the win or the
-// defeat, pays coins for it, keeps the progress and the upgrades of the weapons, serves the menu with the
-// castles of the campaign and of the test ground, and the cheats panel
+// Rules and flow of the game: the menu with the castles, the arsenal and the test ground; a level flies the camera in,
+// frames the barrier in play, watches the destruction, the ammo and the chests, shows the big moments in slow motion,
+// moves the battery on to the next barrier, decides the win or the defeat, pays coins, sells extra shots after a
+// defeat, keeps the progress and the upgrades; the pause, the quality and the cheats panel
 GameFlow = class GameFlow extends o2.Component
 {
     constructor()
@@ -15,7 +15,9 @@ GameFlow = class GameFlow extends o2.Component
         this.cheatCorner = new o2.LinkRefActor(); // Actor with the AimArea of the corner that opens the cheats
         this.view = new o2.LinkRefActor();        // Pivot of the camera with the AnimationComponent of its views
         this.cameraRig = new o2.LinkRefActor();   // Camera rig with the AnimationComponent of its shakes
-        this.strip = new o2.LinkRefActor();       // Actor with the AimArea over the weapon strip
+        this.strip = new o2.LinkRefActor();       // Actor with the AimArea over the weapon dock
+        this.list = new o2.LinkRefActor();        // Actor with the AimArea over the menu list
+        this.director = new o2.LinkRefActor();    // The 3D camera with the ViewDirector
         this.levels = new o2.AssetRefDataAsset(); // Config of the levels
 
         this.startLevel = 1;
@@ -26,10 +28,11 @@ GameFlow = class GameFlow extends o2.Component
         this.threeStarsShare = 0.92;
         this.stageGoal = 0.4;        // Destroyed share of a barrier that opens the way to the next one, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
-        this.winDelay = 1.5;         // Seconds the full destruction is shown before the result window
-        this.stageDelay = 2.2;       // Seconds a fallen barrier is shown before the battery moves on
-        this.moveDelay = 0.3;        // Seconds into the shade of the move the battery jumps
+        this.winDelay = 1.2;         // Seconds the full destruction is shown before the result window
+        this.stageDelay = 1.0;       // Seconds a fallen barrier is shown before the battery moves on
+        this.moveTime = 1.4;         // Seconds the battery travels to the next barrier
         this.chargesWait = 6.0;      // Seconds the stuck charges wait for the detonation once the ammo is out
+        this.lostShotWait = 3.5;     // Seconds after the last shot the shots still in the air stop being waited for
         this.cheatHold = 0.7;        // Seconds of a press on the corner that open the cheats
 
         this.cameraFov = 64;         // Vertical view angle of the 3D camera, degrees
@@ -39,12 +42,26 @@ GameFlow = class GameFlow extends o2.Component
         this.topViewAngle = 27;      // Angle above the horizon the barrier top may reach, degrees
         this.minDistance = 1500;     // Closest the camera comes to the barrier front
         this.maxDistance = 3200;
+        this.stageAdvance = 0.65;    // The battery moves at least this share of the way between the fronts of two barriers
         this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
 
         // States of the camera pivot per weapon: high over the battery for the lobbing ones, close for the harpoon
-        this.weaponViews = { mortar: "high", catapult: "high", cluster: "high", fire: "high", harpoon: "close" };
+        this.weaponViews = { mortar: "high", catapult: "high", cluster: "high", fire: "high", acid: "high", nuke: "high",
+                             harpoon: "close" };
         this.defaultView = "low";
         this.viewBlend = 0.6;        // Seconds the camera moves between the views
+
+        // The shows of the big moments: the camera flies around the barrier in slow motion
+        this.showSeconds = 3.2;      // Real seconds of a show
+        this.showSlow = 0.28;        // Speed of the game meanwhile
+        this.showSwing = 70;         // Degrees the camera swings around the barrier
+        this.showGap = 7;            // Seconds of the battle between two shows at least
+        this.introSeconds = 1.6;     // Real seconds the camera flies in at the start of a level
+
+        // Shots sold after a defeat
+        this.offerShots = 3;
+        this.offerPrice = 60;        // Coins of the first offer of a level; every next one costs half as much again
+        this.offerTimes = 2;         // Offers of one level at most
 
         // Quality: 0 low, 1 medium, 2 high. In the auto mode it starts high and steps down while the frames are slow
         this.autoWindow = 3.0;       // Seconds of the battle the frame time is averaged over
@@ -55,16 +72,37 @@ GameFlow = class GameFlow extends o2.Component
         this.bigRumbleShake = 260;   // ... and shakes it hard
         this.rumbleCooldown = 0.6;   // Seconds between the shakes
 
-        this.cardsPerPage = 6;
-        this.upgradesPerPage = 5;
-        this.upgradeInfo = "Урон +{damage}%, взрыв +{reach}%";
-
         this.hints = {
             start: "Потяни, прицелься и отпусти",
-            pull: "Держи палец — лебёдка тянет трос",
+            pull: "Держи палец — лебёдка тянет. Тап по орудию отпускает",
             steer: "Веди пальцем — ракета летит следом",
             split: "Тапни — снаряд разлетится",
-            charges: ""
+            charges: "Заряды прилипли — жми «Взорвать»",
+            orbit: "Два пальца — осмотреть замок"
+        };
+
+        this.names = { cannon: "Пушка", ballista: "Баллиста", catapult: "Катапульта", mortar: "Мортира", grapeshot: "Картечь",
+                       harpoon: "Кошка", rocket: "Ракета", cluster: "Кассетный", mine: "Мины", fire: "Огонь",
+                       flamethrower: "Огнемёт", gatling: "Гатлинг", tesla: "Тесла", chainshot: "Цепные ядра", acid: "Кислота",
+                       saw: "Пила", nuke: "Ядерная бомба" };
+        this.descriptions = {
+            cannon: "Ядро крушит кладку и ломает балки",
+            ballista: "Болт пробивает несколько деталей насквозь",
+            catapult: "Валун по крутой дуге — через стены",
+            mortar: "Бомба навесом, взрыв разносит всё вокруг",
+            grapeshot: "Веер картечи сносит мелкие детали",
+            harpoon: "Кошка цепляется зубьями и вырывает куски",
+            rocket: "Ведёшь пальцем, время замедляется",
+            cluster: "Тап в полёте — дождь бомбочек",
+            mine: "Липкие заряды, взрываются по команде",
+            fire: "Горшок с огнём поджигает дерево",
+            flamethrower: "Струя огня поджигает всё деревянное",
+            gatling: "Шквал пуль, пока держишь палец",
+            tesla: "Молния прыгает по металлу",
+            chainshot: "Два ядра на цепи режут постройки",
+            acid: "Кислота разъедает детали, металл особенно",
+            saw: "Огромный диск прорезает всё на пути",
+            nuke: "Последний довод: стирает квартал"
         };
 
         this._config = null;
@@ -73,12 +111,13 @@ GameFlow = class GameFlow extends o2.Component
         this._stage = 0;
         this._stars = [0.55, 0.75, 0.92];
         this._goal = 0.4;
-        this._state = "play";
+        this._state = "menu";
         this._timer = 0;
         this._chargesTimer = 0;
         this._castle = null;
         this._weapons = null;
         this._hud = null;
+        this._director = null;
         this._corner = null;
         this._cornerTime = 0;
         this._cheats = false;
@@ -86,15 +125,12 @@ GameFlow = class GameFlow extends o2.Component
         this._allWeapons = false;
         this._loadout = {};
         this._titles = [];
-        this._names = [];
         this._mode = "campaign";
         this._test = 0;
         this._tab = "campaign";
-        this._page = 0;
         this._viewName = "";
         this._viewAnimation = null;
         this._lastSelected = -1;
-        this._earned = 0;
         this._qualityMode = "auto";
         this._quality = 2;
         this._frameSum = 0;
@@ -102,10 +138,21 @@ GameFlow = class GameFlow extends o2.Component
         this._rig = null;
         this._rumbleTimer = 0;
         this._stageBase = 0;
+        this._shownStars = 0;
+        this._showTimer = 0;
+        this._afterShow = null;
+        this._move = null;
+        this._offers = 0;
+        this._chestCoins = 0;
+        this._paused = false;
+        this._unlocks = {};
+        this._playerPos = { x: 0, y: 0, z: 0 };
+        this._emptyTimer = 0;
     }
 
     OnStart()
     {
+        GameFlow.instance = this;
         this._castle = this.castle.Get().GetComponent("Castle");
         this._weapons = this.battery.Get().GetComponent("WeaponController");
         this._hud = this.hud.Get().GetComponent(GameHud).GetInstance();
@@ -116,35 +163,901 @@ GameFlow = class GameFlow extends o2.Component
         const view = this.view.Get();
         this._viewAnimation = view ? view.GetComponent("o2::AnimationComponent") : null;
 
-        const strip = this.strip.Get();
-        if (strip)
-            this._hud.BindStrip(strip, strip.GetComponent("AimArea"));
-
         const rig = this.cameraRig.Get();
         this._rig = rig ? rig.GetComponent("o2::AnimationComponent") : null;
+
+        const director = this.director.Get();
+        this._director = director ? director.GetComponent("ViewDirector") : null;
+
+        const strip = this.strip.Get();
+        const list = this.list.Get();
+        this._hud.BindAreas(strip, strip ? strip.GetComponent("AimArea") : null, list, list ? list.GetComponent("AimArea") : null);
 
         this._config = this.LoadConfig();
         this._stars = this._config.stars || [this.winShare, this.twoStarsShare, this.threeStarsShare];
         this._goal = this._config.stageGoal || this.stageGoal;
 
+        const names = [];
+        const icons = [];
         for (let i = 0; i < this._weapons.GetWeaponsCount(); i++)
         {
-            this._titles.push(String(this._weapons.GetWeaponTitle(i)).toLowerCase());
-            this._names.push(this.WeaponName(this._titles[i]));
+            const title = String(this._weapons.GetWeaponTitle(i)).toLowerCase();
+            this._titles.push(title);
+            names.push(this.names[title] || title);
+            icons.push("UI/icon_" + title + ".png");
         }
 
-        this._hud.Bind((index) => this.SelectWeapon(index), () => this.NextLevel(), () => this.Finish(true),
-                       () => this._weapons.DetonateCharges());
+        this.FindUnlocks();
+        this._hud.MakeWeapons(names, icons);
+        this._hud.Bind(this.Handlers());
         this._hud.BindCheats(this.CheatHandlers());
-        this._hud.BindMenu(this.MenuHandlers());
+        this.BuildMenu();
 
         const progress = this.LoadProgress();
-        this._level = Math.max(this.startLevel, progress.level || 1);
+        this._level = Math.max(this.startLevel, Math.min(progress.level || 1, (this._config.levels || []).length || 1));
         this._qualityMode = progress.qualityMode !== undefined ? progress.qualityMode : "auto";
         this.ApplyQuality(progress.quality !== undefined ? progress.quality : 2);
+        this._hud.SetCoins(progress.coins || 0, true);
         this.StartLevel();
         this.OpenMenu("campaign");
     }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Frame
+
+    Update(dt)
+    {
+        const realDt = this._director ? this._director.GetRealDelta() : dt;
+        this._hud.Tick(realDt);
+        this.UpdateCheatCorner(realDt);
+
+        if (this._cheats || this._paused || this._hud.IsMenuShown())
+            return;
+
+        this.UpdateView();
+        this.UpdateQuality(realDt);
+        this.UpdateRumble(dt);
+        this.UpdateLoot();
+        this.UpdateHud();
+
+        if (this._state == "intro")
+        {
+            this._timer += realDt;
+            if (this._timer >= this.introSeconds*0.8)
+                this.Play();
+
+            return;
+        }
+
+        if (this._state == "show")
+        {
+            this._showTimer += realDt;
+            if (this._director && this._director.IsShowPlaying() && this._showTimer < this.showSeconds + 1)
+                return;
+
+            this._hud.SetCinema(false);
+            const after = this._afterShow;
+            this._afterShow = null;
+            this._state = "play";
+            this._showTimer = 0;
+            this.UpdateInput();
+            if (after)
+                after();
+
+            return;
+        }
+
+        if (this._state == "stage")
+        {
+            this._timer += dt;
+            if (this._timer >= this.stageDelay)
+                this.MoveToStage(this._stage + 1);
+
+            return;
+        }
+
+        if (this._state == "moving")
+        {
+            this.UpdateMove(realDt);
+            return;
+        }
+
+        if (this._state != "play")
+            return;
+
+        this._showTimer += dt;
+        this.PlayRules(dt);
+    }
+
+    // The battle: an empty weapon hands over, a fallen barrier opens the way, the stars and the end of the shots decide
+    PlayRules(dt)
+    {
+        const count = this._weapons.GetWeaponsCount();
+        const stages = this._castle.GetStagesCount();
+        const last = this._stage >= stages - 1;
+        const share = this.StageShare();
+        const armed = this._weapons.GetArmedCharges();
+
+        const selected = this._weapons.GetSelectedWeapon();
+        if (this._weapons.GetAmmo(selected) == 0 && !this._weapons.IsAiming() && !this._endless)
+        {
+            for (let i = 0; i < count; i++)
+            {
+                if (this._weapons.GetAmmo(i) > 0 && this._weapons.IsWeaponAvailable(i))
+                {
+                    this._weapons.SelectWeapon(i);
+                    break;
+                }
+            }
+        }
+
+        // A shot the camera follows keeps the camera: the shows wait for it
+        const controlled = String(this._weapons.GetControlHint()) != "" || this._weapons.IsFollowingShot();
+
+        if (!last)
+        {
+            if (share >= this._goal && !controlled)
+            {
+                this._hud.ShowToast("Барьер пал!");
+                this.PlayShow("Барьер рушится", () => { this._state = "stage"; this._timer = 0; });
+                if (this._state == "play")
+                {
+                    this._state = "stage";
+                    this._timer = 0;
+                }
+            }
+
+            return;
+        }
+
+        // Every star reached on the last barrier is shown in slow motion, once
+        const stars = this._hud.CountStars(share, this._stars);
+        if (stars > this._shownStars)
+        {
+            this._shownStars = stars;
+            if (stars < 3 && !controlled && this._showTimer > this.showGap)
+            {
+                this._hud.ShowToast(["", "Первая звезда!", "Вторая звезда!"][stars]);
+                this.PlayShow(stars == 1 ? "Замок трещит" : "Замок рушится");
+                return;
+            }
+        }
+
+        const landed = this._weapons.GetFlyingProjectiles() - armed == 0;
+        const empty = this._weapons.GetTotalAmmo() == 0 && !this._endless;
+
+        // Charges left stuck when the shots are out go off by themselves after a while
+        if (empty && armed > 0)
+        {
+            this._chargesTimer += dt;
+            if (this._chargesTimer >= this.chargesWait)
+                this._weapons.DetonateCharges();
+        }
+
+        if (share >= this._stars[2])
+        {
+            this._timer += dt;
+            if (this._timer >= this.winDelay && !controlled)
+            {
+                this._hud.ShowToast("Три звезды!");
+                this.PlayShow("Полный разгром", () => this.Finish(true));
+            }
+        }
+        else if (empty && armed == 0 && (landed || this._emptyTimer >= this.lostShotWait))
+        {
+            this._timer += dt;
+            if (this._timer >= this.settleDelay)
+                this.Finish(share >= this._stars[0]);
+        }
+        else
+            this._timer = 0;
+
+        // A shot sent over the hills is not waited for long once the ammo is out
+        this._emptyTimer = empty && armed == 0 ? this._emptyTimer + dt : 0;
+    }
+
+    UpdateHud()
+    {
+        const count = this._weapons.GetWeaponsCount();
+        const ammo = [];
+        for (let i = 0; i < count; i++)
+            ammo.push(this._weapons.GetAmmo(i));
+
+        const stages = this._castle.GetStagesCount();
+        const last = this._stage >= stages - 1;
+        const share = this.StageShare();
+        if (last)
+            this._hud.SetProgress(share, this._stars);
+        else
+            this._hud.SetProgress(Math.min(1, share/this._goal), [1.01, 1.01, 1.01]);
+
+        this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless || this._mode == "test");
+
+        const playing = this._state == "play";
+        const armed = this._weapons.GetArmedCharges();
+        const control = String(this._weapons.GetControlHint());
+        this._hud.SetAction("detonate", armed > 0 && playing);
+        this._hud.SetAction("release", this._weapons.IsHookActive() && playing);
+        this._hud.SetAction("finish", playing && last && share >= this._stars[0] && share < this._stars[2]);
+        this.UpdateHint(armed, control);
+        this.UpdateInput();
+    }
+
+    UpdateHint(armed, control)
+    {
+        let hint = "";
+        if (control == "pull")
+            hint = this.hints.pull;
+        else if (control == "steer")
+            hint = this.hints.steer;
+        else if (control == "split")
+            hint = this.hints.split;
+        else if (armed > 0)
+            hint = this.hints.charges;
+        else if (this._state == "play" && this._weapons.GetShotsFired() == 0 && this._mode == "campaign")
+            hint = this._level == 1 ? this.hints.start : (this._level == 2 ? this.hints.orbit : "");
+
+        if (hint != this._hud.GetHint())
+            this._hud.SetHint(hint);
+    }
+
+    // Aiming works in the battle only: not under a window, a show, a move or the fingers looking around
+    UpdateInput()
+    {
+        const orbiting = this._director && this._director.IsOrbiting();
+        const showing = this._director && this._director.IsShowPlaying() && this._state != "intro";
+        const free = (this._state == "play" || this._state == "intro") && !this._cheats && !this._paused &&
+                     !this._hud.IsMenuShown() && !this._hud.IsResultShown() && !orbiting && !showing;
+        if (this._director)
+        {
+            const orbit = this._state == "play" && !this._paused && !this._weapons.IsFollowingShot();
+            if (this._orbitFree !== orbit)
+            {
+                this._orbitFree = orbit;
+                this._director.orbitEnabled = orbit;
+            }
+        }
+
+        if (this._inputFree !== free)
+        {
+            this._inputFree = free;
+            this._weapons.SetInputEnabled(free);
+        }
+    }
+
+    // The camera turns to the view of the weapon in hands
+    UpdateView()
+    {
+        const selected = this._weapons.GetSelectedWeapon();
+        if (selected == this._lastSelected || !this._viewAnimation)
+            return;
+
+        this._lastSelected = selected;
+        const view = this.weaponViews[this._titles[selected]] || this.defaultView;
+        if (view == this._viewName)
+            return;
+
+        this._viewName = view;
+        this._viewAnimation.BlendTo(view, this.viewBlend);
+    }
+
+    // Chests broken since the last frame pay their coins: they fly from the chest to the counter
+    UpdateLoot()
+    {
+        if (typeof this._castle.TakeLootEvents != "function")
+            return;
+
+        const text = String(this._castle.TakeLootEvents());
+        if (!text || text == "[]")
+            return;
+
+        let events = [];
+        try { events = JSON.parse(text); } catch (error) { return; }
+
+        const progress = this.LoadProgress();
+        const aspect = this._hud.GetAspect();
+        for (let i = 0; i < events.length; i++)
+        {
+            const e = events[i];
+            const coins = Math.max(0, Math.round(e.coins || 0));
+            progress.coins = (progress.coins || 0) + coins;
+            this._chestCoins += coins;
+            const x = this._director ? this._director.ProjectX(e.x, e.y, e.z, aspect) : 0;
+            const y = this._director ? this._director.ProjectY(e.x, e.y, e.z, aspect) : 0;
+            this._hud.SetCoins(progress.coins);
+            this._hud.FlyCoins(x, y, coins);
+            this._hud.ShowToast("+" + coins);
+        }
+
+        this.WriteProgress(progress);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Level
+
+    StartLevel()
+    {
+        const entry = this.CurrentEntry();
+        const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
+
+        SlowReset(this._director);
+        if (entry)
+            this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round));
+        else
+            this._castle.Generate(seed, this._level);
+
+        this._loadout = entry ? entry.level.weapons : { cannon: 5 };
+        this._stars = (entry && entry.level.stars) || this._config.stars || [this.winShare, this.twoStarsShare, this.threeStarsShare];
+        this.ArmBattery();
+
+        this._weapons.ClearProjectiles();
+        this._stage = 0;
+        this._castle.SetFocusStage(0);
+        this._stageBase = this._castle.GetStageDestruction(0);
+        this.FrameStage(0, true);
+
+        this._hud.HideResult();
+        this._hud.ShowBattle(true);
+        this._hud.SetHint("");
+        const name = entry && entry.level.name ? " · " + entry.level.name : "";
+        this._hud.SetLevel(this._mode == "test" ? "Полигон" + name : "Уровень " + this._level + name);
+        this._hud.SetStage(0, this._castle.GetStagesCount());
+        this._hud.SetCoins(this.LoadProgress().coins || 0, true);
+
+        this._shownStars = 0;
+        this._showTimer = this.showGap;
+        this._offers = 0;
+        this._chestCoins = 0;
+        this._timer = 0;
+        this._chargesTimer = 0;
+        this._emptyTimer = 0;
+        this._move = null;
+        this._afterShow = null;
+        this._state = "intro";
+        this.UpdateInput();
+
+        if (this._director && !this._hud.IsMenuShown())
+            this._director.PlayFlyIn(this.introSeconds, 0.9, 16, 18);
+    }
+
+    Play()
+    {
+        this._state = "play";
+        this._timer = 0;
+        const count = this._castle.GetStagesCount();
+        const title = this._mode == "test" ? "Полигон" : "Уровень " + this._level;
+        this._hud.ShowBanner(count > 1 ? title + " · этап 1/" + count : title, 1.3);
+    }
+
+    // Gives the battery the weapons of the level, their shots and upgrades; the test ground has all of them for ever
+    ArmBattery()
+    {
+        const test = this._mode == "test";
+        const endless = this._endless || test;
+        const upgrades = this.UpgradeConfig();
+
+        this._weapons.RefillAmmo();
+        this._weapons.SetEndlessAmmo(endless);
+
+        let first = -1;
+        const available = [];
+        const levels = [];
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            const level = this.UpgradeLevel(i);
+            const shots = this._loadout[this._titles[i]];
+            const has = this._allWeapons || test || shots !== undefined;
+            const bonus = Math.floor(level*(upgrades.ammoPerLevel || 0));
+
+            this._weapons.SetWeaponUpgrade(i, level);
+            this._weapons.SetWeaponAvailable(i, has);
+            this._weapons.SetWeaponAmmo(i, has ? (shots !== undefined ? shots : 3) + bonus : 0);
+            available.push(has);
+            levels.push(level);
+
+            if (has && first < 0)
+                first = i;
+        }
+
+        this._weapons.SelectWeapon(Math.max(first, 0));
+        this._hud.LayoutWeapons(available);
+        this._hud.SetWeaponUpgrades(levels);
+        this._lastSelected = -1;
+    }
+
+    // Destroyed share of the current barrier since it became current: what shots and blasts knocked loose of it
+    // while it waited its turn does not count
+    StageShare()
+    {
+        const raw = this._castle.GetStageDestruction(this._stage);
+        return Math.max(0, (raw - this._stageBase)/Math.max(0.01, 1 - this._stageBase));
+    }
+
+    // The battery travels over the ruins to the next barrier; the camera goes with it
+    MoveToStage(stage)
+    {
+        const from = { x: this._playerPos.x, y: this._playerPos.y, z: this._playerPos.z };
+        this._weapons.ClearProjectiles();
+        this._stage = stage;
+        this._castle.ClearStagesBefore(stage);
+        this._castle.SetFocusStage(stage);
+        this._stageBase = this._castle.GetStageDestruction(stage);
+        const to = this.FrameStage(stage, false);
+        this._move = { from: from, to: to, time: 0 };
+        this._state = "moving";
+        this._hud.SetStage(stage, this._castle.GetStagesCount());
+        this._hud.ShowBanner("Этап " + (stage + 1) + " из " + this._castle.GetStagesCount(), 1.6);
+        this._shownStars = 0;
+    }
+
+    UpdateMove(realDt)
+    {
+        const move = this._move;
+        move.time += realDt;
+        const k = Math.min(1, move.time/this.moveTime);
+        const e = k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2;
+        const lift = Math.sin(k*Math.PI)*120;
+        this.PlacePlayer(move.from.x + (move.to.x - move.from.x)*e, move.from.y + (move.to.y - move.from.y)*e,
+                         move.from.z + (move.to.z - move.from.z)*e + lift);
+
+        if (k >= 1)
+        {
+            this._move = null;
+            this._state = "play";
+            this._timer = 0;
+            this._showTimer = this.showGap*0.5;
+        }
+    }
+
+    // Plays the show of the barrier in play: the camera flies around it in slow motion with the cinema bars; after()
+    // goes on when it ends
+    PlayShow(caption, after)
+    {
+        if (!this._director || this._state == "show")
+        {
+            if (after)
+                after();
+
+            return;
+        }
+
+        const stage = this._stage;
+        const x = this._castle.GetStageCenterX(stage);
+        const y = (this._castle.GetStageFront(stage) + this._castle.GetStageBack(stage))*0.5;
+        const z = this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage)*0.35;
+        this._director.SetPivot(x, y, z);
+        this._director.PlayShow(this.showSeconds, this.showSwing*(Math.random() < 0.5 ? -1 : 1), 0.3, 12, this.showSlow);
+        this._hud.SetCinema(true, caption);
+        this._afterShow = after || null;
+        this._showTimer = 0;
+        this._state = "show";
+        this.UpdateInput();
+    }
+
+    SelectWeapon(index)
+    {
+        // A tap on any weapon lets go of the grappling hook, and only that
+        if (this._weapons.IsHookActive())
+        {
+            this._weapons.ReleaseHook();
+            return;
+        }
+
+        if (this._state == "play" && this._weapons.IsWeaponAvailable(index) && (this._weapons.GetAmmo(index) > 0 || this._endless))
+            this._weapons.SelectWeapon(index);
+    }
+
+    Finish(win)
+    {
+        if (this._state != "play" && this._state != "show")
+            return;
+
+        this._state = win ? "won" : "lost";
+        this.UpdateInput();
+        this._hud.SetHint("");
+        this._hud.SetAction("finish", false);
+        this._hud.SetAction("detonate", false);
+        this._hud.SetAction("release", false);
+
+        const last = this._castle.GetStagesCount() - 1;
+        const share = this._stage >= last ? this.StageShare() : 0;
+        const stars = win ? Math.max(1, this._hud.CountStars(share, this._stars)) : 0;
+        const test = this._mode == "test";
+        const coins = win && !test ? this.SaveProgress(stars) : 0;
+        const progress = this.LoadProgress();
+        this._hud.SetCoins(progress.coins || 0, true);
+
+        let offer = null;
+        if (!win && !test && this._offers < this.offerTimes)
+        {
+            const price = this.OfferPrice();
+            const have = progress.coins || 0;
+            offer = { shots: this.offerShots, price: price, affordable: have >= price,
+                      note: have >= price ? "У тебя " + have + " монет" : "Не хватает монет: есть " + have };
+        }
+
+        this._hud.ShowResult(win, stars, win ? share : this._castle.GetDestruction(), coins, this._chestCoins, test, offer);
+    }
+
+    OfferPrice()
+    {
+        return Math.round(this.offerPrice*(1 + this._offers*0.5)/10)*10;
+    }
+
+    // Extra shots after a defeat: the coins go, the weapons of the level get their shots and the battle goes on
+    BuyShots()
+    {
+        if (this._state != "lost")
+            return;
+
+        const progress = this.LoadProgress();
+        const price = this.OfferPrice();
+        if ((progress.coins || 0) < price)
+        {
+            this._hud.ShowToast("Мало монет");
+            return;
+        }
+
+        progress.coins -= price;
+        this.WriteProgress(progress);
+        this._offers++;
+
+        // The strongest weapons of the level get the shots first: the last ones of the battery
+        const available = [];
+        for (let i = this._titles.length - 1; i >= 0; i--)
+        {
+            if (this._weapons.IsWeaponAvailable(i))
+                available.push(i);
+        }
+
+        for (let k = 0; k < this.offerShots && available.length > 0; k++)
+        {
+            const index = available[k%available.length];
+            this._weapons.SetWeaponAmmo(index, this._weapons.GetAmmo(index) + 1);
+        }
+
+        this._hud.HideResult();
+        this._hud.SetCoins(progress.coins, true);
+        this._hud.ShowToast("+" + this.offerShots + " выстрела!");
+        this._state = "play";
+        this._timer = 0;
+        this._chargesTimer = 0;
+        if (available.length > 0)
+            this._weapons.SelectWeapon(available[0]);
+
+        this.UpdateInput();
+    }
+
+    // The button of the result window: a won level leads to the next one, a castle of the test ground back to the menu
+    NextLevel()
+    {
+        if (this._mode == "test")
+        {
+            this.OpenMenu("tests");
+            return;
+        }
+
+        if (this._state == "won")
+            this._level++;
+
+        this.StartLevel();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Menu, pause
+
+    OpenMenu(tab)
+    {
+        this._tab = tab || this._tab;
+        this._paused = false;
+        this._hud.ShowPause(false);
+        this._hud.HideResult();
+        this._hud.ShowBattle(false);
+        this._hud.ShowMenu(true);
+        SlowReset(this._director);
+        this.SetWorldDrawn(false);
+        this.RefreshMenu();
+        this.UpdateInput();
+    }
+
+    CloseMenu()
+    {
+        this._hud.ShowMenu(false);
+        this._hud.ShowBattle(true);
+        this.SetWorldDrawn(true);
+        if (this._director && this._state == "intro")
+        {
+            this._timer = 0;
+            this._director.PlayFlyIn(this.introSeconds, 0.9, 16, 18);
+        }
+
+        this.UpdateInput();
+    }
+
+    BuildMenu()
+    {
+        const levels = this._config.levels || [];
+        const eras = this._config.chapters || [{ title: "Средневековье", from: 1 }];
+        const chapters = [];
+        for (let i = 0; i < eras.length; i++)
+        {
+            const first = eras[i].from;
+            const last = i + 1 < eras.length ? eras[i + 1].from - 1 : levels.length;
+            const cards = [];
+            for (let n = first; n <= last; n++)
+                cards.push({ id: n, number: n, name: levels[n - 1].name || ("Замок " + n), preview: "UI/Previews/level_" + Pad(n) + ".png" });
+
+            chapters.push({ title: "Глава " + (i + 1) + " · " + eras[i].title, sub: "Замки " + first + "–" + last, cards: cards });
+        }
+
+        this._hud.BuildCards("campaign", chapters);
+
+        const tests = this._config.tests || [];
+        const testCards = tests.map((t, i) => ({ id: i, number: i + 1, name: t.name || ("Тест " + (i + 1)),
+                                                 preview: "UI/Previews/test_" + Pad(i + 1) + ".png" }));
+        this._hud.BuildCards("tests", [{ title: "Полигон", sub: "Все орудия, бесконечные выстрелы", cards: testCards }]);
+
+        this._hud.BuildArsenal("Арсенал", "Улучшай орудия за монеты", this._titles.map((t) => ({ name: t, icon: "UI/icon_" + t + ".png" })));
+    }
+
+    // The first level of the campaign each weapon comes in
+    FindUnlocks()
+    {
+        const levels = this._config.levels || [];
+        for (let n = levels.length; n >= 1; n--)
+        {
+            const weapons = levels[n - 1].weapons || {};
+            for (const title in weapons)
+                this._unlocks[title] = n;
+        }
+    }
+
+    RefreshMenu()
+    {
+        const progress = this.LoadProgress();
+        const opened = progress.level || 1;
+        const stars = progress.stars || {};
+        this._hud.SetCoins(progress.coins || 0, true);
+
+        const cards = {};
+        const levels = this._config.levels || [];
+        const current = Math.min(opened, levels.length);
+        for (let n = 1; n <= levels.length; n++)
+            cards[n] = { stars: stars[n] || 0, locked: n > opened, current: n == current };
+
+        this._hud.ShowCards("campaign", cards);
+        this._hud.ShowCards("tests", {});
+        this._hud.SetPlayLevel("Уровень " + current + (levels[current - 1] ? " · " + levels[current - 1].name : ""));
+
+        const config = this.UpgradeConfig();
+        const maxLevel = config.maxLevel || 4;
+        const rows = [];
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            const title = this._titles[i];
+            const level = this.UpgradeLevel(i);
+            const price = (config.prices || [])[Math.min(level, (config.prices || [1]).length - 1)] || 100;
+            const unlock = this._unlocks[title];
+            const locked = unlock === undefined ? false : unlock > opened;
+            rows.push({
+                title: (this.names[title] || title) + "  " + level + "/" + maxLevel,
+                info: this.descriptions[title] || "",
+                level: level, maxLevel: maxLevel, price: price, affordable: (progress.coins || 0) >= price,
+                locked: locked, lockText: locked ? "Откроется\nна уровне " + unlock : "" });
+        }
+
+        this._hud.ShowUpgrades(rows);
+        this._hud.ShowTab(this._tab, this._tab == "campaign" ? current : undefined);
+    }
+
+    // The menu covers the whole screen: the 3D camera stops drawing under it
+    SetWorldDrawn(drawn)
+    {
+        if (this._director)
+            this._director.SetDrawn(drawn);
+    }
+
+    Pause(on)
+    {
+        if (this._hud.IsMenuShown())
+        {
+            this._hud.ShowPause(on, false, this.QualityCaption());
+            return;
+        }
+
+        this._paused = on;
+        if (this._director)
+            this._director.SetSlowMotion("pause", on ? 0.001 : 1);
+
+        this._hud.ShowPause(on, true, this.QualityCaption());
+        this.UpdateInput();
+    }
+
+    QualityCaption()
+    {
+        return "Графика: " + (this._qualityMode == "auto" ? "авто" : this.qualityNames[this._quality]);
+    }
+
+    CycleQuality()
+    {
+        // auto, then high, medium, low, and auto again
+        if (this._qualityMode == "auto")
+        {
+            this._qualityMode = "fixed";
+            this.ApplyQuality(2);
+        }
+        else if (this._quality > 0)
+            this.ApplyQuality(this._quality - 1);
+        else
+        {
+            this._qualityMode = "auto";
+            this.ApplyQuality(2);
+        }
+
+        this.SaveQuality();
+        this._hud.SetQualityCaption(this.QualityCaption());
+    }
+
+    Handlers()
+    {
+        return {
+            weapon: (index) => this.SelectWeapon(index),
+            pause: () => this.Pause(true),
+            resume: () => this.Pause(false),
+            restart: () => { this.Pause(false); this.StartLevel(); },
+            map: () => { this.Pause(false); this.OpenMenu("campaign"); },
+            quality: () => this.CycleQuality(),
+            settings: () => this.Pause(true),
+            release: () => this._weapons.ReleaseHook(),
+            detonate: () => this._weapons.DetonateCharges(),
+            finish: () => { if (this._state == "play") this.PlayShow("Разгром", () => this.Finish(true)); },
+            next: () => this.NextLevel(),
+            retry: () => this.StartLevel(),
+            toMenu: () => this.OpenMenu(this._mode == "test" ? "tests" : "campaign"),
+            buy: () => this.BuyShots(),
+            tab: (name) => { this._tab = name; this.RefreshMenu(); },
+            play: () =>
+            {
+                const progress = this.LoadProgress();
+                const target = Math.min(Math.max(1, progress.level || 1), (this._config.levels || []).length || 1);
+                if (this._mode == "test" || this._level != target || this._state != "intro")
+                {
+                    this._mode = "campaign";
+                    this._level = target;
+                    this._seedShift = 0;
+                    this.StartLevel();
+                }
+
+                this.CloseMenu();
+            },
+            card: (tab, id) =>
+            {
+                const opened = this.LoadProgress().level || 1;
+                if (tab == "campaign" && id > opened)
+                {
+                    this._hud.ShowToast("Сначала пройди уровень " + opened);
+                    return;
+                }
+
+                this._mode = tab == "tests" ? "test" : "campaign";
+                this._test = tab == "tests" ? id : this._test;
+                this._level = tab == "tests" ? this._level : id;
+                this._seedShift = 0;
+                this.StartLevel();
+                this.CloseMenu();
+            },
+            upgrade: (index) =>
+            {
+                const progress = this.LoadProgress();
+                const config = this.UpgradeConfig();
+                const level = this.UpgradeLevel(index);
+                const price = (config.prices || [])[Math.min(level, (config.prices || [1]).length - 1)] || 100;
+                if (level >= (config.maxLevel || 4))
+                    return;
+
+                if ((progress.coins || 0) < price)
+                {
+                    this._hud.ShowToast("Мало монет");
+                    return;
+                }
+
+                progress.coins -= price;
+                progress.upgrades = progress.upgrades || {};
+                progress.upgrades[this._titles[index]] = level + 1;
+                this.WriteProgress(progress);
+
+                this._weapons.SetWeaponUpgrade(index, level + 1);
+                const levels = [];
+                for (let i = 0; i < this._titles.length; i++)
+                    levels.push(this.UpgradeLevel(i));
+
+                this._hud.SetWeaponUpgrades(levels);
+                this._hud.ShowToast("Улучшено!");
+                this.RefreshMenu();
+            }
+        };
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Camera
+
+    // Moves the player back until the barrier fits the view by its width and by its height, in front of its middle
+    // and on the ground there; a later barrier never puts the battery further than the way between the barriers
+    // allows. atOnce - placed now, otherwise only returned for the move
+    FrameStage(stage, atOnce)
+    {
+        const halfWidthTan = Math.tan(this.cameraFov*0.5*Math.PI/180)*this._hud.GetAspect();
+        const x = this._castle.GetStageCenterX(stage);
+        const front = this._castle.GetStageFront(stage);
+        const top = this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage);
+        const byWidth = this._castle.GetStageWidth(stage)*0.5*this.viewMargin/halfWidthTan;
+
+        // The ground under the battery changes the height to look up to: twice is enough to settle
+        let ground = 0;
+        let y = 0;
+        for (let i = 0; i < 2; i++)
+        {
+            const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
+            const distance = Math.min(this.maxDistance, Math.max(this.minDistance, byWidth, byHeight));
+            y = front - distance + this.cameraBack;
+            ground = this._castle.GetGroundHeight(x, y);
+        }
+
+        // The battery comes closer with every barrier taken: a wider or taller next barrier must not push it back
+        if (stage > 0)
+        {
+            const previousFront = this._castle.GetStageFront(stage - 1);
+            const least = this._playerPos.y + (front - previousFront)*this.stageAdvance;
+            if (y < least)
+            {
+                y = least;
+                ground = this._castle.GetGroundHeight(x, y);
+            }
+        }
+
+        // The ground lower than the field is water: the battery backs off to the bank
+        for (let i = 0; i < 30 && ground < this.waterGround; i++)
+        {
+            y -= 100;
+            ground = this._castle.GetGroundHeight(x, y);
+        }
+
+        if (this._director)
+        {
+            const pivotY = (front + this._castle.GetStageBack(stage))*0.5;
+            this._director.SetPivot(x, pivotY, this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage)*0.4);
+        }
+
+        if (atOnce)
+            this.PlacePlayer(x, y, ground);
+
+        return { x: x, y: y, z: ground };
+    }
+
+    // The scripts read no 3D vectors back: the position of the player is kept here as well
+    PlacePlayer(x, y, z)
+    {
+        const transform = this.player.Get().GetTransform();
+        transform.SetPositionX(x);
+        transform.SetPositionY(y);
+        transform.SetPositionZ(z);
+        this._playerPos = { x: x, y: y, z: z };
+    }
+
+    // Heavy pieces hitting the ground shake the camera
+    UpdateRumble(dt)
+    {
+        const rumble = this._castle.TakeRumble();
+        this._rumbleTimer = Math.max(0, this._rumbleTimer - dt);
+        if (!this._rig || this._rumbleTimer > 0 || rumble < this.rumbleShake)
+            return;
+
+        this._rumbleTimer = this.rumbleCooldown;
+        this._rig.RewindAndPlay(rumble >= this.bigRumbleShake ? "explosion" : "shot");
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Quality, config, progress
 
     ApplyQuality(quality)
     {
@@ -163,12 +1076,12 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // In the auto mode slow frames of the battle step the quality down; it is kept for the next start
-    UpdateQuality(dt)
+    UpdateQuality(realDt)
     {
         if (this._qualityMode != "auto" || this._quality <= 0 || this._state != "play")
             return;
 
-        this._frameSum += Math.min(dt, 0.25);
+        this._frameSum += Math.min(realDt, 0.25);
         this._frameCount++;
         if (this._frameSum < this.autoWindow)
             return;
@@ -182,26 +1095,6 @@ GameFlow = class GameFlow extends o2.Component
             this.SaveQuality();
             print("GameFlow: frames of " + Math.round(average*1000) + " ms, the quality goes down to " + this._quality);
         }
-    }
-
-    // Heavy pieces hitting the ground shake the camera
-    UpdateRumble(dt)
-    {
-        const rumble = this._castle.TakeRumble();
-        this._rumbleTimer = Math.max(0, this._rumbleTimer - dt);
-        if (!this._rig || this._rumbleTimer > 0 || rumble < this.rumbleShake)
-            return;
-
-        this._rumbleTimer = this.rumbleCooldown;
-        this._rig.RewindAndPlay(rumble >= this.bigRumbleShake ? "explosion" : "shot");
-    }
-
-    WeaponName(title)
-    {
-        const names = { cannon: "Пушка", ballista: "Баллиста", catapult: "Катапульта", mortar: "Мортира",
-                        grapeshot: "Картечь", harpoon: "Гарпун", rocket: "Ракета", cluster: "Кассетный",
-                        mine: "Мины", fire: "Огонь" };
-        return names[title] || title;
     }
 
     LoadConfig()
@@ -224,7 +1117,7 @@ GameFlow = class GameFlow extends o2.Component
     LoadProgress()
     {
         if (typeof o2libs === "undefined" || !o2libs.Saves)
-            return {};
+            return this._memory || (this._memory = {});
 
         return o2libs.Saves.Get("progress") || {};
     }
@@ -232,7 +1125,10 @@ GameFlow = class GameFlow extends o2.Component
     WriteProgress(progress)
     {
         if (typeof o2libs === "undefined" || !o2libs.Saves)
+        {
+            this._memory = progress;
             return;
+        }
 
         o2libs.Saves.Set("progress", progress);
         o2libs.Saves.Save();
@@ -323,435 +1219,8 @@ GameFlow = class GameFlow extends o2.Component
         return this.LevelConfig(this._level);
     }
 
-    StartLevel()
-    {
-        const entry = this.CurrentEntry();
-        const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
-
-        if (entry)
-            this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round));
-        else
-            this._castle.Generate(seed, this._level);
-
-        this._loadout = entry ? entry.level.weapons : { cannon: 5 };
-        this._stars = (entry && entry.level.stars) || this._config.stars || [this.winShare, this.twoStarsShare, this.threeStarsShare];
-        this.ArmBattery();
-
-        this._weapons.ClearProjectiles();
-        this._weapons.SetInputEnabled(!this._cheats);
-
-        this._stage = 0;
-        this._castle.SetFocusStage(0);
-        this._stageBase = this._castle.GetStageDestruction(0);
-        this.FrameStage(0);
-
-        this._hud.HideResult();
-        this._hud.SetFinishVisible(false);
-        this._hud.SetHint(this._level == 1 && this._mode == "campaign" ? this.hints.start : "");
-        this._hud.SetLevel(this._mode == "test" ? "T" : this._level);
-        this._hud.SetStage(0, this._castle.GetStagesCount());
-
-        this._state = "play";
-        this._timer = 0;
-        this._chargesTimer = 0;
-    }
-
-    // Gives the battery the weapons of the level, their shots and upgrades; the test ground has all of them for ever
-    ArmBattery()
-    {
-        const test = this._mode == "test";
-        const endless = this._endless || test;
-        const upgrades = this.UpgradeConfig();
-
-        this._weapons.RefillAmmo();
-        this._weapons.SetEndlessAmmo(endless);
-
-        let first = -1;
-        const available = [];
-        const levels = [];
-        for (let i = 0; i < this._titles.length; i++)
-        {
-            const level = this.UpgradeLevel(i);
-            const shots = this._loadout[this._titles[i]];
-            const has = this._allWeapons || test || shots !== undefined;
-            const bonus = Math.floor(level*(upgrades.ammoPerLevel || 0));
-
-            this._weapons.SetWeaponUpgrade(i, level);
-            this._weapons.SetWeaponAvailable(i, has);
-            this._weapons.SetWeaponAmmo(i, has ? (shots !== undefined ? shots : 3) + bonus : 0);
-            available.push(has);
-            levels.push(level);
-
-            if (has && first < 0)
-                first = i;
-        }
-
-        this._weapons.SelectWeapon(Math.max(first, 0));
-        this._hud.LayoutWeapons(available);
-        this._hud.SetWeaponUpgrades(levels);
-        this._lastSelected = -1;
-    }
-
-    // The camera turns to the view of the weapon in hands
-    UpdateView()
-    {
-        const selected = this._weapons.GetSelectedWeapon();
-        if (selected == this._lastSelected || !this._viewAnimation)
-            return;
-
-        this._lastSelected = selected;
-        const view = this.weaponViews[this._titles[selected]] || this.defaultView;
-        if (view == this._viewName)
-            return;
-
-        this._viewName = view;
-        this._viewAnimation.BlendTo(view, this.viewBlend);
-    }
-
-    Update(dt)
-    {
-        this.UpdateCheatCorner(dt);
-        if (this._cheats || this._hud.IsMenuShown())
-            return;
-
-        this._hud.UpdateStrip();
-        this.UpdateView();
-        this.UpdateQuality(dt);
-        this.UpdateRumble(dt);
-
-        const count = this._weapons.GetWeaponsCount();
-        let ammo = [];
-        for (let i = 0; i < count; i++)
-            ammo.push(this._weapons.GetAmmo(i));
-
-        const stages = this._castle.GetStagesCount();
-        const last = this._stage >= stages - 1;
-        const share = this.StageShare();
-
-        if (last)
-            this._hud.SetProgress(share, this._stars);
-        else
-            this._hud.SetProgress(Math.min(1, share/this._goal), [1.01, 1.01, 1.01]);
-
-        this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless);
-
-        const armed = this._weapons.GetArmedCharges();
-        this._hud.SetDetonateVisible(armed > 0 && this._state == "play");
-        this.UpdateHint(armed);
-
-        if (this._state == "stage")
-        {
-            this._timer += dt;
-            if (this._timer >= this.stageDelay)
-            {
-                this._hud.ShowStageShade("Этап " + (this._stage + 2) + " из " + stages);
-                this._state = "moving";
-                this._timer = 0;
-            }
-
-            return;
-        }
-
-        if (this._state == "moving")
-        {
-            this._timer += dt;
-            if (this._timer >= this.moveDelay)
-                this.NextStage();
-
-            return;
-        }
-
-        if (this._state != "play")
-            return;
-
-        if (this._weapons.GetShotsFired() > 0 && this._hud.GetHint() == this.hints.start)
-            this._hud.SetHint("");
-
-        // An empty weapon hands over to the next loaded one
-        const selected = this._weapons.GetSelectedWeapon();
-        if (ammo[selected] == 0 && !this._weapons.IsAiming() && !this._endless)
-        {
-            for (let i = 0; i < count; i++)
-            {
-                if (ammo[i] > 0 && this._weapons.IsWeaponAvailable(i))
-                {
-                    this._weapons.SelectWeapon(i);
-                    break;
-                }
-            }
-        }
-
-        if (!last)
-        {
-            this._hud.SetFinishVisible(false);
-            if (share >= this._goal)
-            {
-                this._state = "stage";
-                this._timer = 0;
-                return;
-            }
-        }
-        else
-            this._hud.SetFinishVisible(share >= this._stars[0]);
-
-        const landed = this._weapons.GetFlyingProjectiles() - armed == 0;
-        const empty = this._weapons.GetTotalAmmo() == 0 && !this._endless;
-
-        // Charges left stuck when the shots are out go off by themselves after a while
-        if (empty && armed > 0)
-        {
-            this._chargesTimer += dt;
-            if (this._chargesTimer >= this.chargesWait)
-                this._weapons.DetonateCharges();
-        }
-
-        if (last && share >= this._stars[2])
-        {
-            this._timer += dt;
-            if (this._timer >= this.winDelay)
-                this.Finish(true);
-        }
-        else if (empty && landed && armed == 0)
-        {
-            this._timer += dt;
-            if (this._timer >= this.settleDelay)
-                this.Finish(last && share >= this._stars[0]);
-        }
-        else
-            this._timer = 0;
-    }
-
-    UpdateHint(armed)
-    {
-        const control = String(this._weapons.GetControlHint());
-        let hint = "";
-        if (control == "pull")
-            hint = this.hints.pull;
-        else if (control == "steer")
-            hint = this.hints.steer;
-        else if (control == "split")
-            hint = this.hints.split;
-        else if (armed > 0)
-            hint = this.hints.charges;
-
-        const current = this._hud.GetHint();
-        if (hint != "" && current != hint)
-            this._hud.SetHint(hint);
-        else if (hint == "" && current != "" && current != this.hints.start)
-            this._hud.SetHint("");
-    }
-
-    // Destroyed share of the current barrier since it became current: what shots and blasts knocked loose of it
-    // while it waited its turn does not count
-    StageShare()
-    {
-        const raw = this._castle.GetStageDestruction(this._stage);
-        return Math.max(0, (raw - this._stageBase)/Math.max(0.01, 1 - this._stageBase));
-    }
-
-    // The battery moves up to the next barrier behind the shade
-    NextStage()
-    {
-        this._stage++;
-        this._castle.ClearStagesBefore(this._stage);
-        this._castle.SetFocusStage(this._stage);
-        this._stageBase = this._castle.GetStageDestruction(this._stage);
-        this.FrameStage(this._stage);
-        this._weapons.ClearProjectiles();
-        this._hud.SetStage(this._stage, this._castle.GetStagesCount());
-        this._state = "play";
-        this._timer = 0;
-    }
-
-    SelectWeapon(index)
-    {
-        if (this._state == "play" && this._weapons.IsWeaponAvailable(index) && (this._weapons.GetAmmo(index) > 0 || this._endless))
-            this._weapons.SelectWeapon(index);
-    }
-
-    Finish(win)
-    {
-        if (this._state != "play")
-            return;
-
-        this._state = win ? "won" : "lost";
-        this._weapons.SetInputEnabled(false);
-        this._hud.SetFinishVisible(false);
-        this._hud.SetHint("");
-        this._hud.SetDetonateVisible(false);
-
-        const last = this._castle.GetStagesCount() - 1;
-        const share = this._stage >= last ? this.StageShare() : 0;
-        const stars = win ? Math.max(1, this._hud.CountStars(share, this._stars)) : 0;
-        const test = this._mode == "test";
-        const coins = win && !test ? this.SaveProgress(stars) : 0;
-        this._hud.ShowResult(win, stars, win ? share : this._castle.GetDestruction(), coins, test);
-    }
-
-    // The button of the result window: a won level leads to the next one, a lost one is replayed, a castle of the
-    // test ground goes back to the menu
-    NextLevel()
-    {
-        if (this._state == "play")
-            return;
-
-        if (this._mode == "test")
-        {
-            this.OpenMenu("tests");
-            return;
-        }
-
-        if (this._state == "won")
-            this._level++;
-
-        this.StartLevel();
-    }
-
-    OpenMenu(tab)
-    {
-        this._tab = tab || this._tab;
-        this._page = this._tab == "campaign" ? Math.floor((Math.max(1, this._level) - 1)/this.cardsPerPage) : 0;
-        this._weapons.SetInputEnabled(false);
-        this._hud.ShowMenu(true);
-        this.ShowMenuPage();
-    }
-
-    CloseMenu()
-    {
-        this._hud.ShowMenu(false);
-        this._weapons.SetInputEnabled(this._state == "play" && !this._cheats);
-    }
-
-    ShowMenuPage()
-    {
-        const progress = this.LoadProgress();
-        const opened = progress.level || 1;
-        const stars = progress.stars || {};
-        this._hud.SetCoins(progress.coins || 0);
-
-        if (this._tab == "upgrades")
-        {
-            const config = this.UpgradeConfig();
-            const maxLevel = config.maxLevel || 4;
-            const rows = [];
-            for (let i = 0; i < this._titles.length; i++)
-            {
-                const level = this.UpgradeLevel(i);
-                const price = (config.prices || [])[Math.min(level, (config.prices || [1]).length - 1)] || 100;
-                const next = Math.min(level + 1, maxLevel);
-                rows.push({
-                    title: this._names[i] + "  " + level + "/" + maxLevel,
-                    info: this.upgradeInfo.replace("{damage}", Math.round(next*25)).replace("{reach}", Math.round(next*10)),
-                    level: level, maxLevel: maxLevel, price: price, affordable: (progress.coins || 0) >= price });
-            }
-
-            const pages = Math.ceil(rows.length/this.upgradesPerPage);
-            this._page = Math.min(this._page, pages - 1);
-            this._hud.ShowTab("upgrades", this._page, pages);
-            this._hud.ShowUpgrades(this._page, this.upgradesPerPage, rows);
-            return;
-        }
-
-        const list = this._tab == "tests" ? (this._config.tests || []) : (this._config.levels || []);
-        const cards = [];
-        for (let i = 0; i < list.length; i++)
-            cards.push({ stars: this._tab == "tests" ? 0 : (stars[i + 1] || 0), locked: this._tab == "campaign" && i + 1 > opened });
-
-        const pages = Math.max(1, Math.ceil(list.length/this.cardsPerPage));
-        this._page = Math.max(0, Math.min(this._page, pages - 1));
-        this._hud.ShowTab(this._tab, this._page, pages);
-        this._hud.ShowCards(this._tab, this._page, this.cardsPerPage, cards);
-    }
-
-    MenuHandlers()
-    {
-        return {
-            open: () => this.OpenMenu(this._mode == "test" ? "tests" : "campaign"),
-            tab: (name) => { this._tab = name; this._page = 0; this.ShowMenuPage(); },
-            page: (delta) => { this._page += delta; this.ShowMenuPage(); },
-            play: () =>
-            {
-                if (this._mode == "test")
-                {
-                    this._mode = "campaign";
-                    this._level = Math.max(1, this.LoadProgress().level || 1);
-                    this._seedShift = 0;
-                    this.StartLevel();
-                }
-
-                this.CloseMenu();
-            },
-            card: (tab, index) =>
-            {
-                const opened = this.LoadProgress().level || 1;
-                if (tab == "campaign" && index + 1 > opened)
-                    return;
-
-                this._mode = tab == "tests" ? "test" : "campaign";
-                this._test = index;
-                this._level = tab == "tests" ? this._level : index + 1;
-                this._seedShift = 0;
-                this.StartLevel();
-                this.CloseMenu();
-            },
-            upgrade: (index) =>
-            {
-                const progress = this.LoadProgress();
-                const config = this.UpgradeConfig();
-                const level = this.UpgradeLevel(index);
-                const price = (config.prices || [])[Math.min(level, (config.prices || [1]).length - 1)] || 100;
-                if (level >= (config.maxLevel || 4) || (progress.coins || 0) < price)
-                    return;
-
-                progress.coins -= price;
-                progress.upgrades = progress.upgrades || {};
-                progress.upgrades[this._titles[index]] = level + 1;
-                this.WriteProgress(progress);
-
-                this._weapons.SetWeaponUpgrade(index, level + 1);
-                const levels = [];
-                for (let i = 0; i < this._titles.length; i++)
-                    levels.push(this.UpgradeLevel(i));
-
-                this._hud.SetWeaponUpgrades(levels);
-                this.ShowMenuPage();
-            }
-        };
-    }
-
-    // Moves the player back until the barrier fits the view by its width and by its height, in front of its
-    // middle and on the ground there
-    FrameStage(stage)
-    {
-        const halfWidthTan = Math.tan(this.cameraFov*0.5*Math.PI/180)*this._hud.GetAspect();
-        const x = this._castle.GetStageCenterX(stage);
-        const front = this._castle.GetStageFront(stage);
-        const top = this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage);
-        const byWidth = this._castle.GetStageWidth(stage)*0.5*this.viewMargin/halfWidthTan;
-
-        // The ground under the battery changes the height to look up to: twice is enough to settle
-        let ground = 0;
-        let y = 0;
-        for (let i = 0; i < 2; i++)
-        {
-            const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
-            const distance = Math.min(this.maxDistance, Math.max(this.minDistance, byWidth, byHeight));
-            y = front - distance + this.cameraBack;
-            ground = this._castle.GetGroundHeight(x, y);
-        }
-
-        // The ground lower than the field is water: the battery backs off to the bank
-        for (let i = 0; i < 30 && ground < this.waterGround; i++)
-        {
-            y -= 100;
-            ground = this._castle.GetGroundHeight(x, y);
-        }
-
-        const transform = this.player.Get().GetTransform();
-        transform.SetPositionX(x);
-        transform.SetPositionY(y);
-        transform.SetPositionZ(ground);
-    }
+    // ---------------------------------------------------------------------------------------------------------------
+    // Cheats
 
     // A long press on the top right corner opens the cheats
     UpdateCheatCorner(dt)
@@ -775,8 +1244,8 @@ GameFlow = class GameFlow extends o2.Component
     ShowCheats(visible)
     {
         this._cheats = visible;
-        this._weapons.SetInputEnabled(!visible && this._state == "play");
         this._hud.ShowCheats(visible);
+        this.UpdateInput();
 
         if (visible)
         {
@@ -789,8 +1258,7 @@ GameFlow = class GameFlow extends o2.Component
                                    this._castle.GetPiecesCount() + ", монет " + (this.LoadProgress().coins || 0));
             this._hud.SetCheatCaption("endless", "Бесконечно: " + (this._endless ? "вкл" : "выкл"));
             this._hud.SetCheatCaption("all_weapons", "Все орудия: " + (this._allWeapons ? "вкл" : "выкл"));
-            this._hud.SetCheatCaption("quality", "Качество: " + (this._qualityMode == "auto" ? "авто (" : "") +
-                                      this.qualityNames[this._quality] + (this._qualityMode == "auto" ? ")" : ""));
+            this._hud.SetCheatCaption("quality", this.QualityCaption());
         }
     }
 
@@ -800,7 +1268,9 @@ GameFlow = class GameFlow extends o2.Component
         this._mode = "campaign";
         this._seedShift = 0;
         this.ShowCheats(false);
-        this.CloseMenu();
+        this._hud.ShowMenu(false);
+        this._hud.ShowBattle(true);
+        this.SetWorldDrawn(true);
         this.StartLevel();
     }
 
@@ -823,11 +1293,7 @@ GameFlow = class GameFlow extends o2.Component
             {
                 this.ShowCheats(false);
                 if (this._stage < this._castle.GetStagesCount() - 1)
-                {
-                    this._state = "moving";
-                    this._timer = 0;
-                    this._hud.ShowStageShade("Этап " + (this._stage + 2) + " из " + this._castle.GetStagesCount());
-                }
+                    this.MoveToStage(this._stage + 1);
                 else
                 {
                     this._state = "play";
@@ -859,6 +1325,7 @@ GameFlow = class GameFlow extends o2.Component
                 const progress = this.LoadProgress();
                 progress.level = Math.max(progress.level || 1, (this._config.levels || []).length);
                 this.WriteProgress(progress);
+                this.RefreshMenu();
                 this.ShowCheats(true);
             },
             coins: () =>
@@ -866,29 +1333,12 @@ GameFlow = class GameFlow extends o2.Component
                 const progress = this.LoadProgress();
                 progress.coins = (progress.coins || 0) + 1000;
                 this.WriteProgress(progress);
+                this._hud.SetCoins(progress.coins, true);
                 this.ShowCheats(true);
             },
             max_upgrades: () => this.SetAllUpgrades(this.UpgradeConfig().maxLevel || 4),
             reset_upgrades: () => this.SetAllUpgrades(0),
-            quality: () =>
-            {
-                // auto, then high, medium, low, and auto again
-                if (this._qualityMode == "auto")
-                {
-                    this._qualityMode = "fixed";
-                    this.ApplyQuality(2);
-                }
-                else if (this._quality > 0)
-                    this.ApplyQuality(this._quality - 1);
-                else
-                {
-                    this._qualityMode = "auto";
-                    this.ApplyQuality(2);
-                }
-
-                this.SaveQuality();
-                this.ShowCheats(true);
-            },
+            quality: () => { this.CycleQuality(); this.ShowCheats(true); },
             reroll: () => { this._seedShift++; this.ShowCheats(false); this.StartLevel(); },
             reset: () =>
             {
@@ -904,3 +1354,19 @@ GameFlow = class GameFlow extends o2.Component
         };
     }
 }
+
+// Two digits of a level number in the names of the previews
+Pad = function(n)
+{
+    return n < 10 ? "0" + n : String(n);
+};
+
+// Takes every slow motion back: a new level or the menu starts at the normal speed
+SlowReset = function(director)
+{
+    if (!director)
+        return;
+
+    director.StopShow();
+    director.SetSlowMotion("pause", 1);
+};

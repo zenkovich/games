@@ -21,6 +21,7 @@ public:
     float sizeStep = 250.0f;        // The covered square grows and shrinks by these steps, world units @SERIALIZABLE @EDITOR_PROPERTY
     float casterReach = 2500.0f;    // How far towards the sun out of the parts things still cast, world units @SERIALIZABLE @EDITOR_PROPERTY
     bool  redrawEveryFrame = false; // Draws the map every frame, moved or not @SERIALIZABLE @EDITOR_PROPERTY
+    float dirtyInterval = 0.034f;   // Moving casters draw the map again at most this often, seconds: a collapse redraws it at 30 Hz @SERIALIZABLE @EDITOR_PROPERTY
     bool  ownMaterial = false;      // Draws with a material of its own instead of the engine's one with the shaders swapped @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<BinaryAsset> vertexShader;   // Writes the depth along the light, GLSL text @SERIALIZABLE @EDITOR_PROPERTY
@@ -66,6 +67,8 @@ protected:
     float         mStateLogTime = 0.0f;
 
     Vec3F mDirection;
+    bool  mPendingDirty = false; // Casters moved since the map was drawn
+    float mLastDrawTime = -1.0f;
     float mDepthNear = 0.0f;
     float mDepthScale = 1.0f;
     float mTexelSize = 1.0f;
@@ -89,6 +92,7 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(250.0f).NAME(sizeStep);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2500.0f).NAME(casterReach);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(redrawEveryFrame);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.034f).NAME(dirtyInterval);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(ownMaterial);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
@@ -98,6 +102,8 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPatched);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mStateLogTime);
     FIELD().PROTECTED().NAME(mDirection);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPendingDirty);
+    FIELD().PROTECTED().DEFAULT_VALUE(-1.0f).NAME(mLastDrawTime);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mDepthNear);
     FIELD().PROTECTED().DEFAULT_VALUE(1.0f).NAME(mDepthScale);
     FIELD().PROTECTED().DEFAULT_VALUE(1.0f).NAME(mTexelSize);

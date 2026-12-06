@@ -1,0 +1,54 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<o2::Vec3F>",
+                    "Value": {
+                        "path": "child/pivot/child/recoil/transform/position",
+                        "mKeys": [
+                            {
+                                "uid": 6003748293354553997,
+                                "position": 0.0,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 2962763784096688119,
+                                "position": 0.06,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 26.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 3179981988916516426,
+                                "position": 0.16,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": -8.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 7334021305784668254,
+                                "position": 0.5,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            }
+                        ]
+                    }
+                }
+            ],
+            "mDuration": 0.5
+        }
+    }
+}

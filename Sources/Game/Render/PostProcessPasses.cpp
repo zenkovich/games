@@ -8,6 +8,8 @@
 #include "o2/Utils/Debug/Debug.h"
 #include "o2/Utils/System/Time/Time.h"
 
+#include <cmath>
+
 namespace
 {
     // A quad over a target of the size, in the space of a camera of that size
@@ -65,6 +67,7 @@ public:
         mMaterial->SetFragmentShader(fragment);
         mPost = AddVector("u_post", 3);
         mTint = AddVector("u_tint", 2);
+        mShock = AddVector("u_shock", SceneLighting::maxShockwaves);
 
         if (!mMaterial->Build())
         {
@@ -79,7 +82,7 @@ public:
 
     // Draws the source over the whole of the target, or of the camera's target when there is none
     void Draw(const TextureRef& source, const TextureRef& extra, const TextureRef& target, const Vec2I& size, bool flip,
-              const Vector<float>& post, const Vector<float>& tint)
+              const Vector<float>& post, const Vector<float>& tint, const Vector<float>& shock)
     {
         if (target)
             o2Render.PushRenderTargets({ target });
@@ -87,6 +90,7 @@ public:
         FillQuad(mQuad, size, flip, WholeUV());
         mPost->SetValue(post);
         mTint->SetValue(tint);
+        mShock->SetValue(shock);
 
         mMaterial->SetSamplerTextureOverride("u_normalsTex", extra ? extra : source);
         mMaterial->InvalidateHash();
@@ -110,6 +114,7 @@ private:
     Ref<Mesh> mQuad;
     Ref<ShaderParamFloatVector> mPost;
     Ref<ShaderParamFloatVector> mTint;
+    Ref<ShaderParamFloatVector> mShock;
     bool mReady = false;
 
 private:
@@ -214,7 +219,8 @@ PostProcessPass::PostProcessPass(const PostProcessPass& other):
     RenderPass(other), bloomThreshold(other.bloomThreshold), bloomSoftness(other.bloomSoftness),
     bloomIntensity(other.bloomIntensity), bloomScale(other.bloomScale), bloomTint(other.bloomTint),
     saturation(other.saturation), contrast(other.contrast), brightness(other.brightness), shadowTint(other.shadowTint),
-    highlightTint(other.highlightTint), flipY(other.flipY), debugView(other.debugView), fragmentShader(other.fragmentShader)
+    highlightTint(other.highlightTint), shockStrength(other.shockStrength), shockFlipY(other.shockFlipY), flipY(other.flipY),
+    debugView(other.debugView), fragmentShader(other.fragmentShader)
 {}
 
 bool PostProcessPass::EnsureStages()
@@ -241,6 +247,45 @@ bool PostProcessPass::EnsureStages()
     mBlurY = blurY;
     mComposite = composite;
     return true;
+}
+
+// The rings of the explosions in pixels of the frame: the middle, the radius and the strength left
+Vector<float> PostProcessPass::Shockwaves(const RenderPassContext& context, const Vec2I& frameSize) const
+{
+    Vector<float> values;
+    values.Resize(SceneLighting::maxShockwaves*4);
+    for (int i = 0; i < values.Count(); i++)
+        values[i] = 0.0f;
+
+    SceneLighting::Shockwave waves[SceneLighting::maxShockwaves];
+    int count = SceneLighting::CollectShockwaves(waves, SceneLighting::maxShockwaves);
+    if (count == 0 || shockStrength <= 0.0f || context.camera.projection != Camera::Projection::Perspective)
+        return values;
+
+    Vec2F size((float)frameSize.x, (float)frameSize.y);
+    Mat4 view = context.camera.GetViewMatrix3D();
+    Mat4 projection = context.camera.GetProjectionMatrix(size);
+    float focal = size.y*0.5f/Math::Max(std::tan(context.camera.fov*0.5f), 0.01f);
+    float now = o2Time.GetApplicationTime();
+
+    for (int i = 0; i < count; i++)
+    {
+        Vec3F local = view.TransformPoint(waves[i].position);
+        float depth = -local.z;
+        if (depth < 50.0f)
+            continue;
+
+        Vec3F ndc = projection.TransformPoint(local);
+        float t = Math::Clamp01((now - waves[i].start)/waves[i].duration);
+        float eased = 1.0f - (1.0f - t)*(1.0f - t);
+
+        values[i*4] = (ndc.x*0.5f + 0.5f)*size.x;
+        values[i*4 + 1] = (shockFlipY ? 0.5f - ndc.y*0.5f : ndc.y*0.5f + 0.5f)*size.y;
+        values[i*4 + 2] = Math::Max(waves[i].radius*focal/depth*eased, 1.0f);
+        values[i*4 + 3] = shockStrength*size.y/1000.0f*(1.0f - t)*(1.0f - t);
+    }
+
+    return values;
 }
 
 // The frame as it is, when the effects cannot be drawn
@@ -303,14 +348,20 @@ void PostProcessPass::Execute(RenderPassContext& context)
             (float)shadowTint.r/255.0f, (float)shadowTint.g/255.0f, (float)shadowTint.b/255.0f, brightness });
     };
 
+    Vector<float> calm;
+    calm.Resize(SceneLighting::maxShockwaves*4);
+    for (int i = 0; i < calm.Count(); i++)
+        calm[i] = 0.0f;
+
     if (bloom)
     {
-        bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(frameSize, 0.0f), tint);
-        blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint);
-        blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint);
+        bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(frameSize, 0.0f), tint, calm);
+        blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint, calm);
+        blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint, calm);
     }
 
-    composite->Draw(frame, bloom ? mGlowA : frame, TextureRef(), size, flipY, post(frameSize, 3.0f), tint);
+    composite->Draw(frame, bloom ? mGlowA : frame, TextureRef(), size, flipY, post(frameSize, 3.0f), tint,
+                    Shockwaves(context, frameSize));
 
     float now = o2Time.GetApplicationTime();
     if (now > mLogTime)

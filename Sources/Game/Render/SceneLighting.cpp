@@ -27,8 +27,14 @@ namespace
     bool drawingShadows = false;
 
     SceneLighting::Glow flashes[SceneLighting::maxGlows];
+    SceneLighting::Shockwave shockwaves[SceneLighting::maxShockwaves];
+    int nextShockwave = 0;
     int nextFlash = 0;
     Vector<SceneLighting::Glow> fireLights;
+
+    Ref<Material> pieceMaterial;
+    Ref<Material> terrainMaterial;
+    Vec3F viewPoint;
 
     bool  water = false;
     float waterLevel = 0.0f;
@@ -46,6 +52,33 @@ void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& 
     flash.intensity = intensity;
     flash.start = o2Time.GetApplicationTime();
     flash.duration = Math::Max(duration, 0.05f);
+
+    if (radius >= 200.0f)
+        AddShockwave(position, radius*0.85f, 0.5f);
+}
+
+void SceneLighting::AddShockwave(const Vec3F& position, float radius, float duration)
+{
+    Shockwave& wave = shockwaves[nextShockwave];
+    nextShockwave = (nextShockwave + 1)%maxShockwaves;
+
+    wave.position = position;
+    wave.radius = radius;
+    wave.start = o2Time.GetApplicationTime();
+    wave.duration = Math::Max(duration, 0.05f);
+}
+
+int SceneLighting::CollectShockwaves(Shockwave* out, int max)
+{
+    float now = o2Time.GetApplicationTime();
+    int count = 0;
+    for (int i = 0; i < maxShockwaves && count < max; i++)
+    {
+        if (shockwaves[i].start >= 0.0f && now < shockwaves[i].start + shockwaves[i].duration)
+            out[count++] = shockwaves[i];
+    }
+
+    return count;
 }
 
 void SceneLighting::SetFireLights(const Vector<Vec3F>& points, float radius, const Color4& color, float intensity)
@@ -77,6 +110,36 @@ int SceneLighting::CollectGlows(Glow* out, int max)
         out[count++] = fireLights[i];
 
     return count;
+}
+
+void SceneLighting::SetViewPoint(const Vec3F& point)
+{
+    viewPoint = point;
+}
+
+const Vec3F& SceneLighting::GetViewPoint()
+{
+    return viewPoint;
+}
+
+void SceneLighting::SetPieceMaterial(const Ref<Material>& material)
+{
+    pieceMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPieceMaterial()
+{
+    return pieceMaterial;
+}
+
+void SceneLighting::SetTerrainMaterial(const Ref<Material>& material)
+{
+    terrainMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetTerrainMaterial()
+{
+    return terrainMaterial;
 }
 
 void SceneLighting::SetWater(bool enabled, float level)
@@ -207,18 +270,30 @@ Ref<Shader> SceneLighting::CompileShader(const AssetRef<BinaryAsset>& source, Sh
     if (!source)
         return nullptr;
 
+    // Metal takes the MSL twin of the GLSL text: the asset of the same name with ".metal" added
+    String path = Shader::ResolvePlatformSourcePath(source->GetPath());
+    bool twin = path != source->GetPath();
+
     // The built file is read anew: a loaded asset keeps its first text until the page restarts
-    String text = FileSystem::ReadFile(o2Assets.GetBuiltAssetsPath() + source->GetPath());
-    if (text.IsEmpty() && source->GetData() && source->GetDataSize() > 0)
-        text = String(std::string(source->GetData(), source->GetDataSize()));
+    String text = FileSystem::ReadFile(o2Assets.GetBuiltAssetsPath() + path);
+    if (text.IsEmpty())
+    {
+        AssetRef<BinaryAsset> asset = twin ? AssetRef<BinaryAsset>(path) : source;
+        if (asset && asset->GetData() && asset->GetDataSize() > 0)
+            text = String(std::string(asset->GetData(), asset->GetDataSize()));
+    }
 
     if (text.IsEmpty())
+    {
+        o2Debug.LogError(String("Shader text is not found: ") + path);
         return nullptr;
+    }
 
     auto shader = mmake<Shader>();
+    shader->SetFileName(path);
     if (!shader->Compile(text, type))
     {
-        o2Debug.LogError(String("Shader is not compiled: ") + source->GetPath());
+        o2Debug.LogError(String("Shader is not compiled: ") + path);
         return nullptr;
     }
 

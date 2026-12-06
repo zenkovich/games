@@ -1,0 +1,56 @@
+{
+    "mEffects": [
+        {
+            "Type": "o2::FontGradientEffect",
+            "Value": {
+                "color1": {
+                    "r": 255,
+                    "g": 246,
+                    "b": 168,
+                    "a": 255
+                },
+                "color2": {
+                    "r": 255,
+                    "g": 170,
+                    "b": 20,
+                    "a": 255
+                },
+                "angle": 90.0,
+                "length": 0.0,
+                "origin": {
+                    "x": 0.0,
+                    "y": 0.0
+                }
+            }
+        },
+        {
+            "Type": "o2::FontStrokeEffect",
+            "Value": {
+                "radius": 2.5,
+                "alphaThreshold": 100,
+                "color": {
+                    "r": 13,
+                    "g": 21,
+                    "b": 48,
+                    "a": 255
+                }
+            }
+        },
+        {
+            "Type": "o2::FontShadowEffect",
+            "Value": {
+                "blurRadius": 0.0,
+                "offset": {
+                    "x": 0,
+                    "y": 3
+                },
+                "color": {
+                    "r": 13,
+                    "g": 21,
+                    "b": 48,
+                    "a": 255
+                }
+            }
+        }
+    ]
+}

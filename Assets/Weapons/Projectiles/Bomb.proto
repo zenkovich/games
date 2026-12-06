@@ -21,22 +21,17 @@
             "mIsBullet": true,
             "Components": [
                 {
-                    "Type": "o2::MeshPrimitiveComponent",
+                    "Type": "o2::Mesh3DComponent",
                     "Data": {
-                        "mSize": {
-                            "x": 62.0,
-                            "y": 62.0,
-                            "z": 62.0
+                        "mMeshAsset": {
+                            "id": "8d3a4b32bd574f79b2499b4920ce1bc2",
+                            "path": "Weapons/Models/proj_bomb.obj"
                         },
-                        "mColor": {
-                            "r": 38,
-                            "g": 38,
-                            "b": 46,
-                            "a": 255
+                        "mTexture": {
+                            "id": "e1990c54e8cb4c96a13213e88ab5ea20",
+                            "path": "Weapons/Models/weapon_atlas.png"
                         },
-                        "mPrimitiveType": "Sphere",
-                        "mSegments": 14,
-                        "mId": 7929946896159033660
+                        "mId": 7693827688297648437
                     }
                 },
                 {
@@ -60,106 +55,6 @@
                             "path": "Effects/Explosion.proto"
                         },
                         "mId": 5018049450531850587
-                    }
-                }
-            ],
-            "Children": [
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "fuse",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 4856710088770154272,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            },
-                            "position": {
-                                "x": 0.0,
-                                "y": 0.0,
-                                "z": 36.0
-                            },
-                            "eulerAngles": {
-                                "x": 1.5707963267948966,
-                                "y": 0.0,
-                                "z": 0.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 9.0,
-                                        "y": 22.0,
-                                        "z": 9.0
-                                    },
-                                    "mColor": {
-                                        "r": 218,
-                                        "g": 200,
-                                        "b": 152,
-                                        "a": 255
-                                    },
-                                    "mPrimitiveType": "Cylinder",
-                                    "mId": 8541026359696495935
-                                }
-                            }
-                        ]
-                    }
-                },
-                {
-                    "Type": "o2::Actor",
-                    "Data": {
-                        "mInheritDrawingDepthFromParent": false,
-                        "mName": "spark",
-                        "mSceneLayer": {
-                            "Type": "o2::SceneLayer",
-                            "Value": {
-                                "mName": "3D"
-                            }
-                        },
-                        "Id": 8255483922767538379,
-                        "Transform": {
-                            "pivot": {
-                                "x": 0.5,
-                                "y": 0.5,
-                                "z": 0.0
-                            },
-                            "position": {
-                                "x": 0.0,
-                                "y": 0.0,
-                                "z": 50.0
-                            }
-                        },
-                        "Components": [
-                            {
-                                "Type": "o2::MeshPrimitiveComponent",
-                                "Data": {
-                                    "mSize": {
-                                        "x": 14.0,
-                                        "y": 14.0,
-                                        "z": 14.0
-                                    },
-                                    "mColor": {
-                                        "r": 255,
-                                        "g": 190,
-                                        "b": 60,
-                                        "a": 255
-                                    },
-                                    "mPrimitiveType": "Sphere",
-                                    "mSegments": 6,
-                                    "mId": 481347077465950124
-                                }
-                            }
-                        ]
                     }
                 }
             ]

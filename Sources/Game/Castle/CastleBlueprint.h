@@ -23,13 +23,20 @@ namespace CastleMaterials
     const int Barrel = 9;    // Powder barrels: explode
     const int Powder = 10;   // Powder crates: explode harder
     const int Boards = 11;   // Thin boards of fences and sheds: split along, splinter
-    const int Count = 12;
+    const int Steel = 12;    // Girders and columns: yield, stay bent, tear at last
+    const int Concrete = 13; // Slabs, panels and blocks: break in chunks
+    const int Sheet = 14;    // Corrugated sheets: fold where hit
+    const int Brick = 15;    // Red factory brick
+    const int Dynamite = 16; // Bundles of sticks: a short sharp blast
+    const int Gas = 17;      // Gas cylinders: vent, fly off, burst in a fireball
+    const int Chest = 18;    // Treasure chests: burst into coins
+    const int Count = 19;
 }
 
 // One rigid piece of a castle
 struct CastlePieceDef
 {
-    enum class Kind { Brick, Wood, Roof, Door, Pole, Glass, Explosive };
+    enum class Kind { Brick, Wood, Roof, Door, Pole, Glass, Explosive, Metal, Chest };
     enum class Shape { Box, Prism, Slab };
 
     Kind  kind = Kind::Brick;
@@ -47,13 +54,18 @@ struct CastlePieceDef
     float strength = 1.0f;     // Multiplier of the material's strength
     float tip = 0.0f;          // Height of the pointed top drawn over a box: the look only
     bool  fixed = false;       // Stands in the far part of a long barrier: a static body that breaks but never falls
+    int   loot = 0;            // Coins a chest gives when broken or knocked out
+    int   style = 0;           // Look inside its kind: 1 an I-profile of a metal member, 2 a wrapped prism; 1 office glass
+    int   along = -1;          // Axis of its box a segment of a metal member runs along
+    float mass = 1.0f;         // Scale of the density of its material
 };
 
 // A weld between two pieces; pieceB < 0 welds to the ground. A tie is a soft weld that holds masonry
-// and sheets to timber; a bend joins the two halves of a beam and yields before it breaks
+// and sheets to timber; a bend joins the two halves of a beam and yields before it breaks; a plastic one joins
+// the segments of a metal member: it yields, takes the new shape for good and tears when bent too far
 struct CastleJointDef
 {
-    enum class Kind { Weld, Tie, Bend };
+    enum class Kind { Weld, Tie, Bend, Plastic };
 
     int   pieceA = -1;
     int   pieceB = -1;

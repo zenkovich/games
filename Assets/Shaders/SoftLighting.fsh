@@ -4,12 +4,12 @@ varying vec4 v_color;
 varying vec2 v_texCoords;
 
 uniform sampler2D u_texture;      // G-buffer albedo
-uniform sampler2D u_normalsTex;   // G-buffer world normals, alpha 0 where nothing was drawn
+uniform sampler2D u_normalsTex;   // G-buffer world normals, alpha 0 where nothing was drawn; a longer one glows
 uniform sampler2D u_positionsTex; // G-buffer world positions
 uniform sampler2D u_shadowMap;    // Depth along the light: r + g/1024
 
 uniform vec4 u_sun[2];      // [0] xyz - direction to the sun, w - wrap; [1] rgb - color by intensity
-uniform vec4 u_ambient[2];  // [0] rgb - light of the sky; [1] rgb - light of the ground, w - rim
+uniform vec4 u_skyLight[2];  // [0] rgb - light of the sky; [1] rgb - light of the ground, w - rim
 uniform vec4 u_shadowVP[4]; // View-projection of the light by columns
 uniform vec4 u_shadow[3];   // [0] xyz - direction the light goes, w - depth the map starts from;
                             // [1] x - one over the depth range, y - bias, z - normal offset, w - blur radius;
@@ -24,6 +24,8 @@ uniform vec4 u_glow[12];    // Four lights of explosions and fires, three vector
 uniform vec4 u_extra[3];    // [0] x - water level, y - water on, z - shading of the corners, w - ripple size;
                             // [1] xy - texel of the frame, z - focal length in pixels, w - reach of the corner shading;
                             // [2] rgb - deep water
+uniform vec4 u_look[2];     // [0] x - cloud shadows, y - one over their size, zw - their speed;
+                            // [1] x - soft shine of the sun, y - shore foam
 
 float hash(vec2 p)
 {
@@ -139,6 +141,35 @@ vec3 glows(vec3 position, vec3 normal)
     return sum;
 }
 
+// Shadows of the clouds running over the ground with the wind
+float cloudShade(vec3 position)
+{
+    if (u_look[0].x <= 0.0)
+        return 1.0;
+
+    vec2 p = (position.xy - u_look[0].zw*u_misc[0].x)*u_look[0].y;
+    float cover = noise(p)*0.65 + noise(p*2.3 + 7.1)*0.35;
+    return 1.0 - smoothstep(0.48, 0.72, cover)*u_look[0].x;
+}
+
+// How much of the ground or of the things standing in the water is around a point of the water: foam gathers there
+float shoreline(vec2 uv, vec3 position, float distance)
+{
+    float pixels = clamp(55.0*u_extra[1].z/max(distance, 1.0), 2.0, 18.0);
+    float near = 0.0;
+    for (int i = 0; i < 6; i++)
+    {
+        float angle = float(i)*1.0471976 + 0.4;
+        float reach = i < 3 ? 0.45 : 1.0;
+        vec2 at = uv + vec2(cos(angle), sin(angle))*pixels*reach*u_extra[1].xy;
+        vec4 other = texture2D(u_positionsTex, at);
+        if (texture2D(u_normalsTex, at).a > 0.5 && other.z > u_extra[0].x + 3.0)
+            near += i < 3 ? 0.24 : 0.12;
+    }
+
+    return near;
+}
+
 // The aim mark projected along the shot on whatever is around the aimed point: a ring, four ticks
 // turning inside it, waves running out of the middle and a dot in it
 float aimMark(vec3 position)
@@ -185,7 +216,9 @@ void main()
         return;
     }
 
-    vec3 normal = normalize(normalSample.xyz);
+    float normalLength = length(normalSample.xyz);
+    vec3 normal = normalSample.xyz/max(normalLength, 0.0001);
+    float ember = clamp((normalLength - 1.0)*0.125, 0.0, 1.0);
     vec3 position = texture2D(u_positionsTex, v_texCoords).xyz;
     vec3 base = albedo.rgb;
     float time = u_misc[0].x;
@@ -209,25 +242,43 @@ void main()
         float b = noise(flow*1.9 - vec2(time*0.27, -time*0.31));
         normal = normalize(vec3((a - 0.5)*0.35 + (b - 0.5)*0.2, (b - 0.5)*0.35 - (a - 0.5)*0.15, 1.0));
         float fresnel = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0);
-        base = mix(u_extra[2].rgb, u_ambient[0].rgb*0.9, 0.25 + 0.55*fresnel);
+        base = mix(u_extra[2].rgb, u_skyLight[0].rgb*0.9, 0.25 + 0.55*fresnel);
         vec3 halfway = normalize(u_sun[0].xyz + toCamera);
         glint = pow(clamp(dot(normal, halfway), 0.0, 1.0), 90.0)*1.6;
+
+        if (u_look[1].y > 0.0)
+        {
+            float near = shoreline(v_texCoords, position, length(u_view[0].xyz - position));
+            float churn = noise(flow*3.0 + vec2(time*0.6, -time*0.4))*0.6 + noise(flow*7.0 - vec2(time*0.9, time*0.5))*0.4;
+            float foam = smoothstep(0.35, 0.75, near*1.3 + (churn - 0.5)*0.7)*u_look[1].y;
+            base = mix(base, vec3(0.93, 0.97, 1.0), foam);
+        }
     }
 
     float facing = dot(normal, u_sun[0].xyz);
     float diffuse = clamp((facing + u_sun[0].w)/(1.0 + u_sun[0].w), 0.0, 1.0);
     float sun = sunShare(position, normal, clamp(facing, 0.0, 1.0));
-    float shadow = mix(1.0, sun, u_shadow[2].y);
+    float shadow = mix(1.0, sun, u_shadow[2].y)*cloudShade(position);
 
     float distance = length(u_view[0].xyz - position);
     float open = water ? 1.0 : openness(v_texCoords, position, normal, distance);
 
-    vec3 sky = mix(u_ambient[1].rgb, u_ambient[0].rgb, normal.z*0.5 + 0.5);
-    float rim = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0)*u_ambient[1].w;
+    vec3 sky = mix(u_skyLight[1].rgb, u_skyLight[0].rgb, normal.z*0.5 + 0.5);
+    float rim = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0)*u_skyLight[1].w;
 
-    vec3 light = sky*(0.8 + 0.2*sun)*open + u_sun[1].rgb*diffuse*shadow*(0.75 + 0.25*open) + u_ambient[0].rgb*rim +
+    vec3 light = sky*(0.8 + 0.2*sun)*open + u_sun[1].rgb*diffuse*shadow*(0.75 + 0.25*open) + u_skyLight[0].rgb*rim +
         glows(position, normal);
     vec3 color = base*light + u_sun[1].rgb*glint*shadow;
+
+    // A soft shine of the sun: the toys look polished, the grass and the water keep to their own
+    if (!grassy && !water)
+    {
+        vec3 halfway = normalize(u_sun[0].xyz + toCamera);
+        color += u_sun[1].rgb*pow(clamp(dot(normal, halfway), 0.0, 1.0), 24.0)*u_look[1].x*shadow*(0.4 + 0.6*open);
+    }
+
+    // Glowing coal of burning wood: deep red when faint, orange to yellow when hot
+    color += mix(vec3(0.75, 0.08, 0.0), vec3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
 
     float fog = clamp((distance - u_view[0].w)/max(u_view[1].w - u_view[0].w, 1.0), 0.0, 1.0)*u_misc[1].x;
     color = mix(color, u_view[1].rgb, fog);

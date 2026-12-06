@@ -61,15 +61,21 @@ namespace
     }
 }
 
-RectF CastleGeometry::TileRect(int tile, int tilesCount, float margin)
+RectF CastleGeometry::TileRect(int tile, int columns, int rows, float margin)
 {
-    float width = 1.0f/(float)Math::Max(1, tilesCount);
+    columns = Math::Max(1, columns);
+    rows = Math::Max(1, rows);
+    float width = 1.0f/(float)columns;
+    float height = 1.0f/(float)rows;
+    int column = tile%columns;
+    int row = Math::Min(tile/columns, rows - 1);
 
+    // Texture coordinates go up: the first row is at the top of the picture
     RectF result;
-    result.left = width*((float)tile + margin);
-    result.right = width*((float)tile + 1.0f - margin);
-    result.bottom = margin;
-    result.top = 1.0f - margin;
+    result.left = width*((float)column + margin);
+    result.right = width*((float)column + 1.0f - margin);
+    result.top = 1.0f - height*((float)row + margin);
+    result.bottom = 1.0f - height*((float)row + 1.0f - margin);
     return result;
 }
 
@@ -424,6 +430,157 @@ void CastleGeometry::AddSplinters(std::vector<PieceVertex>& vertices, std::vecto
                 else
                     AddFlatTriangle(vertices, indexes, p, q, apex, uvP, uvQ, tipUV, i%2 == 0 ? color : light);
             }
+        }
+    }
+}
+
+void CastleGeometry::AddProfile(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& from,
+                                const Vec3F& to, int heightAxis, int longAxis, const Color4& color, const Look& look)
+{
+    Vec3F min = from;
+    Vec3F max = to;
+    Vec3F size = max - min;
+    if (heightAxis == longAxis)
+        heightAxis = (longAxis + 2)%3;
+
+    int webAxis = 3 - longAxis - heightAxis;
+    float flange = size.Get(heightAxis)*0.2f;
+    float web = size.Get(webAxis)*0.34f;
+
+    Look flangeLook = look;
+    flangeLook.rim = Math::Min(look.rim, flange*0.4f);
+
+    for (int side = 0; side < 2; side++)
+    {
+        Vec3F low = min;
+        Vec3F high = max;
+        if (side == 0)
+            high.Get(heightAxis) = min.Get(heightAxis) + flange;
+        else
+            low.Get(heightAxis) = max.Get(heightAxis) - flange;
+
+        AddBox(vertices, indexes, low, high, color, flangeLook);
+    }
+
+    // The web stands back in the shade between the flanges
+    Vec3F low = min;
+    Vec3F high = max;
+    float middle = (min.Get(webAxis) + max.Get(webAxis))*0.5f;
+    low.Get(heightAxis) = min.Get(heightAxis) + flange;
+    high.Get(heightAxis) = max.Get(heightAxis) - flange;
+    low.Get(webAxis) = middle - web*0.5f;
+    high.Get(webAxis) = middle + web*0.5f;
+    AddBox(vertices, indexes, low, high, Shade(color, 0.72f), look);
+}
+
+void CastleGeometry::AddShard(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec2F>& polygon,
+                              const Vec2F& offset, const Vec3F& u, const Vec3F& v, float halfThickness, const Vec2F& paneHalf,
+                              const Color4& color, const Look& look)
+{
+    int count = polygon.Count();
+    if (count < 3)
+        return;
+
+    Vec3F normal = u.Cross(v);
+    Color4 edge = Shade(color, 1.12f);
+    Color4 back = Shade(color, 0.82f);
+
+    auto uv = [&](const Vec2F& point)
+    {
+        Vec2F onPane = point + offset;
+        float s = paneHalf.x > 0.0f ? (onPane.x + paneHalf.x)/(paneHalf.x*2.0f) : 0.5f;
+        float t = paneHalf.y > 0.0f ? (onPane.y + paneHalf.y)/(paneHalf.y*2.0f) : 0.5f;
+        bool turned = paneHalf.y > paneHalf.x;
+        return turned ? TilePoint(look.tile, t, s) : TilePoint(look.tile, s, t);
+    };
+
+    for (int face = 0; face < 2; face++)
+    {
+        float side = face == 0 ? 1.0f : -1.0f;
+        UInt base = (UInt)vertices.size();
+        for (auto& point : polygon)
+            AddVertex(vertices, u*point.x + v*point.y + normal*(halfThickness*side), normal*side, uv(point), face == 0 ? color : back);
+
+        for (int i = 1; i + 1 < count; i++)
+        {
+            indexes.push_back(base);
+            indexes.push_back(base + (UInt)(face == 0 ? i : i + 1));
+            indexes.push_back(base + (UInt)(face == 0 ? i + 1 : i));
+        }
+    }
+
+    // The broken edges catch the light
+    for (int i = 0; i < count; i++)
+    {
+        const Vec2F& a = polygon[i];
+        const Vec2F& b = polygon[(i + 1)%count];
+        Vec2F direction = b - a;
+        Vec2F out2(direction.y, -direction.x);
+        float length = out2.Length();
+        if (length < 1e-4f)
+            continue;
+
+        out2 /= length;
+        Vec3F out = u*out2.x + v*out2.y;
+        Vec3F pa = u*a.x + v*a.y;
+        Vec3F pb = u*b.x + v*b.y;
+
+        UInt base = (UInt)vertices.size();
+        AddVertex(vertices, pa - normal*halfThickness, out, uv(a), edge);
+        AddVertex(vertices, pb - normal*halfThickness, out, uv(b), edge);
+        AddVertex(vertices, pb + normal*halfThickness, out, uv(b), edge);
+        AddVertex(vertices, pa + normal*halfThickness, out, uv(a), edge);
+
+        const UInt quad[6] = { 0, 1, 2, 0, 2, 3 };
+        for (UInt index : quad)
+            indexes.push_back(base + index);
+    }
+}
+
+void CastleGeometry::AddCylinder(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& base, float radius,
+                                 float height, int sides, const Color4& color, const Look& look, const Vec2F& capUV)
+{
+    sides = Math::Max(3, sides);
+
+    UInt first = (UInt)vertices.size();
+    for (int i = 0; i <= sides; i++)
+    {
+        float t = (float)i/(float)sides;
+        float angle = Math::PI()*2.0f*t;
+        Vec3F out(std::cos(angle), std::sin(angle), 0.0f);
+        AddVertex(vertices, base + out*radius, out, TilePoint(look.tile, t, 0.0f), color);
+        AddVertex(vertices, base + out*radius + Vec3F(0.0f, 0.0f, height), out, TilePoint(look.tile, t, 1.0f), color);
+    }
+
+    for (int i = 0; i < sides; i++)
+    {
+        UInt a = first + (UInt)(i*2);
+        const UInt quad[6] = { a, a + 2, a + 3, a, a + 3, a + 1 };
+        for (UInt index : quad)
+            indexes.push_back(index);
+    }
+
+    for (int cap = 0; cap < 2; cap++)
+    {
+        UInt center = (UInt)vertices.size();
+        Vec3F up(0.0f, 0.0f, cap == 0 ? -1.0f : 1.0f);
+        Vec3F middle = base + Vec3F(0.0f, 0.0f, cap == 0 ? 0.0f : height);
+        Color4 capColor = cap == 0 ? Shade(color, 0.6f) : color;
+        AddVertex(vertices, middle, up, TilePoint(look.tile, capUV.x, capUV.y), capColor);
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = Math::PI()*2.0f*(float)i/(float)sides;
+            Vec3F out(std::cos(angle), std::sin(angle), 0.0f);
+            AddVertex(vertices, middle + out*radius, up, TilePoint(look.tile, capUV.x + 0.02f*out.x, capUV.y), Shade(capColor, 0.9f));
+        }
+
+        for (int i = 0; i < sides; i++)
+        {
+            UInt a = center + 1 + (UInt)i;
+            UInt b = center + 1 + (UInt)((i + 1)%sides);
+            indexes.push_back(center);
+            indexes.push_back(cap == 0 ? b : a);
+            indexes.push_back(cap == 0 ? a : b);
         }
     }
 }

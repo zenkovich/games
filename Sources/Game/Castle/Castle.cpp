@@ -19,7 +19,10 @@ namespace
     typedef CastleMaterialInfo::Fracture Fracture;
     namespace M = CastleMaterials;
 
-    const int kTiles = 16;           // Tiles of the texture strip
+    const int kTileColumns = 24;     // Tiles of the texture strip, one row of them
+    const int kTileRows = 1;
+    const int kTiles = kTileColumns*kTileRows;
+    const int kBurnLevels = 200;     // Levels of burning kept in the alpha of the vertices: 255 is fresh wood, 55 burnt out
     const int kChunkVertices = 8000; // Vertices of the pieces drawn by one mesh, about
     const int kBoxVertices = 48;
     const int kBoxTriangles = 60;
@@ -72,6 +75,8 @@ namespace
     {
         float m[9];
 
+        Rotation(): m{ 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f } {}
+
         Rotation(const b3Quat& q)
         {
             float x = q.v.x, y = q.v.y, z = q.v.z, w = q.s;
@@ -84,7 +89,36 @@ namespace
         {
             return Vec3F(m[0]*v.x + m[1]*v.y + m[2]*v.z, m[3]*v.x + m[4]*v.y + m[5]*v.z, m[6]*v.x + m[7]*v.y + m[8]*v.z);
         }
+
+        Vec3F Inverse(const Vec3F& v) const
+        {
+            return Vec3F(m[0]*v.x + m[3]*v.y + m[6]*v.z, m[1]*v.x + m[4]*v.y + m[7]*v.z, m[2]*v.x + m[5]*v.y + m[8]*v.z);
+        }
     };
+
+    float At(const Vec3F& v, int axis)
+    {
+        return axis == 0 ? v.x : (axis == 1 ? v.y : v.z);
+    }
+
+    // A part of a tile: u from u0 to u1 of its width, all of its height
+    RectF SubTile(const RectF& tile, float u0, float u1)
+    {
+        RectF result = tile;
+        result.left = Math::Lerp(tile.left, tile.right, u0);
+        result.right = Math::Lerp(tile.left, tile.right, u1);
+        return result;
+    }
+
+    Vec3F AxisVector(int axis)
+    {
+        return Vec3F(axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f);
+    }
+
+    Vec3F RandomVector()
+    {
+        return Vec3F(Math::Random(-1.0f, 1.0f), Math::Random(-1.0f, 1.0f), Math::Random(-1.0f, 1.0f));
+    }
 
     void WriteVertices(Vertex* out, const PieceVertex* in, int count, const b3WorldTransform& transform)
     {
@@ -159,7 +193,8 @@ namespace
     int MaterialByName(const String& name)
     {
         const char* names[] = { "stone", "sandstone", "adobe", "granite", "timber", "planks", "glass", "iron", "tiles",
-                                "barrel", "powder", "boards" };
+                                "barrel", "powder", "boards", "steel", "concrete", "sheet", "brick", "dynamite", "gas",
+                                "chest" };
         for (int i = 0; i < M::Count; i++)
         {
             if (name == names[i])
@@ -254,6 +289,13 @@ void Castle::SetDefaultMaterials()
     materials.Add(MakeMaterial("barrel", 8, Color4(226, 160, 120, 255), Color4(196, 130, 96, 255), 0.8f, 1.2f, Fracture::Explode, 99.0f, 4, 0.7f));
     materials.Add(MakeMaterial("powder", 9, Color4(255, 255, 255, 255), Color4(236, 236, 236, 255), 1.0f, 1.0f, Fracture::Explode, 99.0f, 4, 0.7f));
     materials.Add(MakeMaterial("boards", 11, Color4(214, 176, 126, 255), Color4(176, 138, 96, 255), 0.55f, 2.2f, Fracture::Split, 1.1f, 3, 0.5f));
+    materials.Add(MakeMaterial("steel", 16, Color4(255, 255, 255, 255), Color4(236, 236, 236, 255), 3.2f, 60.0f, Fracture::Split, 99.0f, 2, 0.45f));
+    materials.Add(MakeMaterial("concrete", 19, Color4(226, 222, 212, 255), Color4(190, 186, 178, 255), 1.6f, 8.0f, Fracture::Split, 1.6f, 3, 0.9f));
+    materials.Add(MakeMaterial("sheet", 18, Color4(255, 255, 255, 255), Color4(236, 236, 236, 255), 2.2f, 30.0f, Fracture::Split, 99.0f, 2, 0.4f));
+    materials.Add(MakeMaterial("brick", 21, Color4(255, 250, 244, 255), Color4(222, 210, 200, 255), 1.9f, 5.5f, Fracture::Split, 1.8f, 3, 0.9f));
+    materials.Add(MakeMaterial("dynamite", 22, Color4(255, 255, 255, 255), Color4(244, 244, 244, 255), 0.9f, 1.0f, Fracture::Explode, 99.0f, 3, 0.5f));
+    materials.Add(MakeMaterial("gas", 22, Color4(255, 255, 255, 255), Color4(244, 244, 244, 255), 1.2f, 2.5f, Fracture::Explode, 99.0f, 3, 0.6f));
+    materials.Add(MakeMaterial("chest", 23, Color4(255, 255, 255, 255), Color4(244, 244, 244, 255), 0.9f, 2.0f, Fracture::Crumble, 99.0f, 5, 0.6f));
 
     materials[M::Timber].charTile = 10;
     materials[M::Planks].charTile = 10;
@@ -287,6 +329,40 @@ void Castle::SetDefaultMaterials()
     materials[M::Powder].explosionRadius = 240.0f;
     materials[M::Powder].explosionDamage = 9.0f;
     materials[M::Powder].explosionImpulse = 1.8f;
+
+    materials[M::Steel].plastic = 1.0f;
+    materials[M::Steel].maxBend = 85.0f;
+    materials[M::Steel].crack = 0.3f;
+    materials[M::Steel].friction = 0.5f;
+    materials[M::Sheet].plastic = 0.3f;
+    materials[M::Sheet].maxBend = 110.0f;
+    materials[M::Sheet].crack = 0.25f;
+    materials[M::Sheet].friction = 0.5f;
+    materials[M::Concrete].crack = 0.4f;
+    materials[M::Brick].crack = 0.45f;
+
+    // A short sharp blast that hardly lights anything; a cylinder vents and flies before it bursts in a fireball
+    materials[M::Dynamite].flammable = true;
+    materials[M::Dynamite].burnTime = 2.0f;
+    materials[M::Dynamite].fuseScale = 0.5f;
+    materials[M::Dynamite].explosionRadius = 150.0f;
+    materials[M::Dynamite].explosionDamage = 16.0f;
+    materials[M::Dynamite].explosionImpulse = 2.4f;
+    materials[M::Dynamite].igniteShare = 0.15f;
+    materials[M::Gas].flammable = true;
+    materials[M::Gas].burnTime = 4.0f;
+    materials[M::Gas].fuseScale = 1.3f;
+    materials[M::Gas].crack = 0.3f;
+    materials[M::Gas].thrust = 2600.0f;
+    materials[M::Gas].explosionRadius = 220.0f;
+    materials[M::Gas].explosionDamage = 8.0f;
+    materials[M::Gas].explosionImpulse = 1.6f;
+    materials[M::Gas].igniteShare = 1.0f;
+
+    materials[M::Chest].flammable = true;
+    materials[M::Chest].burnTime = 6.0f;
+    materials[M::Chest].crack = 0.5f;
+    materials[M::Chest].charTile = 10;
 }
 
 void Castle::OnStart()
@@ -299,7 +375,7 @@ void Castle::OnStart()
 
     if (sweepCastles > 0)
     {
-        mSweepIndex = 0;
+        mSweepIndex = Math::Max(0, sweepFrom);
         mSweepUnstable = 0;
         StartSweepCastle();
     }
@@ -319,6 +395,13 @@ void Castle::Forget()
     mBlasts.Clear();
     mBurning.Clear();
     mFires.Clear();
+    mFlowing.Clear();
+    mShards.Clear();
+    mVenting.Clear();
+    mOutlines.Clear();
+    mLoot.Clear();
+    mSkin.clear();
+    mShardBodies.clear();
     mVertices.clear();
     mBodyToPiece.clear();
     mFreeSlots.clear();
@@ -387,14 +470,18 @@ void Castle::OnUpdate(float dt)
     mTime += dt;
     mDebrisThisFrame = 0;
     mEffectsThisFrame = 0;
+    mShardsThisFrame = 0;
 
     if (IsSweeping())
         UpdateSweep();
 
     ProcessHits();
     ProcessJoints();
+    UpdatePlastic(dt);
     UpdateBlasts(dt);
     UpdateFires(dt);
+    UpdateVents(dt);
+    UpdateShards();
     SyncPieces();
     UpdateDebris(dt);
     UpdateFlags(dt);
@@ -426,7 +513,12 @@ void Castle::OnDraw()
     // The ground takes the shadows and casts none: its own would keep the map redrawn over the whole field
     bool shadows = SceneLighting::IsDrawingShadows();
     if (mTerrainMesh && !shadows)
+    {
+        if (mTerrainMesh->GetMaterial() != SceneLighting::GetTerrainMaterial())
+            mTerrainMesh->SetMaterial(SceneLighting::GetTerrainMaterial());
+
         mTerrainMesh->Draw();
+    }
 
     // Of the kit only the cliffs and the boulders by the field cast shadows: they come first
     for (int i = 0; i < mDecorMeshes.Count(); i++)
@@ -438,14 +530,28 @@ void Castle::OnDraw()
     if (mWaterMesh && !shadows)
         mWaterMesh->Draw();
 
+    Ref<Material> pieceMaterial = SceneLighting::GetPieceMaterial();
+    if (pieceMaterial && !shadows)
+        UpdateBurnMaterial();
+
     for (auto& chunk : mChunks)
     {
-        if (chunk.mesh && chunk.mesh->polyCount > 0)
-            chunk.mesh->Draw();
+        if (!chunk.mesh || chunk.mesh->polyCount == 0)
+            continue;
+
+        if (chunk.mesh->GetMaterial() != pieceMaterial)
+            chunk.mesh->SetMaterial(pieceMaterial);
+
+        chunk.mesh->Draw();
     }
 
     if (mActiveDebris > 0 && mDebrisMesh)
+    {
+        if (mDebrisMesh->GetMaterial() != pieceMaterial)
+            mDebrisMesh->SetMaterial(pieceMaterial);
+
         mDebrisMesh->Draw();
+    }
 
     // The cloth waves all the time; its shadow would keep the shadow map redrawn
     if (!mFlags.IsEmpty() && mClothMesh && !SceneLighting::IsDrawingShadows())
@@ -491,21 +597,23 @@ void Castle::Generate(int newSeed, int newLevel)
 void Castle::BuildLevel(int newSeed, const String& plan)
 {
     Vector<CastleArchitect::StagePlan> plans;
-    LevelLook look;
-    if (!ParsePlan(plan, plans, look))
+    int terrain = 0, water = 0;
+    float trees = 1.0f, rocks = 1.0f;
+    if (!ParsePlan(plan, plans, terrain, water, trees, rocks))
     {
         o2Debug.LogWarning(String("Castle: a bad plan, the default one is built: ") + plan);
         plans = CastleArchitect::DefaultPlan(level, newSeed);
     }
 
-    mTerrain = look.terrain;
-    mWater = look.water;
-    mTrees = look.trees;
-    mRocks = look.rocks;
+    mTerrain = terrain;
+    mWater = water;
+    mTrees = trees;
+    mRocks = rocks;
     Build(newSeed, plans);
 }
 
-bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& plans, LevelLook& look)
+bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& plans, int& terrain, int& water,
+                       float& trees, float& rocks)
 {
     typedef CastleArchitect::Layout Layout;
     typedef CastleArchitect::Top Top;
@@ -527,8 +635,9 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
 
             if (key == "layout")
             {
-                const char* layouts[] = { "house", "tower", "palisade", "wall", "fort", "keep" };
-                for (int i = 0; i < 6; i++)
+                const char* layouts[] = { "house", "tower", "palisade", "wall", "fort", "keep", "office", "skyscraper",
+                                          "factory", "watertower", "hangar", "bridge" };
+                for (int i = 0; i < 12; i++)
                 {
                     if (value == layouts[i])
                         stage.layout = (Layout)i;
@@ -546,9 +655,9 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
             }
             else if (key == "roof")
             {
-                const char* roofs[] = { "battlements", "overhang", "cone", "pyramid", "gable" };
+                const char* roofs[] = { "battlements", "overhang", "cone", "pyramid", "gable", "flat", "sawtooth" };
                 stage.roof = -1;
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < 7; i++)
                 {
                     if (value == roofs[i])
                         stage.roof = i;
@@ -572,6 +681,16 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
                 stage.barrels = (int)value;
             else if (key == "crates")
                 stage.crates = (int)value;
+            else if (key == "dynamite")
+                stage.dynamite = (int)value;
+            else if (key == "gas")
+                stage.gas = (int)value;
+            else if (key == "chests")
+                stage.chests = (int)value;
+            else if (key == "loot")
+                stage.loot = (int)value;
+            else if (key == "floors")
+                stage.floors = (int)value;
             else if (key == "gap")
                 stage.gap = (int)value;
             else if (key == "budget")
@@ -588,7 +707,7 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
                 for (int i = 0; i < 6; i++)
                 {
                     if (value == terrains[i])
-                        look.terrain = i;
+                        terrain = i;
                 }
             }
             else if (key == "water")
@@ -597,13 +716,13 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
                 for (int i = 0; i < 4; i++)
                 {
                     if (value == waters[i])
-                        look.water = i;
+                        water = i;
                 }
             }
             else if (key == "trees")
-                look.trees = (float)value;
+                trees = (float)value;
             else if (key == "rocks")
-                look.rocks = (float)value;
+                rocks = (float)value;
         }
 
         plans.Add(stage);
@@ -709,6 +828,14 @@ void Castle::Clear()
             b3DestroyBody(piece.body);
     }
 
+    for (auto& body : mShardBodies)
+    {
+        if (b3Body_IsValid(body))
+            b3DestroyBody(body);
+    }
+
+    mShardBodies.clear();
+
     for (auto& debris : mDebris)
     {
         if (debris.active && b3Body_IsValid(debris.body))
@@ -718,7 +845,10 @@ void Castle::Clear()
     }
 
     for (auto& fire : mFires)
-        fire->SetEnabled(false);
+    {
+        fire.actor->SetEnabled(false);
+        fire.piece = -1;
+    }
 
     ClearTerrain();
 
@@ -729,6 +859,15 @@ void Castle::Clear()
     mFlags.Clear();
     mBlasts.Clear();
     mBurning.Clear();
+    mFlowing.Clear();
+    mShards.Clear();
+    mVenting.Clear();
+    mOutlines.Clear();
+    mLoot.Clear();
+    mSkin.clear();
+    mLootLeft = 0;
+    mChestsLeft = 0;
+    mBentJoints = 0;
     mVertices.clear();
     mFreeSlots.clear();
     mBodyToPiece.assign(mBodyToPiece.size(), 0);
@@ -844,8 +983,7 @@ void Castle::ClearStagesBefore(int stage)
         if (!piece.alive || piece.stage >= stage || piece.fixed)
             continue;
 
-        mBodyToPiece[piece.body.index1] = 0;
-        b3DestroyBody(piece.body);
+        RetireBody(piece);
 
         piece.alive = false;
         piece.awake = false;
@@ -973,6 +1111,17 @@ Color4 Castle::PieceColor(const CastlePieceDef& def) const
     if (def.kind == Kind::Pole)
         return poleColor;
 
+    // Paints of steel and sheets by the tint: girder red, slate, graphite, rust, white, yellow
+    if (def.material == M::Steel || def.material == M::Sheet)
+    {
+        const Color4 steel[] = { Color4(232, 106, 66, 255), Color4(124, 146, 176, 255), Color4(104, 108, 120, 255),
+                                 Color4(214, 150, 112, 255), Color4(232, 234, 238, 255), Color4(240, 190, 64, 255) };
+        const Color4 sheet[] = { Color4(204, 214, 224, 255), Color4(212, 92, 76, 255), Color4(106, 164, 118, 255),
+                                 Color4(214, 150, 112, 255), Color4(96, 140, 204, 255), Color4(238, 238, 232, 255) };
+        Color4 color = def.material == M::Steel ? steel[def.tint%6] : sheet[def.tint%6];
+        return CastleGeometry::Shade(color, 1.0f + shadeJitter*0.6f*RandomSigned());
+    }
+
     if (def.material == M::Stone)
     {
         light = theme.stoneLight;
@@ -1003,7 +1152,7 @@ Color4 Castle::PieceColor(const CastlePieceDef& def) const
 
 float Castle::PieceWeight(const CastlePieceDef& def) const
 {
-    if (def.kind == Kind::Explosive)
+    if (def.kind == Kind::Explosive || def.kind == Kind::Chest)
         return 0.0f;
 
     float cube = unit*unit*unit;
@@ -1018,7 +1167,7 @@ float Castle::PieceWeight(const CastlePieceDef& def) const
 // Part of the texture a tile of the strip takes; the picture itself may be a part of an atlas page
 RectF Castle::TileRect(int tile) const
 {
-    RectF rect = CastleGeometry::TileRect(tile, kTiles, tileMargin);
+    RectF rect = CastleGeometry::TileRect(tile, kTileColumns, kTileRows, tileMargin);
     RectF part = SceneLighting::GetTextureRect(texture);
 
     RectF result;
@@ -1039,16 +1188,24 @@ CastleGeometry::Look Castle::LookOfPiece(int material, int tile) const
     CastleGeometry::Look look;
     look.tile = mTiles[Math::Clamp(tile, 0, kTiles - 1)];
 
-    bool masonry = material <= M::Granite;
+    bool masonry = material <= M::Granite || material == M::Brick || material == M::Concrete;
     look.rim = masonry ? brickRim : 3.0f;
     look.rimShade = masonry ? brickRimShade : 0.84f;
     look.rimLean = masonry ? brickRimLean : 0.25f;
 
-    if (material == M::Glass || material == M::Powder)
+    if (material == M::Glass || material == M::Powder || material == M::Chest || material == M::Dynamite)
     {
         look.rim = 2.0f;
         look.rimShade = 0.9f;
     }
+    else if (material == M::Steel || material == M::Sheet)
+    {
+        look.rim = 2.0f;
+        look.rimShade = 0.78f;
+        look.rimLean = 0.5f;
+    }
+    else if (material == M::Concrete)
+        look.rimShade = 0.86f;
 
     return look;
 }
@@ -1104,6 +1261,19 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
     piece.stage = def.stage;
     piece.color = PieceColor(def);
     piece.tile = material.tile + (material.tileVariants > 1 ? def.tint%material.tileVariants : 0);
+    piece.loot = def.loot;
+
+    // Glass of offices and factories, rusty steel and sheets
+    if (def.kind == Kind::Glass && def.style == 1)
+        piece.tile = 20;
+    else if (def.material == M::Steel && def.tint%6 == 3)
+        piece.tile = 17;
+
+    if (piece.loot > 0)
+    {
+        mLootLeft += piece.loot;
+        mChestsLeft++;
+    }
     piece.home = mOrigin + def.position;
     piece.reach = Math::Max(def.size.x, Math::Max(def.size.y, def.size.z))*0.5f;
     piece.sourceVertex = (int)mVertices.size();
@@ -1117,9 +1287,16 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
     CastleGeometry::Look look = LookOfPiece(def.material, piece.tile);
     piece.body = MakeBody(piece.home, def.rotation, def.fixed);
 
-    b3ShapeDef shapeDef = MakeShapeDef(material.density, material.friction, material.restitution, PhysicsLayers::Piece,
+    // Dynamite and gas share a tile: the sticks wrap its left half, the cylinder its right one
+    if (def.material == M::Dynamite)
+        look.tile = SubTile(look.tile, 0.0f, 0.5f);
+    else if (def.material == M::Gas)
+        look.tile = SubTile(look.tile, 0.5f, 1.0f);
+
+    b3ShapeDef shapeDef = MakeShapeDef(material.density*def.mass, material.friction, material.restitution, PhysicsLayers::Piece,
                                        PhysicsLayers::All, true);
     float toPhysics = 1.0f/PhysicsUtils::Scale();
+    piece.along = def.along;
 
     if (def.shape == Shape::Box)
     {
@@ -1137,7 +1314,37 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
                 min.Get(axis) -= def.relief;
         }
 
-        CastleGeometry::AddBox(mVertices, indexes, min, max, piece.color, look);
+        if (def.kind == Kind::Metal && def.style == 1)
+        {
+            int longAxis = def.along >= 0 ? def.along : (half.x >= half.y && half.x >= half.z ? 0 : (half.y >= half.z ? 1 : 2));
+            CastleGeometry::AddProfile(mVertices, indexes, min, max, longAxis == 2 ? 0 : 2, longAxis, piece.color, look);
+        }
+        else if (def.material == M::Dynamite)
+        {
+            // Three sticks in a band and a fuse out of the middle one
+            float radius = Math::Min(half.x/3.0f, half.y);
+            for (int i = 0; i < 3; i++)
+            {
+                Vec3F base(-half.x + radius*(1.0f + 2.0f*(float)i), (i == 1 ? 0.25f : -0.15f)*radius, -half.z);
+                CastleGeometry::AddCylinder(mVertices, indexes, base, radius*0.98f, half.z*2.0f, 8, piece.color, look);
+            }
+
+            float fuse = radius*0.22f;
+            CastleGeometry::AddBox(mVertices, indexes, Vec3F(-fuse, -fuse, half.z), Vec3F(fuse, fuse, half.z + radius*1.6f),
+                                   Color4(70, 60, 52, 255), look);
+        }
+        else if (def.kind == Kind::Chest)
+        {
+            // A body and a lid a little wider over it
+            float lid = (max.z - min.z)*0.34f;
+            CastleGeometry::AddBox(mVertices, indexes, min, Vec3F(max.x, max.y, max.z - lid), piece.color, look);
+            float over = Math::Min(half.x, half.y)*0.06f;
+            CastleGeometry::AddBox(mVertices, indexes, Vec3F(min.x - over, min.y - over, max.z - lid), Vec3F(max.x + over, max.y + over, max.z),
+                                   CastleGeometry::Shade(piece.color, 1.06f), look);
+        }
+        else
+            CastleGeometry::AddBox(mVertices, indexes, min, max, piece.color, look);
+
         if (def.tip > 0.0f)
             CastleGeometry::AddPointedTop(mVertices, indexes, min, max, def.tip, piece.color, look);
 
@@ -1159,7 +1366,22 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
                 hullPoints.Add(point - normal*def.size.z);
         }
         else
-            CastleGeometry::AddPrism(mVertices, indexes, def.points, piece.color, look, roofTileSize, def.kind == Kind::Explosive);
+        {
+            bool wrap = def.kind == Kind::Explosive || (def.kind == Kind::Metal && def.style == 2);
+            CastleGeometry::AddPrism(mVertices, indexes, def.points, piece.color, look, roofTileSize, wrap);
+
+            // A cylinder of gas wears a valve on its top
+            if (def.material == M::Gas)
+            {
+                float top = -1e9f;
+                for (auto& point : def.points)
+                    top = Math::Max(top, point.z);
+
+                float valve = def.size.x*0.14f;
+                CastleGeometry::AddBox(mVertices, indexes, Vec3F(-valve, -valve, top), Vec3F(valve, valve, top + valve*2.2f),
+                                       Color4(120, 124, 132, 255), look);
+            }
+        }
 
         for (auto& point : hullPoints)
         {
@@ -1321,6 +1543,18 @@ void Castle::BuildJoints()
                 weld.linearDampingRatio = tieDamping;
                 weld.angularDampingRatio = tieDamping;
             }
+            else if (def.kind == JointKind::Plastic)
+            {
+                // The metal of the two decides: concrete on steel bends with the steel
+                const CastleMaterialInfo* material = &MaterialOf(mPieces[def.pieceA].material);
+                if (def.pieceB >= 0 && MaterialOf(mPieces[def.pieceB].material).plastic > material->plastic)
+                    material = &MaterialOf(mPieces[def.pieceB].material);
+
+                float plastic = Math::Max(material->plastic, 0.05f);
+                joint.force = plasticTearForce*def.strength*plastic;
+                joint.torque = plasticYieldTorque*def.strength*plastic;
+                joint.maxBend = material->maxBend*Math::PI()/180.0f;
+            }
             else if (def.kind == JointKind::Bend)
             {
                 // A beam starts to bend under its yield torque, the joint gets soft and snaps later
@@ -1349,11 +1583,46 @@ void Castle::BuildJoints()
             weld.base.forceThreshold = joint.force;
             weld.base.torqueThreshold = joint.torque;
 
+            PhysicsUtils::OrderWeldBodies(weld);
             joint.id = b3CreateWeldJoint(world, &weld);
             joint.alive = true;
+
+            if (def.kind == JointKind::Plastic)
+            {
+                joint.rest = b3Joint_GetLocalFrameB(joint.id).q;
+                int index = mJoints.Count();
+                for (int piece : { def.pieceA, def.pieceB })
+                {
+                    if (piece < 0)
+                        continue;
+
+                    int* slots = mPieces[piece].plastic;
+                    if (slots[0] < 0)
+                        slots[0] = index;
+                    else if (slots[1] < 0)
+                        slots[1] = index;
+                }
+
+                if (def.pieceB >= 0)
+                {
+                    BuildSkin(def.pieceA, def.pieceB, index, mOrigin + def.anchor);
+                    BuildSkin(def.pieceB, def.pieceA, index, mOrigin + def.anchor);
+                }
+            }
         }
 
         mJoints.Add(joint);
+    }
+
+    // The skin of a piece is one run of it
+    std::stable_sort(mSkin.begin(), mSkin.end(), [](const SkinVertex& a, const SkinVertex& b) { return a.owner < b.owner; });
+    for (size_t i = 0; i < mSkin.size(); i++)
+    {
+        Piece& piece = mPieces[mSkin[i].owner];
+        if (piece.skinCount == 0)
+            piece.skinFirst = (int)i;
+
+        piece.skinCount++;
     }
 }
 
@@ -1414,8 +1683,10 @@ void Castle::FillCloth()
 void Castle::WritePiece(Piece& piece, const b3WorldTransform& transform)
 {
     Chunk& chunk = mChunks[piece.chunk];
-    WriteVertices(chunk.mesh->GetVertices<Vertex>() + piece.meshOffset, &mVertices[(size_t)piece.sourceVertex],
-                  piece.vertexCount, transform);
+    Vertex* vertices = chunk.mesh->GetVertices<Vertex>() + piece.meshOffset;
+    WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform);
+    if (piece.skinCount > 0)
+        ApplySkin(piece, vertices);
 
     piece.position = PhysicsUtils::PointToWorld(transform.p) + Rotation(transform.q)*piece.center;
 }
@@ -1442,6 +1713,7 @@ void Castle::SyncPieces()
 {
     float limitSqr = displacedDistance*displacedDistance;
     int moved = 0;
+    Vector<int> knocked;
     for (auto& piece : mPieces)
     {
         if (!piece.alive)
@@ -1457,8 +1729,16 @@ void Castle::SyncPieces()
         moved++;
 
         if (!piece.counted && (PhysicsUtils::PointToWorld(transform.p) - piece.home).SqrLength() > limitSqr)
+        {
             CountDestroyed(piece);
+            if (piece.loot > 0)
+                knocked.Add((int)(&piece - mPieces.Data()));
+        }
     }
+
+    // A chest knocked off its place bursts open
+    for (int index : knocked)
+        BreakPiece(index);
 
     mStats.movedMax = Math::Max(mStats.movedMax, moved);
 
@@ -1500,6 +1780,10 @@ void Castle::ProcessHits()
         float massB = b3Body_GetMass(bodyB);
         float reduced = massA > 0.0f && massB > 0.0f ? massA*massB/(massA + massB) : Math::Max(massA, massB);
         float impact = hit.approachSpeed*reduced;
+        if (hit.approachSpeed > dustSpeed && (pieceA < 0) != (pieceB < 0) &&
+            b3Body_GetType(pieceA < 0 ? bodyA : bodyB) == b3_staticBody)
+            RaiseDust(pieceA < 0 ? pieceB : pieceA, PhysicsUtils::PointToWorld(hit.point), hit.approachSpeed);
+
         if (hit.approachSpeed > rumbleSpeed)
         {
             float weight = (pieceA >= 0 ? mPieces[pieceA].weight : 0.0f) + (pieceB >= 0 ? mPieces[pieceB].weight : 0.0f);
@@ -1509,11 +1793,27 @@ void Castle::ProcessHits()
         if (impact < minImpact)
             continue;
 
+        // Glass remembers where and how it was hit: it cracks from that point
+        Vec3F point = PhysicsUtils::PointToWorld(hit.point);
+        Vec3F normal = FromPhysics(hit.normal);
+        float speed = hit.approachSpeed*PhysicsUtils::Scale();
         if (pieceA >= 0)
+        {
+            Piece& piece = mPieces[pieceA];
+            piece.hit = true;
+            piece.hitPoint = point;
+            piece.hitVelocity = normal*-speed;
             hits.Add({ pieceA, impact });
+        }
 
         if (pieceB >= 0)
+        {
+            Piece& piece = mPieces[pieceB];
+            piece.hit = true;
+            piece.hitPoint = point;
+            piece.hitVelocity = normal*speed;
             hits.Add({ pieceB, impact });
+        }
     }
 
     for (auto& hit : hits)
@@ -1548,12 +1848,49 @@ void Castle::ProcessJoints()
             continue;
         }
 
-        b3DestroyJoint(joint.id, true);
-        joint.alive = false;
-        mTornJoints++;
-        mTornTies += joint.kind == JointKind::Tie ? 1 : 0;
-        mStats.tornJoints++;
+        // A metal joint yields under its torque; only a pull past its force tears it
+        if (joint.kind == JointKind::Plastic)
+        {
+            b3Vec3 force = b3Joint_GetConstraintForce(joint.id);
+            float pull = std::sqrt(force.x*force.x + force.y*force.y + force.z*force.z);
+            if (pull < joint.force)
+            {
+                StartFlow(index);
+                continue;
+            }
+        }
+
+        TearJoint(index);
     }
+}
+
+void Castle::TearJoint(int index)
+{
+    Joint& joint = mJoints[index];
+    if (!joint.alive)
+        return;
+
+    if (b3Joint_IsValid(joint.id))
+    {
+        if (IsSweeping())
+        {
+            int a = FindPiece(b3Joint_GetBodyA(joint.id)), b = FindPiece(b3Joint_GetBodyB(joint.id));
+            b3Vec3 f = b3Joint_GetConstraintForce(joint.id), t = b3Joint_GetConstraintTorque(joint.id);
+            o2Debug.LogStr(String("TORN kind ") + String((int)joint.kind) + " " + (a >= 0 ? MaterialOf(mPieces[a].material).name : String("ground")) +
+                           "/" + (b >= 0 ? MaterialOf(mPieces[b].material).name : String("ground")) + " force " +
+                           String::Format("%.1f/%.1f torque %.1f/%.1f", (double)std::sqrt(f.x*f.x + f.y*f.y + f.z*f.z), (double)joint.force,
+                                          (double)std::sqrt(t.x*t.x + t.y*t.y + t.z*t.z), (double)joint.torque));
+        }
+
+        b3Joint_WakeBodies(joint.id);
+        b3DestroyJoint(joint.id, true);
+    }
+
+    joint.alive = false;
+    joint.flowing = false;
+    mTornJoints++;
+    mTornTies += joint.kind == JointKind::Tie ? 1 : 0;
+    mStats.tornJoints++;
 }
 
 // A beam cracks at its middle: the joint of its halves gets soft and lets it bend, and snaps under a
@@ -1597,10 +1934,20 @@ void Castle::DamagePiece(int index, float amount)
     {
         piece.cracked = true;
 
-        // A beam bends where it cracks; the rest darkens
+        // A beam bends where it cracks, a metal member yields at its joints, a cylinder vents; the rest darkens
         if (piece.bendJoint >= 0)
             YieldJoint(piece.bendJoint);
-        else
+        else if (piece.plastic[0] >= 0)
+        {
+            for (int joint : piece.plastic)
+            {
+                if (joint >= 0)
+                    StartFlow(joint);
+            }
+        }
+        else if (MaterialOf(piece.material).thrust > 0.0f)
+            StartVent(index);
+        else if (piece.kind != Kind::Glass)
             PaintPiece(piece, Math::Min(piece.shade, 0.7f));
     }
 }
@@ -1628,10 +1975,9 @@ void Castle::BreakPiece(int index)
 
     // What leaned on the piece has to notice it is gone; its joints go with the body
     b3Body_SetAwake(piece.body, true);
-    mBodyToPiece[piece.body.index1] = 0;
-    b3DestroyBody(piece.body);
-
     Piece& stored = mPieces[index];
+    RetireBody(stored);
+
     stored.alive = false;
     stored.awake = false;
     stored.burning = false;
@@ -1647,6 +1993,24 @@ void Castle::BreakPiece(int index)
     if (stored.bendJoint >= 0 && stored.bendJoint < mJoints.Count())
         mJoints[stored.bendJoint].alive = false;
 
+    for (int joint : stored.plastic)
+    {
+        if (joint >= 0 && joint < mJoints.Count())
+        {
+            mJoints[joint].alive = false;
+            mJoints[joint].flowing = false;
+        }
+    }
+
+    if (stored.outline >= 0)
+        mShards.Remove(index);
+
+    if (piece.loot > 0)
+    {
+        stored.loot = 0;
+        OpenChest(piece);
+    }
+
     // What it turns into
     if (material.explosionRadius > 0.0f)
     {
@@ -1655,13 +2019,27 @@ void Castle::BreakPiece(int index)
         blast.radius = material.explosionRadius;
         blast.damage = material.explosionDamage;
         blast.impulse = material.explosionImpulse;
+        blast.ignite = material.igniteShare;
         blast.delay = chainDelay;
         mBlasts.Add(blast);
         SpawnDebris(piece, velocity, material.chips, material.chipScale);
         return;
     }
 
-    bool split = material.fracture == Fracture::Split && piece.half.SqrLength() > 0.0f &&
+    bool burntOut = piece.burning && piece.burnLeft <= 0.0f;
+
+    // Glass cracks from the point it was hit at
+    if (!burntOut && material.fracture == Fracture::Shatter && mShardsThisFrame < shardsPerFrame)
+    {
+        bool shattered = piece.outline >= 0 ? ShatterShard(piece, transform, velocity) : ShatterPane(piece, transform, velocity);
+        if (shattered)
+        {
+            SpawnDebris(piece, velocity, Math::Max(2, material.chips/2), material.chipScale);
+            return;
+        }
+    }
+
+    bool split = !burntOut && material.fracture == Fracture::Split && piece.half.SqrLength() > 0.0f &&
         piece.reach*2.0f >= material.splitSize*unit && SplitPiece(piece, transform, velocity, spin);
 
     int chips = material.chips;
@@ -1700,7 +2078,7 @@ bool Castle::SplitPiece(const Piece& piece, const b3WorldTransform& transform, c
         Vec3F push = direction*(part == 0 ? -fragmentPush : fragmentPush);
         Vec3F twist = spin + Vec3F(RandomSigned(), RandomSigned(), RandomSigned())*2.0f;
 
-        SpawnFragment(piece, half, position, transform.q, velocity + push, twist, axis, part == 0 ? 1.0f : -1.0f);
+        CarryFire(piece, SpawnFragment(piece, half, position, transform.q, velocity + push, twist, axis, part == 0 ? 1.0f : -1.0f));
     }
 
     return true;
@@ -1714,9 +2092,6 @@ int Castle::SpawnFragment(const Piece& parent, const Vec3F& half, const Vec3F& p
         return -1;
 
     const CastleMaterialInfo& material = MaterialOf(parent.material);
-
-    int slot = mFreeSlots.back();
-    mFreeSlots.pop_back();
 
     b3BodyDef bodyDef = b3DefaultBodyDef();
     bodyDef.type = b3_dynamicBody;
@@ -1763,6 +2138,16 @@ int Castle::SpawnFragment(const Piece& parent, const Vec3F& half, const Vec3F& p
                                      CastleGeometry::Shade(piece.color, 1.1f), look);
 
     piece.vertexCount = (int)mVertices.size() - piece.sourceVertex;
+    return PlaceFragment(piece, indexes);
+}
+
+// Gives a piece split off a broken one a slot of the mesh of fragments and puts it in the list of pieces
+int Castle::PlaceFragment(Piece& piece, const std::vector<UInt>& indexes)
+{
+    int slot = mFreeSlots.back();
+    mFreeSlots.pop_back();
+
+    piece.vertexCount = Math::Min(piece.vertexCount, kFragmentVertices);
     piece.chunk = mFragmentChunk;
     piece.meshOffset = slot*kFragmentVertices;
     piece.slot = slot;
@@ -1816,6 +2201,13 @@ void Castle::Explode(const Vec3F& center, float radius, float damage, float impu
 
         damaged.Add(i);
         amounts.Add(damage*(1.0f - distance/radius));
+
+        if (piece.kind == Kind::Glass)
+        {
+            piece.hit = true;
+            piece.hitPoint = center;
+            piece.hitVelocity = (piece.position - center).Normalized()*(700.0f*impulse*(1.0f - distance/radius) + 150.0f);
+        }
     }
 
     for (int i = 0; i < damaged.Count(); i++)
@@ -1850,7 +2242,8 @@ void Castle::UpdateBlasts(float dt)
         EffectPool::Play(explosionEffect, blast.position);
         SceneLighting::AddFlash(blast.position + Vec3F(0.0f, 0.0f, 80.0f), blast.radius*2.6f, Color4(255, 168, 80, 255), 1.8f, 0.5f);
         Explode(blast.position, blast.radius, blast.damage, blast.impulse);
-        Ignite(blast.position, blast.radius*0.6f);
+        if (blast.ignite > 0.0f)
+            Ignite(blast.position, blast.radius*blast.ignite);
         SceneLighting::MarkShadowsDirty();
     }
 }
@@ -1877,15 +2270,21 @@ void Castle::StartBurning(int index)
     const CastleMaterialInfo& material = MaterialOf(piece.material);
     piece.burning = true;
     piece.burnLeft = material.burnTime*Math::Random(0.8f, 1.2f);
+    piece.burnTotal = piece.burnLeft;
     piece.spreadTimer = fireSpreadTime*Math::Random(0.5f, 1.0f);
-    piece.fuse = material.explosionRadius > 0.0f ? fuseTime*Math::Random(0.8f, 1.2f) : -1.0f;
+    piece.fuse = material.explosionRadius > 0.0f && material.thrust <= 0.0f ?
+        fuseTime*material.fuseScale*Math::Random(0.8f, 1.2f) : -1.0f;
     mBurning.Add(index);
+
+    if (material.thrust > 0.0f)
+        StartVent(index);
 }
 
 // Burning pieces char, spread the fire to their flammable neighbours and burn away; barrels go off.
 // The flames shown are a few looping effects kept on the burning pieces
 void Castle::UpdateFires(float dt)
 {
+    bool shaded = IsBurnShaded();
     for (int k = mBurning.Count() - 1; k >= 0; k--)
     {
         int index = mBurning[k];
@@ -1910,17 +2309,23 @@ void Castle::UpdateFires(float dt)
         const CastleMaterialInfo& material = MaterialOf(piece.material);
         piece.burnLeft -= dt;
 
-        float shade = 0.28f + 0.72f*Math::Clamp01(piece.burnLeft/Math::Max(material.burnTime, 0.1f));
-        if (piece.shade - shade > 0.06f)
+        // The shader of the pieces turns the wood to char and glowing coal by the level; without it the
+        // piece darkens and shows the char tile
+        if (shaded)
+            SetBurnLevel(piece, Math::RoundToInt((1.0f - Math::Clamp01(piece.burnLeft/Math::Max(piece.burnTotal, 0.1f)))*kBurnLevels));
+        else
         {
-            // Wood burnt deep enough shows the char instead of its grain
-            if (!piece.charred && material.charTile >= 0 && shade < charShade)
+            float shade = 0.28f + 0.72f*Math::Clamp01(piece.burnLeft/Math::Max(material.burnTime, 0.1f));
+            if (piece.shade - shade > 0.06f)
             {
-                RetilePiece(piece, material.charTile);
-                shade = Math::Min(1.0f, shade + 0.3f);
-            }
+                if (!piece.charred && material.charTile >= 0 && shade < charShade)
+                {
+                    RetilePiece(piece, material.charTile);
+                    shade = Math::Min(1.0f, shade + 0.3f);
+                }
 
-            PaintPiece(piece, shade);
+                PaintPiece(piece, shade);
+            }
         }
 
         if (piece.burnLeft <= 0.0f)
@@ -1958,33 +2363,239 @@ void Castle::UpdateFires(float dt)
 
     SceneLighting::SetFireLights(lights, 340.0f, Color4(255, 150, 60, 255), 1.0f);
 
+    UpdateFireViews();
+}
+
+// The flames of a burning piece run along its longest side: the emitters of a fire effect emit over the box
+// of the piece as it is now, more of them for a longer piece, within the budget of the flames of all fires.
+// A fire stays with its piece while it burns; a free one goes to the burning piece nearest to the camera that
+// is not next to another fire
+void Castle::UpdateFireViews()
+{
     if (!fireEffect)
         return;
 
-    int shown = Math::Min(mBurning.Count(), maxFires);
-    while (mFires.Count() < shown)
+    int assigned = 0;
+    for (auto& fire : mFires)
     {
-        auto prevMode = Actor::GetDefaultCreationMode();
-        Actor::SetDefaultCreationMode(ActorCreateMode::InScene);
-        auto fire = fireEffect->Instantiate();
-        Actor::SetDefaultCreationMode(prevMode);
+        if (fire.piece >= 0 && (fire.piece >= mPieces.Count() || !mPieces[fire.piece].alive || !mPieces[fire.piece].burning))
+            fire.piece = -1;
 
-        if (!fire)
+        if (fire.piece >= 0)
+            assigned++;
+    }
+
+    int wanted = Math::Min(mBurning.Count(), maxFires);
+    for (int i = mFires.Count() - 1; i >= 0 && assigned > wanted; i--)
+    {
+        if (mFires[i].piece >= 0)
+        {
+            mFires[i].piece = -1;
+            assigned--;
+        }
+    }
+
+    Vec3F view = SceneLighting::GetViewPoint();
+    float apart = Math::Max(fireSpan, 1.0f)*1.2f;
+    while (assigned < wanted)
+    {
+        int best = -1;
+        float bestScore = 0.0f;
+        for (int index : mBurning)
+        {
+            const Piece& piece = mPieces[index];
+            bool taken = false;
+            float score = (piece.position - view).Length();
+            for (auto& fire : mFires)
+            {
+                if (fire.piece == index)
+                {
+                    taken = true;
+                    break;
+                }
+
+                if (fire.piece >= 0 && (mPieces[fire.piece].position - piece.position).Length() < apart)
+                    score += 5000.0f;
+            }
+
+            if (!taken && (best < 0 || score < bestScore))
+            {
+                best = index;
+                bestScore = score;
+            }
+        }
+
+        if (best < 0)
             break;
 
-        GetActor()->AddChild(fire);
-        mFires.Add(fire);
+        FireView* free = nullptr;
+        for (auto& fire : mFires)
+        {
+            if (fire.piece < 0)
+            {
+                free = &fire;
+                break;
+            }
+        }
+
+        if (!free)
+        {
+            auto prevMode = Actor::GetDefaultCreationMode();
+            Actor::SetDefaultCreationMode(ActorCreateMode::InScene);
+            auto actor = fireEffect->Instantiate();
+            Actor::SetDefaultCreationMode(prevMode);
+
+            if (!actor)
+                break;
+
+            GetActor()->AddChild(actor);
+            actor->transform->SetWorldPosition(mPieces[best].position);
+
+            FireView fire;
+            fire.actor = actor;
+            fire.emitters = actor->GetComponentsInChildren<ParticlesEmitterComponent>();
+            for (auto& emitter : fire.emitters)
+            {
+                fire.rates.Add(emitter->GetParticlesPerSecond());
+                fire.limits.Add(emitter->GetMaxParticles());
+            }
+
+            mFires.Add(fire);
+            free = &mFires.Last();
+        }
+
+        free->piece = best;
+        assigned++;
     }
 
-    for (int i = 0; i < mFires.Count(); i++)
+    float budget = (Math::Max(fireBudget, 1.0f) - 1.0f)*(float)Math::Max(maxFires, 1);
+    for (auto& fire : mFires)
     {
-        bool used = i < shown;
-        if (mFires[i]->IsEnabled() != used)
-            mFires[i]->SetEnabled(used);
+        bool used = fire.piece >= 0;
+        if (fire.actor->IsEnabled() != used)
+            fire.actor->SetEnabled(used);
 
-        if (used)
-            mFires[i]->transform->SetWorldPosition(mPieces[mBurning[i]].position);
+        if (!used)
+            continue;
+
+        const Piece& piece = mPieces[fire.piece];
+        Vec3F half = piece.half.SqrLength() > 0.0f ? piece.half : Vec3F(piece.reach, piece.reach, piece.reach)*0.6f;
+        int axis = half.x >= half.y && half.x >= half.z ? 0 : (half.y >= half.z ? 1 : 2);
+        float length = half.Get(axis)*2.0f;
+        float scale = Math::Clamp(length/Math::Max(fireSpan, 1.0f), 1.0f, Math::Max(fireMaxScale, 1.0f));
+        scale = Math::Min(scale, 1.0f + Math::Max(budget, 0.0f));
+        budget -= scale - 1.0f;
+
+        Rotation rotation(b3Body_GetRotation(piece.body));
+        Vec3F axes[3] = { rotation*Vec3F(1.0f, 0.0f, 0.0f), rotation*Vec3F(0.0f, 1.0f, 0.0f), rotation*Vec3F(0.0f, 0.0f, 1.0f) };
+        int second = (axis + 1)%3;
+        int third = (axis + 2)%3;
+
+        // The sphere shape emits in x and y of 0..1 and z of -0.5..0.5 of the basis
+        Basis3D basis;
+        basis.xv = axes[axis]*length*0.92f;
+        basis.yv = axes[second]*half.Get(second)*2.0f;
+        basis.zv = axes[third]*half.Get(third)*2.0f;
+        basis.origin = piece.position - basis.xv*0.5f - basis.yv*0.5f;
+
+        for (int k = 0; k < fire.emitters.Count(); k++)
+        {
+            auto& emitter = fire.emitters[k];
+            emitter->Set3DBasis(basis);
+            emitter->SetParticlesPerSecond(fire.rates[k]*scale);
+            emitter->SetMaxParticles(Math::CeilToInt((float)fire.limits[k]*scale));
+        }
     }
+}
+
+// A big piece hitting the ground or a rock raises a puff of dust, a few a second at most
+void Castle::RaiseDust(int piece, const Vec3F& point, float speed)
+{
+    if (piece < 0 || mPieces[piece].reach < unit*0.7f || mTime - mLastDust < dustInterval || mEffectsThisFrame >= breakEffectsPerFrame)
+        return;
+
+    if (!impactDust)
+        impactDust = AssetRef<ActorAsset>("Effects/GroundDust.proto");
+
+    mLastDust = mTime;
+    mEffectsThisFrame++;
+    EffectPool::Play(impactDust, point);
+}
+
+void Castle::IgniteAround(float x, float y, float z, float radius)
+{
+    Ignite(Vec3F(x, y, z), radius);
+}
+
+int Castle::GetBurningCount() const
+{
+    return mBurning.Count();
+}
+
+bool Castle::IsBurnShaded() const
+{
+    return SceneLighting::GetPieceMaterial() != nullptr;
+}
+
+// The level is written to the alpha of the piece's own vertices too, so a repaint keeps it
+void Castle::SetBurnLevel(Piece& piece, int level)
+{
+    level = Math::Clamp(level, 0, kBurnLevels);
+    if (level == piece.burnLevel)
+        return;
+
+    piece.burnLevel = level;
+    UInt alpha = (UInt)(255 - level) << 24;
+    Vertex* vertices = mChunks[piece.chunk].mesh->GetVertices<Vertex>() + piece.meshOffset;
+    for (int i = 0; i < piece.vertexCount; i++)
+    {
+        PieceVertex& source = mVertices[(size_t)(piece.sourceVertex + i)];
+        source.color = (source.color & 0x00FFFFFFu) | alpha;
+        vertices[i].color = (vertices[i].color & 0x00FFFFFFu) | alpha;
+    }
+}
+
+// A piece split off a burning one burns on from where its parent was
+void Castle::CarryFire(const Piece& parent, int index)
+{
+    if (index < 0 || index >= mPieces.Count())
+        return;
+
+    Piece& piece = mPieces[index];
+    if (IsBurnShaded())
+        SetBurnLevel(piece, parent.burnLevel);
+
+    if (!parent.burning || parent.burnLeft <= 0.0f || piece.burning)
+        return;
+
+    piece.burning = true;
+    piece.burnTotal = parent.burnTotal;
+    piece.burnLeft = parent.burnLeft;
+    piece.spreadTimer = fireSpreadTime;
+    piece.fuse = -1.0f;
+    mBurning.Add(index);
+}
+
+// The pieces' shader gets the time of the glowing coal and where the char tile is
+void Castle::UpdateBurnMaterial()
+{
+    Ref<Material> material = SceneLighting::GetPieceMaterial();
+    if (!material)
+        return;
+
+    auto param = DynamicCast<ShaderParamFloatVector>(material->GetShaderParam("u_burn"));
+    if (!param)
+        return;
+
+    RectF strip = SceneLighting::GetTextureRect(texture);
+    int charTile = materials.Count() > M::Timber && materials[M::Timber].charTile >= 0 ? materials[M::Timber].charTile : 10;
+
+    Vector<float> values = {
+        mTime, strip.left, (strip.right - strip.left)/(float)kTiles, (float)charTile,
+        strip.bottom, strip.top - strip.bottom, emberGlow, 0.0f };
+
+    param->SetValue(values);
+    material->InvalidateHash();
 }
 
 void Castle::SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale)
@@ -2016,6 +2627,7 @@ void Castle::SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, f
             half.y *= 0.25f;
 
         Color4 color = CastleGeometry::Shade(piece.color, piece.shade);
+        color.a = 255 - piece.burnLevel;
         std::vector<UInt> indexes;
         debris.vertices.clear();
         CastleGeometry::AddBox(debris.vertices, indexes, half*-1.0f, half, color, look);
@@ -2170,15 +2782,18 @@ void Castle::RetilePiece(Piece& piece, int tile)
     if (piece.tile == tile || mTiles.empty())
         return;
 
-    float shift = mTiles[(size_t)tile].left - mTiles[(size_t)piece.tile].left;
+    float shiftU = mTiles[(size_t)tile].left - mTiles[(size_t)piece.tile].left;
+    float shiftV = mTiles[(size_t)tile].bottom - mTiles[(size_t)piece.tile].bottom;
     piece.tile = tile;
 
     Vertex* vertices = mChunks[piece.chunk].mesh->GetVertices<Vertex>() + piece.meshOffset;
     for (int i = 0; i < piece.vertexCount; i++)
     {
         PieceVertex& source = mVertices[(size_t)(piece.sourceVertex + i)];
-        source.uv.x += shift;
+        source.uv.x += shiftU;
+        source.uv.y += shiftV;
         vertices[i].tu = source.uv.x;
+        vertices[i].tv = source.uv.y;
     }
 }
 
@@ -2226,12 +2841,97 @@ int Castle::GrabAround(b3BodyId holder, b3BodyId body, const Vec3F& point, float
         weld.base.localFrameB.q = b3Conjugate(b3Body_GetRotation(piece.body));
         weld.base.collideConnected = false;
 
+        PhysicsUtils::OrderWeldBodies(weld);
         joints.push_back(b3CreateWeldJoint(world, &weld));
         b3Body_SetAwake(piece.body, true);
         made++;
     }
 
     return made;
+}
+
+int Castle::GetPieceSlots() const
+{
+    return mPieces.Count();
+}
+
+bool Castle::IsPieceAlive(int index) const
+{
+    return index >= 0 && index < mPieces.Count() && mPieces[index].alive;
+}
+
+Vec3F Castle::GetPiecePosition(int index) const
+{
+    return IsPieceAlive(index) ? mPieces[index].position : Vec3F();
+}
+
+b3BodyId Castle::GetPieceBody(int index) const
+{
+    return IsPieceAlive(index) ? mPieces[index].body : b3BodyId{};
+}
+
+float Castle::GetPieceThickness(int index) const
+{
+    if (!IsPieceAlive(index))
+        return 0.0f;
+
+    const Piece& piece = mPieces[index];
+    if (piece.half.SqrLength() > 0.0f)
+        return Math::Min(piece.half.x, Math::Min(piece.half.y, piece.half.z))*2.0f;
+
+    return piece.reach;
+}
+
+bool Castle::IsPieceWood(int index) const
+{
+    return IsPieceAlive(index) && IsWood(mPieces[index].material);
+}
+
+bool Castle::IsPieceMetal(int index) const
+{
+    return IsPieceAlive(index) && mPieces[index].material == M::Iron;
+}
+
+void Castle::DamagePieceBy(int index, float amount)
+{
+    if (IsPieceAlive(index))
+        DamagePiece(index, amount);
+}
+
+void Castle::TintPiece(int index, const Color4& tint, float amount)
+{
+    if (!IsPieceAlive(index))
+        return;
+
+    Piece& piece = mPieces[index];
+    float coef = Math::Clamp01(amount);
+    UInt mix = (UInt)(coef*256.0f);
+    UInt keep = 256 - mix;
+    UInt tintAbgr = tint.ABGR();
+
+    Vertex* vertices = mChunks[piece.chunk].mesh->GetVertices<Vertex>() + piece.meshOffset;
+    for (int i = 0; i < piece.vertexCount; i++)
+    {
+        UInt own = Darken(mVertices[(size_t)(piece.sourceVertex + i)].color, piece.shade);
+        UInt result = own & 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            UInt channel = (((own >> shift) & 0xFF)*keep + ((tintAbgr >> shift) & 0xFF)*mix) >> 8;
+            result |= Math::Min(channel, 255u) << shift;
+        }
+
+        vertices[i].color = result;
+    }
+}
+
+void Castle::FindPieces(const Vec3F& center, float radius, Vector<int>& pieces) const
+{
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        const Piece& piece = mPieces[i];
+        if (piece.alive && !IsAhead(piece) && (piece.position - center).Length() - piece.reach < radius)
+            pieces.Add(i);
+    }
 }
 
 // Height of the ground: raised flat pads under the barriers with slopes down to the field, a cliff under the
@@ -2324,6 +3024,10 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
             wet = Math::Max(wet, 1.0f - Smooth((distance - 0.75f)/0.35f));
         }
     }
+
+    // Water is never dug under a barrier: a moat round the castle used to undermine the barrier in front of it
+    for (int i = 0; i < mStages.Count() && i < 16 && wet > 0.0f; i++)
+        wet = Math::Min(wet, 1.0f - footprint[i]);
 
     if (wet > 0.0f)
     {
@@ -2765,6 +3469,7 @@ void Castle::SetQuality(int quality)
     const int debrisFrame[3] = { 5, 10, 16 };
     const int effects[3] = { 1, 2, 3 };
     const int fires[3] = { 4, 7, 10 };
+    const float fireBudgets[3] = { 1.25f, 1.45f, 1.6f };
     const int teeth[3] = { 2, 4, 6 };
     const int fragments[3] = { 120, 180, 240 };
 
@@ -2773,6 +3478,7 @@ void Castle::SetQuality(int quality)
     debrisPerFrame = debrisFrame[q];
     breakEffectsPerFrame = effects[q];
     maxFires = fires[q];
+    fireBudget = fireBudgets[q];
     splinterTeeth = teeth[q];
     maxFragments = fragments[q];
 }
@@ -2879,11 +3585,19 @@ void Castle::StartSweepCastle()
     typedef CastleArchitect::Layout Layout;
 
     CastleArchitect::StagePlan plan;
-    int kind = mSweepIndex%11;
-    int round = mSweepIndex/11;
+    const int kinds = 18;
+    int kind = mSweepIndex%kinds;
+    int round = mSweepIndex/kinds;
 
     switch (kind)
     {
+        case 11: plan.layout = Layout::Office; plan.width = 12 + (round%3)*2; plan.floors = 3 + round%3; break;
+        case 12: plan.layout = Layout::Skyscraper; plan.width = 12 - (round%2)*4; plan.floors = 12 - round%4; break;
+        case 13: plan.layout = Layout::Factory; plan.wall = M::Brick; plan.width = 14 + round%5; break;
+        case 14: plan.layout = Layout::WaterTower; plan.width = 5 + round%2; break;
+        case 15: plan.layout = Layout::Hangar; plan.width = 14 + round%6; break;
+        case 16: plan.layout = Layout::Bridge; plan.width = 16 + round%6; break;
+        case 17: plan.layout = Layout::Fort; plan.wall = M::Brick; plan.width = 16 + round%6; plan.iron = 0.5f; break;
         case 0: plan.layout = Layout::House; plan.wall = M::Planks; plan.width = 6 + round%5; break;
         case 1: plan.layout = Layout::House; plan.wall = M::Adobe; plan.width = 8 + round%7; break;
         case 2: plan.layout = Layout::Tower; plan.wall = M::Sandstone; plan.width = 5 + round%3; plan.iron = 0.5f; break;
@@ -2895,8 +3609,11 @@ void Castle::StartSweepCastle()
 
     plan.barrels = 2;
     plan.crates = 1;
+    plan.dynamite = kind >= 11 ? 1 : 0;
+    plan.gas = kind >= 11 ? 1 : 0;
+    plan.chests = 2;
     plan.glass = 0.8f;
-    plan.budget = 420;
+    plan.budget = kind >= 11 ? 520 : 420;
 
     Vector<CastleArchitect::StagePlan> plans;
     plans.Add(plan);
@@ -2930,7 +3647,7 @@ void Castle::UpdateSweep()
     FinishSweepCastle();
 
     mSweepIndex++;
-    if (mSweepIndex < sweepCastles)
+    if (mSweepIndex < Math::Max(0, sweepFrom) + sweepCastles)
         StartSweepCastle();
     else
     {
@@ -2941,7 +3658,7 @@ void Castle::UpdateSweep()
 
 void Castle::FinishSweepCastle()
 {
-    static const char* kinds[] = { "brick", "wood", "roof", "door", "pole", "glass", "explosive" };
+    static const char* kinds[] = { "brick", "wood", "roof", "door", "pole", "glass", "explosive", "metal", "chest" };
 
     int shifted = 0, fallen = 0, broken = 0, awake = 0, built = 0, bent = 0;
     float worst = 0.0f;
@@ -3021,6 +3738,757 @@ void Castle::FinishSweepCastle()
                    String(mTornJoints) + " (ties " + String(mTornTies) + "), bent " + String(bent) + ", awake " +
                    String(awake) + ", fastest" + moving + (unstable ? " UNSTABLE" : " ok"));
 }
+
+// Moves the vertices at the end of a segment of a metal member to the segment it is joined to: the member
+// bends in one curve instead of a row of kinks
+void Castle::BuildSkin(int pieceIndex, int neighbourIndex, int joint, const Vec3F& anchor)
+{
+    Piece& piece = mPieces[pieceIndex];
+    const Piece& neighbour = mPieces[neighbourIndex];
+    if (piece.half.SqrLength() <= 0.0f || piece.vertexCount <= 0 || !neighbour.alive)
+        return;
+
+    b3WorldTransform own = b3Body_GetTransform(piece.body);
+    b3WorldTransform other = b3Body_GetTransform(neighbour.body);
+    Rotation ownRotation(own.q);
+    Rotation otherRotation(other.q);
+    Vec3F ownOrigin = PhysicsUtils::PointToWorld(own.p);
+    Vec3F otherOrigin = PhysicsUtils::PointToWorld(other.p);
+
+    // Only the segments of one member in a row: their ends meet at the joint
+    if (piece.along < 0 || neighbour.along < 0)
+        return;
+
+    const Vec3F& half = piece.half;
+    int axis = piece.along;
+    Vec3F ownAxis = ownRotation*AxisVector(axis);
+    Vec3F otherAxis = otherRotation*AxisVector(neighbour.along);
+    if (Math::Abs(ownAxis.Dot(otherAxis)) < 0.95f)
+        return;
+
+    Vec3F localAnchor = ownRotation.Inverse(anchor - ownOrigin);
+    float end = At(localAnchor, axis) >= 0.0f ? At(half, axis) : -At(half, axis);
+    float section = Math::Max(At(half, (axis + 1)%3), At(half, (axis + 2)%3));
+    float blend = Math::Min(section*1.6f, At(half, axis)*0.9f);
+    if (blend <= 0.0f || Math::Abs(At(localAnchor, axis) - end) > section*0.5f + 1.0f)
+        return;
+
+    for (int i = 0; i < piece.vertexCount; i++)
+    {
+        const PieceVertex& vertex = mVertices[(size_t)(piece.sourceVertex + i)];
+        float distance = Math::Abs(At(vertex.position, axis) - end);
+        if (distance >= blend)
+            continue;
+
+        SkinVertex skin;
+        skin.owner = pieceIndex;
+        skin.vertex = i;
+        skin.neighbour = neighbourIndex;
+        skin.joint = joint;
+        skin.position = otherRotation.Inverse(ownOrigin + ownRotation*vertex.position - otherOrigin);
+        skin.normal = otherRotation.Inverse(ownRotation*vertex.normal);
+        skin.weight = 0.5f*(1.0f - distance/blend);
+        mSkin.push_back(skin);
+    }
+}
+
+void Castle::ApplySkin(const Piece& piece, Vertex* vertices)
+{
+    int last = -1;
+    Rotation rotation;
+    Vec3F origin;
+
+    for (int i = 0; i < piece.skinCount; i++)
+    {
+        const SkinVertex& skin = mSkin[(size_t)(piece.skinFirst + i)];
+        if (skin.joint < 0 || !mJoints[skin.joint].alive || !mPieces[skin.neighbour].alive)
+            continue;
+
+        if (skin.neighbour != last)
+        {
+            b3WorldTransform transform = b3Body_GetTransform(mPieces[skin.neighbour].body);
+            rotation = Rotation(transform.q);
+            origin = PhysicsUtils::PointToWorld(transform.p);
+            last = skin.neighbour;
+        }
+
+        Vertex& vertex = vertices[skin.vertex];
+        Vec3F target = origin + rotation*skin.position;
+        Vec3F normal = rotation*skin.normal;
+        float w = skin.weight;
+
+        vertex.x += (target.x - vertex.x)*w;
+        vertex.y += (target.y - vertex.y)*w;
+        vertex.z += (target.z - vertex.z)*w;
+
+        Vec3F blended = Vec3F(vertex.nx, vertex.ny, vertex.nz)*(1.0f - w) + normal*w;
+        float length = blended.Length();
+        if (length > 1e-4f)
+        {
+            vertex.nx = blended.x/length;
+            vertex.ny = blended.y/length;
+            vertex.nz = blended.z/length;
+        }
+    }
+}
+
+// A metal joint overloaded starts to flow: it gets soft and its rest shape follows the shape it is bent to
+void Castle::StartFlow(int index)
+{
+    Joint& joint = mJoints[index];
+    if (!joint.alive || joint.flowing || joint.kind != JointKind::Plastic || !b3Joint_IsValid(joint.id))
+        return;
+
+    joint.flowing = true;
+    joint.still = 0.0f;
+    b3WeldJoint_SetAngularHertz(joint.id, plasticHertz);
+    b3WeldJoint_SetAngularDampingRatio(joint.id, plasticDamping);
+    b3Joint_SetTorqueThreshold(joint.id, FLT_MAX);
+    b3Joint_WakeBodies(joint.id);
+    mFlowing.Add(index);
+    mStats.bent++;
+}
+
+// Flowing joints take the shape they stand in for good; one that stands still sets stiff again, harder than
+// before, so the next one along the member yields next. Bent too far, it tears
+void Castle::UpdatePlastic(float dt)
+{
+    if (mFlowing.IsEmpty())
+        return;
+
+    float blend = 1.0f - std::exp(-plasticFlow*dt);
+    for (int k = mFlowing.Count() - 1; k >= 0; k--)
+    {
+        int index = mFlowing[k];
+        Joint& joint = mJoints[index];
+        if (!joint.alive || !joint.flowing || !b3Joint_IsValid(joint.id))
+        {
+            joint.flowing = false;
+            mFlowing.RemoveAt(k);
+            continue;
+        }
+
+        b3BodyId bodyA = b3Joint_GetBodyA(joint.id);
+        b3BodyId bodyB = b3Joint_GetBodyB(joint.id);
+        b3Transform frameA = b3Joint_GetLocalFrameA(joint.id);
+        b3Transform frameB = b3Joint_GetLocalFrameB(joint.id);
+
+        b3Quat target = b3InvMulQuat(b3Body_GetRotation(bodyB), b3MulQuat(b3Body_GetRotation(bodyA), frameA.q));
+        float alignment = target.v.x*frameB.q.v.x + target.v.y*frameB.q.v.y + target.v.z*frameB.q.v.z + target.s*frameB.q.s;
+        if (alignment < 0.0f)
+            target = b3NegateQuat(target);
+
+        b3Vec3 anchor = b3Body_GetLocalPoint(bodyB, b3Body_GetWorldPoint(bodyA, frameA.p));
+
+        frameB.q = b3NLerp(frameB.q, target, blend);
+        frameB.p = b3Vec3{ frameB.p.x + (anchor.x - frameB.p.x)*blend, frameB.p.y + (anchor.y - frameB.p.y)*blend,
+                           frameB.p.z + (anchor.z - frameB.p.z)*blend };
+
+        float rest = Math::Abs(joint.rest.v.x*frameB.q.v.x + joint.rest.v.y*frameB.q.v.y + joint.rest.v.z*frameB.q.v.z +
+                               joint.rest.s*frameB.q.s);
+        joint.bent = 2.0f*std::acos(Math::Min(1.0f, rest));
+
+        // A member bent hard is wrecked: it counts as destroyed though it hangs on
+        if (joint.bent > wreckedBend*Math::PI()/180.0f)
+        {
+            int pieces[2] = { FindPiece(bodyA), FindPiece(bodyB) };
+            for (int piece : pieces)
+            {
+                if (piece >= 0)
+                    CountDestroyed(mPieces[piece]);
+            }
+        }
+
+        if (joint.bent > joint.maxBend)
+        {
+            TearJoint(index);
+            mFlowing.RemoveAt(k);
+            continue;
+        }
+
+        b3Vec3 spinA = b3Body_GetAngularVelocity(bodyA);
+        b3Vec3 spinB = b3Body_GetAngularVelocity(bodyB);
+        b3Vec3 relative = b3Vec3{ spinA.x - spinB.x, spinA.y - spinB.y, spinA.z - spinB.z };
+        float speed = std::sqrt(relative.x*relative.x + relative.y*relative.y + relative.z*relative.z);
+        joint.still = speed < plasticRest ? joint.still + dt : 0.0f;
+
+        if (joint.still >= plasticSettle)
+        {
+            frameB.q = target;
+            frameB.p = anchor;
+            b3WeldJoint_SetAngularHertz(joint.id, 0.0f);
+            joint.torque *= plasticHarden;
+            b3Joint_SetTorqueThreshold(joint.id, joint.torque);
+            joint.flowing = false;
+            mBentJoints += joint.bent > 0.05f ? 1 : 0;
+            mFlowing.RemoveAt(k);
+        }
+
+        b3Joint_SetLocalFrameB(joint.id, frameB);
+    }
+}
+
+// The pane cracks from the point it was hit at: rays out of it and rings around it. The cells away from the
+// point fly off as shards that break again where they fall; the small ones next to it go as glitter
+bool Castle::ShatterPane(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity)
+{
+    if (mFragmentChunk < 0 || piece.half.SqrLength() <= 0.0f)
+        return false;
+
+    const Vec3F& half = piece.half;
+    int thin = half.x <= half.y && half.x <= half.z ? 0 : (half.y <= half.z ? 1 : 2);
+    int first = (thin + 1)%3;
+    int second = (thin + 2)%3;
+    Vec2F paneHalf(At(half, first), At(half, second));
+    if (paneHalf.x < At(half, thin)*1.5f || paneHalf.y < At(half, thin)*1.5f)
+        return false;
+
+    int budget = Math::Min(maxShards, Math::Min((int)mFreeSlots.size() - 4, shardsPerFrame - mShardsThisFrame));
+    if (budget < 3)
+        return false;
+
+    Rotation rotation(transform.q);
+    Vec3F origin = PhysicsUtils::PointToWorld(transform.p);
+    Vec3F normal = rotation*AxisVector(thin);
+
+    Vec2F impact(RandomSigned()*paneHalf.x*0.3f, RandomSigned()*paneHalf.y*0.3f);
+    Vec3F hit = piece.hit ? piece.hitVelocity : normal*(normal.y > 0.0f ? 260.0f : -260.0f);
+    if (piece.hit)
+    {
+        Vec3F local = rotation.Inverse(piece.hitPoint - origin);
+        impact = Vec2F(Math::Clamp(At(local, first), -paneHalf.x*0.92f, paneHalf.x*0.92f),
+                       Math::Clamp(At(local, second), -paneHalf.y*0.92f, paneHalf.y*0.92f));
+    }
+
+    float area = paneHalf.x*paneHalf.y*4.0f;
+    int rays = Math::Clamp(5 + (int)(area/6000.0f), 5, 9);
+    int rings = area > 9000.0f ? 2 : 1;
+    UInt seed = (UInt)(piece.position.x*13.0f + piece.position.y*7.0f + piece.position.z*3.0f + mTime*1000.0f);
+    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(CastleFracture::Rectangle(paneHalf), impact, rays, rings, seed);
+
+    Vector<int> order;
+    Vector<float> areas;
+    for (int i = 0; i < cells.Count(); i++)
+    {
+        order.Add(i);
+        areas.Add(CastleFracture::Area(cells[i].points));
+    }
+
+    std::sort(order.begin(), order.end(), [&](int a, int b) { return areas[a] > areas[b]; });
+
+    Outline base;
+    base.u = AxisVector(first);
+    base.v = AxisVector(second);
+    base.halfThickness = At(half, thin);
+    base.paneHalf = paneHalf;
+
+    float hitSpeed = hit.Length();
+    Vec3F direction = hitSpeed > 1.0f ? hit/hitSpeed : normal;
+    float reach = paneHalf.Length()*2.0f;
+
+    int made = 0;
+    for (int k = 0; k < order.Count() && made < budget; k++)
+    {
+        const CastleFracture::Cell& cell = cells[order[k]];
+        Vec2F center = CastleFracture::Centroid(cell.points);
+
+        Outline outline = base;
+        outline.offset = center;
+        for (auto& point : cell.points)
+            outline.polygon.Add(point - center);
+
+        Vec2F away = center - impact;
+        float near = 1.0f - Math::Clamp01(away.Length()/reach);
+        Vec3F radial = rotation*(base.u*away.x + base.v*away.y);
+        radial = radial.SqrLength() > 1e-4f ? radial.Normalized() : RandomVector().Normalized();
+
+        Vec3F shardVelocity = velocity + direction*(hitSpeed*shardPush*near*near) + radial*(50.0f + 150.0f*near) +
+            RandomVector()*30.0f + Vec3F(0.0f, 0.0f, 40.0f);
+        Vec3F spin = RandomVector()*(1.5f + 9.0f*near);
+        Vec3F position = origin + rotation*(base.u*center.x + base.v*center.y);
+
+        if (SpawnShard(piece, outline, position, transform.q, shardVelocity, spin) >= 0)
+            made++;
+    }
+
+    mShardsThisFrame += made;
+    return made > 0;
+}
+
+// A big shard that hits hard breaks again in a few, from the point it hit at; a small one goes as glitter
+bool Castle::ShatterShard(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity)
+{
+    if (piece.generation >= 2 || piece.outline < 0 || piece.outline >= mOutlines.Count())
+        return false;
+
+    Outline outline = mOutlines[piece.outline];
+    if (CastleFracture::Area(outline.polygon) < 900.0f)
+        return false;
+
+    int budget = Math::Min(4, Math::Min((int)mFreeSlots.size() - 4, shardsPerFrame - mShardsThisFrame));
+    if (budget < 2)
+        return false;
+
+    Rotation rotation(transform.q);
+    Vec3F origin = PhysicsUtils::PointToWorld(transform.p);
+    Vec2F impact;
+    if (piece.hit)
+    {
+        Vec3F local = rotation.Inverse(piece.hitPoint - origin);
+        impact = Vec2F(local.Dot(outline.u), local.Dot(outline.v))*0.6f;
+    }
+
+    UInt seed = (UInt)(piece.position.x*17.0f + piece.position.y*5.0f + mTime*1000.0f);
+    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(outline.polygon, impact, 4, 0, seed, 0.14f, 2.1f, 0.03f);
+
+    int made = 0;
+    for (int k = 0; k < cells.Count() && made < budget; k++)
+    {
+        Vec2F center = CastleFracture::Centroid(cells[k].points);
+        Outline part = outline;
+        part.offset = outline.offset + center;
+        part.polygon.Clear();
+        for (auto& point : cells[k].points)
+            part.polygon.Add(point - center);
+
+        Vec3F radial = rotation*(outline.u*center.x + outline.v*center.y);
+        radial = radial.SqrLength() > 1e-4f ? radial.Normalized() : RandomVector().Normalized();
+        Vec3F position = origin + rotation*(outline.u*center.x + outline.v*center.y);
+        Vec3F partVelocity = velocity*0.4f + radial*70.0f + Vec3F(0.0f, 0.0f, 90.0f) + RandomVector()*25.0f;
+
+        if (SpawnShard(piece, part, position, transform.q, partVelocity, RandomVector()*6.0f) >= 0)
+            made++;
+    }
+
+    mShardsThisFrame += made;
+    return made > 0;
+}
+
+int Castle::SpawnShard(const Piece& parent, const Outline& outline, const Vec3F& position, const b3Quat& rotation,
+                       const Vec3F& velocity, const Vec3F& spin)
+{
+    int corners = outline.polygon.Count();
+    if (mFreeSlots.empty() || mFragmentChunk < 0 || corners < 3 || corners > 10)
+        return -1;
+
+    const CastleMaterialInfo& material = MaterialOf(parent.material);
+    float toPhysics = 1.0f/PhysicsUtils::Scale();
+    Vec3F normal = outline.u.Cross(outline.v);
+    float thickness = Math::Max(outline.halfThickness, 1.0f);
+
+    std::vector<b3Vec3> points;
+    float reach = 0.0f;
+    for (auto& point : outline.polygon)
+    {
+        reach = Math::Max(reach, point.Length());
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vec3F local = outline.u*point.x + outline.v*point.y + normal*(thickness*(float)side);
+            points.push_back(b3Vec3{ local.x*toPhysics, local.y*toPhysics, local.z*toPhysics });
+        }
+    }
+
+    b3HullData* hull = b3CreateHull(points.data(), (int)points.size(), (int)points.size());
+    if (!hull)
+        return -1;
+
+    Piece piece;
+    piece.body = TakeShardBody(position, rotation, velocity, spin);
+    b3ShapeDef shapeDef = MakeShapeDef(material.density, material.friction, material.restitution, PhysicsLayers::Piece,
+                                       PhysicsLayers::All, true);
+    b3CreateHullShape(piece.body, &shapeDef, hull);
+    b3DestroyHull(hull);
+
+    piece.material = parent.material;
+    piece.kind = Kind::Glass;
+    piece.stage = parent.stage;
+    piece.home = position;
+    piece.position = position;
+    piece.reach = reach;
+    piece.weight = 0.0f;
+    piece.counted = true;
+    piece.color = parent.color;
+    piece.tile = parent.tile;
+    piece.awake = true;
+    piece.generation = parent.generation + 1;
+    piece.expire = mTime + shardLifetime*Math::Random(0.7f, 1.3f);
+    piece.strength = material.strength*Math::Clamp(0.5f + reach/unit, 0.5f, 2.0f);
+
+    mOutlines.Add(outline);
+    piece.outline = mOutlines.Count() - 1;
+
+    std::vector<UInt> indexes;
+    piece.sourceVertex = (int)mVertices.size();
+    CastleGeometry::AddShard(mVertices, indexes, outline.polygon, outline.offset, outline.u, outline.v, thickness,
+                             outline.paneHalf, piece.color, LookOfPiece(piece.material, piece.tile));
+    piece.vertexCount = (int)mVertices.size() - piece.sourceVertex;
+
+    int index = PlaceFragment(piece, indexes);
+    mShards.Add(index);
+    return index;
+}
+
+// Takes a piece out without a trace: a shard that has lain long enough
+void Castle::RemoveQuietly(int index)
+{
+    Piece& piece = mPieces[index];
+    if (!piece.alive)
+        return;
+
+    RetireBody(piece);
+    piece.alive = false;
+    piece.awake = false;
+    piece.burning = false;
+    HidePiece(piece);
+
+    if (piece.slot >= 0)
+    {
+        mFreeSlots.push_back(piece.slot);
+        piece.slot = -1;
+    }
+}
+
+// A shard's body is not destroyed: it waits switched off for the next shard, which gives it its own shape
+void Castle::RetireBody(Piece& piece)
+{
+    mBodyToPiece[piece.body.index1] = 0;
+    if (piece.outline >= 0 && b3Body_IsValid(piece.body))
+    {
+        b3Body_Disable(piece.body);
+        mShardBodies.push_back(piece.body);
+        return;
+    }
+
+    b3DestroyBody(piece.body);
+}
+
+b3BodyId Castle::TakeShardBody(const Vec3F& position, const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin)
+{
+    while (!mShardBodies.empty())
+    {
+        b3BodyId body = mShardBodies.back();
+        mShardBodies.pop_back();
+        if (!b3Body_IsValid(body))
+            continue;
+
+        b3ShapeId shapes[4];
+        int count = b3Body_GetShapes(body, shapes, 4);
+        for (int i = 0; i < count; i++)
+            b3DestroyShape(shapes[i], false);
+
+        b3Body_SetTransform(body, PhysicsUtils::ToPhysics(position), rotation);
+        b3Body_Enable(body);
+        b3Body_SetLinearVelocity(body, PhysicsUtils::VectorToPhysics(velocity));
+        b3Body_SetAngularVelocity(body, b3Vec3{ spin.x, spin.y, spin.z });
+        b3Body_SetAwake(body, true);
+        return body;
+    }
+
+    b3BodyDef bodyDef = b3DefaultBodyDef();
+    bodyDef.type = b3_dynamicBody;
+    bodyDef.position = PhysicsUtils::ToPhysics(position);
+    bodyDef.rotation = rotation;
+    bodyDef.linearVelocity = PhysicsUtils::VectorToPhysics(velocity);
+    bodyDef.angularVelocity = b3Vec3{ spin.x, spin.y, spin.z };
+    bodyDef.angularDamping = 0.1f;
+    bodyDef.sleepThreshold = sleepSpeed;
+    return b3CreateBody(o2Physics3D.GetWorldId(), &bodyDef);
+}
+
+void Castle::UpdateShards()
+{
+    for (int k = mShards.Count() - 1; k >= 0; k--)
+    {
+        int index = mShards[k];
+        Piece& piece = mPieces[index];
+        if (!piece.alive)
+        {
+            mShards.RemoveAt(k);
+            continue;
+        }
+
+        if (mTime < piece.expire)
+            continue;
+
+        RemoveQuietly(index);
+        mShards.RemoveAt(k);
+    }
+}
+
+void Castle::StartVent(int index)
+{
+    Piece& piece = mPieces[index];
+    if (!piece.alive || piece.vent >= 0.0f || IsAhead(piece))
+        return;
+
+    const CastleMaterialInfo& material = MaterialOf(piece.material);
+    piece.vent = fuseTime*material.fuseScale*Math::Random(0.8f, 1.2f);
+    mVenting.Add(index);
+
+    // Knocked off its feet by the first jet
+    b3Body_SetAwake(piece.body, true);
+    b3Body_ApplyAngularImpulse(piece.body, PhysicsUtils::VectorToPhysics(RandomVector()*0.002f*b3Body_GetMass(piece.body)), true);
+}
+
+// A venting cylinder is pushed along its axis by the jet and spins; it bursts when the gas runs out
+void Castle::UpdateVents(float dt)
+{
+    for (int k = mVenting.Count() - 1; k >= 0; k--)
+    {
+        int index = mVenting[k];
+        Piece& piece = mPieces[index];
+        if (!piece.alive)
+        {
+            mVenting.RemoveAt(k);
+            continue;
+        }
+
+        float before = piece.vent;
+        piece.vent -= dt;
+        if (piece.vent <= 0.0f)
+        {
+            mVenting.RemoveAt(k);
+            BreakPiece(index);
+            continue;
+        }
+
+        const CastleMaterialInfo& material = MaterialOf(piece.material);
+        b3WorldTransform transform = b3Body_GetTransform(piece.body);
+        Rotation rotation(transform.q);
+        Vec3F axis = rotation*Vec3F(0.0f, 0.0f, 1.0f);
+        float mass = b3Body_GetMass(piece.body);
+
+        b3Body_ApplyForceToCenter(piece.body, PhysicsUtils::VectorToPhysics(axis*(material.thrust*mass)), true);
+        b3Body_ApplyTorque(piece.body, b3Vec3{ std::sin(mTime*7.0f)*mass*0.05f, std::cos(mTime*5.0f)*mass*0.05f, mass*0.02f }, true);
+
+        // Puffs out of the valve
+        if ((int)(before/0.12f) != (int)(piece.vent/0.12f) && mEffectsThisFrame < breakEffectsPerFrame)
+        {
+            mEffectsThisFrame++;
+            EffectPool::Play(ventEffect, piece.position - axis*(piece.reach*0.8f));
+        }
+    }
+}
+
+void Castle::OpenChest(const Piece& piece)
+{
+    Loot loot;
+    loot.coins = piece.loot;
+    loot.position = piece.position;
+    mLoot.Add(loot);
+
+    mLootLeft = Math::Max(0, mLootLeft - piece.loot);
+    mChestsLeft = Math::Max(0, mChestsLeft - 1);
+
+    EffectPool::Play(lootEffect, piece.position);
+    SceneLighting::AddFlash(piece.position + Vec3F(0.0f, 0.0f, 40.0f), 380.0f, Color4(255, 214, 90, 255), 1.5f, 0.45f);
+    SpawnCoins(piece.position, Math::Clamp(3 + piece.loot/6, 4, coinsShown));
+}
+
+// Gold coins fly up out of a burst chest and rain down around it; they take the chips of the pool, the oldest
+// ones when the pool is full
+void Castle::SpawnCoins(const Vec3F& position, int count)
+{
+    // The gold of the straps of the chest tile
+    CastleGeometry::Look look = LookOfPiece(M::Chest, MaterialOf(M::Chest).tile);
+    RectF chest = look.tile;
+    look.tile = SubTile(chest, 0.17f, 0.27f);
+    look.tile.bottom = Math::Lerp(chest.bottom, chest.top, 0.3f);
+    look.tile.top = Math::Lerp(chest.bottom, chest.top, 0.45f);
+    look.rim = 1.5f;
+    look.rimShade = 0.72f;
+    look.rimLean = 0.6f;
+
+    for (int i = 0; i < count; i++)
+    {
+        int index = TakeDebris();
+        if (index < 0)
+        {
+            float oldest = 1e9f;
+            for (int k = 0; k < mDebris.Count(); k++)
+            {
+                if (mDebris[k].active && mDebris[k].timeLeft < oldest)
+                {
+                    oldest = mDebris[k].timeLeft;
+                    index = k;
+                }
+            }
+
+            if (index < 0)
+                break;
+        }
+
+        Debris& debris = mDebris[index];
+        if (!debris.active)
+            mActiveDebris++;
+
+        debris.active = true;
+        debris.timeLeft = Math::Random(1.6f, 2.4f);
+
+        Vec3F half(12.0f, 12.0f, 3.0f);
+        Color4 color = CastleGeometry::Shade(coinColor, Math::Random(0.9f, 1.12f));
+        std::vector<UInt> indexes;
+        debris.vertices.clear();
+        CastleGeometry::AddBox(debris.vertices, indexes, half*-1.0f, half, color, look);
+
+        float angle = Math::Random(0.0f, Math::PI()*2.0f);
+        Vec3F launch = Vec3F(std::cos(angle), std::sin(angle), 0.0f)*Math::Random(110.0f, 260.0f) +
+            Vec3F(0.0f, 0.0f, Math::Random(420.0f, 640.0f));
+
+        b3Body_Enable(debris.body);
+        b3Body_SetTransform(debris.body, PhysicsUtils::ToPhysics(position + RandomVector()*12.0f + Vec3F(0.0f, 0.0f, 20.0f)),
+                            b3Quat{ b3Vec3{ 0.0f, 0.0f, 0.0f }, 1.0f });
+        b3Body_SetLinearVelocity(debris.body, PhysicsUtils::VectorToPhysics(launch));
+        b3Body_SetAngularVelocity(debris.body, b3Vec3{ RandomSigned()*14.0f, RandomSigned()*14.0f, RandomSigned()*6.0f });
+    }
+}
+
+String Castle::TakeLootEvents()
+{
+    Vector<int> coins;
+    Vector<Vec3F> positions;
+    Vector<Vec3F> views;
+    for (auto& loot : mLoot)
+    {
+        coins.Add(loot.coins);
+        positions.Add(loot.position);
+        views.Add(ViewPoint(loot.position));
+    }
+
+    mLoot.Clear();
+    return LootJson(coins, positions, views);
+}
+
+String Castle::LootJson(const Vector<int>& coins, const Vector<Vec3F>& positions, const Vector<Vec3F>& views)
+{
+    String json = "[";
+    for (int i = 0; i < coins.Count() && i < positions.Count(); i++)
+    {
+        if (i > 0)
+            json += ",";
+
+        Vec3F view = i < views.Count() ? views[i] : Vec3F();
+        json += String::Format("{\"coins\":%d,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"vx\":%.3f,\"vy\":%.3f}", coins[i],
+                               (double)positions[i].x, (double)positions[i].y, (double)positions[i].z, (double)view.x, (double)view.y);
+    }
+
+    return json + "]";
+}
+
+String Castle::GetChests() const
+{
+    Vector<int> coins;
+    Vector<Vec3F> positions;
+    Vector<Vec3F> views;
+    for (auto& piece : mPieces)
+    {
+        if (!piece.alive || piece.loot <= 0)
+            continue;
+
+        coins.Add(piece.loot);
+        positions.Add(piece.position);
+        views.Add(ViewPoint(piece.position));
+    }
+
+    return LootJson(coins, positions, views);
+}
+
+String Castle::PickTarget(int stage) const
+{
+    float total = 0.0f;
+    for (auto& piece : mPieces)
+    {
+        if (piece.alive && !piece.counted && !piece.fixed && piece.stage == stage)
+            total += piece.weight;
+    }
+
+    if (total <= 0.0f)
+        return "{}";
+
+    float roll = Math::Random(0.0f, total);
+    for (auto& piece : mPieces)
+    {
+        if (!piece.alive || piece.counted || piece.fixed || piece.stage != stage)
+            continue;
+
+        roll -= piece.weight;
+        if (roll > 0.0f)
+            continue;
+
+        Vec3F view = ViewPoint(piece.position);
+        return String::Format("{\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"vx\":%.3f,\"vy\":%.3f}", (double)piece.position.x,
+                              (double)piece.position.y, (double)piece.position.z, (double)view.x, (double)view.y);
+    }
+
+    return "{}";
+}
+
+int Castle::GetLootLeft() const
+{
+    return mLootLeft;
+}
+
+int Castle::GetChestsLeft() const
+{
+    return mChestsLeft;
+}
+
+void Castle::ExplodeAt(float x, float y, float z, float radius, float damage, float impulse)
+{
+    Explode(Vec3F(x, y, z), radius, damage, impulse);
+}
+
+void Castle::WakeAll()
+{
+    for (auto& piece : mPieces)
+    {
+        if (piece.alive && !piece.fixed)
+            b3Body_SetAwake(piece.body, true);
+    }
+}
+
+void Castle::StartSweep(int first, int count)
+{
+    sweepFrom = Math::Max(0, first);
+    sweepCastles = Math::Max(1, count);
+    mSweepIndex = sweepFrom;
+    mSweepUnstable = 0;
+    StartSweepCastle();
+}
+
+int Castle::GetBentJoints() const
+{
+    return mBentJoints;
+}
+
+int Castle::GetShardsCount() const
+{
+    return mShards.Count();
+}
+
+String Castle::ProjectToView(float x, float y, float z) const
+{
+    Vec3F view = ViewPoint(Vec3F(x, y, z));
+    return String::Format("{\"x\":%.4f,\"y\":%.4f,\"depth\":%.1f}", (double)view.x, (double)view.y, (double)view.z);
+}
+
+Vec3F Castle::ViewPoint(const Vec3F& point) const
+{
+    auto camera = viewCamera.Get();
+    if (!camera)
+        return Vec3F(0.0f, 0.0f, -1.0f);
+
+    Vec3F local = camera->transform->GetWorldRotation().Inverted()*(point - camera->transform->GetWorldPosition());
+    float depth = -local.z;
+    if (depth <= 1e-3f)
+        return Vec3F(0.0f, 0.0f, depth);
+
+    Vec2I resolution = o2Render.GetResolution();
+    float aspect = resolution.y > 0 ? (float)resolution.x/(float)resolution.y : 1.0f;
+    float tangent = std::tan(camera->GetFov()*0.5f);
+    return Vec3F(local.x/(depth*tangent*aspect), local.y/(depth*tangent), depth);
+}
+DECLARE_TEMPLATE_CLASS(o2::LinkRef<Castle>);
 // --- META ---
 
 ENUM_META(CastleDecor::Place, CastleDecor__Place)

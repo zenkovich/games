@@ -53,6 +53,8 @@ public:
     float  brightness = 0.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
     Color4 shadowTint = Color4(236, 242, 255, 255);    // Shades of the dark colors @SERIALIZABLE @EDITOR_PROPERTY
     Color4 highlightTint = Color4(255, 250, 238, 255); // Shades of the light ones @SERIALIZABLE @EDITOR_PROPERTY
+    float  shockStrength = 14.0f;  // How far the ring of an explosion pushes the picture, pixels of a 1000 high frame @SERIALIZABLE @EDITOR_PROPERTY
+    bool   shockFlipY = false;     // Places the rings upside down @SERIALIZABLE @EDITOR_PROPERTY
     bool   flipY = true;           // Reads the textures of the frame upside down @SERIALIZABLE @EDITOR_PROPERTY
     int    debugView = 0;          // 0 graded, 1 the frame as is, 2 the glow only @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -84,6 +86,7 @@ protected:
 protected:
     bool EnsureStages();
     void DrawPlain(const TextureRef& frame, const Vec2I& size);
+    Vector<float> Shockwaves(const RenderPassContext& context, const Vec2I& frameSize) const;
 };
 // --- META ---
 
@@ -130,6 +133,8 @@ CLASS_FIELDS_META(PostProcessPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(brightness);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(236, 242, 255, 255)).NAME(shadowTint);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 250, 238, 255)).NAME(highlightTint);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(shockStrength);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(shockFlipY);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(flipY);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(debugView);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
@@ -153,6 +158,7 @@ CLASS_METHODS_META(PostProcessPass)
     FUNCTION().PUBLIC().SIGNATURE(void, Execute, RenderPassContext&);
     FUNCTION().PROTECTED().SIGNATURE(bool, EnsureStages);
     FUNCTION().PROTECTED().SIGNATURE(void, DrawPlain, const TextureRef&, const Vec2I&);
+    FUNCTION().PROTECTED().SIGNATURE(Vector<float>, Shockwaves, const RenderPassContext&, const Vec2I&);
 }
 END_META;
 // --- END META ---

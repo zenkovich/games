@@ -8,6 +8,7 @@
 
 #include "Castle/Castle.h"
 #include "Weapons/AimArea.h"
+#include "Weapons/Corrosion.h"
 #include "Weapons/Projectile.h"
 #include "Weapons/TrajectoryLine.h"
 #include "Weapons/Weapon.h"
@@ -17,7 +18,9 @@ using namespace o2;
 // The player's battery. Its weapons are the Weapon components on the children of its actor, in the
 // order of the HUD buttons; one is selected and shown. Pressing on the field aims the selected weapon
 // at the point under the cursor - the model turns, a dashed line shows the flight and the lighting lays
-// the aim mark over the place it comes down to - and releasing fires. Presses on UI widgets are left to the UI
+// the aim mark over the place it comes down to - and releasing fires; a held weapon fires while the finger
+// is down. Presses on UI widgets are left to the UI. A steered rocket takes the camera along and slows the
+// game down; a grappling hook on its rope is let go by a tap on any weapon. The battery stands on the ground
 class WeaponController: public Component
 {
 public:
@@ -42,9 +45,23 @@ public:
     bool inputEnabled = true; // Aiming and firing react to the cursor @SERIALIZABLE @EDITOR_PROPERTY
     bool  demoAim = false;    // Holds the aim at demoCursor without a press: for checking the aim visuals @SERIALIZABLE @EDITOR_PROPERTY
     Vec2F demoCursor;         // Point of the screen the demo aim holds, -1..1 @SERIALIZABLE @EDITOR_PROPERTY
-    float aimLift = 0.12f;     // The aim stands this far above the finger, share of the half height of the view @SERIALIZABLE @EDITOR_PROPERTY
+    float aimLift = 0.2f;      // The aim stands this far above the finger, share of the half height of the view @SERIALIZABLE @EDITOR_PROPERTY
     bool  holdControl = false; // A controlled shot acts as if the finger were held down: for checking the controls @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
     bool debugLog = false;    // Logs every shot @SERIALIZABLE @EDITOR_PROPERTY
+
+    float footprint = 90.0f;  // The ground is felt this far around the battery: it stands on the highest point @SERIALIZABLE @EDITOR_PROPERTY
+
+    float chaseBack = 460.0f;  // How far behind a followed shot the camera flies @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseUp = 170.0f;    // ... and how high over it @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseAhead = 900.0f; // The camera looks at the point this far ahead of the shot @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseLag = 0.08f;    // Real seconds the camera smooths its way over @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseBlend = 0.45f;  // Real seconds the camera takes to fly to the shot and back @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseHold = 1.1f;    // Real seconds the camera stays looking at the place the shot ended @SERIALIZABLE @EDITOR_PROPERTY
+    float watchBack = 1300.0f; // ... backing off this far from it along the course @SERIALIZABLE @EDITOR_PROPERTY
+    float watchUp = 420.0f;    // ... and rising this high @SERIALIZABLE @EDITOR_PROPERTY
+
+    float blastSlowMotion = 0.4f; // Speed of the game right after a shot with a shock wave @SERIALIZABLE @EDITOR_PROPERTY
+    float blastSlowTime = 1.2f;   // Real seconds of it @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Returns the number of weapons @SCRIPTABLE
@@ -111,6 +128,24 @@ public:
     // cluster shot, or an empty string when a press aims @SCRIPTABLE
     String GetControlHint() const;
 
+    // Lets go of what the grappling hooks hold and cuts the ropes of the flying ones @SCRIPTABLE
+    void ReleaseHook();
+
+    // Returns true while a grappling hook has its rope: flying out or holding @SCRIPTABLE
+    bool IsHookActive() const;
+
+    // Returns the number of teeth of the grappling hooks biting into the castle @SCRIPTABLE
+    int GetHookTeeth() const;
+
+    // Returns true while the camera flies after a shot or comes back from it @SCRIPTABLE
+    bool IsFollowingShot() const;
+
+    // Returns the number of castle pieces the acid eats now @SCRIPTABLE
+    int GetCorrodingPieces() const;
+
+    // Returns true during the burst of a held weapon @SCRIPTABLE
+    bool IsBursting() const;
+
     SERIALIZABLE(WeaponController);
     CLONEABLE_REF(WeaponController);
 
@@ -121,6 +156,23 @@ private:
         const ActorAsset* source = nullptr; // Prototype it was made from
 
         bool operator==(const Shot& other) const { return projectile == other.projectile; }
+    };
+
+    struct Wave
+    {
+        Vec3F center;
+        float radius = 0.0f;
+        float impulse = 0.0f;
+        float time = 0.0f;
+        float age = 0.0f;
+        float pulse = 0.0f;
+        float cloudDelay = 0.0f;
+        float cloudHeight = 0.0f;
+        bool  cloudShown = false;
+
+        AssetRef<ActorAsset> cloud;
+
+        bool operator==(const Wave& other) const { return false; }
     };
 
 private:
@@ -142,6 +194,28 @@ private:
     Vec3F mVelocity;
     Vec3F mTarget;
 
+    bool  mBursting = false;
+    float mBurstTime = 0.0f;
+    float mStreamCarry = 0.0f;
+    float mStreamShake = 0.0f;
+
+    Corrosion    mCorrosion;
+    Vector<Wave> mWaves;
+    float        mBlastSlow = 0.0f;
+
+    Vec2F mGroundAt = Vec2F(1e9f, 1e9f);
+
+    WeakRef<Projectile> mChased;     // The shot the camera follows
+    float mChaseWeight = 0.0f;       // 0 the camera is in its place, 1 behind the shot
+    float mChaseHoldLeft = 0.0f;
+    bool  mChasing = false;
+    bool  mCameraMoved = false;
+    Vec3F mChaseEye;
+    Vec3F mChaseLook;
+    Vec3F mChaseCourse;
+    Vec3F mRestPosition;             // The camera's own pose in its parent
+    Quat  mRestRotation;
+
 private:
     void OnStart() override;
     void OnUpdate(float dt) override;
@@ -149,9 +223,9 @@ private:
     void CollectWeapons();
     Ref<Weapon> GetWeapon(int index);
 
-    bool GetCursorRay(Vec3F& origin, Vec3F& direction);
-    Vec2F GetCursor() const;
-    bool FindTarget(Vec3F& target);
+    bool GetCursorRay(Vec3F& origin, Vec3F& direction, bool lifted = true);
+    Vec2F GetCursor(bool lifted = true) const;
+    bool FindTarget(Vec3F& target, bool lifted = true);
     Vec3F SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime);
 
     void UpdateAim();
@@ -166,6 +240,16 @@ private:
     void ShowRope();
     void UpdateProjectiles();
     void PlayShake(const String& state);
+
+    WeaponAim MakeAim() const;
+    void StartBurst();
+    void UpdateBurst(float dt);
+    void EndBurst();
+    void LaunchVolley(const Ref<Weapon>& weapon, int count);
+    void UpdateGround();
+    void UpdateWaves(float dt);
+    void UpdateChase();
+    void RestoreCamera();
 
     REF_COUNTERABLE_IMPL(Component);
 };
@@ -195,9 +279,20 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(inputEnabled);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(demoAim);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(demoCursor);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.12f).NAME(aimLift);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.2f).NAME(aimLift);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SCRIPTABLE_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(holdControl);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(debugLog);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90.0f).NAME(footprint);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(460.0f).NAME(chaseBack);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170.0f).NAME(chaseUp);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(900.0f).NAME(chaseAhead);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.08f).NAME(chaseLag);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(chaseBlend);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.1f).NAME(chaseHold);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1300.0f).NAME(watchBack);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(watchUp);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.4f).NAME(blastSlowMotion);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(blastSlowTime);
     FIELD().PRIVATE().NAME(mWeapons);
     FIELD().PRIVATE().NAME(mShots);
     FIELD().PRIVATE().NAME(mSpares);
@@ -213,6 +308,24 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PRIVATE().NAME(mMuzzle);
     FIELD().PRIVATE().NAME(mVelocity);
     FIELD().PRIVATE().NAME(mTarget);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mBursting);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBurstTime);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStreamCarry);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStreamShake);
+    FIELD().PRIVATE().NAME(mCorrosion);
+    FIELD().PRIVATE().NAME(mWaves);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBlastSlow);
+    FIELD().PRIVATE().DEFAULT_VALUE(Vec2F(1e9f, 1e9f)).NAME(mGroundAt);
+    FIELD().PRIVATE().NAME(mChased);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mChaseWeight);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mChaseHoldLeft);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mChasing);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mCameraMoved);
+    FIELD().PRIVATE().NAME(mChaseEye);
+    FIELD().PRIVATE().NAME(mChaseLook);
+    FIELD().PRIVATE().NAME(mChaseCourse);
+    FIELD().PRIVATE().NAME(mRestPosition);
+    FIELD().PRIVATE().NAME(mRestRotation);
 }
 END_META;
 CLASS_METHODS_META(WeaponController)
@@ -239,13 +352,19 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetArmedCharges);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, DetonateCharges);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetControlHint);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, ReleaseHook);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsHookActive);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetHookTeeth);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsFollowingShot);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetCorrodingPieces);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsBursting);
     FUNCTION().PRIVATE().SIGNATURE(void, OnStart);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, CollectWeapons);
     FUNCTION().PRIVATE().SIGNATURE(Ref<Weapon>, GetWeapon, int);
-    FUNCTION().PRIVATE().SIGNATURE(bool, GetCursorRay, Vec3F&, Vec3F&);
-    FUNCTION().PRIVATE().SIGNATURE(Vec2F, GetCursor);
-    FUNCTION().PRIVATE().SIGNATURE(bool, FindTarget, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(bool, GetCursorRay, Vec3F&, Vec3F&, bool);
+    FUNCTION().PRIVATE().SIGNATURE(Vec2F, GetCursor, bool);
+    FUNCTION().PRIVATE().SIGNATURE(bool, FindTarget, Vec3F&, bool);
     FUNCTION().PRIVATE().SIGNATURE(Vec3F, SolveVelocity, const Vec3F&, const Vec3F&, float, bool, float&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateAim);
     FUNCTION().PRIVATE().SIGNATURE(void, ShowTrajectory, float, float, bool);
@@ -259,6 +378,15 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PRIVATE().SIGNATURE(void, ShowRope);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateProjectiles);
     FUNCTION().PRIVATE().SIGNATURE(void, PlayShake, const String&);
+    FUNCTION().PRIVATE().SIGNATURE(WeaponAim, MakeAim);
+    FUNCTION().PRIVATE().SIGNATURE(void, StartBurst);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateBurst, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, EndBurst);
+    FUNCTION().PRIVATE().SIGNATURE(void, LaunchVolley, const Ref<Weapon>&, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateGround);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateWaves, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateChase);
+    FUNCTION().PRIVATE().SIGNATURE(void, RestoreCamera);
 }
 END_META;
 // --- END META ---

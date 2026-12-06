@@ -1,0 +1,296 @@
+// Metal twin of SoftLighting.fsh: the sun with soft shadows, light of the sky and of the ground, the rim, haze,
+// the lights of explosions and fires, glowing coal, the water and the aim mark. Textures and uniforms follow the
+// engine's deferred lighting material it is swapped into
+struct LightingParams
+{
+    float4 u_sun[2];
+    float4 u_skyLight[2];
+    float4 u_shadowVP[4];
+    float4 u_shadow[3];
+    float4 u_view[2];
+    float4 u_aim[3];
+    float4 u_misc[2];
+    float4 u_glow[12];
+    float4 u_extra[3];
+    float4 u_look[2];
+};
+
+struct GBuffer
+{
+    texture2d<float> albedo;
+    texture2d<float> normals;
+    texture2d<float> positions;
+    texture2d<float> shadowMap;
+    sampler albedoSampler;
+    sampler normalsSampler;
+    sampler positionsSampler;
+    sampler shadowSampler;
+};
+
+static float hash(float2 p)
+{
+    return fract(sin(dot(p, float2(127.1, 311.7)))*43758.5453);
+}
+
+static float noise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f*f*(3.0 - 2.0*f);
+    return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+static float2 shadowUV(constant LightingParams& p, float3 position)
+{
+    float4x4 vp = float4x4(p.u_shadowVP[0], p.u_shadowVP[1], p.u_shadowVP[2], p.u_shadowVP[3]);
+    float4 clip = vp*float4(position, 1.0);
+    float2 ndc = clip.xy/clip.w;
+    return float2(ndc.x*0.5 + 0.5, p.u_shadow[2].z > 0.5 ? 0.5 + ndc.y*0.5 : 0.5 - ndc.y*0.5);
+}
+
+static float readDepth(thread const GBuffer& g, float2 uv)
+{
+    float4 texel = g.shadowMap.sample(g.shadowSampler, uv);
+    return texel.r + texel.g/1024.0;
+}
+
+static float sunShare(constant LightingParams& p, thread const GBuffer& g, float3 position, float3 normal, float facing, float2 pixel)
+{
+    if (p.u_shadow[2].x < 0.5)
+        return 1.0;
+
+    float3 shifted = position + normal*p.u_shadow[1].z*(1.5 - facing);
+    float2 uv = shadowUV(p, shifted);
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)
+        return 1.0;
+
+    float depth = (dot(shifted, p.u_shadow[0].xyz) - p.u_shadow[0].w)*p.u_shadow[1].x - p.u_shadow[1].y;
+    float looks = clamp(p.u_shadow[2].w, 1.0, 12.0);
+    float turn = looks < 6.0 ? 0.4 : hash(pixel)*6.2831853;
+    float lit = 0.0;
+    for (int i = 0; i < 12; i++)
+    {
+        if (float(i) >= looks)
+            break;
+
+        float angle = float(i)*2.3999632 + turn;
+        float reach = sqrt((float(i) + 0.5)/looks)*p.u_shadow[1].w;
+        lit += depth > readDepth(g, uv + float2(cos(angle), sin(angle))*reach) ? 0.0 : 1.0;
+    }
+
+    return lit/looks;
+}
+
+static float openness(constant LightingParams& p, thread const GBuffer& g, float2 uv, float3 position, float3 normal,
+                      float distance, float2 pixel)
+{
+    if (p.u_extra[0].z <= 0.0)
+        return 1.0;
+
+    float pixels = clamp(p.u_extra[1].w*p.u_extra[1].z/max(distance, 1.0), 3.0, 40.0);
+    float2 cell = fmod(floor(pixel), 2.0);
+    float turn = (cell.x*2.0 + cell.y)*0.3926991;
+    float closed = 0.0;
+    for (int i = 0; i < 6; i++)
+    {
+        float angle = float(i)*1.0471976 + turn;
+        float reach = pixels*(0.4 + 0.12*float(i));
+        float2 at = uv + float2(cos(angle), sin(angle))*reach*p.u_extra[1].xy;
+        if (g.normals.sample(g.normalsSampler, at).a < 0.5)
+            continue;
+
+        float4 other = g.positions.sample(g.positionsSampler, at);
+        float3 toOther = other.xyz - position;
+        float length2 = dot(toOther, toOther);
+        float along = dot(normal, toOther)/sqrt(length2 + 0.01);
+        float near = 1.0 - smoothstep(p.u_extra[1].w*0.4, p.u_extra[1].w*1.6, sqrt(length2));
+        closed += max(along - 0.12, 0.0)*near;
+    }
+
+    return clamp(1.0 - closed/6.0*p.u_extra[0].z*2.2, 0.0, 1.0);
+}
+
+static float3 glows(constant LightingParams& p, float3 position, float3 normal)
+{
+    float time = p.u_misc[0].x;
+    float3 sum = float3(0.0);
+    for (int i = 0; i < 4; i++)
+    {
+        float4 place = p.u_glow[i*3];
+        float4 color = p.u_glow[i*3 + 1];
+        float4 moment = p.u_glow[i*3 + 2];
+        float3 toLight = place.xyz - position;
+        float distance = length(toLight);
+        float fade = 1.0 - clamp(distance/place.w, 0.0, 1.0);
+        if (fade <= 0.0)
+            continue;
+
+        float strength = moment.x < 0.0 ? 0.75 + 0.25*noise(float2(time*9.0 + float(i)*7.3, float(i))) :
+            pow(clamp(1.0 - (time - moment.x)/moment.y, 0.0, 1.0), 1.6);
+        float facing = clamp(dot(normal, toLight/max(distance, 1.0))*0.8 + 0.2, 0.0, 1.0);
+        sum += color.rgb*fade*fade*facing*strength;
+    }
+
+    return sum;
+}
+
+static float cloudShade(constant LightingParams& p, float3 position)
+{
+    if (p.u_look[0].x <= 0.0)
+        return 1.0;
+
+    float2 q = (position.xy - p.u_look[0].zw*p.u_misc[0].x)*p.u_look[0].y;
+    float cover = noise(q)*0.65 + noise(q*2.3 + 7.1)*0.35;
+    return 1.0 - smoothstep(0.48, 0.72, cover)*p.u_look[0].x;
+}
+
+static float shoreline(constant LightingParams& p, thread const GBuffer& g, float2 uv, float distance)
+{
+    float pixels = clamp(55.0*p.u_extra[1].z/max(distance, 1.0), 2.0, 18.0);
+    float near = 0.0;
+    for (int i = 0; i < 6; i++)
+    {
+        float angle = float(i)*1.0471976 + 0.4;
+        float reach = i < 3 ? 0.45 : 1.0;
+        float2 at = uv + float2(cos(angle), sin(angle))*pixels*reach*p.u_extra[1].xy;
+        float4 other = g.positions.sample(g.positionsSampler, at);
+        if (g.normals.sample(g.normalsSampler, at).a > 0.5 && other.z > p.u_extra[0].x + 3.0)
+            near += i < 3 ? 0.24 : 0.12;
+    }
+
+    return near;
+}
+
+static float aimMark(constant LightingParams& p, float3 position)
+{
+    if (p.u_aim[2].w <= 0.0)
+        return 0.0;
+
+    float3 direction = p.u_aim[1].xyz;
+    float3 delta = position - p.u_aim[0].xyz;
+    float along = dot(delta, direction);
+    float soak = 1.0 - smoothstep(0.5, 1.0, abs(along)/p.u_aim[1].w);
+    if (soak <= 0.0)
+        return 0.0;
+
+    float3 across = delta - direction*along;
+    float r = length(across)/p.u_aim[0].w;
+    if (r > 1.1)
+        return 0.0;
+
+    float3 side = normalize(abs(direction.z) < 0.95 ? cross(direction, float3(0.0, 0.0, 1.0)) : cross(direction, float3(1.0, 0.0, 0.0)));
+    float3 up = cross(side, direction);
+    float time = p.u_misc[0].x;
+    float angle = atan2(dot(across, up), dot(across, side)) + time*p.u_misc[1].y;
+
+    float ring = smoothstep(0.83, 0.88, r)*(1.0 - smoothstep(0.96, 1.01, r));
+    float ticks = smoothstep(0.5, 0.55, r)*(1.0 - smoothstep(0.72, 0.77, r))*smoothstep(0.86, 0.94, cos(angle*4.0));
+    float wave = fract(time*p.u_misc[1].z);
+    float pulse = (1.0 - smoothstep(0.0, 0.05, abs(r - wave*0.85)))*(1.0 - wave);
+    float center = 1.0 - smoothstep(0.09, 0.14, r);
+    float fill = (1.0 - smoothstep(0.9, 0.98, r))*0.16;
+
+    return clamp(max(max(ring, ticks), max(max(pulse, center), fill)), 0.0, 1.0)*soak*p.u_aim[2].w;
+}
+
+fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
+                               texture2d<float> u_texture [[texture(0)]],
+                               sampler albedoSampler [[sampler(0)]],
+                               texture2d<float> u_normalsTex [[texture(1)]],
+                               sampler normalsSampler [[sampler(1)]],
+                               texture2d<float> u_positionsTex [[texture(2)]],
+                               sampler positionsSampler [[sampler(2)]],
+                               texture2d<float> u_shadowMap [[texture(3)]],
+                               sampler shadowMapSampler [[sampler(3)]],
+                               constant LightingParams& p [[buffer(2)]])
+{
+    GBuffer g = { u_texture, u_normalsTex, u_positionsTex, u_shadowMap, albedoSampler, normalsSampler, positionsSampler,
+                  shadowMapSampler };
+    float2 uv = input.texCoords;
+    float2 pixel = input.position.xy;
+
+    float4 albedo = u_texture.sample(albedoSampler, uv);
+    float4 normalSample = u_normalsTex.sample(normalsSampler, uv);
+    if (normalSample.a < 0.5)
+        return float4(0.0);
+
+    float normalLength = length(normalSample.xyz);
+    float3 normal = normalSample.xyz/max(normalLength, 0.0001);
+    float ember = clamp((normalLength - 1.0)*0.125, 0.0, 1.0);
+    float3 position = u_positionsTex.sample(positionsSampler, uv).xyz;
+    float3 base = albedo.rgb;
+    float time = p.u_misc[0].x;
+    float3 toCamera = normalize(p.u_view[0].xyz - position);
+
+    bool grassy = albedo.g > albedo.r*1.05 && albedo.g > albedo.b*1.1;
+    if (p.u_misc[0].z > 0.0 && normal.z > 0.75 && grassy)
+    {
+        float patches = noise(position.xy/p.u_misc[0].w)*0.65 + noise(position.xy/(p.u_misc[0].w*0.3))*0.35;
+        base *= 1.0 + (patches - 0.5)*2.0*p.u_misc[0].z;
+    }
+
+    bool water = p.u_extra[0].y > 0.5 && abs(position.z - p.u_extra[0].x) < 2.0 && normal.z > 0.98;
+    float glint = 0.0;
+    if (water)
+    {
+        float2 flow = position.xy/p.u_extra[0].w;
+        float a = noise(flow + float2(time*0.35, time*0.21));
+        float b = noise(flow*1.9 - float2(time*0.27, -time*0.31));
+        normal = normalize(float3((a - 0.5)*0.35 + (b - 0.5)*0.2, (b - 0.5)*0.35 - (a - 0.5)*0.15, 1.0));
+        float fresnel = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0);
+        base = mix(p.u_extra[2].rgb, p.u_skyLight[0].rgb*0.9, 0.25 + 0.55*fresnel);
+        float3 halfway = normalize(p.u_sun[0].xyz + toCamera);
+        glint = pow(clamp(dot(normal, halfway), 0.0, 1.0), 90.0)*1.6;
+
+        if (p.u_look[1].y > 0.0)
+        {
+            float near = shoreline(p, g, uv, length(p.u_view[0].xyz - position));
+            float churn = noise(flow*3.0 + float2(time*0.6, -time*0.4))*0.6 + noise(flow*7.0 - float2(time*0.9, time*0.5))*0.4;
+            float foam = smoothstep(0.35, 0.75, near*1.3 + (churn - 0.5)*0.7)*p.u_look[1].y;
+            base = mix(base, float3(0.93, 0.97, 1.0), foam);
+        }
+    }
+
+    float facing = dot(normal, p.u_sun[0].xyz);
+    float diffuse = clamp((facing + p.u_sun[0].w)/(1.0 + p.u_sun[0].w), 0.0, 1.0);
+    float sun = sunShare(p, g, position, normal, clamp(facing, 0.0, 1.0), pixel);
+    float shadow = mix(1.0, sun, p.u_shadow[2].y)*cloudShade(p, position);
+
+    float distance = length(p.u_view[0].xyz - position);
+    float open = water ? 1.0 : openness(p, g, uv, position, normal, distance, pixel);
+
+    float3 sky = mix(p.u_skyLight[1].rgb, p.u_skyLight[0].rgb, normal.z*0.5 + 0.5);
+    float rim = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0)*p.u_skyLight[1].w;
+
+    float3 light = sky*(0.8 + 0.2*sun)*open + p.u_sun[1].rgb*diffuse*shadow*(0.75 + 0.25*open) + p.u_skyLight[0].rgb*rim +
+        glows(p, position, normal);
+    float3 color = base*light + p.u_sun[1].rgb*glint*shadow;
+
+    if (!grassy && !water)
+    {
+        float3 halfway = normalize(p.u_sun[0].xyz + toCamera);
+        color += p.u_sun[1].rgb*pow(clamp(dot(normal, halfway), 0.0, 1.0), 24.0)*p.u_look[1].x*shadow*(0.4 + 0.6*open);
+    }
+
+    color += mix(float3(0.75, 0.08, 0.0), float3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
+
+    float fog = clamp((distance - p.u_view[0].w)/max(p.u_view[1].w - p.u_view[0].w, 1.0), 0.0, 1.0)*p.u_misc[1].x;
+    color = mix(color, p.u_view[1].rgb, fog);
+    color = mix(color, p.u_aim[2].rgb, aimMark(p, position));
+
+    int view = int(p.u_misc[0].y + 0.5);
+    if (view == 1)
+        color = albedo.rgb;
+    else if (view == 2)
+        color = normal*0.5 + 0.5;
+    else if (view == 3)
+        color = float3(sun);
+    else if (view == 4)
+        color = fract(position/500.0);
+    else if (view == 5)
+        color = float3(readDepth(g, uv));
+    else if (view == 6)
+        color = float3(open);
+
+    return float4(color, 1.0);
+}

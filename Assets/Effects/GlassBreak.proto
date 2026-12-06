@@ -77,7 +77,7 @@
                                         {
                                             "Type": "o2::ParticlesDampingEffect",
                                             "Value": {
-                                                "mDamping": 0.5
+                                                "mDamping": 0.3
                                             }
                                         },
                                         {
@@ -88,30 +88,30 @@
                                                     "Value": {
                                                         "mKeys": [
                                                             {
-                                                                "uid": 7930780113840719164,
+                                                                "uid": 6376883735571590167,
                                                                 "color": {
-                                                                    "r": 220,
-                                                                    "g": 245,
+                                                                    "r": 235,
+                                                                    "g": 252,
                                                                     "b": 255,
                                                                     "a": 255
                                                                 },
                                                                 "position": 0.0
                                                             },
                                                             {
-                                                                "uid": 2733575069175869254,
+                                                                "uid": 1626848863088278823,
                                                                 "color": {
-                                                                    "r": 180,
-                                                                    "g": 230,
+                                                                    "r": 190,
+                                                                    "g": 235,
                                                                     "b": 255,
-                                                                    "a": 230
+                                                                    "a": 220
                                                                 },
                                                                 "position": 0.7
                                                             },
                                                             {
-                                                                "uid": 6144120236250564055,
+                                                                "uid": 2919350019872901651,
                                                                 "color": {
-                                                                    "r": 180,
-                                                                    "g": 230,
+                                                                    "r": 190,
+                                                                    "g": 235,
                                                                     "b": 255,
                                                                     "a": 0
                                                                 },
@@ -121,45 +121,21 @@
                                                     }
                                                 }
                                             }
-                                        },
-                                        {
-                                            "Type": "o2::ParticlesSizeEffect",
-                                            "Value": {
-                                                "curve": {
-                                                    "Type": "o2::Curve",
-                                                    "Value": {
-                                                        "mKeys": [
-                                                            {
-                                                                "uid": 2596311224499964819,
-                                                                "value": 1.0,
-                                                                "position": 0.0,
-                                                                "supportsType": "Linear"
-                                                            },
-                                                            {
-                                                                "uid": 2357316926064149512,
-                                                                "value": 0.4,
-                                                                "position": 1.0,
-                                                                "supportsType": "Linear"
-                                                            }
-                                                        ]
-                                                    }
-                                                }
-                                            }
                                         }
                                     ],
-                                    "mParticlesNumLimit": 18,
+                                    "mParticlesNumLimit": 16,
                                     "mIsParticlesRelative": false,
                                     "mIs3D": true,
                                     "mEmissionDuration": 0.06,
                                     "mParticlesLifetime": 0.7,
-                                    "mParticlesLifetimeRange": 0.0,
-                                    "mEmitParticlesPerSecond": 233.33333333333334,
+                                    "mParticlesLifetimeRange": 0.3,
+                                    "mEmitParticlesPerSecond": 266.6666666666667,
                                     "mInitialAngle": 0.0,
-                                    "mInitialAngleRange": 180.0,
-                                    "mInitialSize": 0.22,
-                                    "mInitialSizeRange": 0.066,
-                                    "mInitialSpeed": 420.0,
-                                    "mInitialSpeedRangle": 168.0,
+                                    "mInitialAngleRange": 360.0,
+                                    "mInitialSize": 0.18,
+                                    "mInitialSizeRange": 0.08,
+                                    "mInitialSpeed": 380.0,
+                                    "mInitialSpeedRangle": 200.0,
                                     "mInitialMoveDirectionRange": 150.0,
                                     "mInitialMoveDirection3D": {
                                         "x": 0.0,
@@ -172,6 +148,23 @@
                                         "z": 0.0
                                     },
                                     "mId": 3979909182923535259
+                                }
+                            },
+                            {
+                                "Type": "ParticleLook",
+                                "Data": {
+                                    "additive": true,
+                                    "columns": 1,
+                                    "rows": 1,
+                                    "frameRate": 0.0,
+                                    "randomFrame": true,
+                                    "randomFlip": true,
+                                    "softness": 10.0,
+                                    "stretch": 0.0,
+                                    "brightness": 1.3,
+                                    "nearFade": 120.0,
+                                    "depthBias": 40.0,
+                                    "mId": 8302220338915524206
                                 }
                             }
                         ]
@@ -196,17 +189,17 @@
                                 "z": 0.0
                             },
                             "size": {
-                                "x": 4.0,
-                                "y": 4.0,
-                                "z": 4.0
+                                "x": 60.0,
+                                "y": 60.0,
+                                "z": 60.0
                             }
                         },
                         "Components": [
                             {
                                 "Type": "o2::ParticlesEmitterComponent",
                                 "Data": {
-                                    "mDuration": 0.26,
-                                    "mEndTime": 0.26,
+                                    "mDuration": 0.34,
+                                    "mEndTime": 0.34,
                                     "mPlaying": true,
                                     "mParticlesSource": {
                                         "Type": "o2::SingleSpriteParticleSource",
@@ -230,7 +223,7 @@
                                                     "Value": {
                                                         "mKeys": [
                                                             {
-                                                                "uid": 8335421358929943381,
+                                                                "uid": 8878434462647439954,
                                                                 "color": {
                                                                     "r": 255,
                                                                     "g": 255,
@@ -240,7 +233,7 @@
                                                                 "position": 0.0
                                                             },
                                                             {
-                                                                "uid": 2996082732546544071,
+                                                                "uid": 802589840347916608,
                                                                 "color": {
                                                                     "r": 200,
                                                                     "g": 240,
@@ -262,20 +255,20 @@
                                                     "Value": {
                                                         "mKeys": [
                                                             {
-                                                                "uid": 917997802516331535,
+                                                                "uid": 923879659951356232,
                                                                 "value": 0.4,
                                                                 "position": 0.0,
                                                                 "supportsType": "Linear"
                                                             },
                                                             {
-                                                                "uid": 8006982739740074012,
+                                                                "uid": 7890676525715701443,
                                                                 "value": 1.0,
                                                                 "position": 0.3,
                                                                 "supportsType": "Linear"
                                                             },
                                                             {
-                                                                "uid": 2707701303653994668,
-                                                                "value": 0.5,
+                                                                "uid": 5573830302220861578,
+                                                                "value": 0.2,
                                                                 "position": 1.0,
                                                                 "supportsType": "Linear"
                                                             }
@@ -285,20 +278,20 @@
                                             }
                                         }
                                     ],
-                                    "mParticlesNumLimit": 5,
+                                    "mParticlesNumLimit": 3,
                                     "mIsParticlesRelative": false,
                                     "mIs3D": true,
                                     "mEmissionDuration": 0.06,
-                                    "mParticlesLifetime": 0.2,
-                                    "mParticlesLifetimeRange": 0.0,
-                                    "mEmitParticlesPerSecond": 16.666666666666668,
+                                    "mParticlesLifetime": 0.28,
+                                    "mParticlesLifetimeRange": 0.12,
+                                    "mEmitParticlesPerSecond": 50.0,
                                     "mInitialAngle": 0.0,
-                                    "mInitialAngleRange": 20.0,
-                                    "mInitialSize": 1.0,
-                                    "mInitialSizeRange": 0.05,
-                                    "mInitialSpeed": 2.0,
-                                    "mInitialSpeedRangle": 0.8,
-                                    "mInitialMoveDirectionRange": 30.0,
+                                    "mInitialAngleRange": 45.0,
+                                    "mInitialSize": 0.8,
+                                    "mInitialSizeRange": 0.4,
+                                    "mInitialSpeed": 0.0,
+                                    "mInitialSpeedRangle": 0.0,
+                                    "mInitialMoveDirectionRange": 0.0,
                                     "mInitialMoveDirection3D": {
                                         "x": 0.0,
                                         "y": 0.0,
@@ -310,6 +303,23 @@
                                         "z": 0.0
                                     },
                                     "mId": 6137173598659368806
+                                }
+                            },
+                            {
+                                "Type": "ParticleLook",
+                                "Data": {
+                                    "additive": true,
+                                    "columns": 1,
+                                    "rows": 1,
+                                    "frameRate": 0.0,
+                                    "randomFrame": true,
+                                    "randomFlip": true,
+                                    "softness": 20.0,
+                                    "stretch": 0.0,
+                                    "brightness": 1.4,
+                                    "nearFade": 120.0,
+                                    "depthBias": 50.0,
+                                    "mId": 964974181415573697
                                 }
                             }
                         ]

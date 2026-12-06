@@ -1,0 +1,45 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<o2::Vec3F>",
+                    "Value": {
+                        "path": "child/pivot/child/recoil/transform/position",
+                        "mKeys": [
+                            {
+                                "uid": 6804764485114906611,
+                                "position": 0.0,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 8695366661271786961,
+                                "position": 0.02,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": -5.0,
+                                    "z": 0.0
+                                }
+                            },
+                            {
+                                "uid": 7834314573034117244,
+                                "position": 0.06,
+                                "value": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                }
+                            }
+                        ]
+                    }
+                }
+            ],
+            "mDuration": 0.06
+        }
+    }
+}
