@@ -1,7 +1,7 @@
 // Rules and flow of the game: the menu with the castles, the arsenal and the test ground. A level is one fortified
-// site taken stage by stage in a strict order - the outer wall, the defences, the buildings, the main building. Only
-// the stage in play takes damage; once its structures are knocked down to the goal it is taken, slumps into a heap
-// of rubble and the battery moves on to the next one. The level is won when the last stage falls, lost when the
+// site taken stage by stage in a strict order - the outer wall, the defences, the buildings, the main building - the
+// route of the battery. Everything standing takes damage; a stage whose structures are knocked down to the goal is
+// taken, slumps into a heap of rubble, and once the one in play falls the battery moves on to the next one left. The level is won when the last stage falls, lost when the
 // shots run out before; the stars are for the shots left. The flow watches the destruction, the ammo and the chests,
 // shows the big moments in slow motion, pays coins, sells extra shots after a defeat, offers upgrades and new
 // weapons, keeps the progress, the weapons bought and their upgrades; the pause, the quality and the cheats panel
@@ -16,6 +16,7 @@ GameFlow = class GameFlow extends o2.Component
         this.player = new o2.LinkRefActor();      // Root of the camera and the battery, moved to frame the barrier
         this.hud = new o2.LinkRefActor();         // Actor with the GameHud script
         this.cheatCorner = new o2.LinkRefActor(); // Actor with the AimArea of the corner that opens the cheats
+        this.field = new o2.LinkRefActor();       // Actor with the AimArea of the field: a tap there ends the hold on a fallen stage
         this.view = new o2.LinkRefActor();        // Pivot of the camera with the AnimationComponent of its views
         this.cameraRig = new o2.LinkRefActor();   // Camera rig with the AnimationComponent of its shakes
         this.strip = new o2.LinkRefActor();       // Actor with the AimArea over the weapon dock
@@ -31,8 +32,8 @@ GameFlow = class GameFlow extends o2.Component
         this.stageGoal = 0.4;        // Destroyed share of every structure of a stage that takes it, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.winDelay = 1.2;         // Seconds the fall of the last stage is shown before the result window
-        this.nextDelay = 1.6;        // Seconds a taken stage slumps before the battery moves on, at least
-        this.protectNotice = 4.0;    // Seconds between two reminders that a later stage waits for its turn
+        this.holdTime = 1.8;         // Real seconds the camera holds still on a fallen stage once it has come down
+        this.holdSkip = 0.6;         // A tap on the field ends the hold after this many seconds of it
         this.moveTime = 1.8;         // Seconds the battery travels to the next stage at least ...
         this.moveTimeMax = 3.0;      // ... and at most
         this.moveSpeed = 1500;       // World units a second it travels with between the two
@@ -47,8 +48,10 @@ GameFlow = class GameFlow extends o2.Component
         this.cameraHeight = 320;     // Height of the camera above the ground
         this.viewMargin = 1.15;      // The view at the barrier front is this much wider than the barrier
         this.topViewAngle = 27;      // Angle above the horizon the barrier top may reach, degrees
-        this.minDistance = 1500;     // Closest the camera comes to the barrier front
-        this.maxDistance = 3400;
+        this.fireNear = 1900;        // Open ground between the battery and the front of a small stage
+        this.fireWidth = 0.45;       // ... and more of it by this share of the stage's width
+        this.fireReach = 2650;       // The lobbing weapons reach this far: the middle of the stage stays within it
+        this.fireMin = 1250;         // The battery never stands closer than this to the stage
         this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
         this.rubbleMargin = 260;     // Rubble this close to the battery and the camera behind it is cleared away
         this.steepGround = 160;      // Ground this much higher or lower than the stage's is no place for the battery
@@ -89,8 +92,7 @@ GameFlow = class GameFlow extends o2.Component
             pull: "Держи палец — лебёдка тянет. Тап по орудию отпускает",
             split: "Тапни — снаряд разлетится",
             charges: "Заряды прилипли — жми «Взорвать»",
-            orbit: "Два пальца — осмотреть замок",
-            order: "Ломай по порядку: сначала "
+            orbit: "Два пальца — осмотреть замок"
         };
 
         // Russian names of the layouts, for the levels that give no names to their stages
@@ -131,8 +133,9 @@ GameFlow = class GameFlow extends o2.Component
         this._stages = [];           // Names, kinds and the words of the fall of the stages: { name, kind, fall }
         this._taken = [];
         this._share = 0;             // Progress of the stage in play to its goal
-        this._nextTimer = -1;        // Seconds until the battery moves on to the next stage
-        this._protectTimer = 0;
+        this._holdTimer = 0;         // Real seconds left to look at a fallen stage before the battery moves on
+        this._holdTime = 0;
+        this._field = null;          // The aim area of the field: a tap there ends the hold
         this._ammoTotal = 0;         // Shots of the level, the ones bought after a defeat too
         this._stars = [0, 0.15, 0.35];
         this._goal = 0.4;
@@ -187,6 +190,8 @@ GameFlow = class GameFlow extends o2.Component
 
         const corner = this.cheatCorner.Get();
         this._corner = corner ? corner.GetComponent("AimArea") : null;
+        const field = this.field.Get();
+        this._field = field ? field.GetComponent("AimArea") : null;
 
         const view = this.view.Get();
         this._viewAnimation = view ? view.GetComponent("o2::AnimationComponent") : null;
@@ -285,6 +290,12 @@ GameFlow = class GameFlow extends o2.Component
             return;
         }
 
+        if (this._state == "hold")
+        {
+            this.UpdateHold(realDt);
+            return;
+        }
+
         if (this._state != "play")
             return;
 
@@ -316,7 +327,6 @@ GameFlow = class GameFlow extends o2.Component
         const controlled = String(this._weapons.GetControlHint()) != "" || this._weapons.IsFollowingShot();
 
         this.UpdateStages(dt, controlled);
-        this.UpdateProtection(dt);
         if (this._state != "play")
             return;
 
@@ -340,7 +350,7 @@ GameFlow = class GameFlow extends o2.Component
                 this.PlayShow("Полный разгром", () => this.Finish(true));
             }
         }
-        else if (empty && armed == 0 && this._nextTimer < 0 && (landed || this._emptyTimer >= this.lostShotWait))
+        else if (empty && armed == 0 && (landed || this._emptyTimer >= this.lostShotWait))
         {
             this._timer += dt;
             if (this._timer >= this.settleDelay)
@@ -372,20 +382,47 @@ GameFlow = class GameFlow extends o2.Component
     // The stage in play knocked down to the goal is taken; a moment later the battery moves on to the next one
     UpdateStages(dt, controlled)
     {
-        const stage = this._stage;
-        if (stage < this._taken.length && !this._taken[stage])
+        // Every stage still standing counts what is knocked off it, in turn or not; the one in play shows its way
+        for (let k = 0; k < this._taken.length; k++)
         {
-            this._share = this._castle.GetStageProgress(stage, this._goal);
-            if (this._share >= 1 && !controlled)
-                this.TakeStage(stage);
-        }
+            if (this._taken[k])
+                continue;
 
-        if (this._nextTimer >= 0)
-        {
-            this._nextTimer -= dt;
-            if (this._nextTimer < 0 && this._state == "play" && this.LeftCount() > 0)
-                this.MoveToStage(this._taken.indexOf(false));
+            const progress = this._castle.GetStageProgress(k, this._goal);
+            if (k == this._stage)
+                this._share = progress;
+
+            if (progress >= 1 && !controlled)
+                this.TakeStage(k);
         }
+    }
+
+    // The camera holds still on the stage that has fallen in play: it comes down, the dust settles, the HUD tells of
+    // it; then the battery moves on. No shots meanwhile; a tap on the field cuts the calm part short
+    Hold(seconds)
+    {
+        this._state = "hold";
+        this._holdTimer = seconds;
+        this._holdTime = 0;
+        if (this._field)
+            this._field.TakePress();
+
+        this.UpdateInput();
+    }
+
+    UpdateHold(realDt)
+    {
+        this._holdTimer -= realDt;
+        this._holdTime += realDt;
+        const tapped = this._field && this._field.TakePress() && this._holdTime >= this.holdSkip;
+        if (this._holdTimer > 0 && !tapped)
+            return;
+
+        this._state = "play";
+        if (this.LeftCount() > 0)
+            this.MoveToStage(this._taken.indexOf(false));
+        else
+            this.UpdateInput();
     }
 
     TakeStage(index)
@@ -405,29 +442,19 @@ GameFlow = class GameFlow extends o2.Component
             return;
         }
 
-        // The HUD tells of the fall by itself when the stage turns taken
+        // A stage knocked down before its turn falls where it stands: the battery keeps to the one in play and later
+        // passes it by. The HUD tells of the fall by itself when the stage turns taken
+        if (index != this._stage)
+            return;
+
         const info = this._stages[index] || {};
         const caption = info.fall || ((info.name || "Этап") + " — взято!");
-        this._nextTimer = Math.max(this.nextDelay, wait);
 
-        // The first fall of a level is shown in slow motion; later ones when the battle has gone on for a while
+        // The first fall of a level is shown in slow motion, then the calm hold; later ones are only held on
         if (this._showTimer > this.showGap && !this._weapons.IsFollowingShot())
-            this.PlayShow(caption, null, index);
-    }
-
-    // Hits on the stages waiting for their turn remind of the order, not too often
-    UpdateProtection(dt)
-    {
-        this._protectTimer = Math.max(0, this._protectTimer - dt);
-        if (typeof this._castle.TakeProtectedHits != "function")
-            return;
-
-        const hits = this._castle.TakeProtectedHits();
-        if (hits <= 0 || this._protectTimer > 0 || this._stage >= this._stages.length)
-            return;
-
-        this._protectTimer = this.protectNotice;
-        this._hud.ShowToast("Сначала — " + String(this._stages[this._stage].name || "эта цель").toLowerCase() + "!");
+            this.PlayShow(caption, () => this.Hold(this.holdTime), index);
+        else
+            this.Hold(wait + this.holdTime);
     }
 
     UpdateHud()
@@ -472,8 +499,7 @@ GameFlow = class GameFlow extends o2.Component
         else if (armed > 0)
             hint = this.hints.charges;
         else if (this._state == "play" && this._weapons.GetShotsFired() == 0 && this._mode == "campaign")
-            hint = this._level == 1 ? this.hints.start : (this._level == 2 && this._taken.length > 1 ?
-                   this.hints.order + String(this._stages[0].name).toLowerCase() : (this._level == 3 ? this.hints.orbit : ""));
+            hint = this._level == 1 ? this.hints.start : (this._level == 2 ? this.hints.orbit : "");
 
         if (hint != this._hud.GetHint())
             this._hud.SetHint(hint);
@@ -580,8 +606,7 @@ GameFlow = class GameFlow extends o2.Component
         this._stage = 0;
         this._target = 0;
         this._share = 0;
-        this._nextTimer = -1;
-        this._protectTimer = 0;
+        this._holdTimer = 0;
         this._castle.SetFocusStage(0);
         this.FrameTarget(0, true);
         this._hud.SetAction("overview", false);
@@ -712,7 +737,7 @@ GameFlow = class GameFlow extends o2.Component
         this._stage = index;
         this._target = index;
         this._share = 0;
-        this._nextTimer = -1;
+        this._holdTimer = 0;
         this._castle.SetFocusStage(index);
         this._weapons.ClearProjectiles();
         const to = this.FrameTarget(index, false);
@@ -1315,9 +1340,10 @@ GameFlow = class GameFlow extends o2.Component
         return box;
     }
 
-    // Puts the battery in front of the stage so that all of it fits the view by its width and by its height. It
-    // stands on dry ground not much off the height of the stage. atOnce - placed now, otherwise only returned for
-    // the move
+    // Puts the battery at a firing distance before the stage: open ground between them, more for a wide stage, the
+    // whole stage in the view by its width and by its height, and its middle in the reach of the lobbing weapons. It
+    // stands on dry ground not much off the height of the stage. atOnce - placed now, otherwise only returned for the
+    // move
     FrameTarget(index, atOnce)
     {
         const c = this._castle;
@@ -1325,17 +1351,18 @@ GameFlow = class GameFlow extends o2.Component
         const halfWidthTan = Math.tan(this.cameraFov*0.5*Math.PI/180)*this._hud.GetAspect();
         const x = box.x;
         const top = box.base + box.height;
+        const reach = Math.max(this.fireMin, this.fireReach - (box.back - box.front)*0.5);
         let ground = 0;
         let y = 0;
 
         // The ground under the battery changes the height to look up to: twice is enough to settle
         const byWidth = box.width*0.5*this.viewMargin/halfWidthTan;
-        let distance = 0;
         for (let i = 0; i < 2; i++)
         {
             const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
-            distance = Math.min(this.maxDistance, Math.max(this.minDistance, byWidth, byHeight));
-            y = box.front - distance + this.cameraBack;
+            const view = Math.max(byWidth, byHeight) - this.cameraBack;
+            const distance = Math.min(reach, Math.max(this.fireMin, this.fireNear + this.fireWidth*box.width, view));
+            y = box.front - distance;
             ground = c.GetGroundHeight(x, y);
         }
 
@@ -1352,8 +1379,17 @@ GameFlow = class GameFlow extends o2.Component
             return false;
         };
 
+        // Nearest dry place, back or forward, within the firing distances; farther back only when there is none
         let placed = y;
-        for (let i = 0; i < 40 && bad(placed); i++)
+        for (let i = 1; i < 40 && bad(placed); i++)
+        {
+            const step = (i%2 == 1 ? -1 : 1)*Math.ceil(i/2)*100;
+            const d = box.front - (y + step);
+            if (d >= this.fireMin && d <= reach + 200)
+                placed = y + step;
+        }
+
+        for (let i = 0; i < 30 && bad(placed); i++)
             placed -= 100;
 
         if (bad(placed))

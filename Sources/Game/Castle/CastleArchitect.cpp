@@ -509,12 +509,14 @@ void CastleArchitect::PlaceAt(Built& built, float centerX, float frontY, float r
 // walls round the sides are built last, as long as the site is deep
 void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
 {
-    const float lineGap = 3.0f;  // Between the lines of the site
-    const float houseGap = 2.0f; // Between the buildings of a row
+    const float lineGap = 7.0f;  // Between the lines of the site
+    const float yardGap = 5.0f;  // Added before the main building: it stands at the back of a yard
+    const float houseGap = 4.0f; // Between the buildings of a row
     const float joint = 0.05f;   // Between the structures standing side by side
-    const float inset = 0.4f;    // Between the side walls and what stands along them
-    const float maxLine = 28.0f; // The outer line with its towers is never wider: the view is narrow
-    float road = 2.5f;           // Half width of the road from the gate to the main building
+    const float inset = 1.2f;    // Between the side walls and what stands along them
+    const float maxLine = 31.0f; // The outer line with its towers is never wider: the view of its stage is narrow
+    const float minRoad = 2.5f;
+    float road = 4.0f;           // Half width of the road from the gate to the main building
 
     int count = plans.Count();
     Vector<Built> built;
@@ -556,18 +558,18 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     float need = 6.0f;
     const std::vector<int>& rows = roles[(int)Role::Row];
     for (int k = 0; k + 1 < (int)rows.size(); k += 2)
-        need = Math::Max(need, 1.5f + Math::Max(built[rows[k]].Width(), built[rows[k + 1]].Width()) + inset);
+        need = Math::Max(need, minRoad + Math::Max(built[rows[k]].Width(), built[rows[k + 1]].Width()) + inset);
 
     const std::vector<int>& watches = roles[(int)Role::Watch];
     if (watches.size() >= 2)
-        need = Math::Max(need, built[watches[0]].Width() + 1.0f + inset);
+        need = Math::Max(need, built[watches[0]].Width() + 2.0f + inset);
 
     float asideWidth = 0.0f;
     for (int i : roles[(int)Role::Aside])
         asideWidth = Math::Max(asideWidth, built[i].Width());
 
     if (asideWidth > 0.0f)
-        need = Math::Max(need, asideWidth + inset + 1.5f);
+        need = Math::Max(need, asideWidth + inset + 3.0f);
 
     float innerHalf = 0.0f;
     for (int i : roles[(int)Role::Inner])
@@ -722,7 +724,7 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         float front = cursor + (float)(k/2)*(built[i].Depth() + lineGap);
         bool leftSide = k%2 == 0 && k + 1 < (int)watches.size();
 
-        float x = Math::Max(half - inset - width*0.5f, width*0.5f + 1.0f);
+        float x = Math::Max(half - inset - width*0.5f, width*0.5f + 2.0f);
         put(i, leftSide ? -x : x, front);
         watchBack = Math::Max(watchBack, built[i].max.y);
     }
@@ -734,7 +736,7 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     for (int k = 0; k + 1 < (int)rows.size(); k += 2)
     {
         float widest = Math::Max(built[rows[k]].Width(), built[rows[k + 1]].Width());
-        road = Math::Clamp(half - inset - widest, 1.5f, road);
+        road = Math::Clamp(half - inset - widest, minRoad, road);
     }
 
     float rowFront = cursor, rowBack = cursor - lineGap;
@@ -839,7 +841,10 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         else if (between)
             front = bandFront;
 
-        // A raised one needs room for the slope up to it
+        // A yard before it, and a raised one needs room for the slope up to it
+        if (front > 0.0f)
+            front += yardGap;
+
         front += Math::Max(0.0f, rise(i) - 0.5f)*1.6f;
         put(i, 0.0f, front);
         cursor = built[i].max.y + lineGap;

@@ -259,7 +259,7 @@
     }
    ],
    "cannon": 6,
-   "goal": 0.25,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -324,7 +324,7 @@
      ]
     }
    ],
-   "cannon": 6,
+   "cannon": 7,
    "goal": 0.1,
    "stars": [
     0,
@@ -361,7 +361,7 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.75
+       "height": 0.65
       },
       {
        "layout": "tower",
@@ -369,7 +369,7 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.75
+       "height": 0.65
       }
      ]
     },
@@ -384,7 +384,7 @@
        "width": 6,
        "wall": "planks",
        "roof": "pyramid",
-       "height": 0.8,
+       "height": 0.7,
        "rise": 0,
        "chests": 1,
        "loot": 18
@@ -455,7 +455,7 @@
     }
    ],
    "cannon": 6,
-   "goal": 0.16,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -590,7 +590,7 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.8
+       "height": 0.7
       },
       {
        "layout": "tower",
@@ -598,26 +598,7 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.8
-      }
-     ]
-    },
-    {
-     "name": "Избы",
-     "kind": "buildings",
-     "fall": "Избы разрушены!",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 7,
-       "wall": "planks"
-      },
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 7,
-       "wall": "planks"
+       "height": 0.7
       }
      ]
     },
@@ -632,7 +613,7 @@
        "width": 7,
        "wall": "planks",
        "roof": "pyramid",
-       "height": 0.85,
+       "height": 0.8,
        "rise": 0,
        "chests": 1,
        "loot": 22
@@ -721,7 +702,7 @@
      ]
     }
    ],
-   "cannon": 8,
+   "cannon": 9,
    "goal": 0.1,
    "stars": [
     0,
@@ -853,7 +834,7 @@
     }
    ],
    "wall": true,
-   "cannon": 11,
+   "cannon": 13,
    "goal": 0.1,
    "stars": [
     0,
@@ -915,8 +896,8 @@
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.12,
+   "cannon": 8,
+   "goal": 0.1,
    "stars": [
     0,
     0.15,
@@ -975,7 +956,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.16,
+   "goal": 0.12,
    "stars": [
     0,
     0.15,
@@ -1036,7 +1017,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.35,
+   "goal": 0.4,
    "stars": [
     0,
     0.15,
@@ -1139,7 +1120,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.12,
+   "goal": 0.16,
    "stars": [
     0,
     0.15,
@@ -1223,7 +1204,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.2,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -1326,7 +1307,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.16,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -1392,7 +1373,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.2,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -1497,7 +1478,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.12,
+   "goal": 0.16,
    "stars": [
     0,
     0.15,
@@ -1582,7 +1563,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.12,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -1709,7 +1690,7 @@
    ],
    "wall": true,
    "cannon": 12,
-   "goal": 0.2,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -1795,7 +1776,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.16,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -1900,7 +1881,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.12,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -2008,7 +1989,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.16,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -2106,7 +2087,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.16,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -2170,7 +2151,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.18,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -2276,7 +2257,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.14,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -2368,7 +2349,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.12,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -2492,7 +2473,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.14,
+   "goal": 0.16,
    "stars": [
     0,
     0.15,
@@ -2599,7 +2580,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.14,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -2731,7 +2712,7 @@
    ],
    "wall": true,
    "cannon": 12,
-   "goal": 0.25,
+   "goal": 0.35,
    "stars": [
     0,
     0.15,
@@ -2837,7 +2818,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.18,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -2859,7 +2840,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -2915,7 +2896,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.2,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -3040,7 +3021,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.12,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -3062,7 +3043,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 8
+       "gap": 14
       },
       {
        "layout": "tower",
@@ -3070,7 +3051,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -3147,7 +3128,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.2,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -3282,7 +3263,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.12,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -3367,7 +3348,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.2,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -3499,7 +3480,7 @@
     }
    ],
    "cannon": 7,
-   "goal": 0.14,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -3625,7 +3606,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.14,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -3648,7 +3629,7 @@
        "width": 5,
        "wall": "granite",
        "roof": "cone",
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -3754,7 +3735,7 @@
     }
    ],
    "cannon": 8,
-   "goal": 0.16,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -3777,7 +3758,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 8
+       "gap": 14
       },
       {
        "layout": "tower",
@@ -3785,7 +3766,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -3915,7 +3896,7 @@
    ],
    "wall": true,
    "cannon": 13,
-   "goal": 0.25,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -3957,8 +3938,8 @@
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.4,
+   "cannon": 4,
+   "goal": 0.6,
    "stars": [
     0,
     0.15,
@@ -4012,7 +3993,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.4,
+   "goal": 0.55,
    "stars": [
     0,
     0.15,
@@ -4086,7 +4067,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.25,
+   "goal": 0.35,
    "stars": [
     0,
     0.15,
@@ -4148,7 +4129,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.25,
+   "goal": 0.45,
    "stars": [
     0,
     0.15,
@@ -4225,8 +4206,8 @@
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.3,
+   "cannon": 6,
+   "goal": 0.55,
    "stars": [
     0,
     0.15,
@@ -4330,7 +4311,7 @@
     }
    ],
    "cannon": 6,
-   "goal": 0.18,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -4416,7 +4397,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.16,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -4522,7 +4503,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.12,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -4617,7 +4598,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.16,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -4638,7 +4619,7 @@
        "layout": "bridge",
        "role": "front",
        "width": 14,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -4739,7 +4720,7 @@
    ],
    "wall": true,
    "cannon": 10,
-   "goal": 0.25,
+   "goal": 0.45,
    "stars": [
     0,
     0.15,
@@ -4802,8 +4783,8 @@
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.2,
+   "cannon": 5,
+   "goal": 0.4,
    "stars": [
     0,
     0.15,
@@ -4896,7 +4877,7 @@
     }
    ],
    "cannon": 5,
-   "goal": 0.25,
+   "goal": 0.35,
    "stars": [
     0,
     0.15,
@@ -4979,7 +4960,7 @@
     }
    ],
    "cannon": 4,
-   "goal": 0.18,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -5055,7 +5036,7 @@
     }
    ],
    "cannon": 4,
-   "goal": 0.12,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -5159,7 +5140,7 @@
     }
    ],
    "cannon": 4,
-   "goal": 0.14,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -5290,8 +5271,8 @@
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.1,
+   "cannon": 4,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -5374,7 +5355,7 @@
     }
    ],
    "cannon": 3,
-   "goal": 0.18,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -5395,7 +5376,7 @@
        "layout": "bridge",
        "role": "front",
        "width": 14,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -5451,7 +5432,7 @@
     }
    ],
    "cannon": 3,
-   "goal": 0.16,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -5566,8 +5547,8 @@
      ]
     }
    ],
-   "cannon": 3,
-   "goal": 0.1,
+   "cannon": 4,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -5694,7 +5675,7 @@
    ],
    "wall": true,
    "cannon": 9,
-   "goal": 0.2,
+   "goal": 0.35,
    "stars": [
     0,
     0.15,
@@ -5777,7 +5758,7 @@
     }
    ],
    "cannon": 3,
-   "goal": 0.16,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -5884,7 +5865,7 @@
     }
    ],
    "cannon": 3,
-   "goal": 0.14,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -5989,7 +5970,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.1,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -6091,7 +6072,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.14,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -6175,7 +6156,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.12,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -6195,7 +6176,7 @@
        "layout": "bridge",
        "role": "front",
        "width": 14,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -6295,7 +6276,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.12,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -6375,8 +6356,8 @@
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.16,
+   "cannon": 3,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -6501,8 +6482,8 @@
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.1,
+   "cannon": 2,
+   "goal": 0.12,
    "stars": [
     0,
     0.15,
@@ -6523,7 +6504,7 @@
        "layout": "bridge",
        "role": "front",
        "width": 14,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -6598,7 +6579,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.14,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -6618,7 +6599,7 @@
        "layout": "bridge",
        "role": "front",
        "width": 14,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -6746,8 +6727,8 @@
     }
    ],
    "wall": true,
-   "cannon": 7,
-   "goal": 0.16,
+   "cannon": 8,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -6852,7 +6833,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.3,
+   "goal": 0.25,
    "stars": [
     0,
     0.15,
@@ -6937,7 +6918,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.25,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -7013,7 +6994,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.55,
+   "goal": 0.5,
    "stars": [
     0,
     0.15,
@@ -7119,7 +7100,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.2,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -7187,7 +7168,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.45,
+   "goal": 0.4,
    "stars": [
     0,
     0.15,
@@ -7268,7 +7249,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.18,
+   "goal": 0.16,
    "stars": [
     0,
     0.15,
@@ -7483,7 +7464,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -7583,7 +7564,7 @@
    ],
    "wall": true,
    "cannon": 7,
-   "goal": 0.45,
+   "goal": 0.4,
    "stars": [
     0,
     0.15,
@@ -7641,7 +7622,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.55,
+   "goal": 0.5,
    "stars": [
     0,
     0.15,
@@ -7741,7 +7722,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.25,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -7827,7 +7808,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.2,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -7913,7 +7894,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.2,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -8019,7 +8000,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.2,
+   "goal": 0.18,
    "stars": [
     0,
     0.15,
@@ -8043,7 +8024,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -8121,7 +8102,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.18,
+   "goal": 0.16,
    "stars": [
     0,
     0.15,
@@ -8269,7 +8250,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -8379,7 +8360,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.12,
+   "goal": 0.1,
    "stars": [
     0,
     0.15,
@@ -8506,7 +8487,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -8821,7 +8802,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.25,
+   "goal": 0.2,
    "stars": [
     0,
     0.15,
@@ -8844,7 +8825,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -8934,7 +8915,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.12,
+   "goal": 0.1,
    "stars": [
     0,
     0.15,
@@ -9059,7 +9040,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.18,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -9144,7 +9125,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.35,
+   "goal": 0.3,
    "stars": [
     0,
     0.15,
@@ -9167,7 +9148,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -9401,7 +9382,7 @@
     }
    ],
    "cannon": 2,
-   "goal": 0.16,
+   "goal": 0.14,
    "stars": [
     0,
     0.15,
@@ -9552,7 +9533,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },
@@ -9704,7 +9685,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 8
+       "gap": 14
       }
      ]
     },

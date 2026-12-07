@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "Scenery.h"
 
 #include "Render/SceneLighting.h"
@@ -6,6 +7,7 @@
 #include "o2/Utils/Debug/Debug.h"
 
 #include <cmath>
+#include <map>
 #include <unordered_map>
 #include <vector>
 
@@ -66,6 +68,7 @@ namespace
         std::vector<Vertex> vertices;
         std::vector<VertexIndex> indexes;
         Vector<Ref<Mesh>> meshes;
+        Vector<AABB> bounds;
 
         UInt Add(const Vec3F& position, const Vec3F& normal, const Color4& color)
         {
@@ -84,12 +87,9 @@ namespace
             indexes.push_back(c);
         }
 
-        // A prop is never split between two meshes: a new one starts before it when the current one is full
-        void Close(bool force)
+        // Everything gathered as one mesh
+        Ref<Mesh> MakeOne() const
         {
-            if (vertices.empty() || (!force && vertices.size() < kMeshVertices))
-                return;
-
             auto mesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(indexes.size()/3));
             Vertex* out = mesh->GetVertices<Vertex>();
             VertexIndex* outIndexes = mesh->GetIndexes();
@@ -101,7 +101,78 @@ namespace
 
             mesh->vertexCount = (UInt)vertices.size();
             mesh->polyCount = (UInt)(indexes.size()/3);
-            meshes.Add(mesh);
+            return mesh;
+        }
+
+        // Everything gathered is made into meshes by patches of the land, so a patch out of the camera's view is not
+        // drawn; a patch too big for the batches is cut further
+        void Close(bool force)
+        {
+            if (vertices.empty() || !force)
+                return;
+
+            const float patch = 2500.0f;
+            std::map<int64_t, std::vector<UInt>> patches;
+            for (size_t t = 0; t + 2 < indexes.size(); t += 3)
+            {
+                const Vertex& a = vertices[indexes[t]];
+                int64_t px = (int64_t)std::floor(a.x/patch), py = (int64_t)std::floor(a.y/patch);
+                patches[px*100000 + py].push_back((UInt)t);
+            }
+
+            std::vector<int> remap(vertices.size(), -1);
+            for (auto& item : patches)
+            {
+                const auto& triangles = item.second;
+                size_t start = 0;
+                while (start < triangles.size())
+                {
+                    std::vector<Vertex> outVertices;
+                    std::vector<VertexIndex> outIndexes;
+                    std::vector<UInt> touched;
+                    size_t t = start;
+                    for (; t < triangles.size() && outVertices.size() + 3 < kMeshVertices; t++)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            UInt index = indexes[triangles[t] + (UInt)k];
+                            if (remap[index] < 0)
+                            {
+                                remap[index] = (int)outVertices.size();
+                                outVertices.push_back(vertices[index]);
+                                touched.push_back(index);
+                            }
+
+                            outIndexes.push_back((VertexIndex)remap[index]);
+                        }
+                    }
+
+                    for (UInt index : touched)
+                        remap[index] = -1;
+
+                    start = t;
+                    auto mesh = mmake<Mesh>(TextureRef(), (UInt)outVertices.size(), (UInt)(outIndexes.size()/3));
+                    Vertex* out = mesh->GetVertices<Vertex>();
+                    VertexIndex* meshIndexes = mesh->GetIndexes();
+                    AABB box(Vec3F(outVertices[0].x, outVertices[0].y, outVertices[0].z),
+                             Vec3F(outVertices[0].x, outVertices[0].y, outVertices[0].z));
+                    for (size_t i = 0; i < outVertices.size(); i++)
+                    {
+                        out[i] = outVertices[i];
+                        box.min = Vec3F(Math::Min(box.min.x, out[i].x), Math::Min(box.min.y, out[i].y), Math::Min(box.min.z, out[i].z));
+                        box.max = Vec3F(Math::Max(box.max.x, out[i].x), Math::Max(box.max.y, out[i].y), Math::Max(box.max.z, out[i].z));
+                    }
+
+                    for (size_t i = 0; i < outIndexes.size(); i++)
+                        meshIndexes[i] = outIndexes[i];
+
+                    mesh->vertexCount = (UInt)outVertices.size();
+                    mesh->polyCount = (UInt)(outIndexes.size()/3);
+                    meshes.Add(mesh);
+                    bounds.Add(box);
+                }
+            }
+
             vertices.clear();
             indexes.clear();
         }
@@ -527,6 +598,7 @@ Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& no
 
 void Scenery::OnUpdate(float dt)
 {
+    PerfMeter::Scope perfScope("sceneryUpd");
     String signature = MakeSignature();
     if (signature != mSignature)
         Rebuild();
@@ -555,6 +627,7 @@ void Scenery::Rebuild()
 {
     mSignature = MakeSignature();
     mMeshes.Clear();
+    mMeshBounds.Clear();
     mHorizon = nullptr;
     mCasters = 0;
     mProps = 0;
@@ -678,9 +751,8 @@ void Scenery::BuildHorizon(Castle* ground, const Vec2F& min, const Vec2F& max)
         }
     }
 
-    b.Close(true);
-    if (!b.meshes.IsEmpty())
-        mHorizon = b.meshes[0];
+    if (!b.vertices.empty())
+        mHorizon = b.MakeOne();
 }
 
 void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
@@ -1066,15 +1138,17 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
     props.Close(true);
     small.Close(true);
 
-    for (auto& mesh : casters.meshes)
-        mMeshes.Add(mesh);
+    for (auto* builder : { &casters, &props, &small })
+    {
+        for (int i = 0; i < builder->meshes.Count(); i++)
+        {
+            mMeshes.Add(builder->meshes[i]);
+            mMeshBounds.Add(builder->bounds[i]);
+        }
 
-    mCasters = mMeshes.Count();
-    for (auto& mesh : props.meshes)
-        mMeshes.Add(mesh);
-
-    for (auto& mesh : small.meshes)
-        mMeshes.Add(mesh);
+        if (builder == &casters)
+            mCasters = mMeshes.Count();
+    }
 }
 
 SceneDrawableCategory Scenery::GetSceneDrawableCategory() const
@@ -1093,6 +1167,7 @@ bool Scenery::Get3DDrawableBounds(AABB& bounds)
 
 void Scenery::OnDraw()
 {
+    PerfMeter::Scope perfScope("scenery");
     // Only the props by the field cast shadows: the far land and the small ones would keep the map redrawn
     bool shadows = SceneLighting::IsDrawingShadows();
     if (mHorizon && !shadows)
@@ -1105,7 +1180,7 @@ void Scenery::OnDraw()
 
     for (int i = 0; i < mMeshes.Count(); i++)
     {
-        if (!shadows || i < mCasters)
+        if ((!shadows || i < mCasters) && SceneLighting::IsVisible(mMeshBounds[i]))
             mMeshes[i]->Draw();
     }
 }

@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include "PostProcessPasses.h"
 
+#include "Debug/PerfMeter.h"
 #include "Render/SceneLighting.h"
 #include "Render/SoftLightingPass.h"
 #include "Render/StableShadowPass.h"
@@ -213,11 +214,12 @@ PostProcessBeginPass::PostProcessBeginPass(const PostProcessBeginPass& other):
 
 void PostProcessBeginPass::Execute(RenderPassContext& context)
 {
+    PerfMeter::SceneDrawStart();
     mOpen = false;
 
     // A frame smaller than the target is drawn when the quality asks for it, and stretched over the target at the end
     Vec2I target = o2Render.GetCurrentResolution();
-    float scale = Math::Clamp(SceneLighting::GetRenderScale(), 0.25f, 1.0f);
+    float scale = Math::Clamp(SceneLighting::GetRenderScale(target), 0.25f, 1.0f);
     Vec2I size(Math::Max(2, (int)((float)target.x*scale)), Math::Max(2, (int)((float)target.y*scale)));
     if (target.x < 2 || target.y < 2)
         return;
@@ -248,6 +250,7 @@ void PostProcessBeginPass::Execute(RenderPassContext& context)
 
 bool PostProcessBeginPass::DrawSky(RenderPassContext& context, const Vec2I& size)
 {
+    PerfMeter::Scope perfScope("sky");
     if (mSkyFailed || !skyShader || !skyTexture || !hillsTexture ||
         context.camera.projection != Camera::Projection::Perspective)
         return false;
@@ -441,6 +444,7 @@ void PostProcessPass::DrawPlain(const TextureRef& frame, const Vec2I& size)
 
 void PostProcessPass::Execute(RenderPassContext& context)
 {
+    PerfMeter::Scope perfScope("post");
     Ref<PostProcessBeginPass> begin = context.pipeline ? context.pipeline->GetPass<PostProcessBeginPass>() : nullptr;
     TextureRef frame = begin ? begin->TakeFrame() : TextureRef();
     if (!frame)

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "o2/Utils/Math/AABB.h"
+
 #include "o2/Assets/Types/BinaryAsset.h"
 #include "o2/Assets/Types/ImageAsset.h"
 #include "o2/Render/Resources/Material.h"
@@ -117,11 +119,21 @@ namespace SceneLighting
     void SetRoad(const Vec2F& start, const Vec2F& gate, const Vec2F& end, float width);
     float GetRoad(Vec2F& start, Vec2F& gate, Vec2F& end);
 
-    // 0 low, 1 medium, 2 high: the size of the frame and of the shadow map, the softness of the shadows, the
-    // glow and the shading of the corners
+    // 0 low, 1 medium, 2 high: the size of the frame and of the shadow map, the softness of the shadows and how often
+    // moving casters redraw them, the glow, the shading of the corners and the details of the ground
     void SetQuality(int quality);
     int  GetQuality();
+
+    // The share of the target's side the 3D frame is drawn at: the quality's share, and no more pixels than the
+    // quality allows - a phone's big screen gets a smaller share, a small window all of it
+    float GetRenderScale(const Vec2I& target);
+
+    // Forces the share of the target's side the 3D frame is drawn at, 0 gives it back to the quality: for measuring
+    void SetRenderScaleOverride(float scale);
     float GetRenderScale();
+    float GetShadowInterval();
+    float GetParticleShare();
+    bool IsGroundDetailed();
     int  GetShadowMapSize();
     int  GetShadowSamples();
     bool IsBloomOn();
@@ -130,6 +142,10 @@ namespace SceneLighting
     // Where the 3D camera looked from in the last frame
     void SetViewPoint(const Vec3F& point);
     const Vec3F& GetViewPoint();
+
+    // Whether any of the box can be seen by the camera the render draws with now: the parts of the land out of the
+    // view are not sent to draw
+    bool IsVisible(const AABB& box);
 
     // The G-buffer material of the castle pieces: the char and the glowing coal of the burning wood. Null while
     // the lighting has not made it or its shader is not there; the pieces are drawn the engine's way then

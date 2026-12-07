@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "StableShadowPass.h"
 
 #include "Render/SceneLighting.h"
@@ -66,6 +67,7 @@ Ref<LightComponent> StableShadowPass::FindSun()
 
 void StableShadowPass::Execute(RenderPassContext& context)
 {
+    PerfMeter::Scope perfScope("shadow");
     mReady = false;
     mShadowAvailable = false;
 
@@ -132,7 +134,7 @@ void StableShadowPass::Execute(RenderPassContext& context)
     mTexelSize = texel;
 
     mPendingDirty = SceneLighting::TakeShadowsDirty() || mPendingDirty;
-    bool due = mPendingDirty && now - mLastDrawTime >= dirtyInterval;
+    bool due = mPendingDirty && now - mLastDrawTime >= Math::Max(dirtyInterval, SceneLighting::GetShadowInterval());
     if (moved || due || redrawEveryFrame || !mDrawn)
     {
         DrawCasters(context, camera);

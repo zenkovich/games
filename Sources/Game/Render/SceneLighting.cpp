@@ -1,7 +1,10 @@
 #include "o2/stdafx.h"
 #include "SceneLighting.h"
 
+#include <cmath>
+
 #include "o2/Assets/Assets.h"
+#include "o2/Render/Render.h"
 #include "o2/Render/Resources/Texture.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 #include "o2/Utils/Debug/Debug.h"
@@ -240,22 +243,95 @@ int SceneLighting::GetQuality()
     return quality;
 }
 
+namespace
+{
+    Vec2I lastTarget;
+    float scaleOverride = 0.0f;
+}
+
+void SceneLighting::SetRenderScaleOverride(float scale)
+{
+    scaleOverride = Math::Max(scale, 0.0f);
+}
+
+float SceneLighting::GetRenderScale(const Vec2I& target)
+{
+    // The G-buffer, the lighting and the post effects cost by the pixel: a 1080x2400 phone at the full size is
+    // five times a 450x975 window
+    const float scales[3] = { 0.62f, 0.8f, 1.0f };
+    const float pixels[3] = { 300000.0f, 420000.0f, 680000.0f };
+    lastTarget = target;
+    if (scaleOverride > 0.0f)
+        return scaleOverride;
+
+    float area = (float)Math::Max(target.x, 1)*(float)Math::Max(target.y, 1);
+    return Math::Min(scales[quality], std::sqrt(pixels[quality]/area));
+}
+
 float SceneLighting::GetRenderScale()
 {
-    const float scales[3] = { 0.62f, 0.8f, 1.0f };
-    return scales[quality];
+    return GetRenderScale(lastTarget.x > 0 ? lastTarget : Vec2I(450, 975));
 }
 
 int SceneLighting::GetShadowMapSize()
 {
-    const int sizes[3] = { 768, 1280, 2048 };
+    const int sizes[3] = { 768, 1024, 2048 };
     return sizes[quality];
 }
 
 int SceneLighting::GetShadowSamples()
 {
-    const int samples[3] = { 4, 8, 12 };
+    const int samples[3] = { 1, 4, 12 };
     return samples[quality];
+}
+
+float SceneLighting::GetShadowInterval()
+{
+    // Drawing the casters again costs the processor the most when the castle falls; the lower qualities do it less often
+    const float intervals[3] = { 0.25f, 0.1f, 0.08f };
+    return intervals[quality];
+}
+
+bool SceneLighting::IsVisible(const AABB& box)
+{
+    Camera camera = o2Render.GetCamera();
+    if (camera.projection == Camera::Projection::Orthographic)
+        return true;
+
+    Vec2I size = o2Render.GetCurrentResolution();
+    Mat4 viewProjection = camera.GetProjectionMatrix(Vec2F((float)Math::Max(size.x, 1), (float)Math::Max(size.y, 1)))*
+        camera.GetViewMatrix3D();
+    const float* m = viewProjection.m;
+
+    // Out of the view when all its corners are beyond the same side of it
+    int left = 0, right = 0, bottom = 0, top = 0, behind = 0, beyond = 0;
+    for (int i = 0; i < 8; i++)
+    {
+        Vec3F c((i & 1) ? box.max.x : box.min.x, (i & 2) ? box.max.y : box.min.y, (i & 4) ? box.max.z : box.min.z);
+        float x = m[0]*c.x + m[4]*c.y + m[8]*c.z + m[12];
+        float y = m[1]*c.x + m[5]*c.y + m[9]*c.z + m[13];
+        float z = m[2]*c.x + m[6]*c.y + m[10]*c.z + m[14];
+        float w = m[3]*c.x + m[7]*c.y + m[11]*c.z + m[15];
+        left += x < -w ? 1 : 0;
+        right += x > w ? 1 : 0;
+        bottom += y < -w ? 1 : 0;
+        top += y > w ? 1 : 0;
+        behind += w <= 0.0f ? 1 : 0;
+        beyond += z > w ? 1 : 0;
+    }
+
+    return left < 8 && right < 8 && bottom < 8 && top < 8 && behind < 8 && beyond < 8;
+}
+
+float SceneLighting::GetParticleShare()
+{
+    const float shares[3] = { 0.4f, 0.55f, 0.8f };
+    return shares[quality];
+}
+
+bool SceneLighting::IsGroundDetailed()
+{
+    return quality >= 2;
 }
 
 bool SceneLighting::IsBloomOn()

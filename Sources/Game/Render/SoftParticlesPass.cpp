@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "SoftParticlesPass.h"
 
 #include "Effects/ParticleLook.h"
@@ -164,6 +165,7 @@ void SoftParticlesPass::CollectItems(const RenderPassContext& context, const Vec
 
 void SoftParticlesPass::Execute(RenderPassContext& context)
 {
+    PerfMeter::Scope perfScope("particles");
     if (!Render::IsSingletonInitialzed() || !Scene::IsSingletonInitialzed())
         return;
 

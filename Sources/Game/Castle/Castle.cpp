@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "Castle.h"
 
 #include "Effects/EffectPool.h"
@@ -425,6 +426,7 @@ void Castle::Forget()
     mHeights.Clear();
     mDecorBodies.clear();
     mDecorMeshes.Clear();
+    mDecorBounds.Clear();
     mWaterMesh = nullptr;
     mBlueprint = CastleBlueprint();
 
@@ -464,6 +466,7 @@ void Castle::OnRemoveFromScene()
 
 void Castle::OnUpdate(float dt)
 {
+    PerfMeter::Scope perfScope("castle");
     if (mSelf != this)
         return;
 
@@ -471,9 +474,13 @@ void Castle::OnUpdate(float dt)
     Timer timer;
     timer.Reset();
 
-    // The same length of a sub-step at any frame rate: stacks stand the same at 30 and at 120 frames
+    // The same length of a sub-step at any frame rate. A frame slower than a fixed step runs several of them, each
+    // with the sub-steps counted here: counted by the whole frame they doubled and slowed the slow frames further
     if (substepRate > 0.0f && dt > 0.0f)
-        o2Config.physics3D.subStepCount = Math::Clamp(Math::RoundToInt(dt*substepRate), 2, 8);
+    {
+        float step = Math::Min(dt, 1.0f/(float)Math::Max(o2Integration.fixedFPS, 1));
+        o2Config.physics3D.subStepCount = Math::Clamp(Math::RoundToInt(step*substepRate), 2, 8);
+    }
 
     mTime += dt;
     mDebrisThisFrame = 0;
@@ -513,6 +520,7 @@ void Castle::OnFixedUpdate(float dt)
 
 void Castle::OnDraw()
 {
+    PerfMeter::Scope perfScope("castleDraw");
     if (mSelf != this)
         return;
 
@@ -523,16 +531,24 @@ void Castle::OnDraw()
     bool shadows = SceneLighting::IsDrawingShadows();
     if (mTerrainMesh && !shadows)
     {
-        if (mTerrainMesh->GetMaterial() != SceneLighting::GetTerrainMaterial())
-            mTerrainMesh->SetMaterial(SceneLighting::GetTerrainMaterial());
+        const Ref<Material>& material = SceneLighting::GetTerrainMaterial();
+        for (int i = 0; i < mTerrainPatches.Count(); i++)
+        {
+            if (!SceneLighting::IsVisible(mTerrainPatchBounds[i]))
+                continue;
 
-        mTerrainMesh->Draw();
+            if (mTerrainPatches[i]->GetMaterial() != material)
+                mTerrainPatches[i]->SetMaterial(material);
+
+            mTerrainPatches[i]->Draw();
+        }
     }
 
-    // Of the kit only the cliffs and the boulders by the field cast shadows: they come first
+    // Of the kit only the cliffs and the boulders by the field cast shadows: they come first. Patches out of the view
+    // are not sent to draw
     for (int i = 0; i < mDecorMeshes.Count(); i++)
     {
-        if (!shadows || i < mDecorCasters)
+        if ((!shadows || i < mDecorCasters) && (i >= mDecorBounds.Count() || SceneLighting::IsVisible(mDecorBounds[i])))
             mDecorMeshes[i]->Draw();
     }
 
@@ -2891,12 +2907,14 @@ void Castle::UpdateFireViews()
         basis.zv = axes[third]*half.Get(third)*2.0f;
         basis.origin = piece.position - basis.xv*0.5f - basis.yv*0.5f;
 
+        // The lower qualities burn with fewer flames and less smoke: every layer of them costs the phone's graphics
+        float share = SceneLighting::GetParticleShare();
         for (int k = 0; k < fire.emitters.Count(); k++)
         {
             auto& emitter = fire.emitters[k];
             emitter->Set3DBasis(basis);
-            emitter->SetParticlesPerSecond(fire.rates[k]*scale);
-            emitter->SetMaxParticles(Math::CeilToInt((float)fire.limits[k]*scale));
+            emitter->SetParticlesPerSecond(fire.rates[k]*scale*share);
+            emitter->SetMaxParticles(Math::Max(1, Math::CeilToInt((float)fire.limits[k]*scale*share)));
         }
     }
 }
@@ -3543,6 +3561,49 @@ void Castle::BuildTerrain()
     mTerrainMesh->vertexCount = (UInt)count;
     mTerrainMesh->polyCount = (UInt)triangles;
 
+    // The same ground in patches of cells for the drawing: most of it is out of the narrow view of a phone
+    const int patchCells = 24;
+    for (int row0 = 0; row0 + 1 < mTerrainRows; row0 += patchCells)
+    {
+        for (int column0 = 0; column0 + 1 < mTerrainColumns; column0 += patchCells)
+        {
+            int row1 = Math::Min(row0 + patchCells, mTerrainRows - 1);
+            int column1 = Math::Min(column0 + patchCells, mTerrainColumns - 1);
+            int width = column1 - column0 + 1;
+            int height = row1 - row0 + 1;
+            auto patch = mmake<Mesh>(TextureRef(), (UInt)(width*height), (UInt)((width - 1)*(height - 1)*2));
+            Vertex* patchVertices = patch->GetVertices<Vertex>();
+            VertexIndex* patchIndexes = patch->GetIndexes();
+            AABB bounds(Vec3F(1e9f, 1e9f, 1e9f), Vec3F(-1e9f, -1e9f, -1e9f));
+            for (int r = 0; r < height; r++)
+            {
+                for (int c = 0; c < width; c++)
+                {
+                    const Vertex& source = vertices[(row0 + r)*mTerrainColumns + column0 + c];
+                    patchVertices[r*width + c] = source;
+                    bounds.min = Vec3F(Math::Min(bounds.min.x, source.x), Math::Min(bounds.min.y, source.y), Math::Min(bounds.min.z, source.z));
+                    bounds.max = Vec3F(Math::Max(bounds.max.x, source.x), Math::Max(bounds.max.y, source.y), Math::Max(bounds.max.z, source.z));
+                }
+            }
+
+            int k = 0;
+            for (int r = 0; r + 1 < height; r++)
+            {
+                for (int c = 0; c + 1 < width; c++)
+                {
+                    VertexIndex a = (VertexIndex)(r*width + c), b = a + 1, d = a + (VertexIndex)width, e = d + 1;
+                    patchIndexes[k++] = a; patchIndexes[k++] = b; patchIndexes[k++] = e;
+                    patchIndexes[k++] = a; patchIndexes[k++] = e; patchIndexes[k++] = d;
+                }
+            }
+
+            patch->vertexCount = (UInt)(width*height);
+            patch->polyCount = (UInt)((width - 1)*(height - 1)*2);
+            mTerrainPatches.Add(patch);
+            mTerrainPatchBounds.Add(bounds);
+        }
+    }
+
     std::vector<uint8_t> materialIndexes((size_t)triangles, 0);
     b3MeshDef meshDef = {};
     meshDef.vertices = points.data();
@@ -3730,7 +3791,20 @@ void Castle::BuildDecor()
     scatter(CastleDecor::Place::Bush, treeSpacing*1.6f, density*mTrees, 0.12f, 0.55f, 0.35f);
     scatter(CastleDecor::Place::Rock, rockSpacing, density*mRocks, 0.0f, 0.75f, 0.0f);
 
-    std::stable_sort(instances.begin(), instances.end(), [](const Instance& a, const Instance& b) { return a.caster && !b.caster; });
+    // Baked by patches of the land, the casters first: a patch out of the camera's view is not drawn
+    const float patch = 3000.0f;
+    auto patchOf = [&](const Instance& instance)
+    {
+        return (int)std::floor(instance.position.x/patch)*4096 + (int)std::floor(instance.position.y/patch);
+    };
+
+    std::stable_sort(instances.begin(), instances.end(), [&](const Instance& a, const Instance& b)
+    {
+        if (a.caster != b.caster)
+            return a.caster;
+
+        return patchOf(a) < patchOf(b);
+    });
 
     // Baking: the vertices of the models moved into the world, colored by the palette
     const UInt meshVertices = 60000;
@@ -3742,6 +3816,15 @@ void Castle::BuildDecor()
     {
         if (vertices.empty())
             return;
+
+        AABB bounds(Vec3F(vertices[0].x, vertices[0].y, vertices[0].z), Vec3F(vertices[0].x, vertices[0].y, vertices[0].z));
+        for (auto& vertex : vertices)
+        {
+            bounds.min = Vec3F(Math::Min(bounds.min.x, vertex.x), Math::Min(bounds.min.y, vertex.y), Math::Min(bounds.min.z, vertex.z));
+            bounds.max = Vec3F(Math::Max(bounds.max.x, vertex.x), Math::Max(bounds.max.y, vertex.y), Math::Max(bounds.max.z, vertex.z));
+        }
+
+        mDecorBounds.Add(bounds);
 
         auto mesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(vertices.size()/3));
         Vertex* out = mesh->GetVertices<Vertex>();
@@ -3765,12 +3848,20 @@ void Castle::BuildDecor()
     std::map<int, Vector<Vec3F>> smoothNormals;
 
     bool castersOpen = true;
+    int openPatch = instances.empty() ? 0 : patchOf(instances[0]);
     for (auto& instance : instances)
     {
         if (castersOpen && !instance.caster)
         {
             flush(true);
             castersOpen = false;
+            openPatch = patchOf(instance);
+        }
+
+        if (!castersOpen && patchOf(instance) != openPatch)
+        {
+            flush(false);
+            openPatch = patchOf(instance);
         }
 
         const CastleDecor& kind = decor[instance.kind];
@@ -3890,14 +3981,14 @@ void Castle::SetQuality(int quality)
     int q = Math::Clamp(quality, 0, 2);
     SceneLighting::SetQuality(q);
 
-    const float densities[3] = { 0.35f, 0.65f, 1.0f };
-    const int debris[3] = { 24, 40, 64 };
-    const int debrisFrame[3] = { 5, 10, 16 };
+    const float densities[3] = { 0.25f, 0.45f, 1.0f };
+    const int debris[3] = { 14, 26, 64 };
+    const int debrisFrame[3] = { 4, 7, 16 };
     const int effects[3] = { 1, 2, 3 };
-    const int fires[3] = { 4, 7, 10 };
+    const int fires[3] = { 3, 5, 8 };
     const float fireBudgets[3] = { 1.25f, 1.45f, 1.6f };
     const int teeth[3] = { 2, 4, 6 };
-    const int fragments[3] = { 120, 180, 240 };
+    const int fragments[3] = { 90, 140, 240 };
 
     decorDensity = densities[q];
     maxDebris = debris[q];
@@ -3927,6 +4018,8 @@ void Castle::ClearTerrain()
     mTerrainBody = {};
     mTerrainData = nullptr;
     mTerrainMesh = nullptr;
+    mTerrainPatches.Clear();
+    mTerrainPatchBounds.Clear();
     mHeights.Clear();
     mTerrainColumns = 0;
     mTerrainRows = 0;
@@ -3939,6 +4032,7 @@ void Castle::ClearTerrain()
 
     mDecorBodies.clear();
     mDecorMeshes.Clear();
+    mDecorBounds.Clear();
     mDecorCasters = 0;
     mWaterMesh = nullptr;
 }

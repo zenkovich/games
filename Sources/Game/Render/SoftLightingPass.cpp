@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "SoftLightingPass.h"
 
 #include "Render/SceneLighting.h"
@@ -89,7 +90,7 @@ void SoftLightingPass::EnsurePieceMaterial()
                                      rect.left, rect.top, rect.right, rect.bottom,
                                      start.x, start.y, gate.x, gate.y,
                                      end.x, end.y, road, Math::Max(groundTile, 10.0f),
-                                     grassTint.RF(), grassTint.GF(), grassTint.BF(), 0.0f });
+                                     grassTint.RF(), grassTint.GF(), grassTint.BF(), SceneLighting::IsGroundDetailed() ? 1.0f : 0.0f });
             mTerrainMaterial->InvalidateHash();
         }
 
@@ -154,6 +155,7 @@ Ref<Material> SoftLightingPass::MakeSurfaceMaterial(const Ref<Shader>& vertex, c
 
 void SoftLightingPass::Execute(RenderPassContext& context)
 {
+    PerfMeter::Scope perfScope("light");
     EnsurePieceMaterial();
 
     if (ownMaterial)

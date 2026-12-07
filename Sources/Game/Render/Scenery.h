@@ -42,6 +42,7 @@ public:
 
 private:
     Vector<Ref<Mesh>> mMeshes;      // Casters first
+    Vector<AABB>      mMeshBounds;  // Of every mesh: a patch of the land
     int         mCasters = 0;
     Ref<Mesh>   mHorizon;
     AABB        mBounds;
@@ -76,6 +77,7 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(450.0f).NAME(fieldMargin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5200.0f).NAME(fieldBack);
     FIELD().PRIVATE().NAME(mMeshes);
+    FIELD().PRIVATE().NAME(mMeshBounds);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mCasters);
     FIELD().PRIVATE().NAME(mHorizon);
     FIELD().PRIVATE().NAME(mBounds);

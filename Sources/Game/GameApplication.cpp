@@ -6,6 +6,7 @@
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2libs/o2libs.h"
+#include "Debug/PerfMeter.h"
 #include "Debug/ScenarioPlayer.h"
 #include "o2/Scripts/ScriptEngine.h"
 
@@ -52,6 +53,7 @@ void GameApplication::Restart()
 
 void GameApplication::OnUpdate(float dt)
 {
+	PerfMeter::FrameStart();
 	ScenarioPlayer::Update(dt);
 
 	o2Application.windowCaption = String("Castle Crush") +
@@ -60,5 +62,6 @@ void GameApplication::OnUpdate(float dt)
 
 void GameApplication::OnDraw()
 {
+	PerfMeter::FrameDrawn();
 	o2Render.camera = Camera::Default();
 }

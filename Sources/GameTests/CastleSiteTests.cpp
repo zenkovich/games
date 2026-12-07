@@ -155,7 +155,7 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
             float middle = (stage.zoneMin.y + stage.zoneMax.y)*0.5f;
             EXPECT_GE(middle, previous - unit*2.5f) << stage.name.Data();
             previous = Math::Max(previous, middle);
-            EXPECT_LE(stage.zoneMax.x - stage.zoneMin.x, unit*32.0f) << stage.name.Data();
+            EXPECT_LE(stage.zoneMax.x - stage.zoneMin.x, unit*34.0f) << stage.name.Data();
         }
 
         // Pairs stand mirrored about the line of fire
@@ -251,31 +251,30 @@ namespace
     const char* kTwoHouses = "stage=0,layout=house,role=row,width=7,wall=planks|stage=0,layout=house,role=row,width=7,wall=planks";
 }
 
-// Only the stage in play takes damage and moves: the later ones stand static until their turn
-TEST(CastleStages, LaterStagesWaitStaticAndUnharmed)
+// Everything standing takes damage from the start: a later stage waits asleep, not static, and what is knocked off it
+// counts towards it before its turn
+TEST(CastleStages, LaterStagesTakeDamageFromTheStart)
 {
     CastleFixture fixture(kTwoStages);
     Castle& castle = *fixture.castle;
     ASSERT_EQ(castle.GetStagesCount(), 2);
     castle.SetFocusStage(0);
 
-    EXPECT_GT(fixture.CountType(1, b3_staticBody), 20);
-    EXPECT_EQ(fixture.CountType(1, b3_dynamicBody), 0);
-    EXPECT_GT(fixture.CountType(0, b3_dynamicBody), 10);
+    EXPECT_EQ(fixture.CountType(1, b3_staticBody), 0);
+    EXPECT_GT(fixture.CountType(1, b3_dynamicBody), 20);
+    EXPECT_EQ(castle.GetAwakeBodies(), 0);
 
-    // A blast on the house waiting for its turn harms nothing
     Vec3F middle(castle.GetStageCenterX(1), (castle.GetStageFront(1) + castle.GetStageBack(1))*0.5f, 150.0f);
     castle.ExplodeAt(middle.x, middle.y, middle.z, 400.0f, 1000.0f, 50.0f);
     fixture.Step(30);
-    EXPECT_FLOAT_EQ(castle.GetStageDestruction(1), 0.0f);
-    EXPECT_FLOAT_EQ(castle.GetStageProgress(1, 0.4f), 0.0f);
-
-    // Its turn comes: it is dynamic and takes damage
-    castle.SetFocusStage(1);
-    EXPECT_EQ(fixture.CountType(1, b3_staticBody), 0);
-    castle.ExplodeAt(middle.x, middle.y, middle.z, 400.0f, 1000.0f, 50.0f);
-    fixture.Step(30);
     EXPECT_GT(castle.GetStageDestruction(1), 0.1f);
+    EXPECT_GT(castle.GetStageProgress(1, 0.4f), 0.2f);
+
+    // Taken out of its turn, it falls and freezes all the same; only the shards of its windows fly on and expire
+    castle.CollapseStage(1);
+    fixture.Step((int)((castle.rubbleSettle + 0.5f)*60.0f));
+    EXPECT_LE(fixture.CountType(1, b3_dynamicBody), castle.GetShardsCount());
+    EXPECT_GT(castle.GetRubbleCount(), 5);
 }
 
 // A taken stage slumps and freezes: its pieces end static, counted as rubble, the stage beyond untouched

@@ -65,6 +65,9 @@ vec3 painted(float tile, vec2 uv, vec2 footprint)
 {
     float lod = clamp(log2(max(max(footprint.x, footprint.y)*kTile, 1e-4)) - 0.3, 0.0, 6.0);
     float low = floor(lod);
+    if (u_ground[4].w < 0.5)
+        return level(tile, uv, floor(lod + 0.5));
+
     vec3 a = level(tile, uv, low);
     if (lod - low < 0.02)
         return a;
@@ -139,7 +142,7 @@ void main()
         {
             vec2 turned = mat2(0.8, -0.6, 0.6, 0.8)*p/(scale*2.37) + vec2(0.37, 0.71);
             vec3 near = painted(0.0, uv, fp);
-            vec3 far = painted(0.0, turned, fp/2.37);
+            vec3 far = u_ground[4].w > 0.5 ? painted(0.0, turned, fp/2.37) : near;
             grass = mix(near, far, smoothstep(0.3, 0.7, noise(p/1500.0 + 3.0)))*vec3(0.76, 0.93, 1.75);
             grass = mix(vec3(dot(grass, vec3(0.3, 0.59, 0.11))), grass, 0.82)*u_ground[4].rgb;
 

@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "ViewDirector.h"
 
 #include "Camera/SlowMotion.h"
@@ -209,6 +210,7 @@ float ViewDirector::ProjectY(float x, float y, float z, float aspect) const
 
 void ViewDirector::OnUpdate(float dt)
 {
+    PerfMeter::Scope perfScope("camera");
     SlowMotion::Update();
     float realDt = SlowMotion::GetRealDelta();
 

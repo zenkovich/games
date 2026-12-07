@@ -2,6 +2,7 @@
 #include "WorldLook.h"
 
 #include "Render/PostProcessPasses.h"
+#include "Render/SceneLighting.h"
 #include "Render/SoftLightingPass.h"
 #include "Render/StableShadowPass.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
@@ -200,6 +201,11 @@ String WorldLook::ApplyFor(const String& grade, int level, const String& terrain
     int group = Math::Max(level - 1, 0)/Math::Max(levelsPerLook, 1);
     int index = (group + shift) % Math::Max(list.Count(), 1);
     return Apply(list[index].name);
+}
+
+void WorldLook::SetRenderScaleOverride(float scale)
+{
+    SceneLighting::SetRenderScaleOverride(scale);
 }
 
 String WorldLook::GetName() const

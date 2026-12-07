@@ -2,10 +2,13 @@
 #include "ScenarioPlayer.h"
 
 #include "Camera/SlowMotion.h"
+#include "Debug/PerfMeter.h"
 #include "o2/Application/Input.h"
+#include "o2/Render/Render.h"
 #include "o2/Scripts/ScriptEngine.h"
 #include "o2/Utils/Debug/Debug.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -25,19 +28,47 @@ namespace ScenarioPlayer
         Vec2F  cursor;
     }
 
-    bool Start()
+    // On Android there is no environment to set: the host pushes the scenario into the app's own external files
+    // folder, /sdcard/Android/data/<package>/files/cc_scenario.txt; it is taken away once read, so it plays once
+    std::string FindScenario()
     {
         const char* path = getenv("CC_SCENARIO");
-        if (!path || !*path)
+        if (path && *path)
+            return path;
+
+#if defined(PLATFORM_ANDROID) || defined(__ANDROID__)
+        std::ifstream cmdline("/proc/self/cmdline");
+        std::string package;
+        std::getline(cmdline, package, '\0');
+        if (!package.empty())
+        {
+            std::string candidate = "/sdcard/Android/data/" + package + "/files/cc_scenario.txt";
+            std::ifstream probe(candidate);
+            if (probe.good())
+                return candidate;
+        }
+#endif
+        return std::string();
+    }
+
+    bool Start()
+    {
+        std::string found = FindScenario();
+        if (found.empty())
             return false;
 
+        const char* path = found.c_str();
         std::ifstream file(path);
         std::string line;
         while (std::getline(file, line))
             lines.push_back(line);
 
         active = !lines.empty();
+        PerfMeter::SetEnabled(active);
         o2Debug.Log(String("CC_SCENARIO ") + path + ", lines " + String((int)lines.size()));
+#if defined(PLATFORM_ANDROID) || defined(__ANDROID__)
+        std::remove(path);
+#endif
         return active;
     }
 
@@ -95,6 +126,19 @@ namespace ScenarioPlayer
                     o2Input.OnCursorMoved(cursor, 0);
 
                 framesLeft = 1;
+            }
+            else if (command == "fire")
+            {
+                // A press in the middle of the view: the aim stands a fifth of the half height above the finger,
+                // so it lands on the stage the battery frames; a little to either side each time
+                Vec2F screen = (Vec2F)o2Render.GetResolution();
+                static int shot = 0;
+                float side = (float)((shot++ % 5) - 2)*0.06f;
+                cursor = Vec2F(screen.x*0.5f*side, -screen.y*0.5f*0.2f);
+                o2Input.OnCursorPressed(cursor, 0);
+                pressed = true;
+                lines.insert(lines.begin() + (long)next, "release");
+                framesLeft = 3;
             }
             else if (command == "release")
             {

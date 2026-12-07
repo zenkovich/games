@@ -43,6 +43,7 @@ private:
         UInt64            played = 0; // Number of the play it was last taken for
 
         Vector<Ref<ParticlesEmitterComponent>> emitters;
+        Vector<Vec2F> rates; // Of every emitter as made: particles a second and at most
 
         bool operator==(const Copy& other) const { return false; }
     };

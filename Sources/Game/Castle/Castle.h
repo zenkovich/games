@@ -99,8 +99,8 @@ public:
 // tiles, steel members and sheets on plastic joints that stay bent, concrete, explosives, chests of gold -
 // held by breakable welds. Pieces take damage from impacts, explosions and fire; a broken one splits into
 // smaller pieces, crumbles, explodes, or shatters into shards from the point it was hit at; a chest bursts
-// into coins. The destruction is counted for every structure and every stage; the stages after the one in play
-// stand static and take no damage, a taken one slumps into a heap of rubble that freezes for good.
+// into coins. The destruction is counted for every structure and every stage, in play or not; a taken stage slumps
+// into a heap of rubble that freezes for good.
 //
 // The pieces are not actors. Each is a body of the Box3D world made directly, and all of them are drawn
 // by this component in a few meshes it keeps in world space
@@ -162,7 +162,7 @@ public:
     int   splinterTeeth = 6;   // Splinters on the broken end of a wooden piece @SERIALIZABLE @EDITOR_PROPERTY
 
     float displacedDistance = 75.0f; // A piece moved further than this from its place counts as destroyed @SERIALIZABLE @EDITOR_PROPERTY
-    bool  protectAhead = true;       // The stages past the one in play stand static and take no damage until their turn; off - every hit counts @SERIALIZABLE @EDITOR_PROPERTY
+    bool  protectAhead = false;      // The stages past the one in play stand static and take no damage until their turn; off - every hit counts @SERIALIZABLE @EDITOR_PROPERTY
 
     int   maxFragments = 240;   // Pieces split off broken ones alive at once @SERIALIZABLE @EDITOR_PROPERTY
     float fragmentPush = 70.0f; // Speed the halves of a split piece part with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
@@ -745,10 +745,13 @@ private:
     float       mRocks = 1.0f;
     float       mRumble = 0.0f;
     Vector<Ref<Mesh>> mDecorMeshes;    // Casters first
+    Vector<AABB>      mDecorBounds;    // Of every mesh: a mesh is a patch of the land, the ones out of the view are not drawn
     int         mDecorCasters = 0;
     Ref<Mesh>   mWaterMesh;
     std::vector<b3BodyId> mDecorBodies;
     Ref<Mesh>   mTerrainMesh;
+    Vector<Ref<Mesh>> mTerrainPatches; // The ground cut in patches: the ones out of the view are not drawn
+    Vector<AABB>      mTerrainPatchBounds;
     b3BodyId    mTerrainBody = {};
     b3MeshData* mTerrainData = nullptr;
     Vector<float> mHeights;             // Heights of the ground grid by rows along X
@@ -1016,7 +1019,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(charShade);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6).NAME(splinterTeeth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(75.0f).NAME(displacedDistance);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(protectAhead);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(protectAhead);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240).NAME(maxFragments);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(70.0f).NAME(fragmentPush);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(fragmentDamage);
@@ -1134,10 +1137,13 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mRocks);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRumble);
     FIELD().PRIVATE().NAME(mDecorMeshes);
+    FIELD().PRIVATE().NAME(mDecorBounds);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mDecorCasters);
     FIELD().PRIVATE().NAME(mWaterMesh);
     FIELD().PRIVATE().NAME(mDecorBodies);
     FIELD().PRIVATE().NAME(mTerrainMesh);
+    FIELD().PRIVATE().NAME(mTerrainPatches);
+    FIELD().PRIVATE().NAME(mTerrainPatchBounds);
     FIELD().PRIVATE().NAME(mTerrainBody);
     FIELD().PRIVATE().DEFAULT_VALUE(nullptr).NAME(mTerrainData);
     FIELD().PRIVATE().NAME(mHeights);

@@ -1,4 +1,5 @@
 #include "o2/stdafx.h"
+#include "Debug/PerfMeter.h"
 #include "WeaponController.h"
 
 #include "Camera/CameraMath.h"
@@ -26,6 +27,7 @@ void WeaponController::OnStart()
 
 void WeaponController::OnUpdate(float dt)
 {
+    PerfMeter::Scope perfScope("weapons");
     // Not in OnStart: showing and hiding actors while the scene starts its entities is not safe
     if (!mShown)
     {

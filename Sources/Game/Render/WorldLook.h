@@ -66,6 +66,9 @@ public:
     // Returns the name of the look in place @SCRIPTABLE
     String GetName() const;
 
+    // Forces the share of the screen's side the 3D view is drawn at; 0 gives it back to the quality: for measuring @SCRIPTABLE
+    void SetRenderScaleOverride(float scale);
+
     // Returns the look in place in the running scene, the built-in first one without it
     static const LookPreset& GetCurrent();
 
@@ -155,6 +158,7 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, Apply, const String&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, ApplyFor, const String&, int, const String&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetName);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetRenderScaleOverride, float);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(const LookPreset&, GetCurrent);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(const Vector<LookPreset>&, GetBuiltIn);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);

@@ -65,6 +65,9 @@ static float3 painted(constant GroundParams& params, texture2d<float> atlas, sam
 {
     float lod = clamp(log2(max(max(footprint.x, footprint.y)*kTile, 1e-4)) - 0.3, 0.0, 6.0);
     float low = floor(lod);
+    if (params.u_ground[4].w < 0.5)
+        return atlasLevel(params, atlas, atlasSampler, tile, uv, floor(lod + 0.5));
+
     float3 a = atlasLevel(params, atlas, atlasSampler, tile, uv, low);
     if (lod - low < 0.02)
         return a;
@@ -143,7 +146,7 @@ fragment SurfaceOut fragmentShader(SurfaceVaryings input [[stage_in]],
         {
             float2 turned = float2x2(float2(0.8, -0.6), float2(0.6, 0.8))*p/(scale*2.37) + float2(0.37, 0.71);
             float3 near = painted(params, u_groundTex, groundSampler, 0.0, uv, fp);
-            float3 far = painted(params, u_groundTex, groundSampler, 0.0, turned, fp/2.37);
+            float3 far = params.u_ground[4].w > 0.5 ? painted(params, u_groundTex, groundSampler, 0.0, turned, fp/2.37) : near;
             grass = mix(near, far, smoothstep(0.3, 0.7, noise(p/1500.0 + 3.0)))*float3(0.76, 0.93, 1.75);
             grass = mix(float3(dot(grass, float3(0.3, 0.59, 0.11))), grass, 0.82)*params.u_ground[4].rgb;
 

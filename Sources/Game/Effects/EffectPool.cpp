@@ -1,7 +1,10 @@
 #include "o2/stdafx.h"
 #include "EffectPool.h"
 
+#include "Render/SceneLighting.h"
 #include "o2/Scene/Scene.h"
+
+#include <cmath>
 
 namespace
 {
@@ -109,6 +112,9 @@ int EffectPool::Make(const AssetRef<ActorAsset>& effect)
     copy.source = effect.Get();
     copy.actor = actor;
     copy.emitters = actor->GetComponentsInChildren<ParticlesEmitterComponent>();
+    for (auto& emitter : copy.emitters)
+        copy.rates.Add(Vec2F(emitter->GetParticlesPerSecond(), (float)emitter->GetMaxParticles()));
+
     mCopies.Add(copy);
 
     return mCopies.Count() - 1;
@@ -120,8 +126,20 @@ void EffectPool::Start(Copy& copy, const Vec3F& position, const Quat& rotation)
     copy.actor->transform->SetWorldPosition(position);
     copy.actor->transform->SetRotation(rotation);
 
-    for (auto& emitter : copy.emitters)
+    // The lower qualities make fewer particles: a big smoke covers the screen many times over, and the phones pay
+    // for every layer of it
+    float share = SceneLighting::GetParticleShare();
+    for (int i = 0; i < copy.emitters.Count(); i++)
+    {
+        auto& emitter = copy.emitters[i];
+        if (i < copy.rates.Count())
+        {
+            emitter->SetParticlesPerSecond(copy.rates[i].x*share);
+            emitter->SetMaxParticles(Math::Max(1, (int)std::ceil(copy.rates[i].y*share)));
+        }
+
         emitter->RewindAndPlay();
+    }
 }
 // --- META ---
 
