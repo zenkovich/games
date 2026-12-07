@@ -69,6 +69,10 @@ public:
     // Forces the share of the screen's side the 3D view is drawn at; 0 gives it back to the quality: for measuring @SCRIPTABLE
     void SetRenderScaleOverride(float scale);
 
+    // Turns on or off the passes of the camera's pipeline whose type name has the text in it; returns how many it
+    // found: for measuring what every pass costs @SCRIPTABLE
+    int SetPassEnabled(const String& name, bool enabled);
+
     // Sets the age of the land around the castle - 0 the middle ages, 1 the industrial one, 2 the modern one: the
     // houses around are built in it @SCRIPTABLE
     void SetEra(int era);
@@ -166,6 +170,7 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, ApplyFor, const String&, int, const String&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetName);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetRenderScaleOverride, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, SetPassEnabled, const String&, bool);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetEra, int);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(int, GetEra);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(const LookPreset&, GetCurrent);

@@ -5,6 +5,7 @@
 #include "Render/SceneLighting.h"
 #include "Render/SoftLightingPass.h"
 #include "Render/StableShadowPass.h"
+#include "o2/Integration.h"
 #include "o2/Render/Pipeline/DeferredPasses.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
 #include "o2/Render/Render.h"
@@ -217,10 +218,14 @@ void PostProcessBeginPass::Execute(RenderPassContext& context)
     PerfMeter::SceneDrawStart();
     mOpen = false;
 
-    // A frame smaller than the target is drawn when the quality asks for it, and stretched over the target at the end
+    // A frame smaller than the target is drawn when the quality asks for it, and stretched over the target at the end.
+    // The screen's resolution is in points on dense screens: the frame counts the target's pixels
     Vec2I target = o2Render.GetCurrentResolution();
-    float scale = Math::Clamp(SceneLighting::GetRenderScale(target), 0.25f, 1.0f);
-    Vec2I size(Math::Max(2, (int)((float)target.x*scale)), Math::Max(2, (int)((float)target.y*scale)));
+    TextureRef current = o2Render.GetRenderTexture();
+    float density = current ? 1.0f : Math::Max(o2Integration.GetGraphicsScale(), 1.0f);
+    Vec2I pixels = current ? current->GetSize() : Vec2I((int)((float)target.x*density), (int)((float)target.y*density));
+    float scale = Math::Clamp(SceneLighting::GetRenderScale(pixels), 0.25f, 1.0f);
+    Vec2I size(Math::Max(2, (int)((float)pixels.x*scale)), Math::Max(2, (int)((float)pixels.y*scale)));
     if (target.x < 2 || target.y < 2)
         return;
 

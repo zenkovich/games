@@ -69,20 +69,24 @@ static float sunShare(constant LightingParams& p, thread const GBuffer& g, float
     if (depth > 0.995)
         return 1.0;
 
+    // From the outer ring in: where its four looks agree the point is clear of a shadow's edge
     float looks = clamp(p.u_shadow[2].w, 1.0, 12.0);
-    float turn = looks < 6.0 ? 0.4 : hash(pixel)*6.2831853;
+    float turn = (looks < 6.0 ? 0.4 : hash(pixel)*6.2831853) + (looks - 1.0)*2.3999632;
+    float2 dir = float2(cos(turn), sin(turn));
     float lit = 0.0;
+    float taken = 0.0;
     for (int i = 0; i < 12; i++)
     {
-        if (float(i) >= looks)
+        if (taken >= looks || (taken == 4.0 && looks > 4.0 && (lit == 0.0 || lit == 4.0)))
             break;
 
-        float angle = float(i)*2.3999632 + turn;
-        float reach = sqrt((float(i) + 0.5)/looks)*p.u_shadow[1].w;
-        lit += depth > readDepth(g, uv + float2(cos(angle), sin(angle))*reach) ? 0.0 : 1.0;
+        float reach = sqrt((looks - taken - 0.5)/looks)*p.u_shadow[1].w;
+        lit += depth > readDepth(g, uv + dir*reach) ? 0.0 : 1.0;
+        taken += 1.0;
+        dir = float2(dir.x*-0.7373688 + dir.y*0.6754903, dir.x*-0.6754903 - dir.y*0.7373688);
     }
 
-    return lit/looks;
+    return lit/taken;
 }
 
 static float openness(constant LightingParams& p, thread const GBuffer& g, float2 uv, float3 position, float3 normal,
@@ -94,16 +98,19 @@ static float openness(constant LightingParams& p, thread const GBuffer& g, float
     float pixels = clamp(p.u_extra[1].w*p.u_extra[1].z/max(distance, 1.0), 3.0, 40.0);
     float2 cell = fmod(floor(pixel), 2.0);
     float turn = (cell.x*2.0 + cell.y)*0.3926991;
+    float2 dir = float2(cos(turn), sin(turn));
     float closed = 0.0;
     for (int i = 0; i < 6; i++)
     {
-        float angle = float(i)*1.0471976 + turn;
         float reach = pixels*(0.4 + 0.12*float(i));
-        float2 at = uv + float2(cos(angle), sin(angle))*reach*p.u_extra[1].xy;
-        if (g.normals.sample(g.normalsSampler, at).a < 0.5)
+        float2 at = uv + dir*reach*p.u_extra[1].xy;
+        dir = float2(dir.x*0.5 - dir.y*0.8660254, dir.x*0.8660254 + dir.y*0.5);
+
+        // Where nothing was drawn the positions keep alpha 0
+        float4 other = g.positions.sample(g.positionsSampler, at);
+        if (other.a < 0.5)
             continue;
 
-        float4 other = g.positions.sample(g.positionsSampler, at);
         float3 toOther = other.xyz - position;
         float length2 = dot(toOther, toOther);
         float along = dot(normal, toOther)/sqrt(length2 + 0.01);

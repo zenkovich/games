@@ -74,21 +74,27 @@ float sunShare(vec3 position, vec3 normal, float facing)
     if (depth > 0.995)
         return 1.0;
 
-    // As many looks as the quality allows; a few of them turned in every pixel would only make grain
+    // As many looks as the quality allows; a few of them turned in every pixel would only make grain. They go from the
+    // outer ring in: where its four looks agree the point is clear of a shadow's edge, the inner ones would repeat them
     float looks = clamp(u_shadow[2].w, 1.0, 12.0);
-    float turn = looks < 6.0 ? 0.4 : hash(gl_FragCoord.xy)*6.2831853;
+    float turn = (looks < 6.0 ? 0.4 : hash(gl_FragCoord.xy)*6.2831853) + (looks - 1.0)*2.3999632;
+    vec2 dir = vec2(cos(turn), sin(turn));
     float lit = 0.0;
+    float taken = 0.0;
     for (int i = 0; i < 12; i++)
     {
-        if (float(i) >= looks)
+        if (taken >= looks || (taken == 4.0 && looks > 4.0 && (lit == 0.0 || lit == 4.0)))
             break;
 
-        float angle = float(i)*2.3999632 + turn;
-        float reach = sqrt((float(i) + 0.5)/looks)*u_shadow[1].w;
-        lit += depth > readDepth(uv + vec2(cos(angle), sin(angle))*reach) ? 0.0 : 1.0;
+        float reach = sqrt((looks - taken - 0.5)/looks)*u_shadow[1].w;
+        lit += depth > readDepth(uv + dir*reach) ? 0.0 : 1.0;
+        taken += 1.0;
+
+        // The golden angle back: the next look in without a sine of its own
+        dir = vec2(dir.x*-0.7373688 + dir.y*0.6754903, dir.x*-0.6754903 - dir.y*0.7373688);
     }
 
-    return lit/looks;
+    return lit/taken;
 }
 
 // How open the point is to the sky: six looks at the positions around it in the frame, a neighbour standing
@@ -102,16 +108,19 @@ float openness(vec2 uv, vec3 position, vec3 normal, float distance)
     float pixels = clamp(u_extra[1].w*u_extra[1].z/max(distance, 1.0), 3.0, 40.0);
     vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
     float turn = (cell.x*2.0 + cell.y)*0.3926991;
+    vec2 dir = vec2(cos(turn), sin(turn));
     float closed = 0.0;
     for (int i = 0; i < 6; i++)
     {
-        float angle = float(i)*1.0471976 + turn;
         float reach = pixels*(0.4 + 0.12*float(i));
-        vec2 at = uv + vec2(cos(angle), sin(angle))*reach*u_extra[1].xy;
-        if (texture2D(u_normalsTex, at).a < 0.5)
+        vec2 at = uv + dir*reach*u_extra[1].xy;
+        dir = vec2(dir.x*0.5 - dir.y*0.8660254, dir.x*0.8660254 + dir.y*0.5);
+
+        // Where nothing was drawn the positions keep alpha 0
+        vec4 other = texture2D(u_positionsTex, at);
+        if (other.a < 0.5)
             continue;
 
-        vec4 other = texture2D(u_positionsTex, at);
         vec3 toOther = other.xyz - position;
         float length2 = dot(toOther, toOther);
         float along = dot(normal, toOther)/sqrt(length2 + 0.01);

@@ -1537,7 +1537,7 @@ float Castle::GetStageProgress(int stage, float goal) const
 void Castle::UpdateStanding()
 {
     const int bins = 16;
-    const float spare = 0.06f;
+    const float spare = 0.12f;
     std::vector<float>& heights = mStandingBins;
     heights.assign(mParts.Count()*bins, 0.0f);
 

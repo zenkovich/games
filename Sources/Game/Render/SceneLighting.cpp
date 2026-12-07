@@ -268,9 +268,18 @@ void SceneLighting::SetRenderScaleOverride(float scale)
 float SceneLighting::GetRenderScale(const Vec2I& target)
 {
     // The G-buffer, the lighting and the post effects cost by the pixel: a 1080x2400 phone at the full size is
-    // five times a 450x975 window
+    // five times a 450x975 window. The budgets are per platform; the auto quality steps down where frames are slow
     const float scales[3] = { 0.62f, 0.8f, 1.0f };
+#if defined(PLATFORM_ANDROID)
+    // A realme 8 (Mali-G57 MC2): high 31-36 fps, medium 60
     const float pixels[3] = { 300000.0f, 420000.0f, 680000.0f };
+#elif defined(PLATFORM_IOS)
+    // An iPhone 12 Pro (1170x2532): high 60 fps on a cool phone, ~30 hot
+    const float pixels[3] = { 500000.0f, 900000.0f, 1600000.0f };
+#else
+    // Desktops and browsers draw the high quality at the full size
+    const float pixels[3] = { 900000.0f, 1600000.0f, 1.0e9f };
+#endif
     lastTarget = target;
     if (scaleOverride > 0.0f)
         return scaleOverride;
@@ -298,8 +307,8 @@ int SceneLighting::GetShadowSamples()
 
 float SceneLighting::GetShadowInterval()
 {
-    // Drawing the casters again costs the processor the most when the castle falls; the lower qualities do it less often
-    const float intervals[3] = { 0.25f, 0.1f, 0.08f };
+    // The high and medium qualities draw the casters again every frame something moves; the low one less often
+    const float intervals[3] = { 0.25f, 0.0f, 0.0f };
     return intervals[quality];
 }
 

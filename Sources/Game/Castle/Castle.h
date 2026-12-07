@@ -183,7 +183,7 @@ public:
     int   collapseMaxFalling = 170; // Pieces of a taken stage that fall into the heap at most, about; the rest crumble @SERIALIZABLE @EDITOR_PROPERTY
     float collapseSpin = 1.6f;      // Spin of its pieces at most, radians a second @SERIALIZABLE @EDITOR_PROPERTY
     float collapseRumble = 240.0f;  // Rumble of a collapse for the camera, see TakeRumble @SERIALIZABLE @EDITOR_PROPERTY
-    float doneHeight = 0.35f;       // A structure is down when what still stands of it is lower than this share of its height @SERIALIZABLE @EDITOR_PROPERTY
+    float doneHeight = 0.5f;        // A structure is down when what still stands of it is lower than this share of its height @SERIALIZABLE @EDITOR_PROPERTY
     float rubbleSettle = 3.5f;      // Seconds after a collapse the pieces still moving freeze anyway @SERIALIZABLE @EDITOR_PROPERTY
     float rubbleTrimHeight = 150.0f; // Frozen rubble reaching higher than this over the ground shrinks away: the heaps stay low, world units @SERIALIZABLE @EDITOR_PROPERTY
     float rubbleTrimSpread = 1.2f;  // Seconds the pieces trimmed off a heap go one after another over @SERIALIZABLE @EDITOR_PROPERTY
@@ -1086,7 +1086,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170).NAME(collapseMaxFalling);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(collapseSpin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240.0f).NAME(collapseRumble);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(doneHeight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.5f).NAME(doneHeight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.5f).NAME(rubbleSettle);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(150.0f).NAME(rubbleTrimHeight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(rubbleTrimSpread);

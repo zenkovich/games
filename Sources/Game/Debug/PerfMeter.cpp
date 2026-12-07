@@ -4,6 +4,9 @@
 #include "Render/SceneLighting.h"
 #include "o2/Render/Render.h"
 #include "o2/Utils/Debug/Debug.h"
+#include "o2/Utils/Debug/Profiling/NanoProfiler.h"
+
+#include <algorithm>
 
 #include <chrono>
 #include <cstdio>
@@ -29,6 +32,64 @@ namespace PerfMeter
         double calls = 0.0;
         double vertices = 0.0;
 
+        double gpu = 0.0;
+
+#if defined(O2_PROFILER_ENABLED)
+        // Self times of the engine profiler's scopes summed over the window, by name
+        const int maxScopes = 160;
+        const char* scopeNames[maxScopes] = {};
+        double scopeSums[maxScopes] = {};
+        int scopesCount = 0;
+        NanoProfiler::AggregatedSample aggregated[NanoProfiler::maxAggregatedSamples];
+
+        void AddProfilerFrame()
+        {
+            int count = NanoProfiler::AggregateFrame(aggregated, NanoProfiler::maxAggregatedSamples);
+            for (int i = 0; i < count; i++)
+            {
+                int slot = 0;
+                while (slot < scopesCount && scopeNames[slot] != aggregated[i].name)
+                    slot++;
+
+                if (slot == scopesCount)
+                {
+                    if (scopesCount == maxScopes)
+                        continue;
+
+                    scopeNames[scopesCount++] = aggregated[i].name;
+                }
+
+                scopeSums[slot] += (double)aggregated[i].time*1e-9;
+            }
+        }
+
+        // "PROF gpu=.. <scope>=<ms per frame>;..": the heaviest scopes of the window, their self time
+        void PrintProfilerWindow(int frames)
+        {
+            int order[maxScopes];
+            for (int i = 0; i < scopesCount; i++)
+                order[i] = i;
+
+            std::sort(order, order + scopesCount, [](int a, int b) { return scopeSums[a] > scopeSums[b]; });
+
+            char line[1600];
+            int used = snprintf(line, sizeof(line), "PROF gpu=%.1fms samples=%d lost=%d", gpu/frames*1000.0,
+                                NanoProfiler::GetFrameSamplesCount(), NanoProfiler::GetFrameDroppedSamples());
+            for (int i = 0; i < scopesCount && i < 24 && used + 100 < (int)sizeof(line); i++)
+            {
+                double ms = scopeSums[order[i]]/frames*1000.0;
+                if (ms < 0.05)
+                    break;
+
+                used += snprintf(line + used, sizeof(line) - used, " | %.60s=%.2f", scopeNames[order[i]], ms);
+            }
+
+            o2Debug.Log(line);
+            for (int i = 0; i < scopesCount; i++)
+                scopeSums[i] = 0.0;
+        }
+#endif
+
         const int maxParts = 16;
         const char* partNames[maxParts] = {};
         double partSums[maxParts] = {};
@@ -43,6 +104,10 @@ namespace PerfMeter
     void SetEnabled(bool on)
     {
         enabled = on;
+#if defined(O2_PROFILER_ENABLED)
+        if (on)
+            NanoProfiler::SetEnabled(true);
+#endif
     }
 
     void FrameStart()
@@ -56,7 +121,13 @@ namespace PerfMeter
             double interval = Seconds(frameStart, now);
             intervals += interval;
             worst = interval > worst ? interval : worst;
+#if defined(O2_RENDER_GPU_FRAME_TIME)
+            gpu += o2Render.GetGPUFrameTime();
+#endif
             frames++;
+#if defined(O2_PROFILER_ENABLED)
+            AddProfilerFrame();
+#endif
         }
         else
         {
@@ -85,10 +156,13 @@ namespace PerfMeter
         }
 
         o2Debug.Log(line);
+#if defined(O2_PROFILER_ENABLED)
+        PrintProfilerWindow(frames);
+#endif
 
         windowStart = now;
         frames = 0;
-        intervals = worst = updates = draws = calls = vertices = 0.0;
+        intervals = worst = updates = draws = calls = vertices = gpu = 0.0;
     }
 
     void Add(const char* name, double seconds)

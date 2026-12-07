@@ -204,6 +204,26 @@ String WorldLook::ApplyFor(const String& grade, int level, const String& terrain
     return Apply(list[index].name);
 }
 
+int WorldLook::SetPassEnabled(const String& name, bool enabled)
+{
+    auto camera = DynamicCast<CameraActor>(GetActor());
+    Ref<RenderPipeline> pipeline = camera ? camera->GetRenderPipeline() : nullptr;
+    if (!pipeline)
+        return 0;
+
+    int found = 0;
+    for (auto& pass : pipeline->GetPasses())
+    {
+        if (pass && pass->GetType().GetName().Contains(name))
+        {
+            pass->SetEnabled(enabled);
+            found++;
+        }
+    }
+
+    return found;
+}
+
 void WorldLook::SetRenderScaleOverride(float scale)
 {
     SceneLighting::SetRenderScaleOverride(scale);

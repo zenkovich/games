@@ -29,7 +29,7 @@ GameFlow = class GameFlow extends o2.Component
         this.seedStep = 7919;        // Seeds of the levels go by this step
 
         this.starShares = [0, 0.15, 0.35]; // Share of the shots left at the win for one, two and three stars, when the config has none
-        this.stageGoal = 0.75;       // Share of every structure of a stage knocked out of its place that takes it, when the config has none
+        this.stageGoal = 0.625;      // Share of every structure of a stage knocked out of its place that takes it, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.winDelay = 1.2;         // Seconds the fall of the last stage is shown before the result window
         this.settleTime = 1.6;       // Real seconds the decisive hit plays out before the stage is finished off

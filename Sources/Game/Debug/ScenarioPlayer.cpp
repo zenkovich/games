@@ -47,6 +47,16 @@ namespace ScenarioPlayer
             if (probe.good())
                 return candidate;
         }
+#elif defined(PLATFORM_IOS)
+        // devicectl copies it into the app's Documents
+        const char* home = getenv("HOME");
+        if (home && *home)
+        {
+            std::string candidate = std::string(home) + "/Documents/cc_scenario.txt";
+            std::ifstream probe(candidate);
+            if (probe.good())
+                return candidate;
+        }
 #endif
         return std::string();
     }
@@ -66,7 +76,7 @@ namespace ScenarioPlayer
         active = !lines.empty();
         PerfMeter::SetEnabled(active);
         o2Debug.Log(String("CC_SCENARIO ") + path + ", lines " + String((int)lines.size()));
-#if defined(PLATFORM_ANDROID) || defined(__ANDROID__)
+#if defined(PLATFORM_ANDROID) || defined(__ANDROID__) || defined(PLATFORM_IOS)
         std::remove(path);
 #endif
         return active;
