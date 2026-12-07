@@ -1,5 +1,6 @@
 #version 300 es
 
+// The surfaces of the world whose vertices are already in the world: the ground, the water, the scenery, the debris
 uniform mat4 u_transformMatrix;
 
 in vec4 a_position;

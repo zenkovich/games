@@ -1,5 +1,6 @@
-// Metal twin of CastlePieces.fsh: the char and the glowing coal of burning wood, the glow kept as the length of
-// the normal
+// Metal twin of CastlePieces.fsh: the castle pieces lit, the char and the glowing coal of burning wood
+#include "ForwardLight.fsh"
+
 struct SurfaceVaryings
 {
     float4 position [[position]];
@@ -9,23 +10,12 @@ struct SurfaceVaryings
     float3 world;
 };
 
-struct SurfaceOut
-{
-    float4 albedo [[color(0)]];
-    float4 normal [[color(1)]];
-    float4 position [[color(2)]];
-};
-
 struct PieceParams
 {
+    FORWARD_LIGHT_PARAMS
     float4 u_burn[2]; // [0] x - time, y - left of the strip, z - width of a tile, w - the char tile;
                       // [1] x - bottom of the strip, y - its height, z - glow strength
 };
-
-static float hash(float2 p)
-{
-    return fract(sin(dot(p, float2(127.1, 311.7)))*43758.5453);
-}
 
 static float2 coal(float2 p)
 {
@@ -51,10 +41,12 @@ static float2 coal(float2 p)
     return float2(sqrt(best), id);
 }
 
-fragment SurfaceOut fragmentShader(SurfaceVaryings input [[stage_in]],
-                                   texture2d<float> u_texture [[texture(0)]],
-                                   sampler textureSampler [[sampler(0)]],
-                                   constant PieceParams& params [[buffer(2)]])
+fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
+                               texture2d<float> u_texture [[texture(0)]],
+                               sampler textureSampler [[sampler(0)]],
+                               texture2d<float> u_shadowMap [[texture(1)]],
+                               sampler shadowSampler [[sampler(1)]],
+                               constant PieceParams& params [[buffer(2)]])
 {
     float3 albedo = input.color.rgb*u_texture.sample(textureSampler, input.texCoords).rgb;
     float burnt = clamp((1.0 - input.color.a)*1.275, 0.0, 1.0);
@@ -89,9 +81,6 @@ fragment SurfaceOut fragmentShader(SurfaceVaryings input [[stage_in]],
         albedo = color;
     }
 
-    SurfaceOut output;
-    output.albedo = float4(albedo, 1.0);
-    output.normal = float4(normalize(input.normal)*(1.0 + clamp(glow, 0.0, 1.0)*8.0), 1.0);
-    output.position = float4(input.world, 1.0);
-    return output;
+    return float4(litSurface(params, u_shadowMap, shadowSampler, albedo, normalize(input.normal), input.world,
+                             clamp(glow, 0.0, 1.0), 0.0, false, input.position.xy), 1.0);
 }

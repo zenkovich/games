@@ -36,6 +36,8 @@ namespace
     Vector<SceneLighting::Glow> fireLights;
 
     Ref<Material> pieceMaterial;
+    Ref<Material> piecePlainMaterial;
+    Ref<Material> pieceShadowMaterial;
     Ref<Material> terrainMaterial;
     Ref<Material> waterMaterial;
     Vec3F viewPoint;
@@ -149,6 +151,26 @@ void SceneLighting::SetPieceMaterial(const Ref<Material>& material)
 const Ref<Material>& SceneLighting::GetPieceMaterial()
 {
     return pieceMaterial;
+}
+
+void SceneLighting::SetPiecePlainMaterial(const Ref<Material>& material)
+{
+    piecePlainMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPiecePlainMaterial()
+{
+    return piecePlainMaterial;
+}
+
+void SceneLighting::SetPieceShadowMaterial(const Ref<Material>& material)
+{
+    pieceShadowMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPieceShadowMaterial()
+{
+    return pieceShadowMaterial;
 }
 
 void SceneLighting::SetTerrainMaterial(const Ref<Material>& material)
@@ -354,16 +376,6 @@ bool SceneLighting::IsGroundDetailed()
     return quality >= 2;
 }
 
-bool SceneLighting::IsBloomOn()
-{
-    return quality >= 1;
-}
-
-bool SceneLighting::IsOcclusionOn()
-{
-    return quality >= 2;
-}
-
 void SceneLighting::SetFocusPart(int part, const Vec3F& min, const Vec3F& max)
 {
     if (part < 0 || part >= partsCount)
@@ -455,6 +467,35 @@ Ref<Shader> SceneLighting::CompileShader(const AssetRef<BinaryAsset>& source, Sh
     {
         o2Debug.LogError(String("Shader text is not found: ") + path);
         return nullptr;
+    }
+
+    // The lines that take in another text of the shaders' folder
+    const String includeMark = "#include \"";
+    for (int start = text.Find(includeMark); start >= 0; start = text.Find(includeMark, start))
+    {
+        int nameStart = start + includeMark.Length();
+        int nameEnd = text.Find("\"", nameStart);
+        if (nameEnd < 0)
+            break;
+
+        String name = text.SubStr(nameStart, nameEnd);
+        String includePath = Shader::ResolvePlatformSourcePath(String("Shaders/") + name);
+        String included = FileSystem::ReadFile(o2Assets.GetBuiltAssetsPath() + includePath);
+        if (included.IsEmpty())
+        {
+            AssetRef<BinaryAsset> asset(includePath);
+            if (asset && asset->GetData() && asset->GetDataSize() > 0)
+                included = String(std::string(asset->GetData(), asset->GetDataSize()));
+        }
+
+        if (included.IsEmpty())
+        {
+            o2Debug.LogError(String("Shader include is not found: ") + includePath + " in " + path);
+            return nullptr;
+        }
+
+        text = text.SubStr(0, start) + included + text.SubStr(nameEnd + 1);
+        start += included.Length();
     }
 
     auto shader = mmake<Shader>();

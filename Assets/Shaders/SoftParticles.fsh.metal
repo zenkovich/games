@@ -1,5 +1,4 @@
-// Metal twin of SoftParticles.fsh. The position of a fragment counts from the top left corner of the target,
-// the way the G-buffer is read in Metal
+// Metal twin of SoftParticles.fsh: the particles faded near the camera, graded like the scene
 struct ParticleVaryings
 {
     float4 position [[position]];
@@ -10,34 +9,32 @@ struct ParticleVaryings
 
 struct ParticleParams
 {
-    float4 u_soft[3]; // [0] xyz - camera position, w - softness; [1] xy - one over the frame size in pixels,
-                      // z - read the G-buffer upside down, w - brightness; [2] x - near fade, y - debug view,
-                      // z - depth bias towards the camera
+    float4 u_soft[2]; // [0] xyz - camera position, w - brightness; [1] x - near fade
+    float4 u_grade[5];
 };
+
+static float3 grade(constant ParticleParams& p, float3 color)
+{
+    color *= p.u_grade[0].x;
+    float3 x = clamp(color, 0.0, 1.0);
+    float3 s = x*x*(3.0 - 2.0*x);
+    float3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
+    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), p.u_grade[0].y);
+    float luma = dot(x, float3(0.299, 0.587, 0.114));
+    x = mix(float3(luma), x, p.u_grade[0].w);
+    x = (x - 0.5)*p.u_grade[2].w + 0.5 + p.u_grade[1].w;
+    x *= mix(p.u_grade[1].rgb, p.u_grade[2].rgb, smoothstep(0.05, 0.85, luma));
+    x = mix(x, x*p.u_grade[3].rgb, p.u_grade[3].w);
+    return clamp(x*(1.0 - p.u_grade[0].z) + p.u_grade[4].rgb*p.u_grade[0].z, 0.0, 1.0);
+}
 
 fragment float4 fragmentShader(ParticleVaryings input [[stage_in]],
                                texture2d<float> u_texture [[texture(0)]],
                                sampler textureSampler [[sampler(0)]],
-                               texture2d<float> u_positionsTex [[texture(1)]],
-                               sampler positionsSampler [[sampler(1)]],
-                               constant ParticleParams& params [[buffer(2)]])
+                               constant ParticleParams& p [[buffer(2)]])
 {
     float4 color = u_texture.sample(textureSampler, input.texCoords)*input.color;
-
-    float2 uv = input.position.xy*params.u_soft[1].xy;
-    if (params.u_soft[1].z > 0.5)
-        uv.y = 1.0 - uv.y;
-
-    float own = length(input.world - params.u_soft[0].xyz);
-    float fade = 1.0;
-    float4 scene = u_positionsTex.sample(positionsSampler, uv);
-    if (scene.a > 0.5)
-        fade = clamp((length(scene.xyz - params.u_soft[0].xyz) - own + params.u_soft[2].z)/max(params.u_soft[0].w, 1.0), 0.0, 1.0);
-
-    fade *= clamp((own - params.u_soft[2].x*0.5)/max(params.u_soft[2].x*0.5, 1.0), 0.0, 1.0);
-
-    if (params.u_soft[2].y > 0.5)
-        return float4(1.0 - fade, fade, 0.0, color.a > 0.02 ? 0.8 : 0.0);
-
-    return float4(color.rgb*params.u_soft[1].w, color.a*fade);
+    float own = length(input.world - p.u_soft[0].xyz);
+    float fade = clamp((own - p.u_soft[1].x*0.5)/max(p.u_soft[1].x*0.5, 1.0), 0.0, 1.0);
+    return float4(grade(p, color.rgb*p.u_soft[0].w), color.a*fade);
 }

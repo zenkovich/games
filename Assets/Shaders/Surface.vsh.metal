@@ -1,4 +1,4 @@
-// Metal twin of CastlePieces.vsh, the vertex shader of the pieces and of the ground
+// Metal twin of Surface.vsh: the surfaces whose vertices are already in the world
 struct SurfaceVaryings
 {
     float4 position [[position]];

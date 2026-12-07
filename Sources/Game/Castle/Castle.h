@@ -5,6 +5,7 @@
 #include "o2/Assets/Types/ImageAsset.h"
 #include "o2/Assets/Types/Mesh3DAsset.h"
 #include "o2/Render/Meshes/Mesh.h"
+#include "o2/Render/Resources/RenderDataBuffer.h"
 #include "o2/Scene/CameraActor.h"
 #include "o2/Scene/Component.h"
 #include "o2/Scene/Components/ParticlesEmitterComponent.h"
@@ -532,6 +533,9 @@ private:
         int      vertexCount = 0;
         int      chunk = 0;
         int      meshOffset = 0;   // First of its vertices in the mesh of its chunk
+        int      firstIndex = 0;   // First of its triangles' indexes in the mesh of its chunk
+        int      indexCount = 0;
+        int      skinMeshOffset = -1; // First of its vertices in the mesh of the bending members, -1 when the palette places it
         int      slot = -1;        // Slot of a split off piece in the mesh of fragments
         int      bendJoint = -1;
         int      plastic[2] = { -1, -1 }; // Plastic joints of a segment of a metal member
@@ -769,6 +773,10 @@ private:
 
     Ref<Mesh> mDebrisMesh;
     Ref<Mesh> mClothMesh;
+    Ref<Mesh> mSkinMesh;                // The bending members of steel: their vertices are moved in the world
+    Ref<RenderDataBuffer> mPalette;     // Four elements a piece the vertex shader places it by: the rows of its turn and
+                                        // scale with its place, then its shade and how burnt it is
+    bool      mPaletteDirty = false;    // The palette has changed since it was sent to draw
     int       mFragmentChunk = -1;
     int       mRubbleChunk = -1;  // Mesh the frozen fragments are moved to, out of the slots of the fragments
     int       mRubbleVertices = 0;
@@ -872,6 +880,12 @@ private:
 
     void SyncPieces();
     void WritePiece(Piece& piece, const b3WorldTransform& transform, float scale = 1.0f);
+    void WriteLocal(Vertex* out, const Piece& piece, int index);
+    void WritePalette(int index, const b3WorldTransform& transform, const Vec3F& pivot, float scale);
+    void WritePaletteLook(int index);
+    void HidePalette(int index);
+    void EnsurePalette(int pieces);
+    void BuildSkinMesh();
     float PieceTop(const Piece& piece, const b3WorldTransform& transform) const;
     void UpdateVanishing();
     void UpdateStanding();
@@ -1187,6 +1201,9 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mTiles);
     FIELD().PRIVATE().NAME(mDebrisMesh);
     FIELD().PRIVATE().NAME(mClothMesh);
+    FIELD().PRIVATE().NAME(mSkinMesh);
+    FIELD().PRIVATE().NAME(mPalette);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPaletteDirty);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mFragmentChunk);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mRubbleChunk);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mRubbleVertices);
@@ -1357,6 +1374,12 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, BuildWater);
     FUNCTION().PRIVATE().SIGNATURE(void, SyncPieces);
     FUNCTION().PRIVATE().SIGNATURE(void, WritePiece, Piece&, const b3WorldTransform&, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, WriteLocal, Vertex*, const Piece&, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, WritePalette, int, const b3WorldTransform&, const Vec3F&, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, WritePaletteLook, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, HidePalette, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, EnsurePalette, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, BuildSkinMesh);
     FUNCTION().PRIVATE().SIGNATURE(float, PieceTop, const Piece&, const b3WorldTransform&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateVanishing);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateStanding);

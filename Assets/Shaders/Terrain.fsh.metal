@@ -1,5 +1,7 @@
 // Metal twin of Terrain.fsh: the ground painted with its tiles of the atlas - grass at two scales, dirt, rock along
-// the slopes, the cobbled road, sand and wet soil at the water
+// the slopes, the cobbled road, sand and wet soil at the water - lit
+#include "ForwardLight.fsh"
+
 struct SurfaceVaryings
 {
     float4 position [[position]];
@@ -9,33 +11,14 @@ struct SurfaceVaryings
     float3 world;
 };
 
-struct SurfaceOut
-{
-    float4 albedo [[color(0)]];
-    float4 normal [[color(1)]];
-    float4 position [[color(2)]];
-};
-
 struct GroundParams
 {
+    FORWARD_LIGHT_PARAMS
     float4 u_ground[5]; // [0] x - detail, y - flowers, z - water level, w - atlas on; [1] atlas rect; [2], [3] road, tile size
 };
 
 constant float kTile = 512.0;
 constant float2 kAtlas = float2(2048.0, 1024.0);
-
-static float hash(float2 p)
-{
-    return fract(sin(dot(p, float2(127.1, 311.7)))*43758.5453);
-}
-
-static float noise(float2 p)
-{
-    float2 i = floor(p);
-    float2 f = fract(p);
-    f = f*f*(3.0 - 2.0*f);
-    return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y);
-}
 
 // A round spot in some of the cells: x - how much of the spot covers the point, y - the random of its cell
 static float2 spots(float2 p, float chance, float size)
@@ -82,24 +65,21 @@ static float segmentDistance(float2 p, float2 a, float2 b)
     return length(p - a - ab*t);
 }
 
-fragment SurfaceOut fragmentShader(SurfaceVaryings input [[stage_in]],
-                                   texture2d<float> u_groundTex [[texture(1)]],
-                                   sampler groundSampler [[sampler(1)]],
-                                   constant GroundParams& params [[buffer(2)]])
+fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
+                               texture2d<float> u_groundTex [[texture(1)]],
+                               sampler groundSampler [[sampler(1)]],
+                               texture2d<float> u_shadowMap [[texture(2)]],
+                               sampler shadowSampler [[sampler(2)]],
+                               constant GroundParams& params [[buffer(2)]])
 {
-    SurfaceOut output;
     float3 color = input.color.rgb;
     float2 p = input.world.xy;
     float strength = params.u_ground[0].x;
     float3 normal = normalize(input.normal);
 
-    output.normal = float4(normal, 1.0);
-    output.position = float4(input.world, 1.0);
     if (strength <= 0.0)
-    {
-        output.albedo = float4(color, 1.0);
-        return output;
-    }
+        return float4(litSurface(params, u_shadowMap, shadowSampler, color, normal, input.world, 0.0, 0.0, false,
+                                 input.position.xy), 1.0);
 
     float footprint = length(fwidth(p));
 
@@ -209,6 +189,6 @@ fragment SurfaceOut fragmentShader(SurfaceVaryings input [[stage_in]],
         albedo *= 1.0 - (1.0 - smoothstep(-4.0, 16.0, height))*0.35;
     }
 
-    output.albedo = float4(albedo, 1.0);
-    return output;
+    return float4(litSurface(params, u_shadowMap, shadowSampler, albedo, normal, input.world, 0.0, 0.0, false,
+                             input.position.xy), 1.0);
 }

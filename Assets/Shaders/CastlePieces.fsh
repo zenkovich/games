@@ -1,9 +1,8 @@
 #version 300 es
 precision highp float;
 
-// The G-buffer of the castle pieces. The alpha of a vertex tells how burnt the piece is: the wood scorches,
-// the char of the char tile creeps over it in patches, its cracks and some coals glow and pulse, ash settles
-// at the end. The glow goes to the lighting as the length of the normal: 1 is none, 9 is the brightest
+// The castle pieces lit. The alpha of a vertex tells how burnt the piece is: the wood scorches, the char of the char
+// tile creeps over it in patches, its cracks and some coals glow and pulse, ash settles at the end
 in vec4 v_color;
 in vec2 v_texCoords;
 in vec3 v_normal;
@@ -13,14 +12,9 @@ uniform sampler2D u_texture;
 uniform vec4 u_burn[2]; // [0] x - time, y - left of the strip, z - width of a tile, w - the char tile;
                         // [1] x - bottom of the strip, y - its height, z - glow strength
 
-layout(location = 0) out vec4 o_albedo;
-layout(location = 1) out vec4 o_normal;
-layout(location = 2) out vec4 o_position;
+out vec4 o_color;
 
-float hash(vec2 p)
-{
-    return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453);
-}
+#include "ForwardLight.fsh"
 
 // Cells of coal: the distance to the middle of the nearest one and its random
 vec2 coal(vec2 p)
@@ -82,7 +76,5 @@ void main()
         albedo = color;
     }
 
-    o_albedo = vec4(albedo, 1.0);
-    o_normal = vec4(normalize(v_normal)*(1.0 + clamp(glow, 0.0, 1.0)*8.0), 1.0);
-    o_position = vec4(v_worldPos, 1.0);
+    o_color = vec4(litSurface(albedo, normalize(v_normal), v_worldPos, clamp(glow, 0.0, 1.0), 0.0, false), 1.0);
 }

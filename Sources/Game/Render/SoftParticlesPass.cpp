@@ -5,7 +5,7 @@
 #include "Effects/ParticleLook.h"
 #include "Render/SceneLighting.h"
 #include "o2/Integration.h"
-#include "o2/Render/Pipeline/DeferredPasses.h"
+#include "Render/ForwardScenePass.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
 #include "o2/Render/Pipeline/ScenePasses.h"
 #include "o2/Render/Render.h"
@@ -49,8 +49,8 @@ SoftParticlesPass::SoftParticlesPass()
 {}
 
 SoftParticlesPass::SoftParticlesPass(const SoftParticlesPass& other):
-    RenderPass(other), softness(other.softness), flipY(other.flipY), sortParticles(other.sortParticles),
-    debugView(other.debugView), vertexShader(other.vertexShader), fragmentShader(other.fragmentShader)
+    RenderPass(other), sortParticles(other.sortParticles), vertexShader(other.vertexShader),
+    fragmentShader(other.fragmentShader)
 {}
 
 bool SoftParticlesPass::EnsureSoft()
@@ -68,30 +68,33 @@ bool SoftParticlesPass::EnsureSoft()
     if (!vertex || !fragment)
         return false;
 
-    auto make = [&](BlendMode mode, Ref<ShaderParamFloatVector>& params) -> Ref<Material>
+    auto make = [&](BlendMode mode, Ref<ShaderParamFloatVector>& params, Ref<ShaderParamFloatVector>& grade) -> Ref<Material>
     {
         auto material = mmake<Material>();
         material->SetVertexShader(vertex);
         material->SetFragmentShader(fragment);
         material->SetBlendMode(mode);
 
-        TextureSampler sampler;
-        sampler.samplerUniformName = "u_positionsTex";
-        material->AddTextureSampler(sampler);
-
         Vector<float> values;
-        values.Resize(12);
+        values.Resize(8);
         for (int i = 0; i < values.Count(); i++)
             values[i] = 0.0f;
 
         params = mmake<ShaderParamFloatVector>("u_soft", values);
         material->AddParam(params);
 
+        values.Resize(20);
+        for (int i = 0; i < values.Count(); i++)
+            values[i] = i == 0 || i == 3 || (i >= 4 && i < 7) || (i >= 8 && i < 11) || i == 11 ? 1.0f : 0.0f;
+
+        grade = mmake<ShaderParamFloatVector>("u_grade", values);
+        material->AddParam(grade);
+
         return material->Build() ? material : Ref<Material>();
     };
 
-    mSoftBlend = make(BlendMode::Normal, mSoftBlendParams);
-    mSoftAdd = make(BlendMode::Add, mSoftAddParams);
+    mSoftBlend = make(BlendMode::Normal, mSoftBlendParams, mSoftBlendGrade);
+    mSoftAdd = make(BlendMode::Add, mSoftAddParams, mSoftAddGrade);
     if (!mSoftBlend || !mSoftAdd)
     {
         o2Debug.LogError("SoftParticlesPass: the particles shader is not linked, the particles are drawn over everything");
@@ -174,18 +177,21 @@ void SoftParticlesPass::Execute(RenderPassContext& context)
     if (mItems.IsEmpty())
         return;
 
-    Ref<GBufferPass> gbuffer = context.pipeline ? context.pipeline->GetPass<GBufferPass>() : nullptr;
-    TextureRef positions = gbuffer ? gbuffer->GetPositionsTarget() : TextureRef();
-    bool soft = positions && EnsureSoft();
+    bool soft = EnsureSoft();
     bool plain = soft || EnsurePlain();
+
+    // The grading of the scene the particles are drawn into
+    auto scene = context.pipeline ? context.pipeline->GetPass<ForwardScenePass>() : nullptr;
+    if (soft && scene && scene->GetGrade().Count() == 20)
+    {
+        mSoftBlendGrade->SetValue(scene->GetGrade());
+        mSoftAddGrade->SetValue(scene->GetGrade());
+    }
 
     Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
     o2Render.SetOverrideMaterial(nullptr);
-    o2Render.SetDepthTestEnabled(false);
+    o2Render.SetDepthTestEnabled(true, false);
     o2Render.SetCamera(context.camera);
-
-    TextureRef target = o2Render.GetRenderTexture();
-    Vec2F frame = target ? (Vec2F)target->GetSize() : (Vec2F)o2Render.GetResolution()*o2Integration.GetGraphicsScale();
 
     Quat rotation = context.camera.GetRotation();
     Vec3F right = rotation*Vec3F(1.0f, 0.0f, 0.0f);
@@ -206,27 +212,10 @@ void SoftParticlesPass::Execute(RenderPassContext& context)
 
         if (soft)
         {
-            float itemSoftness = item.look ? item.look->softness : softness;
             float brightness = item.look ? item.look->brightness : 1.0f;
             float nearFade = item.look ? item.look->nearFade : 120.0f;
-            float depthBias = item.look ? item.look->depthBias : 0.0f;
-
-            mValues.Clear();
-            mValues.Add(camera.x);
-            mValues.Add(camera.y);
-            mValues.Add(camera.z);
-            mValues.Add(itemSoftness);
-            mValues.Add(1.0f/Math::Max(frame.x, 1.0f));
-            mValues.Add(1.0f/Math::Max(frame.y, 1.0f));
-            mValues.Add(flipY ? 1.0f : 0.0f);
-            mValues.Add(brightness);
-            mValues.Add(nearFade);
-            mValues.Add((float)debugView);
-            mValues.Add(depthBias);
-            mValues.Add(0.0f);
-
-            (additive ? mSoftAddParams : mSoftBlendParams)->SetValue(mValues);
-            material->SetSamplerTextureOverride("u_positionsTex", positions);
+            (additive ? mSoftAddParams : mSoftBlendParams)->SetValue({ camera.x, camera.y, camera.z, brightness,
+                                                                        nearFade, 0.0f, 0.0f, 0.0f });
             material->InvalidateHash();
         }
 
@@ -235,13 +224,14 @@ void SoftParticlesPass::Execute(RenderPassContext& context)
     }
 
     o2Render.SetOverrideMaterial(previousOverride);
+    o2Render.SetDepthTestEnabled(false);
 
     float now = o2Time.GetApplicationTime();
     if (now > mLogTime)
     {
         mLogTime = now + 10.0f;
-        o2Debug.LogStr(String("SoftParticlesPass: soft ") + String(soft ? 1 : 0) + ", emitters " + String(mItems.Count()) +
-                       ", particles " + String(particles) + ", frame " + String((int)frame.x) + "x" + String((int)frame.y));
+        o2Debug.LogStr(String("SoftParticlesPass: shaded ") + String(soft ? 1 : 0) + ", emitters " + String(mItems.Count()) +
+                       ", particles " + String(particles));
     }
 }
 
@@ -292,6 +282,7 @@ void SoftParticlesPass::DrawEmitter(const Item& item, const Ref<Material>& mater
     bool randomFrame = look && look->randomFrame;
     bool randomFlip = look && look->randomFlip;
     float stretch = look ? look->stretch : 0.0f;
+    float depthBias = look ? look->depthBias : 0.0f;
     bool additive = look && look->additive;
     Vec2F imageSize = source->image->GetSize();
     Vec2F frameSize(imageSize.x/(float)columns, imageSize.y/(float)rows);
@@ -355,7 +346,16 @@ void SoftParticlesPass::DrawEmitter(const Item& item, const Ref<Material>& mater
 
         Vec3F xv = xAxis*half.x;
         Vec3F yv = yAxis*half.y;
-        const Vec3F& o = particle.position;
+
+        // A particle counts nearer to the camera by the bias of its look: flames born inside a burning plank show on its face
+        Vec3F o = particle.position;
+        if (depthBias > 0.0f)
+        {
+            Vec3F toCamera = camera - o;
+            float distance = toCamera.Length();
+            o += toCamera*(Math::Min(depthBias, distance*0.5f)/Math::Max(distance, 1.0f));
+        }
+
         Color32Bit color = (Color32Bit)particle.color.ABGR();
 
         Vertex* vertices = &mVertices[(size_t)count*4];

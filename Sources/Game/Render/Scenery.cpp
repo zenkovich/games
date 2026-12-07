@@ -101,6 +101,7 @@ namespace
 
             mesh->vertexCount = (UInt)vertices.size();
             mesh->polyCount = (UInt)(indexes.size()/3);
+            mesh->SetPersistent(true);
             return mesh;
         }
 
@@ -168,6 +169,7 @@ namespace
 
                     mesh->vertexCount = (UInt)outVertices.size();
                     mesh->polyCount = (UInt)(outIndexes.size()/3);
+                    mesh->SetPersistent(true);
                     meshes.Add(mesh);
                     bounds.Add(box);
                 }

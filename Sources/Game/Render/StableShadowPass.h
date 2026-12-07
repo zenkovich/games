@@ -27,6 +27,9 @@ public:
     AssetRef<BinaryAsset> vertexShader;   // Writes the depth along the light, GLSL text @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> fragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
 
+    AssetRef<BinaryAsset> pieceVertexShader;   // The castle pieces placed by the vertex data into the map @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> pieceFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
+
 public:
     StableShadowPass();
 
@@ -62,6 +65,10 @@ public:
 protected:
     Ref<ShaderParamFloatVector> mAxisParam;
     Ref<ShaderParamFloat>       mScaleParam;
+    Ref<Material>               mPieceMaterial;   // The castle pieces placed by the vertex data
+    Ref<ShaderParamFloatVector> mPieceAxisParam;
+    Ref<ShaderParamFloat>       mPieceScaleParam;
+    bool                        mPieceFailed = false;
     bool          mMaterialFailed = false;
     bool          mPatched = false;
     float         mStateLogTime = 0.0f;
@@ -78,6 +85,7 @@ protected:
 protected:
     bool EnsureMaterial();
     bool PatchEngineMaterial();
+    void EnsurePieceMaterial();
     void DrawCasters(RenderPassContext& context, const Camera& camera);
 };
 // --- META ---
@@ -96,8 +104,14 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(ownMaterial);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceFragmentShader);
     FIELD().PROTECTED().NAME(mAxisParam);
     FIELD().PROTECTED().NAME(mScaleParam);
+    FIELD().PROTECTED().NAME(mPieceMaterial);
+    FIELD().PROTECTED().NAME(mPieceAxisParam);
+    FIELD().PROTECTED().NAME(mPieceScaleParam);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPieceFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mMaterialFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPatched);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mStateLogTime);
@@ -126,6 +140,7 @@ CLASS_METHODS_META(StableShadowPass)
     FUNCTION().PUBLIC().SIGNATURE_STATIC(Ref<LightComponent>, FindSun);
     FUNCTION().PROTECTED().SIGNATURE(bool, EnsureMaterial);
     FUNCTION().PROTECTED().SIGNATURE(bool, PatchEngineMaterial);
+    FUNCTION().PROTECTED().SIGNATURE(void, EnsurePieceMaterial);
     FUNCTION().PROTECTED().SIGNATURE(void, DrawCasters, RenderPassContext&, const Camera&);
 }
 END_META;

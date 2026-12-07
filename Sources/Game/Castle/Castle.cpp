@@ -564,25 +564,48 @@ void Castle::OnDraw()
         mWaterMesh->Draw();
     }
 
-    Ref<Material> pieceMaterial = SceneLighting::GetPieceMaterial();
-    if (pieceMaterial && !shadows)
+    // The pieces stay on the GPU in the space of their bodies, the palette places them; into the shadow map with the
+    // material that places them too, the debris and the bending steel with the override of the map
+    Ref<Material> pieceMaterial = shadows ? SceneLighting::GetPieceShadowMaterial() : SceneLighting::GetPieceMaterial();
+    Ref<Material> plainMaterial = shadows ? Ref<Material>() : SceneLighting::GetPiecePlainMaterial();
+    if (!shadows)
         UpdateBurnMaterial();
 
-    for (auto& chunk : mChunks)
+    if (mPalette && mPaletteDirty)
     {
-        if (!chunk.mesh || chunk.mesh->polyCount == 0)
-            continue;
+        mPalette->OnChanged();
+        mPaletteDirty = false;
+    }
 
-        if (chunk.mesh->GetMaterial() != pieceMaterial)
-            chunk.mesh->SetMaterial(pieceMaterial);
+    if (pieceMaterial && mPalette)
+    {
+        o2Render.SetVertexDataBuffer(mPalette);
+        for (auto& chunk : mChunks)
+        {
+            if (!chunk.mesh || chunk.mesh->polyCount == 0)
+                continue;
 
-        chunk.mesh->Draw();
+            if (chunk.mesh->GetMaterial() != pieceMaterial)
+                chunk.mesh->SetMaterial(pieceMaterial);
+
+            chunk.mesh->Draw();
+        }
+
+        o2Render.SetVertexDataBuffer(nullptr);
+    }
+
+    if (mSkinMesh && mSkinMesh->polyCount > 0)
+    {
+        if (mSkinMesh->GetMaterial() != plainMaterial)
+            mSkinMesh->SetMaterial(plainMaterial);
+
+        mSkinMesh->Draw();
     }
 
     if (mActiveDebris > 0 && mDebrisMesh)
     {
-        if (mDebrisMesh->GetMaterial() != pieceMaterial)
-            mDebrisMesh->SetMaterial(pieceMaterial);
+        if (mDebrisMesh->GetMaterial() != plainMaterial)
+            mDebrisMesh->SetMaterial(plainMaterial);
 
         mDebrisMesh->Draw();
     }
@@ -835,6 +858,7 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     BuildPieces();
     BuildFragmentChunk();
     BuildJoints();
+    BuildSkinMesh();
     BuildFlags();
 
     mTornJoints = 0;
@@ -920,6 +944,7 @@ void Castle::Clear()
     mPieces.Clear();
     mJoints.Clear();
     mChunks.Clear();
+    mSkinMesh = nullptr;
     mStages.Clear();
     mParts.Clear();
     mFlags.Clear();
@@ -1387,6 +1412,7 @@ void Castle::MoveToRubbleChunk(Piece& piece)
         chunk.mesh = mmake<Mesh>(textureRef, (UInt)(capacity*kFragmentVertices), (UInt)(capacity*kFragmentTriangles));
         chunk.mesh->vertexCount = 0;
         chunk.mesh->polyCount = 0;
+        chunk.mesh->SetPersistent(true);
         mRubbleChunk = mChunks.Count();
         mChunks.Add(chunk);
         mRubbleVertices = 0;
@@ -1414,7 +1440,12 @@ void Castle::MoveToRubbleChunk(Piece& piece)
         triangles++;
     }
 
-    HidePiece(piece);
+    // The copy in the slot goes: its triangles fold into a point, the palette places the copy in the rubble
+    VertexIndex* freed = from->GetIndexes() + (size_t)piece.slot*kFragmentTriangles*3;
+    for (int i = 0; i < kFragmentTriangles*3; i++)
+        freed[i] = (VertexIndex)slotBase;
+
+    from->OnChanged();
     mFreeSlots.push_back(piece.slot);
     piece.slot = -1;
     piece.chunk = mRubbleChunk;
@@ -1424,6 +1455,7 @@ void Castle::MoveToRubbleChunk(Piece& piece)
     mRubbleTriangles += triangles;
     to->vertexCount = (UInt)mRubbleVertices;
     to->polyCount = (UInt)mRubbleTriangles;
+    to->OnChanged();
 }
 
 // The welds and ties of the pieces of the stage let go; the far parts of a long barrier hold on
@@ -2024,13 +2056,22 @@ void Castle::BuildChunks(const std::vector<int>& firstIndexes, const std::vector
         int chunkIndex = mChunks.Count();
         mChunks.Add(chunk);
 
+        EnsurePalette(mPieces.Count());
+        Vertex* chunkVertices = chunk.mesh->GetVertices<Vertex>();
         for (int i = first; i < last; i++)
         {
-            mPieces[i].chunk = chunkIndex;
-            mPieces[i].meshOffset = mPieces[i].sourceVertex - firstVertex;
-            WritePiece(mPieces[i], b3Body_GetTransform(mPieces[i].body));
+            Piece& piece = mPieces[i];
+            piece.chunk = chunkIndex;
+            piece.meshOffset = piece.sourceVertex - firstVertex;
+            piece.firstIndex = firstIndexes[i] - firstIndex;
+            piece.indexCount = firstIndexes[i + 1] - firstIndexes[i];
+            WriteLocal(chunkVertices + piece.meshOffset, piece, i);
+            WritePiece(piece, b3Body_GetTransform(piece.body));
+            WritePaletteLook(i);
         }
 
+        chunk.mesh->SetPersistent(true);
+        chunk.mesh->OnChanged();
         first = last;
     }
 }
@@ -2053,6 +2094,7 @@ void Castle::BuildFragmentChunk()
     chunk.mesh = mmake<Mesh>(textureRef, (UInt)(maxFragments*kFragmentVertices), (UInt)(maxFragments*kFragmentTriangles));
     chunk.mesh->vertexCount = 0;
     chunk.mesh->polyCount = 0;
+    chunk.mesh->SetPersistent(true);
 
     VertexIndex* meshIndexes = chunk.mesh->GetIndexes();
     for (int slot = 0; slot < maxFragments; slot++)
@@ -2255,31 +2297,169 @@ void Castle::FillCloth()
     mClothMesh->polyCount = (UInt)(mFlags.Count()*trianglesPerFlag);
 }
 
+// A piece is placed by its elements of the palette; a bending member of steel moves its own vertices in the world
 void Castle::WritePiece(Piece& piece, const b3WorldTransform& transform, float scale)
 {
-    Chunk& chunk = mChunks[piece.chunk];
-    Vertex* vertices = chunk.mesh->GetVertices<Vertex>() + piece.meshOffset;
-    WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform, piece.center, scale);
-    if (piece.skinCount > 0 && scale >= 1.0f)
-        ApplySkin(piece, vertices);
+    if (piece.skinMeshOffset >= 0 && mSkinMesh)
+    {
+        Vertex* vertices = mSkinMesh->GetVertices<Vertex>() + piece.skinMeshOffset;
+        WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform, piece.center, scale);
+        if (piece.skinCount > 0 && scale >= 1.0f)
+            ApplySkin(piece, vertices);
+    }
+    else
+        WritePalette((int)(&piece - mPieces.Data()), transform, piece.center, scale);
 
     piece.position = PhysicsUtils::PointToWorld(transform.p) + Rotation(transform.q)*piece.center;
 }
 
 void Castle::HidePiece(Piece& piece)
 {
-    Chunk& chunk = mChunks[piece.chunk];
-    CollapseVertices(chunk.mesh->GetVertices<Vertex>() + piece.meshOffset, piece.vertexCount);
+    if (piece.skinMeshOffset >= 0 && mSkinMesh)
+        CollapseVertices(mSkinMesh->GetVertices<Vertex>() + piece.skinMeshOffset, piece.vertexCount);
+    else
+        HidePalette((int)(&piece - mPieces.Data()));
 }
 
 void Castle::PaintPiece(Piece& piece, float brightness)
 {
     piece.shade = brightness;
+    if (piece.skinMeshOffset >= 0 && mSkinMesh)
+    {
+        Vertex* vertices = mSkinMesh->GetVertices<Vertex>() + piece.skinMeshOffset;
+        for (int i = 0; i < piece.vertexCount; i++)
+            vertices[i].color = Darken(mVertices[(size_t)(piece.sourceVertex + i)].color, brightness);
+    }
+    else
+        WritePaletteLook((int)(&piece - mPieces.Data()));
+}
 
-    Chunk& chunk = mChunks[piece.chunk];
-    Vertex* vertices = chunk.mesh->GetVertices<Vertex>() + piece.meshOffset;
+// The vertices of a piece in the space of its body for the palette: the length of a normal is one more than its index
+void Castle::WriteLocal(Vertex* out, const Piece& piece, int index)
+{
+    const PieceVertex* in = &mVertices[(size_t)piece.sourceVertex];
+    float encode = 1.0f + (float)index;
     for (int i = 0; i < piece.vertexCount; i++)
-        vertices[i].color = Darken(mVertices[(size_t)(piece.sourceVertex + i)].color, brightness);
+    {
+        Vec3F normal = in[i].normal;
+        float length = normal.Length();
+        normal = length > 1e-6f ? normal/length : Vec3F(0.0f, 0.0f, 1.0f);
+
+        Vertex& v = out[i];
+        v.x = in[i].position.x;
+        v.y = in[i].position.y;
+        v.z = in[i].position.z;
+        v.nx = normal.x*encode;
+        v.ny = normal.y*encode;
+        v.nz = normal.z*encode;
+    }
+}
+
+void Castle::EnsurePalette(int pieces)
+{
+    if (!mPalette)
+        mPalette = mmake<RenderDataBuffer>();
+
+    if (mPalette->GetCount() < pieces*4)
+        mPalette->Resize(Math::Max(pieces*4, mPalette->GetCount()*3/2));
+
+    mPaletteDirty = true;
+}
+
+// The rows of the turn scaled about the pivot, the place in their w: world = turn*local*scale + the place
+void Castle::WritePalette(int index, const b3WorldTransform& transform, const Vec3F& pivot, float scale)
+{
+    if (!mPalette || index < 0 || (index + 1)*4 > mPalette->GetCount())
+        return;
+
+    float s = scale < 1.0f ? scale : 1.0f;
+    Rotation r(transform.q);
+    Vec3F place = PhysicsUtils::PointToWorld(transform.p) + r*(pivot*(1.0f - s));
+    float* x = mPalette->GetElement(index*4);
+    float* y = x + 4;
+    float* z = x + 8;
+    x[0] = r.m[0]*s; x[1] = r.m[1]*s; x[2] = r.m[2]*s; x[3] = place.x;
+    y[0] = r.m[3]*s; y[1] = r.m[4]*s; y[2] = r.m[5]*s; y[3] = place.y;
+    z[0] = r.m[6]*s; z[1] = r.m[7]*s; z[2] = r.m[8]*s; z[3] = place.z;
+    mPaletteDirty = true;
+}
+
+void Castle::WritePaletteLook(int index)
+{
+    if (!mPalette || index < 0 || (index + 1)*4 > mPalette->GetCount())
+        return;
+
+    const Piece& piece = mPieces[index];
+    float* look = mPalette->GetElement(index*4 + 3);
+    look[0] = piece.shade;
+    look[1] = (float)(255 - piece.burnLevel)/255.0f;
+    look[2] = 0.0f;
+    look[3] = 0.0f;
+    mPaletteDirty = true;
+}
+
+void Castle::HidePalette(int index)
+{
+    if (!mPalette || index < 0 || (index + 1)*4 > mPalette->GetCount())
+        return;
+
+    float* x = mPalette->GetElement(index*4);
+    for (int i = 0; i < 12; i++)
+        x[i] = 0.0f;
+
+    x[11] = -100000.0f;
+    mPaletteDirty = true;
+}
+
+// The members of steel whose ends follow their neighbours get vertices of their own in the world: the palette cannot
+// bend them
+void Castle::BuildSkinMesh()
+{
+    mSkinMesh = nullptr;
+    int vertices = 0, triangles = 0;
+    for (auto& piece : mPieces)
+    {
+        piece.skinMeshOffset = -1;
+        if (piece.skinCount > 0 && piece.alive && piece.chunk >= 0 && piece.chunk != mFragmentChunk && piece.indexCount > 0)
+        {
+            vertices += piece.vertexCount;
+            triangles += piece.indexCount/3;
+        }
+    }
+
+    if (vertices == 0)
+        return;
+
+    TextureRef textureRef;
+    if (texture)
+        textureRef = texture->GetTextureSource().texture;
+
+    mSkinMesh = mmake<Mesh>(textureRef, (UInt)vertices, (UInt)triangles);
+    Vertex* out = mSkinMesh->GetVertices<Vertex>();
+    VertexIndex* outIndexes = mSkinMesh->GetIndexes();
+    int vertex = 0, index = 0;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        Piece& piece = mPieces[i];
+        if (piece.skinCount <= 0 || !piece.alive || piece.chunk < 0 || piece.chunk == mFragmentChunk || piece.indexCount <= 0)
+            continue;
+
+        const VertexIndex* chunkIndexes = mChunks[piece.chunk].mesh->GetIndexes() + piece.firstIndex;
+        for (int k = 0; k < piece.indexCount; k++)
+            outIndexes[index++] = (VertexIndex)((int)chunkIndexes[k] - piece.meshOffset + vertex);
+
+        WriteLooks(out + vertex, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount);
+        piece.skinMeshOffset = vertex;
+        vertex += piece.vertexCount;
+
+        HidePalette(i);
+        WritePiece(piece, b3Body_GetTransform(piece.body));
+        if (piece.shade < 1.0f)
+            PaintPiece(piece, piece.shade);
+    }
+
+    mSkinMesh->vertexCount = (UInt)vertices;
+    mSkinMesh->polyCount = (UInt)triangles;
 }
 
 // Moves the vertices of the pieces that are awake, and once more of the ones that have just fallen
@@ -2741,8 +2921,12 @@ int Castle::PlaceFragment(Piece& piece, const std::vector<UInt>& indexes)
     piece.slot = slot;
     piece.alive = true;
 
+    int index = mPieces.Count();
+    EnsurePalette(index + 1);
+
     Chunk& chunk = mChunks[mFragmentChunk];
     WriteLooks(chunk.mesh->GetVertices<Vertex>() + piece.meshOffset, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount);
+    WriteLocal(chunk.mesh->GetVertices<Vertex>() + piece.meshOffset, piece, index);
 
     // The triangles of the slot: the piece's own, the rest folded into a point
     VertexIndex* slotIndexes = chunk.mesh->GetIndexes() + (size_t)slot*kFragmentTriangles*3;
@@ -2751,24 +2935,18 @@ int Castle::PlaceFragment(Piece& piece, const std::vector<UInt>& indexes)
     for (int i = 0; i < kFragmentTriangles*3; i++)
         slotIndexes[i] = i < indexCount ? indexes[(size_t)i] - (UInt)piece.sourceVertex + slotBase : slotBase;
 
-    if (piece.shade < 1.0f)
-    {
-        Vertex* vertices = chunk.mesh->GetVertices<Vertex>() + piece.meshOffset;
-        for (int i = 0; i < piece.vertexCount; i++)
-            vertices[i].color = Darken(mVertices[(size_t)(piece.sourceVertex + i)].color, piece.shade);
-    }
-
     mFragmentSlotsUsed = Math::Max(mFragmentSlotsUsed, slot + 1);
     chunk.mesh->vertexCount = (UInt)(mFragmentSlotsUsed*kFragmentVertices);
     chunk.mesh->polyCount = (UInt)(mFragmentSlotsUsed*kFragmentTriangles);
+    chunk.mesh->OnChanged();
 
     if (piece.body.index1 >= (int)mBodyToPiece.size())
         mBodyToPiece.resize((size_t)piece.body.index1 + 256, 0);
 
-    int index = mPieces.Count();
     mBodyToPiece[piece.body.index1] = index + 1;
     mPieces.Add(piece);
     WritePiece(mPieces.Last(), b3Body_GetTransform(piece.body));
+    WritePaletteLook(index);
 
     return index;
 }
@@ -3138,13 +3316,16 @@ void Castle::SetBurnLevel(Piece& piece, int level)
 
     piece.burnLevel = level;
     UInt alpha = (UInt)(255 - level) << 24;
-    Vertex* vertices = mChunks[piece.chunk].mesh->GetVertices<Vertex>() + piece.meshOffset;
+    Vertex* skin = piece.skinMeshOffset >= 0 && mSkinMesh ? mSkinMesh->GetVertices<Vertex>() + piece.skinMeshOffset : nullptr;
     for (int i = 0; i < piece.vertexCount; i++)
     {
         PieceVertex& source = mVertices[(size_t)(piece.sourceVertex + i)];
         source.color = (source.color & 0x00FFFFFFu) | alpha;
-        vertices[i].color = (vertices[i].color & 0x00FFFFFFu) | alpha;
+        if (skin)
+            skin[i].color = (skin[i].color & 0x00FFFFFFu) | alpha;
     }
+
+    WritePaletteLook((int)(&piece - mPieces.Data()));
 }
 
 // A piece split off a burning one burns on from where its parent was
@@ -3171,23 +3352,21 @@ void Castle::CarryFire(const Piece& parent, int index)
 // The pieces' shader gets the time of the glowing coal and where the char tile is
 void Castle::UpdateBurnMaterial()
 {
-    Ref<Material> material = SceneLighting::GetPieceMaterial();
-    if (!material)
-        return;
-
-    auto param = DynamicCast<ShaderParamFloatVector>(material->GetShaderParam("u_burn"));
-    if (!param)
-        return;
-
     RectF strip = SceneLighting::GetTextureRect(texture);
     int charTile = materials.Count() > M::Timber && materials[M::Timber].charTile >= 0 ? materials[M::Timber].charTile : 10;
-
     Vector<float> values = {
         mTime, strip.left, (strip.right - strip.left)/(float)kTiles, (float)charTile,
         strip.bottom, strip.top - strip.bottom, emberGlow, 0.0f };
 
-    param->SetValue(values);
-    material->InvalidateHash();
+    for (const Ref<Material>& material : { SceneLighting::GetPieceMaterial(), SceneLighting::GetPiecePlainMaterial() })
+    {
+        auto param = material ? DynamicCast<ShaderParamFloatVector>(material->GetShaderParam("u_burn")) : nullptr;
+        if (!param)
+            continue;
+
+        param->SetValue(values);
+        material->InvalidateHash();
+    }
 }
 
 void Castle::SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale)
@@ -3378,7 +3557,9 @@ void Castle::RetilePiece(Piece& piece, int tile)
     float shiftV = mTiles[(size_t)tile].bottom - mTiles[(size_t)piece.tile].bottom;
     piece.tile = tile;
 
-    Vertex* vertices = mChunks[piece.chunk].mesh->GetVertices<Vertex>() + piece.meshOffset;
+    Mesh* mesh = mChunks[piece.chunk].mesh.Get();
+    Vertex* vertices = mesh->GetVertices<Vertex>() + piece.meshOffset;
+    Vertex* skin = piece.skinMeshOffset >= 0 && mSkinMesh ? mSkinMesh->GetVertices<Vertex>() + piece.skinMeshOffset : nullptr;
     for (int i = 0; i < piece.vertexCount; i++)
     {
         PieceVertex& source = mVertices[(size_t)(piece.sourceVertex + i)];
@@ -3386,7 +3567,14 @@ void Castle::RetilePiece(Piece& piece, int tile)
         source.uv.y += shiftV;
         vertices[i].tu = source.uv.x;
         vertices[i].tv = source.uv.y;
+        if (skin)
+        {
+            skin[i].tu = source.uv.x;
+            skin[i].tv = source.uv.y;
+        }
     }
+
+    mesh->OnChanged();
 }
 
 int Castle::GrabAround(b3BodyId holder, b3BodyId body, const Vec3F& point, float radius, int count, std::vector<b3JointId>& joints)
@@ -3506,10 +3694,13 @@ void Castle::TintPiece(int index, const Color4& tint, float amount)
     UInt keep = 256 - mix;
     UInt tintAbgr = tint.ABGR();
 
-    Vertex* vertices = mChunks[piece.chunk].mesh->GetVertices<Vertex>() + piece.meshOffset;
+    bool skinned = piece.skinMeshOffset >= 0 && mSkinMesh;
+    Mesh* mesh = skinned ? mSkinMesh.Get() : mChunks[piece.chunk].mesh.Get();
+    Vertex* vertices = mesh->GetVertices<Vertex>() + (skinned ? piece.skinMeshOffset : piece.meshOffset);
     for (int i = 0; i < piece.vertexCount; i++)
     {
-        UInt own = Darken(mVertices[(size_t)(piece.sourceVertex + i)].color, piece.shade);
+        UInt source = mVertices[(size_t)(piece.sourceVertex + i)].color;
+        UInt own = skinned ? Darken(source, piece.shade) : source;
         UInt result = own & 0xFF000000;
         for (int shift = 0; shift < 24; shift += 8)
         {
@@ -3519,6 +3710,9 @@ void Castle::TintPiece(int index, const Color4& tint, float amount)
 
         vertices[i].color = result;
     }
+
+    if (!skinned)
+        mesh->OnChanged();
 }
 
 void Castle::FindPieces(const Vec3F& center, float radius, Vector<int>& pieces) const
@@ -3963,6 +4157,7 @@ void Castle::BuildTerrain()
 
             patch->vertexCount = (UInt)(width*height);
             patch->polyCount = (UInt)((width - 1)*(height - 1)*2);
+            patch->SetPersistent(true);
             mTerrainPatches.Add(patch);
             mTerrainPatchBounds.Add(bounds);
         }
@@ -4201,6 +4396,7 @@ void Castle::BuildDecor()
 
         mesh->vertexCount = (UInt)vertices.size();
         mesh->polyCount = (UInt)(vertices.size()/3);
+        mesh->SetPersistent(true);
         mDecorMeshes.Add(mesh);
         if (casters)
             mDecorCasters = mDecorMeshes.Count();
@@ -4371,6 +4567,7 @@ void Castle::BuildWater()
 
     mWaterMesh->vertexCount = (UInt)vertices.size();
     mWaterMesh->polyCount = (UInt)(indexes.size()/3);
+    mWaterMesh->SetPersistent(true);
 }
 
 void Castle::SetQuality(int quality)

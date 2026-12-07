@@ -136,8 +136,6 @@ namespace SceneLighting
     bool IsGroundDetailed();
     int  GetShadowMapSize();
     int  GetShadowSamples();
-    bool IsBloomOn();
-    bool IsOcclusionOn();
 
     // Where the 3D camera looked from in the last frame
     void SetViewPoint(const Vec3F& point);
@@ -147,20 +145,29 @@ namespace SceneLighting
     // view are not sent to draw
     bool IsVisible(const AABB& box);
 
-    // The G-buffer material of the castle pieces: the char and the glowing coal of the burning wood. Null while
-    // the lighting has not made it or its shader is not there; the pieces are drawn the engine's way then
+    // The lit material of the castle pieces placed by the vertex data (their vertices in the space of their bodies):
+    // the char and the glowing coal of the burning wood. Null while the scene pass has not made it
     void SetPieceMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPieceMaterial();
 
-    // The G-buffer material of the ground with its painted details; null when it is not there
+    // The same for pieces whose vertices are in the world: the debris, the bending members of steel
+    void SetPiecePlainMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPiecePlainMaterial();
+
+    // The material of the castle pieces placed by the vertex data into the shadow map; null when it is not there
+    void SetPieceShadowMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPieceShadowMaterial();
+
+    // The lit material of the ground with its painted details; null when it is not there
     void SetTerrainMaterial(const Ref<Material>& material);
     const Ref<Material>& GetTerrainMaterial();
 
-    // The G-buffer material of the water: its shallowness and flow for the lighting; null when it is not there
+    // The lit material of the water: ripples, the sky's reflection, the sparkles, the foam; null when it is not there
     void SetWaterMaterial(const Ref<Material>& material);
     const Ref<Material>& GetWaterMaterial();
 
-    // Compiles a shader from the text of the asset; null and a line in the log when it fails
+    // Compiles a shader from the text of the asset; null and a line in the log when it fails. A line
+    // `#include "Name.fsh"` takes in the text of Shaders/Name.fsh (its Metal twin on Metal)
     Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type);
 
     // Returns the part of its texture the image takes, in texture coordinates: the whole of it for a

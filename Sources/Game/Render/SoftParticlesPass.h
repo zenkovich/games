@@ -17,18 +17,13 @@ namespace o2
 
 class ParticleLook;
 
-// Draws the particles of the 3D scene over the lit frame, which has no depth of its own: every particle
-// reads the world position the G-buffer holds under it and is hidden behind the surfaces nearer to the
-// camera, fading softly where it crosses them. Emitters go from the farthest to the nearest, the particles
-// of a blended one too; a ParticleLook on the emitter's actor sets additive blending, a flipbook sheet and
-// stretching. Without the G-buffer or the shader the particles are drawn over everything, as before
+// Draws the particles of the 3D scene into the frame of the scene, tested against its depth and graded like it, faded
+// near the camera. Emitters go from the farthest to the nearest, the particles of a blended one too; a ParticleLook on
+// the emitter's actor sets additive blending, a flipbook sheet and stretching
 class SoftParticlesPass: public RenderPass
 {
 public:
-    float softness = 40.0f;  // Softness of the emitters without a ParticleLook, world units @SERIALIZABLE @EDITOR_PROPERTY
-    bool  flipY = false;     // Reads the G-buffer upside down @SERIALIZABLE @EDITOR_PROPERTY
     bool  sortParticles = true; // Sorts the particles of the blended emitters from far to near @SERIALIZABLE @EDITOR_PROPERTY
-    int   debugView = 0;     // 1 shows the fade: green seen, red hidden @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<BinaryAsset> vertexShader;   // GLSL text @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> fragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
@@ -59,12 +54,14 @@ protected:
         bool operator==(const Item& other) const { return false; }
     };
 
-    Ref<Material> mSoftBlend; // With the G-buffer test
+    Ref<Material> mSoftBlend; // Faded near the camera and graded
     Ref<Material> mSoftAdd;
-    Ref<Material> mPlainBlend; // Without it, when the shader is not there
+    Ref<Material> mPlainBlend; // The engine's ones, when the shader is not there
     Ref<Material> mPlainAdd;
     Ref<ShaderParamFloatVector> mSoftBlendParams;
     Ref<ShaderParamFloatVector> mSoftAddParams;
+    Ref<ShaderParamFloatVector> mSoftBlendGrade;
+    Ref<ShaderParamFloatVector> mSoftAddGrade;
     bool mSoftFailed = false;
     bool mPlainFailed = false;
     float mLogTime = 0.0f;
@@ -92,10 +89,7 @@ CLASS_BASES_META(SoftParticlesPass)
 END_META;
 CLASS_FIELDS_META(SoftParticlesPass)
 {
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(40.0f).NAME(softness);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(flipY);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(sortParticles);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(debugView);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
     FIELD().PROTECTED().NAME(mSoftBlend);
@@ -104,6 +98,8 @@ CLASS_FIELDS_META(SoftParticlesPass)
     FIELD().PROTECTED().NAME(mPlainAdd);
     FIELD().PROTECTED().NAME(mSoftBlendParams);
     FIELD().PROTECTED().NAME(mSoftAddParams);
+    FIELD().PROTECTED().NAME(mSoftBlendGrade);
+    FIELD().PROTECTED().NAME(mSoftAddGrade);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mSoftFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPlainFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mLogTime);

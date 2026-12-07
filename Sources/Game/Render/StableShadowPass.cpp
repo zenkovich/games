@@ -18,7 +18,7 @@ StableShadowPass::StableShadowPass()
 StableShadowPass::StableShadowPass(const StableShadowPass& other):
     ShadowMapPass(other), sizeStep(other.sizeStep), casterReach(other.casterReach),
     redrawEveryFrame(other.redrawEveryFrame), dirtyInterval(other.dirtyInterval), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
-    fragmentShader(other.fragmentShader)
+    fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader)
 {
     mLightViewProj.Resize(16);
 }
@@ -152,6 +152,14 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
     mScaleParam->SetValue(mDepthScale);
     mMaterial->InvalidateHash();
 
+    EnsurePieceMaterial();
+    if (mPieceMaterial)
+    {
+        mPieceAxisParam->SetValue({ mDirection.x, mDirection.y, mDirection.z, mDepthNear });
+        mPieceScaleParam->SetValue(mDepthScale);
+        mPieceMaterial->InvalidateHash();
+    }
+
     RenderPassContext casters = context;
     casters.camera = camera;
     casters.fillBackground = false;
@@ -225,6 +233,10 @@ bool StableShadowPass::EnsureMaterial()
         }
     }
 
+    // The map is drawn in one pass and only its color is read
+    if (mShadowMap && mShadowMap->IsDepthKept())
+        mShadowMap->SetDepthKept(false);
+
     if (mShadowMap && mShadowMap->GetFilter() != Texture::Filter::Nearest)
     {
         mShadowMap->SetFilter(Texture::Filter::Nearest);
@@ -264,6 +276,35 @@ bool StableShadowPass::PatchEngineMaterial()
     mPatched = true;
     mDrawn = false;
     return true;
+}
+void StableShadowPass::EnsurePieceMaterial()
+{
+    if (mPieceMaterial || mPieceFailed)
+        return;
+
+    mPieceFailed = true;
+    auto vertex = SceneLighting::CompileShader(pieceVertexShader, Shader::Type::Vertex);
+    auto fragment = vertex ? SceneLighting::CompileShader(pieceFragmentShader, Shader::Type::Fragment) : nullptr;
+    if (!fragment)
+        return;
+
+    auto material = mmake<Material>();
+    material->SetVertexShader(vertex);
+    material->SetFragmentShader(fragment);
+    material->SetColorAttachmentFormats({ TextureFormat::R16G16B16A16F });
+    mPieceAxisParam = mmake<ShaderParamFloatVector>("u_shadowAxis", Vector<float>({ 0.0f, 0.0f, -1.0f, 0.0f }));
+    mPieceScaleParam = mmake<ShaderParamFloat>("u_shadowScale", 1.0f);
+    material->AddParam(mPieceAxisParam);
+    material->AddParam(mPieceScaleParam);
+    if (!material->Build())
+    {
+        o2Debug.LogError("StableShadowPass: the depth shaders of the pieces are not linked, the pieces cast no shadows");
+        return;
+    }
+
+    mPieceMaterial = material;
+    SceneLighting::SetPieceShadowMaterial(material);
+    mPieceFailed = false;
 }
 // --- META ---
 

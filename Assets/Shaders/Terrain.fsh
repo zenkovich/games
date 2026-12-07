@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 
-// The G-buffer of the ground: the colors of its vertices tell grass, trodden dirt and rock apart, and each is painted
+// The ground lit: the colors of its vertices tell grass, trodden dirt and rock apart, and each is painted
 // with its tile of the ground atlas in world space - two scales of the grass blended by a big noise so it never
 // repeats, lush and dry patches, mottled dirt, rock along the slopes, sand and wet soil at the water, a cobbled road
 // from the field to the gate and on to the heart of the castle. The web has no mip-maps: every tile keeps its smaller
@@ -17,25 +17,12 @@ uniform vec4 u_ground[5]; // [0] x - strength of the details, y - flowers, z - w
                           // [2] xy - start of the road, zw - the gate; [3] xy - end of the road, z - its width,
                           //     w - world units of a grass tile; [4] rgb - tint of the grass
 
-layout(location = 0) out vec4 o_albedo;
-layout(location = 1) out vec4 o_normal;
-layout(location = 2) out vec4 o_position;
+out vec4 o_color;
 
 const float kTile = 512.0;
 const vec2 kAtlas = vec2(2048.0, 1024.0);
 
-float hash(vec2 p)
-{
-    return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453);
-}
-
-float noise(vec2 p)
-{
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f*f*(3.0 - 2.0*f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+#include "ForwardLight.fsh"
 
 // A round spot in some of the cells: x - how much of the spot covers the point, y - the random of its cell
 vec2 spots(vec2 p, float chance, float size)
@@ -89,11 +76,9 @@ void main()
     float strength = u_ground[0].x;
     vec3 normal = normalize(v_normal);
 
-    o_normal = vec4(normal, 1.0);
-    o_position = vec4(v_worldPos, 1.0);
     if (strength <= 0.0)
     {
-        o_albedo = vec4(color, 1.0);
+        o_color = vec4(litSurface(color, normal, v_worldPos, 0.0, 0.0, false), 1.0);
         return;
     }
 
@@ -205,5 +190,5 @@ void main()
         albedo *= 1.0 - (1.0 - smoothstep(-4.0, 16.0, height))*0.35;
     }
 
-    o_albedo = vec4(albedo, 1.0);
+    o_color = vec4(litSurface(albedo, normal, v_worldPos, 0.0, 0.0, false), 1.0);
 }

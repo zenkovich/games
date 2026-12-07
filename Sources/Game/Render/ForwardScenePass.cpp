@@ -1,0 +1,581 @@
+#include "o2/stdafx.h"
+#include "ForwardScenePass.h"
+
+#include "Debug/PerfMeter.h"
+#include "Render/SceneLighting.h"
+#include "Render/StableShadowPass.h"
+#include "o2/Integration.h"
+#include "o2/Render/Pipeline/RenderPipeline.h"
+#include "o2/Render/Pipeline/ScenePasses.h"
+#include "o2/Render/Render.h"
+#include "o2/Render/Resources/RenderGeometry.h"
+#include "o2/Scene/CameraActor.h"
+#include "o2/Scene/SceneDrawableCategory.h"
+#include "o2/Utils/System/Time/Time.h"
+
+#include <cmath>
+
+namespace
+{
+    // The lighting every lit material gets each frame: the name and the count of its float4
+    const char* const kLightNames[] = { "u_sun", "u_skyLight", "u_shadowVP", "u_shadow", "u_view", "u_aim", "u_misc",
+                                        "u_glow", "u_extra", "u_look", "u_scorch", "u_grade" };
+    const int kLightSizes[] = { 2, 2, 4, 3, 2, 3, 2, SceneLighting::maxGlows*3, 3, 2, SceneLighting::maxScorches*2, 5 };
+    const int kLightCount = sizeof(kLightSizes)/sizeof(kLightSizes[0]);
+
+    enum Light { Sun, SkyLight, ShadowVP, Shadow, View, Aim, Misc, Glow, Extra, Look, Scorch, Grade };
+
+    Ref<ShaderParamFloatVector> AddVector(const Ref<Material>& material, const String& name, int vectors)
+    {
+        Vector<float> values;
+        values.Resize(vectors*4);
+        for (int i = 0; i < values.Count(); i++)
+            values[i] = 0.0f;
+
+        auto param = mmake<ShaderParamFloatVector>(name, values);
+        material->AddParam(param);
+        return param;
+    }
+
+    void AddColor(Vector<float>& values, const Color4& color, float scale)
+    {
+        values.Add(color.RF()*scale);
+        values.Add(color.GF()*scale);
+        values.Add(color.BF()*scale);
+    }
+
+    void AddPoint(Vector<float>& values, const Vec3F& point)
+    {
+        values.Add(point.x);
+        values.Add(point.y);
+        values.Add(point.z);
+    }
+
+    void FillQuad(const Ref<Mesh>& quad, const Vec2I& size, bool flip)
+    {
+        float halfWidth = (float)size.x*0.5f;
+        float halfHeight = (float)size.y*0.5f;
+        float topV = flip ? 0.0f : 1.0f;
+        float bottomV = 1.0f - topV;
+        UInt white = Color4::White().ABGR();
+
+        Vertex* vertices = quad->GetVertices<Vertex>();
+        vertices[0] = Vertex(-halfWidth, halfHeight, 0.0f, white, 0.0f, topV);
+        vertices[1] = Vertex(halfWidth, halfHeight, 0.0f, white, 1.0f, topV);
+        vertices[2] = Vertex(halfWidth, -halfHeight, 0.0f, white, 1.0f, bottomV);
+        vertices[3] = Vertex(-halfWidth, -halfHeight, 0.0f, white, 0.0f, bottomV);
+
+        VertexIndex* indexes = quad->GetIndexes();
+        const VertexIndex triangles[6] = { 0, 1, 2, 0, 2, 3 };
+        for (int i = 0; i < 6; i++)
+            indexes[i] = triangles[i];
+
+        quad->vertexCount = 4;
+        quad->polyCount = 2;
+    }
+
+    struct DomeIndexes: public RefCounterable
+    {
+        Vector<VertexIndex> indexes;
+    };
+}
+
+ForwardScenePass::ForwardScenePass()
+{}
+
+ForwardScenePass::ForwardScenePass(const ForwardScenePass& other):
+    RenderPass(other), fillColor(other.fillColor), skyColor(other.skyColor), groundColor(other.groundColor),
+    ambient(other.ambient), sunWrap(other.sunWrap), shadowStrength(other.shadowStrength),
+    shadowSoftness(other.shadowSoftness), shadowBias(other.shadowBias), normalOffset(other.normalOffset),
+    rimStrength(other.rimStrength), fogColor(other.fogColor), fogStart(other.fogStart), fogEnd(other.fogEnd),
+    fogMax(other.fogMax), horizonFogStart(other.horizonFogStart), horizonFogEnd(other.horizonFogEnd),
+    groundNoise(other.groundNoise), groundNoiseScale(other.groundNoiseScale), cloudShadows(other.cloudShadows),
+    cloudSize(other.cloudSize), cloudSpeed(other.cloudSpeed), specular(other.specular),
+    scorchDarkness(other.scorchDarkness), aimColor(other.aimColor), aimOpacity(other.aimOpacity),
+    aimSpin(other.aimSpin), aimPulse(other.aimPulse), waterColor(other.waterColor), waveSize(other.waveSize),
+    shoreFoam(other.shoreFoam), shadowFlipY(other.shadowFlipY), groundDetail(other.groundDetail),
+    groundFlowers(other.groundFlowers), groundTexture(other.groundTexture), groundTile(other.groundTile),
+    grassTint(other.grassTint), skyTexture(other.skyTexture), hillsTexture(other.hillsTexture),
+    skyHeight(other.skyHeight), skyWraps(other.skyWraps), hillsWraps(other.hillsWraps), hillsRise(other.hillsRise),
+    hillsSink(other.hillsSink), hillsHaze(other.hillsHaze), sunGlow(other.sunGlow), zenith(other.zenith),
+    skyTint(other.skyTint), overcast(other.overcast), overcastColor(other.overcastColor), skyRadius(other.skyRadius),
+    saturation(other.saturation), contrast(other.contrast), brightness(other.brightness),
+    shadowTint(other.shadowTint), highlightTint(other.highlightTint), exposure(other.exposure),
+    filmic(other.filmic), lift(other.lift), liftColor(other.liftColor), midTint(other.midTint),
+    midTintStrength(other.midTintStrength), flipFrame(other.flipFrame),
+    surfaceVertexShader(other.surfaceVertexShader), surfaceFragmentShader(other.surfaceFragmentShader),
+    pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
+    terrainFragmentShader(other.terrainFragmentShader), waterFragmentShader(other.waterFragmentShader),
+    skyVertexShader(other.skyVertexShader), skyFragmentShader(other.skyFragmentShader)
+{}
+
+ForwardScenePass::~ForwardScenePass()
+{
+    auto giveBack = [](const LitMaterial& lit, const Ref<Material>& (*get)(), void (*set)(const Ref<Material>&))
+    {
+        if (lit.material && get() == lit.material)
+            set(nullptr);
+    };
+
+    giveBack(mPiece, SceneLighting::GetPieceMaterial, SceneLighting::SetPieceMaterial);
+    giveBack(mPiecePlain, SceneLighting::GetPiecePlainMaterial, SceneLighting::SetPiecePlainMaterial);
+    giveBack(mTerrain, SceneLighting::GetTerrainMaterial, SceneLighting::SetTerrainMaterial);
+    giveBack(mWater, SceneLighting::GetWaterMaterial, SceneLighting::SetWaterMaterial);
+}
+
+const Vector<float>& ForwardScenePass::GetGrade() const
+{
+    return mGrade;
+}
+
+ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
+                                                        const Vector<String>& samplers, const String& extraParam,
+                                                        int extraVectors, Ref<ShaderParamFloatVector>* extra)
+{
+    LitMaterial lit;
+    auto fragment = vertex ? SceneLighting::CompileShader(fragmentShader, Shader::Type::Fragment) : nullptr;
+    if (!fragment)
+        return lit;
+
+    auto material = mmake<Material>();
+    material->SetVertexShader(vertex);
+    material->SetFragmentShader(fragment);
+
+    TextureSampler shadowSampler;
+    shadowSampler.samplerUniformName = "u_shadowMap";
+    material->AddTextureSampler(shadowSampler);
+    for (auto& name : samplers)
+    {
+        TextureSampler sampler;
+        sampler.samplerUniformName = name;
+        material->AddTextureSampler(sampler);
+    }
+
+    for (int i = 0; i < kLightCount; i++)
+        lit.params.Add(AddVector(material, kLightNames[i], kLightSizes[i]));
+
+    if (extraVectors > 0)
+    {
+        auto param = AddVector(material, extraParam, extraVectors);
+        if (extra)
+            *extra = param;
+    }
+
+    if (!material->Build())
+    {
+        o2Debug.LogError(String("ForwardScenePass: the shader is not linked: ") + fragmentShader->GetPath());
+        lit.params.Clear();
+        return lit;
+    }
+
+    lit.material = material;
+    return lit;
+}
+
+bool ForwardScenePass::EnsureMaterials()
+{
+    if (mSurface.material)
+        return true;
+
+    if (mFailed)
+        return false;
+
+    mFailed = true;
+    auto surfaceVertex = SceneLighting::CompileShader(surfaceVertexShader, Shader::Type::Vertex);
+    auto pieceVertex = SceneLighting::CompileShader(pieceVertexShader, Shader::Type::Vertex);
+
+    mSurface = MakeLit(surfaceVertex, surfaceFragmentShader, {}, String(), 0, nullptr);
+    mPiece = MakeLit(pieceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
+    mPiecePlain = MakeLit(surfaceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
+    mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex" }, "u_ground", 5, &mGroundParam);
+    mWater = MakeLit(surfaceVertex, waterFragmentShader, {}, String(), 0, nullptr);
+    if (!mSurface.material)
+        return false;
+
+    if (mTerrain.material && groundTexture)
+    {
+        TextureRef texture = groundTexture->GetTextureSource().texture;
+        if (texture)
+        {
+            mTerrain.material->SetSamplerTextureOverride("u_groundTex", texture);
+            mGroundBound = true;
+        }
+    }
+
+    auto skyVertex = SceneLighting::CompileShader(skyVertexShader, Shader::Type::Vertex);
+    auto skyFragment = skyVertex ? SceneLighting::CompileShader(skyFragmentShader, Shader::Type::Fragment) : nullptr;
+    if (skyFragment)
+    {
+        auto sky = mmake<Material>();
+        sky->SetVertexShader(skyVertex);
+        sky->SetFragmentShader(skyFragment);
+
+        TextureSampler hills;
+        hills.samplerUniformName = "u_hillsTex";
+        sky->AddTextureSampler(hills);
+        mSkyParam = AddVector(sky, "u_sky", 8);
+        mSkyGradeParam = AddVector(sky, "u_grade", 5);
+        if (sky->Build())
+            mSky = sky;
+        else
+            o2Debug.LogError("ForwardScenePass: the sky shader is not linked");
+    }
+
+    mBlank = TextureRef(Vec2I(1, 1), TextureFormat::R16G16B16A16F, Texture::Usage::RenderTarget);
+    mFrameQuad = mmake<Mesh>(TextureRef(), 4, 2);
+
+    SceneLighting::SetPieceMaterial(mPiece.material);
+    SceneLighting::SetPiecePlainMaterial(mPiecePlain.material);
+    SceneLighting::SetTerrainMaterial(mTerrain.material);
+    SceneLighting::SetWaterMaterial(mWater.material);
+
+    mFailed = false;
+    return true;
+}
+
+void ForwardScenePass::UpdateValues(RenderPassContext& context)
+{
+    mValues.Resize(kLightCount);
+    for (auto& values : mValues)
+        values.Clear();
+
+    auto sun = StableShadowPass::FindSun();
+    Vec3F toSun(0.3f, -0.5f, 0.8f);
+    Color4 sunColor = Color4::White();
+    float sunIntensity = 0.0f;
+    if (sun)
+    {
+        toSun = sun->GetWorldDirection()*-1.0f;
+        sunColor = sun->GetColor();
+        sunIntensity = sun->GetIntensity();
+    }
+
+    toSun = toSun.Normalized();
+    AddPoint(mValues[Sun], toSun);
+    mValues[Sun].Add(sunWrap);
+    AddColor(mValues[Sun], sunColor, sunIntensity);
+    mValues[Sun].Add(0.0f);
+
+    AddColor(mValues[SkyLight], skyColor, ambient);
+    mValues[SkyLight].Add(0.0f);
+    AddColor(mValues[SkyLight], groundColor, ambient);
+    mValues[SkyLight].Add(rimStrength);
+
+    Ref<StableShadowPass> shadows = context.pipeline ? context.pipeline->GetPass<StableShadowPass>() : nullptr;
+    bool hasShadows = shadows && shadows->IsReady();
+    if (hasShadows)
+    {
+        mValues[ShadowVP] = shadows->GetLightViewProj();
+
+        float texel = shadows->GetTexelSize();
+        float mapTexel = 1.0f/(float)Math::Max(shadows->GetMapSize(), 1);
+        AddPoint(mValues[Shadow], shadows->GetDirection());
+        mValues[Shadow].Add(shadows->GetDepthNear());
+        mValues[Shadow].Add(shadows->GetDepthScale());
+        mValues[Shadow].Add(shadowBias*shadows->GetDepthScale());
+        mValues[Shadow].Add(normalOffset*texel);
+        mValues[Shadow].Add(shadowSoftness*mapTexel);
+        mValues[Shadow].Add(1.0f);
+        mValues[Shadow].Add(Math::Clamp01(shadowStrength));
+        mValues[Shadow].Add(shadowFlipY ? 1.0f : 0.0f);
+        mValues[Shadow].Add((float)SceneLighting::GetShadowSamples());
+    }
+    else
+    {
+        mValues[ShadowVP].Resize(16);
+        mValues[Shadow].Resize(12);
+        for (auto& value : mValues[ShadowVP])
+            value = 0.0f;
+
+        for (auto& value : mValues[Shadow])
+            value = 0.0f;
+
+        mValues[Shadow][4] = 1.0f;
+    }
+
+    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
+    SceneLighting::SetViewPoint(camera);
+    AddPoint(mValues[View], camera);
+    mValues[View].Add(fogStart);
+    AddColor(mValues[View], fogColor, 1.0f);
+    mValues[View].Add(fogEnd);
+
+    const SceneLighting::AimMark& mark = SceneLighting::GetAimMark();
+    AddPoint(mValues[Aim], mark.point);
+    mValues[Aim].Add(Math::Max(mark.radius, 1.0f));
+    AddPoint(mValues[Aim], mark.direction.Normalized());
+    mValues[Aim].Add(Math::Max(mark.depth, 1.0f));
+    AddColor(mValues[Aim], aimColor, 1.0f);
+    mValues[Aim].Add(mark.visible ? aimOpacity : 0.0f);
+
+    mValues[Misc] = { o2Time.GetApplicationTime(), 0.0f, groundNoise, Math::Max(groundNoiseScale, 1.0f),
+                      fogMax, aimSpin, aimPulse, 0.0f };
+
+    SceneLighting::Glow glows[SceneLighting::maxGlows];
+    int glowsCount = SceneLighting::CollectGlows(glows, SceneLighting::maxGlows);
+    for (int i = 0; i < SceneLighting::maxGlows; i++)
+    {
+        bool used = i < glowsCount;
+        AddPoint(mValues[Glow], used ? glows[i].position : Vec3F());
+        mValues[Glow].Add(used ? Math::Max(glows[i].radius, 1.0f) : 1.0f);
+        AddColor(mValues[Glow], used ? glows[i].color : Color4::Black(), used ? glows[i].intensity : 0.0f);
+        mValues[Glow].Add(0.0f);
+        mValues[Glow].Add(used ? glows[i].start : 0.0f);
+        mValues[Glow].Add(used ? glows[i].duration : 1.0f);
+        mValues[Glow].Add(0.0f);
+        mValues[Glow].Add(0.0f);
+    }
+
+    float level = 0.0f;
+    bool water = SceneLighting::GetWater(level);
+    mValues[Extra] = { level, water ? 1.0f : 0.0f, 0.0f, Math::Max(waveSize, 1.0f), 0.0f, 0.0f, 0.0f, 0.0f };
+    AddColor(mValues[Extra], waterColor, 1.0f);
+    mValues[Extra].Add(0.0f);
+
+    mValues[Look] = { cloudShadows, 1.0f/Math::Max(cloudSize, 1.0f), cloudSpeed.x, cloudSpeed.y, specular, shoreFoam,
+                      horizonFogStart, Math::Max(horizonFogEnd, horizonFogStart + 1.0f) };
+
+    SceneLighting::Scorch scorches[SceneLighting::maxScorches];
+    int scorchesCount = SceneLighting::CollectScorches(scorches, SceneLighting::maxScorches);
+    for (int i = 0; i < SceneLighting::maxScorches; i++)
+    {
+        bool used = i < scorchesCount;
+        AddPoint(mValues[Scorch], used ? scorches[i].position : Vec3F());
+        mValues[Scorch].Add(used ? scorches[i].radius : 0.0f);
+        mValues[Scorch].Add(used ? scorches[i].strength*scorchDarkness : 0.0f);
+        mValues[Scorch].Add(used ? scorches[i].seed : 0.0f);
+        mValues[Scorch].Add(0.0f);
+        mValues[Scorch].Add(0.0f);
+    }
+
+    mGrade = { exposure, Math::Clamp01(filmic), Math::Clamp01(lift), saturation,
+               shadowTint.RF(), shadowTint.GF(), shadowTint.BF(), brightness,
+               highlightTint.RF(), highlightTint.GF(), highlightTint.BF(), contrast,
+               midTint.RF(), midTint.GF(), midTint.BF(), Math::Clamp01(midTintStrength),
+               liftColor.RF(), liftColor.GF(), liftColor.BF(), 0.0f };
+    mValues[Grade] = mGrade;
+}
+
+void ForwardScenePass::Apply(const LitMaterial& lit, const TextureRef& shadowMap)
+{
+    if (!lit.material)
+        return;
+
+    for (int i = 0; i < kLightCount && i < lit.params.Count(); i++)
+        lit.params[i]->SetValue(mValues[i]);
+
+    lit.material->SetSamplerTextureOverride("u_shadowMap", shadowMap);
+    lit.material->InvalidateHash();
+}
+
+void ForwardScenePass::UpdateCastleParams()
+{
+    if (!mTerrain.material || !mGroundParam)
+        return;
+
+    // The low quality keeps the plain ground: the details cost the most on the weakest phones
+    float detail = SceneLighting::GetQuality() > 0 ? groundDetail : 0.0f;
+    float level = 0.0f;
+    bool water = SceneLighting::GetWater(level);
+    Vec2F start, gate, end;
+    float road = SceneLighting::GetRoad(start, gate, end);
+    RectF rect = SceneLighting::GetTextureRect(groundTexture);
+    bool textured = groundTexture && mGroundBound && detail > 0.0f;
+    mGroundParam->SetValue({ detail, groundFlowers, water ? level : -1e6f, textured ? 1.0f : 0.0f,
+                             rect.left, rect.top, rect.right, rect.bottom,
+                             start.x, start.y, gate.x, gate.y,
+                             end.x, end.y, road, Math::Max(groundTile, 10.0f),
+                             grassTint.RF(), grassTint.GF(), grassTint.BF(), SceneLighting::IsGroundDetailed() ? 1.0f : 0.0f });
+}
+
+void ForwardScenePass::OpenFrame()
+{
+    mFrameOpen = false;
+
+    // The screen's resolution is in points on dense screens: the frame counts the target's pixels
+    Vec2I target = o2Render.GetCurrentResolution();
+    TextureRef current = o2Render.GetRenderTexture();
+    float density = current ? 1.0f : Math::Max(o2Integration.GetGraphicsScale(), 1.0f);
+    Vec2I pixels = current ? current->GetSize() : Vec2I((int)((float)target.x*density), (int)((float)target.y*density));
+    float scale = Math::Clamp(SceneLighting::GetRenderScale(pixels), 0.25f, 1.0f);
+    if (scale > 0.999f || target.x < 2 || target.y < 2)
+        return;
+
+    Vec2I size(Math::Max(2, (int)((float)pixels.x*scale)), Math::Max(2, (int)((float)pixels.y*scale)));
+    if (!mFrame || mFrame->GetSize() != size)
+    {
+        mFrame = TextureRef(size, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
+        if (mFrame)
+            mFrame->SetDepthKept(false);
+    }
+
+    if (!mFrame)
+        return;
+
+    o2Render.PushRenderTargets({ mFrame });
+    mFrameOpen = true;
+}
+
+void ForwardScenePass::PresentFrame(RenderPassContext& context)
+{
+    if (!mFrameOpen)
+        return;
+
+    mFrameOpen = false;
+    o2Render.PopRenderTargets();
+
+    Vec2I size = o2Render.GetCurrentResolution();
+    FillQuad(mFrameQuad, size, flipFrame);
+    mFrameQuad->SetTexture(mFrame);
+
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+    o2Render.SetOverrideMaterial(nullptr);
+    o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+    mFrameQuad->Draw();
+    o2Render.SetCamera(context.camera);
+    o2Render.SetOverrideMaterial(previousOverride);
+}
+
+void ForwardScenePass::BuildDome()
+{
+    const float elevations[] = { -20.0f, -10.0f, -5.0f, -2.5f, -1.0f, 0.0f, 1.0f, 2.0f, 3.5f, 5.0f, 7.0f, 9.0f, 12.0f,
+                                 16.0f, 20.0f, 26.0f, 33.0f, 41.0f, 50.0f, 62.0f, 75.0f, 90.0f };
+    const int rings = sizeof(elevations)/sizeof(elevations[0]);
+    const int segments = 96;
+
+    mDome = mmake<RenderGeometry>();
+    mDome->persistent = true;
+    UInt white = Color4::White().ABGR();
+    for (int r = 0; r < rings; r++)
+    {
+        float elevation = Math::Deg2rad(elevations[r]);
+        for (int s = 0; s <= segments; s++)
+        {
+            float heading = (float)s/(float)segments*Math::PI()*2.0f;
+            Vec3F direction(std::sin(heading)*std::cos(elevation), std::cos(heading)*std::cos(elevation), std::sin(elevation));
+            Vertex vertex(direction.x, direction.y, direction.z, white, (float)s/(float)segments, elevations[r]);
+            vertex.nx = direction.x;
+            vertex.ny = direction.y;
+            vertex.nz = direction.z;
+            mDome->vertices.Add(vertex);
+        }
+    }
+
+    auto indexes = mmake<DomeIndexes>();
+    for (int r = 0; r + 1 < rings; r++)
+    {
+        for (int s = 0; s < segments; s++)
+        {
+            VertexIndex a = (VertexIndex)(r*(segments + 1) + s), b = a + 1;
+            VertexIndex c = a + (VertexIndex)(segments + 1), d = c + 1;
+            indexes->indexes.Add(a);
+            indexes->indexes.Add(c);
+            indexes->indexes.Add(b);
+            indexes->indexes.Add(b);
+            indexes->indexes.Add(c);
+            indexes->indexes.Add(d);
+        }
+    }
+
+    mDome->indexes = indexes->indexes.Data();
+    mDome->trianglesCount = (UInt)(indexes->indexes.Count()/3);
+    mDome->indexesOwner = indexes;
+    mDome->OnChanged();
+}
+
+void ForwardScenePass::DrawSky(RenderPassContext& context)
+{
+    if (!mSky || !skyTexture || !hillsTexture || context.camera.projection != Camera::Projection::Perspective)
+        return;
+
+    TextureRef sky = skyTexture->GetTextureSource().texture;
+    TextureRef hills = hillsTexture->GetTextureSource().texture;
+    if (!sky || !hills)
+        return;
+
+    if (!mDome)
+        BuildDome();
+
+    if (!mSkyBound)
+    {
+        mSky->SetSamplerTextureOverride("u_hillsTex", hills);
+        mSkyBound = true;
+    }
+
+    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
+    Vec3F toSun(-0.5f, -0.3f, 0.8f);
+    if (auto sun = StableShadowPass::FindSun())
+        toSun = sun->GetWorldDirection()*-1.0f;
+
+    RectF rect = SceneLighting::GetTextureRect(skyTexture);
+    mSkyParam->SetValue({
+        camera.x, camera.y, camera.z, skyRadius,
+        toSun.x, toSun.y, toSun.z, sunGlow,
+        fogColor.RF(), fogColor.GF(), fogColor.BF(), Math::Max(skyHeight, 1.0f),
+        Math::Max(skyWraps, 1.0f), Math::Max(hillsWraps, 1.0f), hillsRise, hillsSink,
+        zenith.RF(), zenith.GF(), zenith.BF(), hillsHaze,
+        rect.left, rect.top, rect.right, rect.bottom,
+        skyTint.RF(), skyTint.GF(), skyTint.BF(), Math::Clamp01(overcast),
+        overcastColor.RF(), overcastColor.GF(), overcastColor.BF(), 0.0f });
+    mSkyGradeParam->SetValue(mGrade);
+    mSky->InvalidateHash();
+
+    // Only where nothing stands in front of it
+    o2Render.SetDepthTestEnabled(true, false);
+    o2Render.DrawGeometry(mDome, mSky, sky);
+    o2Render.SetDepthTestEnabled(true);
+}
+
+void ForwardScenePass::Execute(RenderPassContext& context)
+{
+    PerfMeter::SceneDrawStart();
+    if (!Render::IsSingletonInitialzed() || !EnsureMaterials())
+        return;
+
+    UpdateValues(context);
+    UpdateCastleParams();
+
+    // The scene, its particles and the interface are drawn into the screen in one pass: its depth is not stored
+    o2Render.SetBackBufferDepthKept(false);
+
+    Ref<StableShadowPass> shadows = context.pipeline ? context.pipeline->GetPass<StableShadowPass>() : nullptr;
+    TextureRef shadowMap = shadows && shadows->IsReady() ? shadows->GetShadowMap() : mBlank;
+    Apply(mSurface, shadowMap);
+    Apply(mPiece, shadowMap);
+    Apply(mPiecePlain, shadowMap);
+    Apply(mTerrain, shadowMap);
+    Apply(mWater, shadowMap);
+
+    OpenFrame();
+    o2Render.Clear(fillColor);
+    o2Render.SetCamera(context.camera);
+    o2Render.SetDepthTestEnabled(true);
+
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+    o2Render.SetOverrideMaterial(mSurface.material);
+
+    // Raw albedo: the meshes that would bake the lighting into their colors leave it to the shaders
+    bool rawAlbedo = ScenePassFilters::IsRawAlbedoMode();
+    ScenePassFilters::SetRawAlbedoMode(true);
+    {
+        ScenePassCategoryScope scope(SceneDrawableCategory::Scene3D);
+        Scene3DForwardPass::DrawScene3DContent(context, false);
+    }
+    ScenePassFilters::SetRawAlbedoMode(rawAlbedo);
+    o2Render.SetOverrideMaterial(previousOverride);
+
+    DrawSky(context);
+    o2Render.SetDepthTestEnabled(false);
+}
+
+void FrameScalePass::Execute(RenderPassContext& context)
+{
+    if (auto forward = context.pipeline ? context.pipeline->GetPass<ForwardScenePass>() : nullptr)
+        forward->PresentFrame(context);
+}
+// --- META ---
+
+DECLARE_CLASS(ForwardScenePass, ForwardScenePass);
+
+DECLARE_CLASS(FrameScalePass, FrameScalePass);
+// --- END META ---

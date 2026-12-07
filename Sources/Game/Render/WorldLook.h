@@ -40,7 +40,6 @@ public:
     Color4 grassTint = Color4(255, 255, 255, 255);       // Multiplies the grass of the ground @SERIALIZABLE
     Color4 foliage = Color4(86, 138, 62, 255);           // Leaves of the trees and the bushes @SERIALIZABLE
     Color4 foliageAlt = Color4(122, 156, 70, 255);       // ... of some of them @SERIALIZABLE
-    float  bloom = 0.5f;                                 // Glow of the hottest parts @SERIALIZABLE
 
     bool operator==(const LookPreset& other) const { return name == other.name; }
 
@@ -141,7 +140,6 @@ CLASS_FIELDS_META(LookPreset)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(grassTint);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(86, 138, 62, 255)).NAME(foliage);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(122, 156, 70, 255)).NAME(foliageAlt);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.5f).NAME(bloom);
 }
 END_META;
 CLASS_METHODS_META(LookPreset)

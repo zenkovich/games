@@ -1217,42 +1217,19 @@
                                                                         "fragmentShader": {
                                                                             "id": "3c04e97a0a92cf73ff0e04c8daacee4a",
                                                                             "path": "Shaders/ShadowDepth.fsh"
+                                                                        },
+                                                                        "pieceVertexShader": {
+                                                                            "id": "44d68ec329f84ee8b14d8d4f39e4912b",
+                                                                            "path": "Shaders/PieceShadow.vsh"
+                                                                        },
+                                                                        "pieceFragmentShader": {
+                                                                            "id": "2d1e134805394964ad9971e1db6e821b",
+                                                                            "path": "Shaders/PieceShadow.fsh"
                                                                         }
                                                                     }
                                                                 },
                                                                 {
-                                                                    "Type": "PostProcessBeginPass",
-                                                                    "Value": {
-                                                                        "backdrop": {
-                                                                            "id": "67e9e2870d723cb8c864c494e47e10d2",
-                                                                            "path": "Environment/background.png"
-                                                                        },
-                                                                        "fillColor": {
-                                                                            "r": 120,
-                                                                            "g": 190,
-                                                                            "b": 240,
-                                                                            "a": 255
-                                                                        },
-                                                                        "skyShader": {
-                                                                            "id": "6148b4efdde548d087b730f99eac62ec",
-                                                                            "path": "Shaders/Sky.fsh"
-                                                                        },
-                                                                        "skyTexture": {
-                                                                            "id": "fea5a3456740431f915219bde3376ef2",
-                                                                            "path": "Environment/sky_pano.png"
-                                                                        },
-                                                                        "hillsTexture": {
-                                                                            "id": "ccce9d5cf4824fd680f9f3942946af05",
-                                                                            "path": "Environment/hills_pano.png"
-                                                                        }
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "Type": "o2::GBufferPass",
-                                                                    "Value": {}
-                                                                },
-                                                                {
-                                                                    "Type": "SoftLightingPass",
+                                                                    "Type": "ForwardScenePass",
                                                                     "Value": {
                                                                         "skyColor": {
                                                                             "r": 214,
@@ -1293,65 +1270,24 @@
                                                                         "aimOpacity": 0.9,
                                                                         "aimSpin": 1.6,
                                                                         "aimPulse": 1.2,
-                                                                        "flipY": true,
                                                                         "shadowFlipY": true,
-                                                                        "debugView": 0,
-                                                                        "vertexShader": {
-                                                                            "id": "f7e7b167453f34c4437bfff7f4f55548",
-                                                                            "path": "Shaders/SoftLighting.vsh"
-                                                                        },
-                                                                        "fragmentShader": {
-                                                                            "id": "4044607a97abdf14aa2440f03f1bf414",
-                                                                            "path": "Shaders/SoftLighting.fsh"
-                                                                        },
-                                                                        "pieceVertexShader": {
-                                                                            "id": "29f1994fc7ab4117b4760e3e35bca73c",
-                                                                            "path": "Shaders/CastlePieces.vsh"
-                                                                        },
-                                                                        "pieceFragmentShader": {
-                                                                            "id": "e97d8a04c36443079e767d808216046a",
-                                                                            "path": "Shaders/CastlePieces.fsh"
-                                                                        },
-                                                                        "terrainFragmentShader": {
-                                                                            "id": "59dda1aee52643548d09ab6329ea285d",
-                                                                            "path": "Shaders/Terrain.fsh"
-                                                                        },
-                                                                        "waterFragmentShader": {
-                                                                            "id": "f8ffb13aa907418889221afce88ad28a",
-                                                                            "path": "Shaders/Water.fsh"
-                                                                        },
                                                                         "groundTexture": {
                                                                             "id": "ce3e752452cf49a8b2e03e405eefef25",
                                                                             "path": "Terrain/ground_atlas.png"
-                                                                        }
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "Type": "SoftParticlesPass",
-                                                                    "Value": {
-                                                                        "softness": 40.0,
-                                                                        "vertexShader": {
-                                                                            "id": "aa989fc63bfe492eb1a9a93559a0aee0",
-                                                                            "path": "Shaders/SoftParticles.vsh"
                                                                         },
-                                                                        "fragmentShader": {
-                                                                            "id": "af3b377c70484df2a5afedd45232e7dd",
-                                                                            "path": "Shaders/SoftParticles.fsh"
-                                                                        }
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "Type": "PostProcessPass",
-                                                                    "Value": {
-                                                                        "bloomThreshold": 0.35,
-                                                                        "bloomSoftness": 0.3,
-                                                                        "bloomIntensity": 0.5,
-                                                                        "bloomScale": 4.0,
-                                                                        "bloomTint": {
-                                                                            "r": 255,
-                                                                            "g": 214,
-                                                                            "b": 160,
+                                                                        "fillColor": {
+                                                                            "r": 120,
+                                                                            "g": 190,
+                                                                            "b": 240,
                                                                             "a": 255
+                                                                        },
+                                                                        "skyTexture": {
+                                                                            "id": "fea5a3456740431f915219bde3376ef2",
+                                                                            "path": "Environment/sky_pano.png"
+                                                                        },
+                                                                        "hillsTexture": {
+                                                                            "id": "ccce9d5cf4824fd680f9f3942946af05",
+                                                                            "path": "Environment/hills_pano.png"
                                                                         },
                                                                         "saturation": 1.0,
                                                                         "contrast": 1.05,
@@ -1368,16 +1304,56 @@
                                                                             "b": 238,
                                                                             "a": 255
                                                                         },
-                                                                        "flipY": false,
-                                                                        "debugView": 0,
-                                                                        "fragmentShader": {
-                                                                            "id": "09ac818cd43f6f4153a3937273caae4c",
-                                                                            "path": "Shaders/PostProcess.fsh"
+                                                                        "flipFrame": false,
+                                                                        "surfaceVertexShader": {
+                                                                            "id": "c3b880f9b2654d62946624106225508b",
+                                                                            "path": "Shaders/Surface.vsh"
+                                                                        },
+                                                                        "surfaceFragmentShader": {
+                                                                            "id": "ab8be83073b54bceb31f3f4c2b5596f9",
+                                                                            "path": "Shaders/Surface.fsh"
+                                                                        },
+                                                                        "pieceVertexShader": {
+                                                                            "id": "1a2bd5910fb14bffa356caad5d4e6a94",
+                                                                            "path": "Shaders/PieceInstances.vsh"
+                                                                        },
+                                                                        "pieceFragmentShader": {
+                                                                            "id": "e97d8a04c36443079e767d808216046a",
+                                                                            "path": "Shaders/CastlePieces.fsh"
+                                                                        },
+                                                                        "terrainFragmentShader": {
+                                                                            "id": "59dda1aee52643548d09ab6329ea285d",
+                                                                            "path": "Shaders/Terrain.fsh"
+                                                                        },
+                                                                        "waterFragmentShader": {
+                                                                            "id": "f8ffb13aa907418889221afce88ad28a",
+                                                                            "path": "Shaders/Water.fsh"
+                                                                        },
+                                                                        "skyVertexShader": {
+                                                                            "id": "0f3cbcf43fde41f8baa78516ca67ad02",
+                                                                            "path": "Shaders/SkyDome.vsh"
+                                                                        },
+                                                                        "skyFragmentShader": {
+                                                                            "id": "e4cf21667ba649b6b0846d4ede1d7a3c",
+                                                                            "path": "Shaders/SkyDome.fsh"
                                                                         }
                                                                     }
                                                                 },
                                                                 {
-                                                                    "Type": "o2::Scene2DPass",
+                                                                    "Type": "SoftParticlesPass",
+                                                                    "Value": {
+                                                                        "vertexShader": {
+                                                                            "id": "aa989fc63bfe492eb1a9a93559a0aee0",
+                                                                            "path": "Shaders/SoftParticles.vsh"
+                                                                        },
+                                                                        "fragmentShader": {
+                                                                            "id": "af3b377c70484df2a5afedd45232e7dd",
+                                                                            "path": "Shaders/SoftParticles.fsh"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "Type": "FrameScalePass",
                                                                     "Value": {}
                                                                 }
                                                             ]

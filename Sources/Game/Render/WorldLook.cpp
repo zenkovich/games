@@ -1,9 +1,8 @@
 #include "o2/stdafx.h"
 #include "WorldLook.h"
 
-#include "Render/PostProcessPasses.h"
+#include "Render/ForwardScenePass.h"
 #include "Render/SceneLighting.h"
-#include "Render/SoftLightingPass.h"
 #include "Render/StableShadowPass.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
 #include "o2/Scene/Actor.h"
@@ -76,7 +75,6 @@ namespace
         overcast.grassTint = Color4(236, 246, 236, 255);
         overcast.foliage = Color4(78, 120, 66, 255);
         overcast.foliageAlt = Color4(104, 132, 74, 255);
-        overcast.bloom = 0.25f;
         result.Add(overcast);
 
         // The sun low on the right, orange light, violet shadows, a warm sky
@@ -295,48 +293,35 @@ void WorldLook::Push()
     if (!pipeline)
         return;
 
-    auto lighting = pipeline->GetPass<SoftLightingPass>();
-    auto begin = pipeline->GetPass<PostProcessBeginPass>();
-    auto post = pipeline->GetPass<PostProcessPass>();
-    if (!lighting && !begin && !post)
+    auto scene = pipeline->GetPass<ForwardScenePass>();
+    if (!scene)
         return;
 
-    if (lighting)
-    {
-        lighting->skyColor = look.skyLight;
-        lighting->groundColor = look.groundLight;
-        lighting->ambient = look.ambient;
-        lighting->fogColor = look.fogColor;
-        lighting->fogStart = look.fogStart;
-        lighting->fogEnd = look.fogEnd;
-        lighting->fogMax = look.fogMax;
-        lighting->grassTint = look.grassTint;
-    }
+    scene->skyColor = look.skyLight;
+    scene->groundColor = look.groundLight;
+    scene->ambient = look.ambient;
+    scene->fogColor = look.fogColor;
+    scene->fogStart = look.fogStart;
+    scene->fogEnd = look.fogEnd;
+    scene->fogMax = look.fogMax;
+    scene->grassTint = look.grassTint;
 
-    if (begin)
-    {
-        begin->zenith = look.zenith;
-        begin->horizon = look.fogColor;
-        begin->skyTint = look.skyTint;
-        begin->overcast = look.overcast;
-        begin->overcastColor = look.overcastColor;
-        begin->sunGlow = look.sunGlow;
-        begin->fillColor = Scaled(look.zenith, 1.2f);
-    }
+    scene->zenith = look.zenith;
+    scene->skyTint = look.skyTint;
+    scene->overcast = look.overcast;
+    scene->overcastColor = look.overcastColor;
+    scene->sunGlow = look.sunGlow;
+    scene->fillColor = Scaled(look.zenith, 1.2f);
 
-    if (post)
-    {
-        post->exposure = look.exposure;
-        post->filmic = look.filmic;
-        post->saturation = look.saturation;
-        post->contrast = look.contrast;
-        post->brightness = look.brightness;
-        post->shadowTint = look.shadowTint;
-        post->highlightTint = look.highlightTint;
-        post->lift = look.lift;
-        post->liftColor = look.liftColor;
-        post->bloomIntensity = look.bloom;
-    }
+    scene->exposure = look.exposure;
+    scene->filmic = look.filmic;
+    scene->saturation = look.saturation;
+    scene->contrast = look.contrast;
+    scene->brightness = look.brightness;
+    scene->shadowTint = look.shadowTint;
+    scene->highlightTint = look.highlightTint;
+    scene->lift = look.lift;
+    scene->liftColor = look.liftColor;
 
     mAppliedPipeline = pipeline.Get();
     mDirty = false;
