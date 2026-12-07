@@ -290,6 +290,17 @@ else()
     add_executable(Game)
 endif()
 
+# The icon of the game's executable: the icon resource on Windows, the Finder icon on Mac (the Dock and window icon is
+# set at the start by GameApplication)
+if (WIN32)
+    target_sources(Game PRIVATE "Platforms/Icon/Game.rc")
+elseif (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    add_custom_command(TARGET Game POST_BUILD
+        COMMAND osascript -l JavaScript "${CMAKE_CURRENT_SOURCE_DIR}/o2/Editor/Platforms/AppIcon/SetFileIcon.js"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Platforms/Icon/Game.icns" "$<TARGET_FILE:Game>" > /dev/null || true
+        COMMENT "Setting the icon of the game executable")
+endif()
+
 if (APPLE)
     # PetStoryShaders is the Metal shader library target defined inside the o2 engine
     # (o2/Framework/Sources/o2/Render/{Mac,iOS}/CMakeLists.txt)
@@ -331,6 +342,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
                 XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${IOS_PROVISIONING_PROFILE}")
         endif()
     endif()
+
+    # The home screen icon from the asset catalog
+    target_sources(Game PRIVATE "Platforms/iOS/Game/Assets.xcassets")
+    set_source_files_properties("Platforms/iOS/Game/Assets.xcassets" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(Game PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
 
     # Add launch storyboard to the bundle
     target_sources(Game PRIVATE "Platforms/iOS/Game/Launch Screen.storyboard")

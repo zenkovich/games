@@ -32,6 +32,11 @@ void GameApplication::OnStarted()
 	// A portrait phone screen
 	o2Application.SetWindowSize(Vec2I(450, 975));
 
+#if defined(PLATFORM_MAC)
+	// The Dock and window icon; the working folder is Bin/Mac, as for the built assets
+	o2Application.SetApplicationIcon("../../Platforms/Icon/Icon_256.png");
+#endif
+
 	O2LIBS_START;
 
 	// The battle scene: the same one the editor opens

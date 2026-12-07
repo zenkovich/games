@@ -170,7 +170,7 @@ CastleBlueprint CastleArchitect::Build(int seed, const Vector<StagePlan>& stages
 CastleArchitect::Role CastleArchitect::RoleByName(const String& name)
 {
     const char* names[] = { "free", "front", "outer", "gate", "flank", "watch", "row", "aside", "inner", "innerflank",
-                            "main", "enclosure" };
+                            "main", "enclosure", "innerenclosure" };
     for (int i = 0; i < rolesCount; i++)
     {
         if (name == names[i])
@@ -386,7 +386,7 @@ CastleArchitect::Built CastleArchitect::BuildPart(int seed, int index, const Sta
     built.lastJoint = mOut->joints.Count();
     built.lastFlag = mOut->flags.Count();
 
-    bool decor = plan.role == Role::Enclosure;
+    bool decor = plan.role == Role::Enclosure || plan.role == Role::InnerEnclosure;
     for (int i = built.firstPiece; i < built.lastPiece; i++)
     {
         CastlePieceDef& piece = mOut->pieces[i];
@@ -509,14 +509,17 @@ void CastleArchitect::PlaceAt(Built& built, float centerX, float frontY, float r
 // walls round the sides are built last, as long as the site is deep
 void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
 {
-    const float lineGap = 7.0f;  // Between the lines of the site
-    const float yardGap = 5.0f;  // Added before the main building: it stands at the back of a yard
-    const float houseGap = 4.0f; // Between the buildings of a row
+    const float lineGap = 15.0f; // Between the lines of the site
+    const float yardGap = 12.0f; // Added before the main building: it stands at the back of a yard
+    const float houseGap = 9.0f; // Between the buildings of a row
     const float joint = 0.05f;   // Between the structures standing side by side
-    const float inset = 1.2f;    // Between the side walls and what stands along them
-    const float maxLine = 31.0f; // The outer line with its towers is never wider: the view of its stage is narrow
-    const float minRoad = 2.5f;
-    float road = 4.0f;           // Half width of the road from the gate to the main building
+    const float inset = 2.0f;    // Between the side walls and what stands along them
+    const float ringGap = 3.0f;  // Between the walls round the main building and what stands in their ring
+    const float maxLine = 33.0f; // The outer line with its towers is never wider: the view of its stage is narrow
+    const float minRoad = 4.0f;
+    const float climbGap = 1.6f; // Room for the slope up to a line standing higher than the one before, per unit
+    const float climbMin = 12.0f;
+    float road = 6.0f;           // Half width of the road from the gate to the main building
 
     int count = plans.Count();
     Vector<Built> built;
@@ -550,8 +553,24 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     for (int i = 0; i < count; i++)
     {
         Role role = plans[i].role;
-        if (role != Role::Enclosure && role != Role::Outer && role != Role::Gate)
+        if (role != Role::Enclosure && role != Role::InnerEnclosure && role != Role::Outer && role != Role::Gate &&
+            role != Role::Inner)
             build(i);
+    }
+
+    // The inner line reaches out to its towers, as wide as the ring round the main building has to be
+    float ringNeed = 0.0f;
+    for (int i : roles[(int)Role::Main])
+        ringNeed = Math::Max(ringNeed, built[i].Width()*0.5f + ringGap + 0.5f);
+
+    float innerFlankWidth = roles[(int)Role::InnerFlank].size() >= 2 ? built[roles[(int)Role::InnerFlank][0]].Width() : 0.0f;
+    for (int i : roles[(int)Role::Inner])
+    {
+        int want = (int)std::ceil((ringNeed - innerFlankWidth*0.5f)*2.0f/(float)roles[(int)Role::Inner].size());
+        if (!roles[(int)Role::InnerEnclosure].empty())
+            plans[i].width = Math::Max(plans[i].width, want);
+
+        build(i);
     }
 
     // How wide the yard has to be: half of it from the road
@@ -561,8 +580,8 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         need = Math::Max(need, minRoad + Math::Max(built[rows[k]].Width(), built[rows[k + 1]].Width()) + inset);
 
     const std::vector<int>& watches = roles[(int)Role::Watch];
-    if (watches.size() >= 2)
-        need = Math::Max(need, built[watches[0]].Width() + 2.0f + inset);
+    if (!watches.empty())
+        need = Math::Max(need, built[watches[0]].Width() + 3.0f + inset);
 
     float asideWidth = 0.0f;
     for (int i : roles[(int)Role::Aside])
@@ -622,6 +641,20 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     }
 
     auto rise = [&](int i) { return plans[i].rise; };
+
+    // A line standing higher than the ones before it steps back by the slope up to it
+    float climbed = 0.0f;
+    auto climb = [&](const std::vector<int>& list)
+    {
+        float top = climbed;
+        for (int i : list)
+            top = Math::Max(top, rise(i));
+
+        // A raised ground takes its apron and a slope at least
+        float extra = top > climbed + 0.5f ? Math::Max((top - climbed)*climbGap, climbMin) : 0.0f;
+        climbed = top;
+        return extra;
+    };
     auto faceOffset = [&](int i) { return plans[i].layout == Layout::Fort ? 1.0f : 0.0f; };
     float siteBack = -1e9f;
     float siteFront = 1e9f;
@@ -683,6 +716,9 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
 
     float innerLeft = left, innerRight = right;
     float lineBack = line ? siteBack : 0.0f;
+    climb(outer);
+    climb(gates);
+    float lineRise = climbed;
 
     // Towers at the ends of the line, standing across it
     float lineMiddle = 0.6f;
@@ -711,11 +747,12 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     float sideHalf = flanks.size() >= 2 ? Math::Min(-(built[flanks[0]].zoneMin.x + built[flanks[0]].zoneMax.x)*0.5f,
                                                      (built[flanks[1]].zoneMin.x + built[flanks[1]].zoneMax.x)*0.5f) :
                                           Math::Min(-innerLeft, innerRight);
-    float half = Math::Max(sideHalf - 0.5f, Math::Max(need, 6.0f));
+    float half = Math::Max(sideHalf - 0.5f, 6.0f);
     bool anyFront = line || !flanks.empty();
     float cursor = anyFront ? Math::Max(lineBack, flankBack) + lineGap : 0.0f;
 
     // Watchtowers inside the corners of the line, in pairs never closer than a gap; a lonely one in the right corner
+    cursor += climb(watches);
     float watchBack = cursor - lineGap;
     for (int k = 0; k < (int)watches.size(); k++)
     {
@@ -724,7 +761,7 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         float front = cursor + (float)(k/2)*(built[i].Depth() + lineGap);
         bool leftSide = k%2 == 0 && k + 1 < (int)watches.size();
 
-        float x = Math::Max(half - inset - width*0.5f, width*0.5f + 2.0f);
+        float x = Math::Max(half - inset - width*0.5f, width*0.5f + 3.0f);
         put(i, leftSide ? -x : x, front);
         watchBack = Math::Max(watchBack, built[i].max.y);
     }
@@ -736,9 +773,10 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     for (int k = 0; k + 1 < (int)rows.size(); k += 2)
     {
         float widest = Math::Max(built[rows[k]].Width(), built[rows[k + 1]].Width());
-        road = Math::Clamp(half - inset - widest, minRoad, road);
+        road = Math::Clamp(half - inset - widest, 1.5f, road);
     }
 
+    cursor += climb(rows);
     float rowFront = cursor, rowBack = cursor - lineGap;
     float usedLeft = road, usedRight = road;
     int pairs = (int)rows.size()/2*2;
@@ -772,6 +810,7 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
 
     // Buildings along the inner sides, facing the yard
     const std::vector<int>& asides = roles[(int)Role::Aside];
+    cursor += climb(asides);
     float bandFront = cursor, bandBack = cursor - lineGap;
     float sideLeft = bandFront, sideRight = bandFront;
     for (int k = 0; k < (int)asides.size(); k++)
@@ -786,6 +825,7 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     }
 
     // The inner line before the main building, its towers at the ends
+    float ringLeft = 0.0f, ringRight = 0.0f, ringStart = 0.0f;
     const std::vector<int>& inner = roles[(int)Role::Inner];
     const std::vector<int>& innerFlanks = roles[(int)Role::InnerFlank];
     if (!inner.empty() || !innerFlanks.empty())
@@ -793,6 +833,7 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         if (!asides.empty())
             cursor = bandBack + lineGap;
 
+        cursor += Math::Max(climb(inner), climb(innerFlanks));
         float total = 0.0f;
         for (int i : inner)
             total += built[i].Width() + joint;
@@ -808,6 +849,9 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
 
         float innerL = inner.empty() ? -road : -total*0.5f;
         float innerR = inner.empty() ? road : total*0.5f;
+        ringLeft = innerL;
+        ringRight = innerR;
+        ringStart = back;
         for (int k = 0; k < (int)innerFlanks.size(); k++)
         {
             int i = innerFlanks[k];
@@ -825,8 +869,13 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
             }
 
             back = Math::Max(back, built[i].max.y);
+            if (k%2 == 0)
+                ringLeft = (built[i].zoneMin.x + built[i].zoneMax.x)*0.5f;
+            else
+                ringRight = (built[i].zoneMin.x + built[i].zoneMax.x)*0.5f;
         }
 
+        ringStart = back;
         cursor = back + lineGap;
     }
 
@@ -845,17 +894,44 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         if (front > 0.0f)
             front += yardGap;
 
-        front += Math::Max(0.0f, rise(i) - 0.5f)*1.6f;
+        front += climb({ i });
         put(i, 0.0f, front);
         cursor = built[i].max.y + lineGap;
     }
 
-    // Outposts before the line: one in the middle, a pair on both sides
+    // Outposts before the line: one in the middle, a pair on both sides. A bridge carries the road over the river before
+    // the line, its deck along the road; the other outposts guard its far end on both sides of the road
     const std::vector<int>& fronts = roles[(int)Role::Front];
     float lineFront = siteFront < 1e8f ? siteFront : 0.0f;
+    int bridge = -1;
+    for (int i : fronts)
+    {
+        if (plans[i].layout == Layout::Bridge && bridge < 0)
+            bridge = i;
+    }
+
+    if (bridge >= 0)
+    {
+        Turn(built[bridge], 1);
+        float gap = (float)Math::Max(plans[bridge].gap, 3);
+        put(bridge, 0.0f, lineFront - gap - built[bridge].Depth());
+    }
+
+    int guard = 0;
     for (int k = 0; k < (int)fronts.size(); k++)
     {
         int i = fronts[k];
+        if (i == bridge)
+            continue;
+
+        if (bridge >= 0)
+        {
+            float x = Math::Max(built[bridge].Width()*0.5f, road) + 1.0f + built[i].Width()*0.5f;
+            put(i, guard%2 == 0 ? -x : x, built[bridge].max.y + 0.5f);
+            guard++;
+            continue;
+        }
+
         float gap = (float)Math::Max(plans[i].gap, 3);
         float front = lineFront - gap - built[i].Depth();
         bool pair = fronts.size() >= 2;
@@ -867,21 +943,59 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     for (int i : roles[(int)Role::Free])
         put(i, plans[i].shift, plans[i].placed ? plans[i].front : cursor);
 
-    // The walls round the sides from the towers of the line to behind the main building, and across the back
+    // The walls round the main building from the towers of the inner line, and across behind it
+    const std::vector<int>& ring = roles[(int)Role::InnerEnclosure];
+    float ringEnd = siteBack + ringGap;
+    for (int k = 0; k < (int)ring.size() && k < 3 && ringRight > ringLeft; k++)
+    {
+        int i = ring[k];
+        StagePlan plan = plans[i];
+        plan.span = 0;
+        plan.width = k < 2 ? Math::Max(6, (int)std::ceil(ringEnd - ringStart) + 1) : Math::Max(6, (int)(ringRight - ringLeft) - 2);
+        built[i] = BuildPart(seed, i, plan, k == 1 ? ring[0] : -1);
+        Turn(built[i], k == 0 ? 3 : (k == 1 ? 1 : 2));
+        if (k < 2)
+            put(i, k == 0 ? ringLeft : ringRight, ringStart);
+        else
+            put(i, (ringLeft + ringRight)*0.5f, ringEnd - 0.5f);
+    }
+
+    // The walls round the site stand well out of the line's ends: a wide yard round what is to break. From the ends of
+    // the line out to the corners, along the sides to behind the main building, and across the back
     const std::vector<int>& enclosure = roles[(int)Role::Enclosure];
     if (!enclosure.empty())
     {
-        float sideX = -half - 0.5f;
-        float sideXRight = half + 0.5f;
-        float start = flanks.size() >= 2 ? Math::Max(built[flanks[0]].max.y, built[flanks[1]].max.y) : lineBack;
-        float end = siteBack + 1.5f;
-        for (int k = 0; k < (int)enclosure.size() && k < 3; k++)
+        float lineLeft = left, lineRight = right;
+        float siteHalf = Math::Max(half + Math::Clamp(half*0.6f, 6.0f, 11.0f), Math::Max(-lineLeft, lineRight) + 3.0f);
+        float sideX = -siteHalf - 0.5f;
+        float sideXRight = siteHalf + 0.5f;
+        bool fronts = enclosure.size() >= 5;
+        float start = fronts ? -faceOffset(enclosure[0]) :
+                      flanks.size() >= 2 ? Math::Max(built[flanks[0]].max.y, built[flanks[1]].max.y) : lineBack;
+        float end = siteBack + (ring.empty() ? 1.5f : lineGap*0.6f);
+
+        // Where the ground rises behind the line - a hill fort, the terraces of a mountain - the walls close the low
+        // ground and end at the foot of the slope: the raised ground is closed by its own ring or by the mountain
+        for (int i = 0; i < count; i++)
+        {
+            Role role = plans[i].role;
+            if (role == Role::Enclosure || role == Role::InnerEnclosure || role == Role::Front || rise(i) <= lineRise + 4.5f)
+                continue;
+
+            // Its yard, the apron before it and the slope down (Castle::LandPlateaus), in units
+            float foot = built[i].min.y - 3.0f - 5.0f - Math::Max(10.0f, (rise(i) - lineRise)*climbGap) - 1.0f;
+            end = Math::Min(end, Math::Max(foot, start + 6.0f));
+        }
+
+        for (int k = 0; k < (int)enclosure.size() && k < 5; k++)
         {
             int i = enclosure[k];
             StagePlan plan = plans[i];
             plan.span = 0;
-            plan.width = k < 2 ? Math::Max(6, (int)(end - start)) : Math::Max(6, (int)(sideXRight - sideX) - 2);
-            built[i] = BuildPart(seed, i, plan, k == 1 ? enclosure[0] : -1);
+            float outward = k == 3 ? lineLeft - joint - (sideX - 0.5f) : (sideXRight + 0.5f) - lineRight - joint;
+            plan.width = k < 2 ? Math::Max(6, (int)std::ceil(end - start) + 1) :
+                         k == 2 ? Math::Max(6, (int)(sideXRight - sideX) - 2) : Math::Max(2, (int)std::ceil(outward) + 1);
+            built[i] = BuildPart(seed, i, plan, k == 1 ? enclosure[0] : (k == 4 ? enclosure[3] : -1));
             if (k == 0)
             {
                 Turn(built[i], 3);
@@ -892,11 +1006,15 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
                 Turn(built[i], 1);
                 put(i, sideXRight, start);
             }
-            else
+            else if (k == 2)
             {
                 Turn(built[i], 2);
                 put(i, (sideX + sideXRight)*0.5f, end - 0.5f);
             }
+            else if (k == 3)
+                put(i, lineLeft - joint - built[i].Width()*0.5f, -faceOffset(i));
+            else
+                put(i, lineRight + joint + built[i].Width()*0.5f, -faceOffset(i));
         }
     }
 
@@ -941,7 +1059,7 @@ void CastleArchitect::AssignStages(const Vector<StagePlan>& plans)
             part.stage = stage;
 
             // The framing walls count only for a stage of nothing else
-            bool decor = plans[i].role == Role::Enclosure;
+            bool decor = plans[i].role == Role::Enclosure || plans[i].role == Role::InnerEnclosure;
             if (decor != (pass == 1) || (pass == 1 && started[stage]))
                 continue;
 
@@ -3308,6 +3426,7 @@ ENUM_META(CastleArchitect::Role, CastleArchitect__Role)
     ENUM_ENTRY(Front);
     ENUM_ENTRY(Gate);
     ENUM_ENTRY(Inner);
+    ENUM_ENTRY(InnerEnclosure);
     ENUM_ENTRY(InnerFlank);
     ENUM_ENTRY(Main);
     ENUM_ENTRY(Outer);

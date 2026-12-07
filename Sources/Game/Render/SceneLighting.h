@@ -156,6 +156,10 @@ namespace SceneLighting
     void SetTerrainMaterial(const Ref<Material>& material);
     const Ref<Material>& GetTerrainMaterial();
 
+    // The G-buffer material of the water: its shallowness and flow for the lighting; null when it is not there
+    void SetWaterMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetWaterMaterial();
+
     // Compiles a shader from the text of the asset; null and a line in the log when it fails
     Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type);
 

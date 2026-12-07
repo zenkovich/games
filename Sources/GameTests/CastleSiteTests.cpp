@@ -138,13 +138,16 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
             for (int j = i + 1; j < parts.Count(); j++)
             {
                 const CastlePartDef& b = parts[j];
-                if ((Role)a.role == Role::Enclosure && (Role)b.role == Role::Enclosure)
+                // The framing walls meet at their corners
+                bool frameA = (Role)a.role == Role::Enclosure || (Role)a.role == Role::InnerEnclosure;
+                bool frameB = (Role)b.role == Role::Enclosure || (Role)b.role == Role::InnerEnclosure;
+                if (frameA && frameB)
                     continue;
 
                 float shrink = unit*0.3f;
                 bool overlap = a.zoneMin.x + shrink < b.zoneMax.x && b.zoneMin.x + shrink < a.zoneMax.x &&
                     a.boundsMin.y + shrink < b.boundsMax.y && b.boundsMin.y + shrink < a.boundsMax.y;
-                EXPECT_FALSE(overlap) << a.name.Data() << " and " << b.name.Data();
+                EXPECT_FALSE(overlap) << a.name.Data() << " (role " << a.role << ") and " << b.name.Data() << " (role " << b.role << ")";
             }
         }
 
@@ -155,7 +158,87 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
             float middle = (stage.zoneMin.y + stage.zoneMax.y)*0.5f;
             EXPECT_GE(middle, previous - unit*2.5f) << stage.name.Data();
             previous = Math::Max(previous, middle);
-            EXPECT_LE(stage.zoneMax.x - stage.zoneMin.x, unit*34.0f) << stage.name.Data();
+            EXPECT_LE(stage.zoneMax.x - stage.zoneMin.x, unit*35.0f) << stage.name.Data();
+        }
+
+        // No barrier stands alone to be walked round: an outer line and an inner one are closed by their walls. The
+        // walls of an outer line run from its ends out to the corners of a wide yard, back along the sides past every
+        // structure standing on its ground (a raised ground behind it is closed by the slope up to it) and across;
+        // the ring of an inner line starts at its ends. A bridge spans a river along the road
+        auto closed = [&](std::initializer_list<Role> line, Role frame)
+        {
+            float x0 = 1e9f, x1 = -1e9f, back = -1e9f, deepest = -1e9f, base = 0.0f;
+            std::vector<const CastlePartDef*> walls;
+            for (auto& part : parts)
+            {
+                for (Role role : line)
+                {
+                    if ((Role)part.role != role)
+                        continue;
+
+                    x0 = Math::Min(x0, part.zoneMin.x);
+                    x1 = Math::Max(x1, part.zoneMax.x);
+                    back = Math::Max(back, part.boundsMax.y);
+                    base = part.base;
+                }
+
+                if ((Role)part.role == frame)
+                    walls.push_back(&part);
+            }
+
+            if (x0 > x1)
+                return;
+
+            for (auto& part : parts)
+            {
+                Role role = (Role)part.role;
+                if (role != Role::Enclosure && role != Role::InnerEnclosure && role != Role::Front &&
+                    Math::Abs(part.base - base) < unit*0.5f)
+                    deepest = Math::Max(deepest, part.boundsMax.y);
+            }
+
+            ASSERT_GE(walls.size(), 3u) << "a line not closed";
+            const CastlePartDef* left = walls[0];
+            const CastlePartDef* right = walls[1];
+            float leftX = (left->zoneMin.x + left->zoneMax.x)*0.5f;
+            float rightX = (right->zoneMin.x + right->zoneMax.x)*0.5f;
+            if (walls.size() >= 5)
+            {
+                EXPECT_NEAR(walls[3]->zoneMax.x, x0, unit*0.6f) << "the wall from the line's end does not meet it";
+                EXPECT_NEAR(walls[4]->zoneMin.x, x1, unit*0.6f) << "the wall from the line's end does not meet it";
+                EXPECT_LT(walls[3]->zoneMin.x, leftX + unit*0.6f) << "the wall from the line's end does not reach the side";
+                EXPECT_GT(walls[4]->zoneMax.x, rightX - unit*0.6f) << "the wall from the line's end does not reach the side";
+                EXPECT_LT(leftX, x0) << "the side wall stands in the line";
+                EXPECT_GT(rightX, x1) << "the side wall stands in the line";
+                EXPECT_LE(left->boundsMin.y, walls[3]->boundsMax.y + unit*0.5f) << "a gap in the corner";
+            }
+            else
+            {
+                for (float x : { leftX, rightX })
+                {
+                    EXPECT_TRUE(x > x0 - unit*0.5f && x < x1 + unit*0.5f) << "the side wall is off the line";
+                    EXPECT_LT(Math::Min(Math::Abs(x - x0), Math::Abs(x - x1)), unit*4.0f) << "the side wall does not meet the line";
+                }
+
+                EXPECT_LE(left->boundsMin.y, back + unit*1.0f) << "a gap behind the line";
+            }
+
+            for (const CastlePartDef* side : { left, right })
+                EXPECT_GE(side->boundsMax.y, deepest) << "the walls end before what stands on their ground";
+        };
+
+        closed({ Role::Outer, Role::Gate, Role::Flank }, Role::Enclosure);
+        closed({ Role::Inner, Role::InnerFlank }, Role::InnerEnclosure);
+
+        bool river = levels[n].HasMember("water") && String(levels[n]["water"].GetString()) == "river";
+        for (auto& part : parts)
+        {
+            if (part.name != "Bridge")
+                continue;
+
+            EXPECT_TRUE(river) << "a bridge over no river";
+            EXPECT_GT(part.boundsMax.y - part.boundsMin.y, part.boundsMax.x - part.boundsMin.x) << "a bridge across the road";
+            EXPECT_NEAR((part.zoneMin.x + part.zoneMax.x)*0.5f, 0.0f, unit) << "a bridge off the road";
         }
 
         // Pairs stand mirrored about the line of fire
@@ -209,12 +292,14 @@ namespace
         Ref<Actor> actor;
         Ref<Castle> castle;
 
-        CastleFixture(const String& plan)
+        CastleFixture(const String& plan, bool ground = false)
         {
             actor = MakeActor("castle");
             castle = actor->AddComponent<Castle>();
             castle->generateOnStart = false;
-            castle->terrainCell = 0.0f;
+            if (!ground)
+                castle->terrainCell = 0.0f;
+
             castle->decor.Clear();
             TickFrame(0.016f);
             castle->BuildLevel(5, plan);
@@ -289,7 +374,7 @@ TEST(CastleStages, TakenStageFreezesIntoRubble)
     EXPECT_GT(wait, 0.0f);
     EXPECT_EQ(castle.CollapseStage(0), 0.0f);
 
-    fixture.Step((int)((castle.rubbleSettle + 0.5f)*60.0f));
+    fixture.Step((int)((castle.rubbleSettle + castle.rubbleTrimSpread + castle.rubbleVanishTime + 0.5f)*60.0f));
 
     int rubble = castle.GetRubbleCount();
     EXPECT_GT(rubble, 5);
@@ -339,4 +424,157 @@ TEST(CastleStages, OneStructureAloneDoesNotTakeAStage)
 
     EXPECT_GT(castle.GetStageDestruction(0), 0.2f);
     EXPECT_LT(castle.GetStageProgress(0, 0.2f), 1.0f);
+}
+
+// A bridge spans its river along the road: water under its middle, dry banks under its piers, and a ford beside it
+// for the battery to cross once the bridge is down
+TEST(CastleSite, BridgeSpansItsRiverWithAFordBeside)
+{
+    const char* plan =
+        "stage=0,layout=bridge,role=front,width=16,gap=18,wall=brick,water=river|stage=0,layout=tower,role=front,width=5,wall=brick|"
+        "stage=0,layout=tower,role=front,width=5,wall=brick|stage=1,layout=palisade,role=outer,width=14,wall=sheet|"
+        "stage=1,layout=palisade,role=enclosure,wall=sheet|stage=1,layout=palisade,role=enclosure,wall=sheet|"
+        "stage=1,layout=palisade,role=enclosure,wall=sheet|stage=2,layout=factory,role=main,width=14,wall=brick";
+
+    CastleBlueprint blueprint = BuildPlan(plan, 5);
+    const CastlePartDef* bridge = nullptr;
+    for (auto& part : blueprint.parts)
+    {
+        if (part.name == "Bridge")
+            bridge = &part;
+    }
+
+    ASSERT_TRUE(bridge);
+
+    SceneCleanGuard guard;
+    Ref<Actor> actor = MakeActor("castle");
+    Ref<Castle> castle = actor->AddComponent<Castle>();
+    castle->generateOnStart = false;
+    castle->decor.Clear();
+    TickFrame(0.016f);
+    castle->BuildLevel(5, plan);
+
+    float middle = (bridge->boundsMin.y + bridge->boundsMax.y)*0.5f;
+    float unit = CastleArchitect::Settings().unit;
+    EXPECT_LT(castle->GetGroundHeight(0.0f, middle), castle->waterLevel);
+    EXPECT_GT(castle->GetGroundHeight(0.0f, bridge->boundsMin.y + unit), castle->waterLevel);
+    EXPECT_GT(castle->GetGroundHeight(0.0f, bridge->boundsMax.y - unit), castle->waterLevel);
+
+    // The river runs on to both sides under water, but for a ford downstream of the bridge
+    EXPECT_LT(castle->GetGroundHeight(-unit*25.0f, middle), castle->waterLevel);
+    bool ford = false;
+    for (float x = bridge->boundsMax.x; x < bridge->boundsMax.x + unit*30.0f; x += unit)
+        ford = ford || castle->GetGroundHeight(x, middle) > castle->waterLevel + 10.0f;
+
+    EXPECT_TRUE(ford);
+    castle->Clear();
+}
+
+// The heaps of the taken stages stay low over the ground: what sticks up out of them shrinks away, the rest stays
+TEST(CastleStages, RubbleHeapsStayLow)
+{
+    const char* plan = "stage=0,layout=tower,role=row,width=6,wall=stone|stage=0,layout=tower,role=row,width=6,wall=stone|"
+                       "stage=1,layout=house,role=main,width=9,wall=planks";
+
+    SceneCleanGuard guard;
+    Ref<Actor> actor = MakeActor("castle");
+    Ref<Castle> castle = actor->AddComponent<Castle>();
+    castle->generateOnStart = false;
+    castle->decor.Clear();
+    TickFrame(0.016f);
+    castle->BuildLevel(5, plan);
+
+    castle->CollapseStage(0);
+    int frames = (int)((castle->rubbleSettle + castle->rubbleTrimSpread + castle->rubbleVanishTime + 1.0f)*60.0f);
+    for (int i = 0; i < frames; i++)
+    {
+        b3World_Step(o2Physics3D.GetWorldId(), 1.0f/60.0f, 4);
+        TickFrame(1.0f/60.0f);
+    }
+
+    int low = 0, tall = 0;
+    for (int i = 0; i < castle->GetPieceSlots(); i++)
+    {
+        if (!castle->IsPieceAlive(i) || castle->GetPieceStage(i) != 0)
+            continue;
+
+        Vec3F p = castle->GetPiecePosition(i);
+        float over = p.z - castle->GetGroundHeight(p.x, p.y);
+        (over > castle->rubbleTrimHeight ? tall : low)++;
+    }
+
+    EXPECT_GT(low, 10);
+    EXPECT_EQ(tall, 0);
+    EXPECT_EQ(castle->GetRubbleCount(), low);
+    castle->Clear();
+}
+
+// A structure counts as down only when it practically is: its top knocked off leaves it standing high and short of
+// its goal; brought down to a low heap it is done
+TEST(CastleStages, StageIsTakenOnlyWhenPracticallyDown)
+{
+    CastleFixture fixture("stage=0,layout=tower,role=main,width=6,wall=stone|stage=1,layout=house,role=main,width=9,wall=planks", true);
+    Castle& castle = *fixture.castle;
+    fixture.Step(2);
+    EXPECT_LT(castle.GetStageProgress(0, 0.7f), 0.15f);
+
+    float x = castle.GetStageCenterX(0), y = (castle.GetStageFront(0) + castle.GetStageBack(0))*0.5f;
+    float height = castle.GetStageHeight(0);
+    castle.ExplodeAt(x, y, castle.GetStageBase(0) + height*0.95f, height*0.2f, 1000.0f, 30.0f);
+    fixture.Step(90);
+    float top = castle.GetStageProgress(0, 0.7f);
+    EXPECT_GT(castle.GetStageDestruction(0), 0.05f);
+    EXPECT_LT(top, 0.9f);
+
+    for (int i = 0; i < 4; i++)
+    {
+        castle.ExplodeAt(x, y, castle.GetStageBase(0) + height*(0.1f + 0.25f*(float)i), height*0.6f, 1000.0f, 90.0f);
+        fixture.Step(40);
+    }
+
+    fixture.Step(120);
+    EXPECT_GT(castle.GetStageProgress(0, 0.7f), top);
+    EXPECT_GE(castle.GetStageProgress(0, 0.7f), 0.999f);
+}
+
+// A site on a landform stands on its raised ground: flat under every structure, the slope down before it to the field
+// the battery fires from; a pass closes its sides with high slopes past the walls from the ends of the line
+TEST(CastleSite, LandformsCarryTheSite)
+{
+    const char* encl = "|stage=0,layout=wall,role=enclosure,wall=stone,height=0.55,rise=%d";
+    for (const char* terrain : { "hilltop", "crag", "hillfort", "mountain", "pass" })
+    {
+        SCOPED_TRACE(terrain);
+        String t = terrain;
+        int high = t == "pass" ? 0 : 8;
+        int line = t == "hillfort" || t == "pass" ? 0 : (t == "mountain" ? 2 : high);
+        int main = t == "mountain" ? 10 : high;
+        char buffer[160];
+        String plan = String("terrain=") + terrain + ",stage=0,layout=fort,role=gate,width=12,wall=stone,rise=" + String(line);
+        for (int i = 0; i < 5; i++)
+        {
+            snprintf(buffer, sizeof(buffer), encl, line);
+            plan += buffer;
+        }
+
+        plan += String("|stage=1,layout=house,role=row,width=7,wall=stone,rise=") + String(line) +
+                "|stage=1,layout=house,role=row,width=7,wall=stone,rise=" + String(line) +
+                "|stage=2,layout=keep,role=main,width=12,wall=stone,rise=" + String(main);
+        CastleFixture fixture(plan, true);
+        Castle& castle = *fixture.castle;
+        ASSERT_EQ(castle.GetStagesCount(), 3);
+
+        for (int k = 0; k < castle.GetStagesCount(); k++)
+        {
+            float x = castle.GetStageCenterX(k), y = (castle.GetStageFront(k) + castle.GetStageBack(k))*0.5f;
+            EXPECT_NEAR(castle.GetGroundHeight(x, y), castle.GetStageBase(k), 12.0f) << "stage " << k;
+        }
+
+        EXPECT_NEAR(castle.GetStageBase(2), main*50.0f, 1.0f);
+        float field = castle.GetGroundHeight(0.0f, castle.GetStageFront(0) - 1900.0f);
+        EXPECT_LT(field, 60.0f) << "the battery's field before the site";
+        if (t == "pass")
+            EXPECT_GT(castle.GetGroundHeight(castle.GetStageCenterX(0) + castle.GetStageWidth(0)*0.5f + 1400.0f,
+                                             castle.GetStageFront(0) + 100.0f), 700.0f) << "no slope beside the line";
+    }
 }

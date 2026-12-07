@@ -36,7 +36,7 @@ public:
     float  aimOpacity = 0.9f;       // @SERIALIZABLE @EDITOR_PROPERTY
     float  aimSpin = 1.6f;          // Turns of the ticks of the mark, radians a second @SERIALIZABLE @EDITOR_PROPERTY
     float  aimPulse = 1.2f;         // Waves running out of the middle of the mark a second @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 waterColor = Color4(52, 120, 150, 255); // Deep water; the shallow and the sky's reflection mix in @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 waterColor = Color4(42, 108, 150, 255); // Deep water; the shallow and the sky's reflection mix in @SERIALIZABLE @EDITOR_PROPERTY
     float  waveSize = 160.0f;       // Size of the ripples, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  occlusionRadius = 70.0f; // Reach of the shading of the corners, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  occlusionStrength = 0.55f; // @SERIALIZABLE @EDITOR_PROPERTY
@@ -51,6 +51,7 @@ public:
     AssetRef<BinaryAsset> pieceVertexShader;   // G-buffer shaders of the castle pieces: char and glowing coal of the burning wood @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> pieceFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> terrainFragmentShader; // G-buffer shader of the ground, with the pieces' vertex one @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> waterFragmentShader;   // G-buffer shader of the water, with the pieces' vertex one @SERIALIZABLE @EDITOR_PROPERTY
     float groundDetail = 1.0f;   // Strength of the painted details of the ground @SERIALIZABLE @EDITOR_PROPERTY
     float groundFlowers = 1.0f;  // Share of the flowers in the grass @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ImageAsset> groundTexture; // Painted tiles of the ground side by side - grass, dirt, rock, cobbles - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
@@ -62,7 +63,7 @@ public:
     float cloudSize = 2400.0f;   // World units @SERIALIZABLE @EDITOR_PROPERTY
     Vec2F cloudSpeed = Vec2F(70.0f, 24.0f); // World units a second @SERIALIZABLE @EDITOR_PROPERTY
     float specular = 0.14f;      // Soft shine of the sun on everything but the grass @SERIALIZABLE @EDITOR_PROPERTY
-    float shoreFoam = 0.8f;      // Foam where the water meets the ground and what stands in it @SERIALIZABLE @EDITOR_PROPERTY
+    float shoreFoam = 0.8f;      // Foam along the banks of the water @SERIALIZABLE @EDITOR_PROPERTY
     float scorchDarkness = 0.8f; // How black the scorches of the explosions are on the ground @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
@@ -90,6 +91,7 @@ protected:
     TextureRef    mBlank; // Bound in place of the shadow map when there is none
     Ref<Material> mPieceMaterial;
     Ref<Material> mTerrainMaterial;
+    Ref<Material> mWaterMaterial;
     bool          mPieceFailed = false;
     Ref<ShaderParamFloatVector> mGroundParam;
     bool          mGroundTextureBound = false;
@@ -147,7 +149,7 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(aimOpacity);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(aimSpin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(aimPulse);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(52, 120, 150, 255)).NAME(waterColor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(42, 108, 150, 255)).NAME(waterColor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(waveSize);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(70.0f).NAME(occlusionRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.55f).NAME(occlusionStrength);
@@ -160,6 +162,7 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(terrainFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(waterFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(groundDetail);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(groundFlowers);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(groundTexture);
@@ -183,6 +186,7 @@ CLASS_FIELDS_META(SoftLightingPass)
     FIELD().PROTECTED().NAME(mBlank);
     FIELD().PROTECTED().NAME(mPieceMaterial);
     FIELD().PROTECTED().NAME(mTerrainMaterial);
+    FIELD().PROTECTED().NAME(mWaterMaterial);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPieceFailed);
     FIELD().PROTECTED().NAME(mGroundParam);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mGroundTextureBound);

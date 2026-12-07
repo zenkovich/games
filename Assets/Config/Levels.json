@@ -1,5 +1,5 @@
 {
- "stageGoal": 0.4,
+ "stageGoal": 0.75,
  "stars": [
   0,
   0.15,
@@ -10,7 +10,8 @@
   "perLevel": 40,
   "perLevelGrowth": 4,
   "perStar": 25,
-  "replayShare": 0.5
+  "replayShare": 0.5,
+  "lossShare": 0.3
  },
  "upgrades": {
   "maxLevel": 4,
@@ -85,45 +86,45 @@
   },
   "flamethrower": {
    "from": 43,
-   "price": 2900,
+   "price": 4600,
    "shots": 1,
-   "upgrade": 560
+   "upgrade": 730
   },
   "gatling": {
    "from": 50,
-   "price": 3600,
+   "price": 5800,
    "shots": 1,
-   "upgrade": 680
+   "upgrade": 880
   },
   "chainshot": {
    "from": 57,
-   "price": 4400,
+   "price": 7000,
    "shots": 1,
-   "upgrade": 800
+   "upgrade": 1040
   },
   "tesla": {
    "from": 64,
-   "price": 5200,
+   "price": 8300,
    "shots": 1,
-   "upgrade": 950
+   "upgrade": 1240
   },
   "acid": {
    "from": 71,
-   "price": 6200,
+   "price": 9900,
    "shots": 1,
-   "upgrade": 1100
+   "upgrade": 1430
   },
   "saw": {
    "from": 78,
-   "price": 7400,
+   "price": 11800,
    "shots": 1,
-   "upgrade": 1300
+   "upgrade": 1690
   },
   "nuke": {
    "from": 86,
-   "price": 9000,
+   "price": 14400,
    "shots": 1,
-   "upgrade": 1600
+   "upgrade": 2080
   }
  },
  "chapters": [
@@ -162,8 +163,8 @@
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.5,
+   "cannon": 11,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -184,6 +185,41 @@
        "role": "outer",
        "width": 10,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -203,8 +239,8 @@
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.35,
+   "cannon": 13,
+   "goal": 0.82,
    "stars": [
     0,
     0.15,
@@ -213,7 +249,7 @@
   },
   {
    "name": "Сторожевая вышка",
-   "terrain": "mounds",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Частокол",
@@ -224,7 +260,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 12,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
       }
      ]
     },
@@ -238,7 +315,8 @@
        "role": "watch",
        "width": 5,
        "wall": "planks",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 5
       }
      ]
     },
@@ -253,13 +331,14 @@
        "width": 9,
        "wall": "planks",
        "chests": 1,
+       "rise": 5,
        "loot": 16
       }
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.18,
+   "cannon": 13,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -281,6 +360,41 @@
        "role": "outer",
        "width": 12,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -324,8 +438,8 @@
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.1,
+   "cannon": 13,
+   "goal": 0.74,
    "stars": [
     0,
     0.15,
@@ -347,6 +461,41 @@
        "role": "outer",
        "width": 12,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -385,15 +534,14 @@
        "wall": "planks",
        "roof": "pyramid",
        "height": 0.7,
-       "rise": 0,
        "chests": 1,
        "loot": 18
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.1,
+   "cannon": 14,
+   "goal": 0.76,
    "stars": [
     0,
     0.15,
@@ -402,7 +550,7 @@
   },
   {
    "name": "Мельничный двор",
-   "terrain": "hills",
+   "terrain": "hillfort",
    "stages": [
     {
      "name": "Частокол",
@@ -414,6 +562,41 @@
        "role": "outer",
        "width": 12,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -449,13 +632,14 @@
        "width": 11,
        "wall": "planks",
        "chests": 1,
+       "rise": 7,
        "loot": 19
       }
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.14,
+   "cannon": 15,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -477,6 +661,41 @@
        "role": "outer",
        "width": 12,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -526,15 +745,14 @@
        "wall": "planks",
        "roof": "pyramid",
        "height": 0.8,
-       "rise": 0,
        "chests": 1,
        "loot": 20
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.12,
+   "cannon": 17,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -543,7 +761,7 @@
   },
   {
    "name": "Пограничный острог",
-   "terrain": "mounds",
+   "terrain": "ridge",
    "stages": [
     {
      "name": "Частокол",
@@ -554,28 +772,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 12,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 6
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "planks",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 6
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "planks",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 6
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "planks",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
       }
      ]
     },
@@ -590,7 +828,8 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 6
       },
       {
        "layout": "tower",
@@ -598,7 +837,8 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 6
       }
      ]
     },
@@ -614,15 +854,15 @@
        "wall": "planks",
        "roof": "pyramid",
        "height": 0.8,
-       "rise": 0,
        "chests": 1,
+       "rise": 6,
        "loot": 22
       }
      ]
     }
    ],
-   "cannon": 9,
-   "goal": 0.1,
+   "cannon": 16,
+   "goal": 0.82,
    "stars": [
     0,
     0.15,
@@ -631,7 +871,7 @@
   },
   {
    "name": "Деревня на холмах",
-   "terrain": "hills",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Частокол",
@@ -642,7 +882,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
       }
      ]
     },
@@ -656,14 +937,16 @@
        "role": "row",
        "width": 7,
        "wall": "adobe",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 6
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
        "wall": "adobe",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 6
       }
      ]
     },
@@ -676,13 +959,15 @@
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 6
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 6
       }
      ]
     },
@@ -697,13 +982,14 @@
        "width": 11,
        "wall": "adobe",
        "chests": 2,
+       "rise": 6,
        "loot": 23
       }
      ]
     }
    ],
-   "cannon": 9,
-   "goal": 0.1,
+   "cannon": 19,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -712,7 +998,7 @@
   },
   {
    "name": "Деревянная крепость",
-   "terrain": "terraces",
+   "terrain": "mountain",
    "stages": [
     {
      "name": "Частокол",
@@ -723,28 +1009,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "planks",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "planks",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "planks",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -759,7 +1065,8 @@
        "width": 6,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.85
+       "height": 0.85,
+       "rise": 2
       },
       {
        "layout": "tower",
@@ -767,7 +1074,8 @@
        "width": 6,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.85
+       "height": 0.85,
+       "rise": 2
       }
      ]
     },
@@ -782,7 +1090,8 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.8
+       "height": 0.8,
+       "rise": 5
       },
       {
        "layout": "tower",
@@ -790,7 +1099,8 @@
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.8
+       "height": 0.8,
+       "rise": 5
       }
      ]
     },
@@ -804,14 +1114,16 @@
        "role": "row",
        "width": 7,
        "wall": "planks",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
        "wall": "planks",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       }
      ]
     },
@@ -826,16 +1138,16 @@
        "width": 7,
        "wall": "planks",
        "roof": "pyramid",
-       "rise": 0,
        "chests": 2,
+       "rise": 11,
        "loot": 36
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 13,
-   "goal": 0.1,
+   "cannon": 18,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -856,6 +1168,41 @@
        "role": "outer",
        "width": 12,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -889,15 +1236,14 @@
        "width": 6,
        "wall": "adobe",
        "roof": "pyramid",
-       "rise": 0,
        "chests": 1,
        "loot": 25
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.1,
+   "cannon": 16,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -906,7 +1252,7 @@
   },
   {
    "name": "Сторожевой пост",
-   "terrain": "field",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Стена",
@@ -918,7 +1264,48 @@
        "role": "outer",
        "width": 12,
        "wall": "adobe",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "adobe",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "adobe",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "adobe",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "adobe",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "adobe",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -932,7 +1319,8 @@
        "role": "watch",
        "width": 5,
        "wall": "planks",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 8
       }
      ]
     },
@@ -947,16 +1335,16 @@
        "width": 7,
        "wall": "adobe",
        "roof": "pyramid",
-       "rise": 0,
        "chests": 1,
        "barrels": 1,
+       "rise": 8,
        "loot": 26
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.12,
+   "cannon": 19,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -965,7 +1353,7 @@
   },
   {
    "name": "Каменный хутор",
-   "terrain": "hills",
+   "terrain": "hillfort",
    "stages": [
     {
      "name": "Стена",
@@ -978,6 +1366,41 @@
        "width": 12,
        "wall": "sandstone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -1011,13 +1434,14 @@
        "width": 11,
        "wall": "sandstone",
        "chests": 1,
+       "rise": 8,
        "loot": 28
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.4,
+   "cannon": 28,
+   "goal": 0.74,
    "stars": [
     0,
     0.15,
@@ -1026,7 +1450,7 @@
   },
   {
    "name": "Монастырь в долине",
-   "terrain": "valley",
+   "terrain": "pass",
    "stages": [
     {
      "name": "Стена",
@@ -1039,6 +1463,20 @@
        "width": 14,
        "wall": "sandstone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -1112,15 +1550,14 @@
        "width": 14,
        "wall": "sandstone",
        "archetype": "spires",
-       "rise": 0,
        "chests": 2,
        "loot": 29
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.16,
+   "cannon": 35,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -1142,6 +1579,41 @@
        "role": "outer",
        "width": 14,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -1196,15 +1668,14 @@
        "width": 7,
        "wall": "sandstone",
        "roof": "pyramid",
-       "rise": 0,
        "chests": 1,
        "loot": 30
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.3,
+   "cannon": 32,
+   "goal": 0.82,
    "stars": [
     0,
     0.15,
@@ -1213,7 +1684,7 @@
   },
   {
    "name": "Усадьба барона",
-   "terrain": "field",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Стена",
@@ -1225,28 +1696,48 @@
        "role": "outer",
        "width": 14,
        "wall": "stone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -1259,13 +1750,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 7
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 7
       }
      ]
     },
@@ -1278,13 +1771,15 @@
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "adobe"
+       "wall": "adobe",
+       "rise": 7
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "adobe"
+       "wall": "adobe",
+       "rise": 7
       }
      ]
     },
@@ -1299,15 +1794,15 @@
        "width": 16,
        "wall": "stone",
        "archetype": "row",
-       "rise": 0,
        "chests": 2,
+       "rise": 7,
        "loot": 31
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.18,
+   "cannon": 38,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -1316,7 +1811,7 @@
   },
   {
    "name": "Застава на перевале",
-   "terrain": "cliff",
+   "terrain": "pass",
    "rocks": 1.5,
    "stages": [
     {
@@ -1330,6 +1825,41 @@
        "width": 14,
        "wall": "stone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -1365,15 +1895,14 @@
        "width": 14,
        "wall": "stone",
        "archetype": "ziggurat",
-       "rise": 3,
        "chests": 2,
        "loot": 32
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.25,
+   "cannon": 32,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -1395,6 +1924,20 @@
        "role": "outer",
        "width": 14,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       },
       {
        "layout": "palisade",
@@ -1470,15 +2013,14 @@
        "width": 16,
        "wall": "stone",
        "archetype": "citadel",
-       "rise": 0,
        "chests": 2,
        "loot": 34
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.16,
+   "cannon": 35,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -1501,6 +2043,41 @@
        "width": 14,
        "wall": "sandstone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -1555,15 +2132,14 @@
        "width": 16,
        "wall": "sandstone",
        "archetype": "fortress",
-       "rise": 0,
        "chests": 2,
        "loot": 35
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.14,
+   "cannon": 39,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -1572,7 +2148,7 @@
   },
   {
    "name": "Крепость на холме",
-   "terrain": "hills",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Стена",
@@ -1584,28 +2160,48 @@
        "role": "outer",
        "width": 16,
        "wall": "stone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -1618,13 +2214,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 9
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 9
       }
      ]
     },
@@ -1638,14 +2236,16 @@
        "role": "row",
        "width": 7,
        "wall": "stone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
        "wall": "stone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
       }
      ]
     },
@@ -1659,14 +2259,16 @@
        "role": "aside",
        "width": 10,
        "wall": "adobe",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 9
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 10,
        "wall": "adobe",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 9
       }
      ]
     },
@@ -1681,16 +2283,16 @@
        "width": 16,
        "wall": "stone",
        "archetype": "fortress",
-       "rise": 3,
        "chests": 3,
+       "rise": 9,
        "loot": 54
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 12,
-   "goal": 0.25,
+   "cannon": 46,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -1699,7 +2301,7 @@
   },
   {
    "name": "Гранитный форт",
-   "terrain": "field",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Ворота",
@@ -1711,28 +2313,48 @@
        "role": "gate",
        "width": 14,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -1746,14 +2368,16 @@
        "role": "watch",
        "width": 5,
        "wall": "granite",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 8
       },
       {
        "layout": "tower",
        "role": "watch",
        "width": 5,
        "wall": "granite",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 8
       }
      ]
     },
@@ -1768,15 +2392,15 @@
        "width": 16,
        "wall": "granite",
        "archetype": "row",
-       "rise": 0,
        "chests": 2,
+       "rise": 8,
        "loot": 37
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.2,
+   "cannon": 37,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -1785,7 +2409,7 @@
   },
   {
    "name": "Монастырь на холме",
-   "terrain": "hills",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Стена",
@@ -1797,28 +2421,48 @@
        "role": "outer",
        "width": 14,
        "wall": "sandstone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -1831,13 +2475,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 8
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 8
       }
      ]
     },
@@ -1851,14 +2497,16 @@
        "role": "aside",
        "width": 9,
        "wall": "sandstone",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 8
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 9,
        "wall": "sandstone",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 8
       }
      ]
     },
@@ -1873,15 +2521,15 @@
        "width": 14,
        "wall": "sandstone",
        "archetype": "spires",
-       "rise": 3,
        "chests": 2,
+       "rise": 8,
        "loot": 38
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.14,
+   "cannon": 36,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -1925,6 +2573,20 @@
        "wall": "stone",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -1981,15 +2643,14 @@
        "width": 16,
        "wall": "stone",
        "archetype": "fortress",
-       "rise": 0,
        "chests": 2,
        "loot": 40
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.2,
+   "cannon": 36,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -1998,7 +2659,7 @@
   },
   {
    "name": "Двойные ворота",
-   "terrain": "field",
+   "terrain": "hillfort",
    "stages": [
     {
      "name": "Ворота",
@@ -2011,6 +2672,20 @@
        "width": 14,
        "wall": "stone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -2064,7 +2739,31 @@
        "role": "inner",
        "width": 12,
        "wall": "stone",
-       "rise": 0
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "stone",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "stone",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "stone",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -2079,15 +2778,15 @@
        "width": 16,
        "wall": "stone",
        "archetype": "citadel",
-       "rise": 0,
        "chests": 2,
+       "rise": 8,
        "loot": 41
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.2,
+   "cannon": 39,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -2096,7 +2795,7 @@
   },
   {
    "name": "Цитадель в скалах",
-   "terrain": "cliff",
+   "terrain": "crag",
    "rocks": 1.6,
    "stages": [
     {
@@ -2109,7 +2808,48 @@
        "role": "outer",
        "width": 14,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -2122,13 +2862,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 9
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 9
       }
      ]
     },
@@ -2143,15 +2885,15 @@
        "width": 16,
        "wall": "granite",
        "archetype": "citadel",
-       "rise": 4,
        "chests": 3,
+       "rise": 9,
        "loot": 42
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.2,
+   "cannon": 31,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -2195,6 +2937,20 @@
        "wall": "stone",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -2249,15 +3005,14 @@
        "width": 16,
        "wall": "stone",
        "archetype": "row",
-       "rise": 0,
        "chests": 2,
        "loot": 43
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.18,
+   "cannon": 36,
+   "goal": 0.75,
    "stars": [
     0,
     0.15,
@@ -2266,7 +3021,7 @@
   },
   {
    "name": "Сторожевые холмы",
-   "terrain": "hills",
+   "terrain": "ridge",
    "stages": [
     {
      "name": "Частокол",
@@ -2277,7 +3032,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "planks"
+       "wall": "planks",
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -2291,14 +3087,16 @@
        "role": "watch",
        "width": 5,
        "wall": "stone",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 7
       },
       {
        "layout": "tower",
        "role": "watch",
        "width": 5,
        "wall": "stone",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 7
       }
      ]
     },
@@ -2312,21 +3110,31 @@
        "role": "inner",
        "width": 12,
        "wall": "stone",
-       "rise": 0
+       "rise": 7
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "stone",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 7
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "stone",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "stone",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -2341,15 +3149,15 @@
        "width": 14,
        "wall": "stone",
        "archetype": "ziggurat",
-       "rise": 2,
        "chests": 2,
+       "rise": 7,
        "loot": 44
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.18,
+   "cannon": 33,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -2371,6 +3179,20 @@
        "width": 16,
        "wall": "stone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -2465,15 +3287,14 @@
        "width": 18,
        "wall": "stone",
        "archetype": "fortress",
-       "rise": 0,
        "chests": 3,
        "loot": 46
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.16,
+   "cannon": 41,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -2482,7 +3303,7 @@
   },
   {
    "name": "Северная крепость",
-   "terrain": "field",
+   "terrain": "banks",
    "trees": 1.6,
    "rocks": 1.4,
    "stages": [
@@ -2496,28 +3317,48 @@
        "role": "outer",
        "width": 16,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 5
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 5
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 5
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 5
       }
      ]
     },
@@ -2530,13 +3371,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 5
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 5
       }
      ]
     },
@@ -2550,14 +3393,16 @@
        "role": "aside",
        "width": 10,
        "wall": "granite",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 5
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 10,
        "wall": "granite",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 5
       }
      ]
     },
@@ -2572,15 +3417,16 @@
        "width": 16,
        "wall": "granite",
        "archetype": "ziggurat",
-       "rise": 0,
        "chests": 3,
+       "rise": 5,
        "loot": 47
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.18,
+   "water": "river",
+   "cannon": 35,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -2589,7 +3435,7 @@
   },
   {
    "name": "Монастырь-крепость",
-   "terrain": "hills",
+   "terrain": "mountain",
    "stages": [
     {
      "name": "Стена",
@@ -2601,28 +3447,48 @@
        "role": "outer",
        "width": 16,
        "wall": "sandstone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 2
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -2635,13 +3501,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 2
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 2
       }
      ]
     },
@@ -2654,13 +3522,15 @@
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 6
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 6
       }
      ]
     },
@@ -2674,21 +3544,31 @@
        "role": "inner",
        "width": 12,
        "wall": "stone",
-       "rise": 2
+       "rise": 10
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "stone",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 10
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "stone",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "stone",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 10
       }
      ]
     },
@@ -2703,16 +3583,16 @@
        "width": 14,
        "wall": "stone",
        "archetype": "spires",
-       "rise": 2,
        "chests": 3,
+       "rise": 14,
        "loot": 72
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 12,
-   "goal": 0.35,
+   "cannon": 37,
+   "goal": 0.78,
    "stars": [
     0,
     0.15,
@@ -2756,6 +3636,20 @@
        "wall": "stone",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -2810,15 +3704,14 @@
        "width": 16,
        "wall": "stone",
        "archetype": "citadel",
-       "rise": 0,
        "chests": 2,
        "loot": 49
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.2,
+   "cannon": 35,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -2827,7 +3720,7 @@
   },
   {
    "name": "Крепость на скале",
-   "terrain": "cliff",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Дозор",
@@ -2840,7 +3733,8 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 14
+       "gap": 18,
+       "rise": 10
       }
      ]
     },
@@ -2854,7 +3748,48 @@
        "role": "outer",
        "width": 14,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
       }
      ]
     },
@@ -2867,13 +3802,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 10
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 10
       }
      ]
     },
@@ -2888,15 +3825,15 @@
        "width": 16,
        "wall": "granite",
        "archetype": "fortress",
-       "rise": 4,
        "chests": 3,
+       "rise": 10,
        "loot": 50
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.3,
+   "cannon": 28,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -2919,6 +3856,20 @@
        "width": 16,
        "wall": "stone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -3013,15 +3964,14 @@
        "width": 18,
        "wall": "stone",
        "archetype": "row",
-       "rise": 0,
        "chests": 3,
        "loot": 52
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.18,
+   "cannon": 38,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -3030,7 +3980,7 @@
   },
   {
    "name": "Пограничная цитадель",
-   "terrain": "mounds",
+   "terrain": "ridge",
    "stages": [
     {
      "name": "Дозоры",
@@ -3043,7 +3993,8 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 14
+       "gap": 18,
+       "rise": 8
       },
       {
        "layout": "tower",
@@ -3051,7 +4002,8 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 14
+       "gap": 18,
+       "rise": 8
       }
      ]
     },
@@ -3065,28 +4017,48 @@
        "role": "gate",
        "width": 14,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -3099,13 +4071,15 @@
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 8
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 8
       }
      ]
     },
@@ -3120,15 +4094,15 @@
        "width": 16,
        "wall": "granite",
        "archetype": "citadel",
-       "rise": 0,
        "chests": 3,
+       "rise": 8,
        "loot": 53
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.25,
+   "cannon": 34,
+   "goal": 0.77,
    "stars": [
     0,
     0.15,
@@ -3137,7 +4111,7 @@
   },
   {
    "name": "Порубежный замок",
-   "terrain": "terraces",
+   "terrain": "hillfort",
    "stages": [
     {
      "name": "Стена",
@@ -3150,6 +4124,20 @@
        "width": 16,
        "wall": "stone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -3226,21 +4214,31 @@
        "role": "inner",
        "width": 12,
        "wall": "stone",
-       "rise": 0
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "stone",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "stone",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "stone",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -3255,15 +4253,15 @@
        "width": 16,
        "wall": "stone",
        "archetype": "fortress",
-       "rise": 0,
        "chests": 3,
+       "rise": 9,
        "loot": 54
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.18,
+   "cannon": 36,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -3272,7 +4270,7 @@
   },
   {
    "name": "Горная твердыня",
-   "terrain": "cliff",
+   "terrain": "mountain",
    "rocks": 1.6,
    "stages": [
     {
@@ -3285,7 +4283,48 @@
        "role": "outer",
        "width": 16,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -3298,13 +4337,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 2
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 2
       }
      ]
     },
@@ -3318,14 +4359,16 @@
        "role": "aside",
        "width": 10,
        "wall": "granite",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 6
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 10,
        "wall": "granite",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 6
       }
      ]
     },
@@ -3340,15 +4383,15 @@
        "width": 18,
        "wall": "granite",
        "archetype": "ziggurat",
-       "rise": 4,
        "chests": 3,
+       "rise": 10,
        "loot": 55
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.25,
+   "cannon": 34,
+   "goal": 0.82,
    "stars": [
     0,
     0.15,
@@ -3357,7 +4400,7 @@
   },
   {
    "name": "Замок у водопада",
-   "terrain": "valley",
+   "terrain": "banks",
    "water": "river",
    "stages": [
     {
@@ -3370,28 +4413,48 @@
        "role": "outer",
        "width": 16,
        "wall": "stone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 6
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 6
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 6
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "stone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
       }
      ]
     },
@@ -3404,13 +4467,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 6
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 6
       }
      ]
     },
@@ -3423,13 +4488,15 @@
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 6
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "stone"
+       "wall": "stone",
+       "rise": 6
       }
      ]
     },
@@ -3443,21 +4510,31 @@
        "role": "inner",
        "width": 12,
        "wall": "granite",
-       "rise": 2
+       "rise": 6
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "granite",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 6
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "granite",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "granite",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 6
       }
      ]
     },
@@ -3472,15 +4549,15 @@
        "width": 14,
        "wall": "granite",
        "archetype": "spires",
-       "rise": 2,
        "chests": 3,
+       "rise": 6,
        "loot": 56
       }
      ]
     }
    ],
-   "cannon": 7,
-   "goal": 0.2,
+   "cannon": 36,
+   "goal": 0.73,
    "stars": [
     0,
     0.15,
@@ -3489,7 +4566,7 @@
   },
   {
    "name": "Крепость тамплиеров",
-   "terrain": "hills",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Ворота",
@@ -3501,28 +4578,48 @@
        "role": "gate",
        "width": 14,
        "wall": "sandstone",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "sandstone",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "sandstone",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -3536,14 +4633,16 @@
        "role": "watch",
        "width": 5,
        "wall": "sandstone",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 8
       },
       {
        "layout": "tower",
        "role": "watch",
        "width": 5,
        "wall": "sandstone",
-       "roof": "cone"
+       "roof": "cone",
+       "rise": 8
       }
      ]
     },
@@ -3556,13 +4655,15 @@
        "layout": "house",
        "role": "row",
        "width": 8,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 8
       },
       {
        "layout": "house",
        "role": "row",
        "width": 8,
-       "wall": "sandstone"
+       "wall": "sandstone",
+       "rise": 8
       }
      ]
     },
@@ -3576,14 +4677,16 @@
        "role": "aside",
        "width": 10,
        "wall": "sandstone",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 8
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 10,
        "wall": "sandstone",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 8
       }
      ]
     },
@@ -3598,15 +4701,15 @@
        "width": 18,
        "wall": "sandstone",
        "archetype": "fortress",
-       "rise": 0,
        "chests": 3,
+       "rise": 8,
        "loot": 58
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.2,
+   "cannon": 38,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -3615,7 +4718,7 @@
   },
   {
    "name": "Чёрная цитадель",
-   "terrain": "mounds",
+   "terrain": "crag",
    "rocks": 1.5,
    "stages": [
     {
@@ -3629,7 +4732,8 @@
        "width": 5,
        "wall": "granite",
        "roof": "cone",
-       "gap": 14
+       "gap": 18,
+       "rise": 9
       }
      ]
     },
@@ -3643,28 +4747,48 @@
        "role": "outer",
        "width": 16,
        "wall": "granite",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "granite",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "granite",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -3677,13 +4801,15 @@
        "layout": "tower",
        "role": "flank",
        "width": 6,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 9
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 6,
-       "wall": "granite"
+       "wall": "granite",
+       "rise": 9
       }
      ]
     },
@@ -3697,21 +4823,31 @@
        "role": "inner",
        "width": 12,
        "wall": "granite",
-       "rise": 2
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "granite",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "granite",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "granite",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -3726,16 +4862,16 @@
        "width": 18,
        "wall": "granite",
        "archetype": "citadel",
-       "rise": 2,
        "iron": 0.5,
        "chests": 3,
+       "rise": 9,
        "loot": 59
       }
      ]
     }
    ],
-   "cannon": 8,
-   "goal": 0.2,
+   "cannon": 31,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -3758,7 +4894,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 14
+       "gap": 18
       },
       {
        "layout": "tower",
@@ -3766,7 +4902,7 @@
        "width": 5,
        "wall": "stone",
        "roof": "cone",
-       "gap": 14
+       "gap": 18
       }
      ]
     },
@@ -3781,6 +4917,20 @@
        "width": 14,
        "wall": "stone",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "stone",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -3856,22 +5006,28 @@
        "layout": "wall",
        "role": "inner",
        "width": 12,
-       "wall": "granite",
-       "rise": 3
+       "wall": "granite"
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "granite",
-       "rise": 3
+       "height": 0.5,
+       "budget": 900
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "granite",
-       "rise": 3
+       "height": 0.5,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "granite",
+       "height": 0.5,
+       "budget": 900
       }
      ]
     },
@@ -3886,7 +5042,6 @@
        "width": 18,
        "wall": "granite",
        "archetype": "fortress",
-       "rise": 3,
        "iron": 0.4,
        "chests": 4,
        "loot": 90
@@ -3895,8 +5050,8 @@
     }
    ],
    "wall": true,
-   "cannon": 13,
-   "goal": 0.3,
+   "cannon": 46,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -3917,6 +5072,41 @@
        "role": "outer",
        "width": 14,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -3930,7 +5120,6 @@
        "role": "main",
        "width": 14,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
        "barrels": 1,
        "loot": 61
@@ -3938,8 +5127,8 @@
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.6,
+   "cannon": 16,
+   "goal": 0.83,
    "stars": [
     0,
     0.15,
@@ -3948,7 +5137,7 @@
   },
   {
    "name": "Водокачка",
-   "terrain": "field",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Забор",
@@ -3959,7 +5148,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 6
       }
      ]
     },
@@ -3971,7 +5201,8 @@
       {
        "layout": "watertower",
        "role": "watch",
-       "width": 6
+       "width": 6,
+       "rise": 6
       }
      ]
     },
@@ -3985,15 +5216,15 @@
        "role": "main",
        "width": 14,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
+       "rise": 6,
        "loot": 62
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.55,
+   "cannon": 12,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -4015,6 +5246,41 @@
        "width": 14,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -4038,13 +5304,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "gas": 1
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "gas": 1
       }
      ]
@@ -4059,15 +5325,14 @@
        "role": "main",
        "width": 14,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
        "loot": 64
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.35,
+   "cannon": 17,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -4080,6 +5345,36 @@
    "water": "river",
    "stages": [
     {
+     "name": "Мост",
+     "kind": "defense",
+     "fall": "Мост обрушен!",
+     "parts": [
+      {
+       "layout": "bridge",
+       "role": "front",
+       "width": 16,
+       "gap": 18,
+       "wall": "brick"
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
+      }
+     ]
+    },
+    {
      "name": "Забор",
      "kind": "wall",
      "fall": "Забор снесён!",
@@ -4089,6 +5384,41 @@
        "role": "outer",
        "width": 14,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -4100,13 +5430,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 2
       }
      ]
@@ -4121,15 +5451,14 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
        "loot": 65
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.45,
+   "cannon": 19,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -4138,7 +5467,7 @@
   },
   {
    "name": "Лесопилка",
-   "terrain": "field",
+   "terrain": "hillfort",
    "trees": 2.0,
    "stages": [
     {
@@ -4151,6 +5480,41 @@
        "role": "outer",
        "width": 14,
        "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -4199,15 +5563,15 @@
        "role": "main",
        "width": 14,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
+       "rise": 7,
        "loot": 66
       }
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.55,
+   "cannon": 18,
+   "goal": 0.83,
    "stars": [
     0,
     0.15,
@@ -4216,7 +5580,7 @@
   },
   {
    "name": "Угольная шахта",
-   "terrain": "hills",
+   "terrain": "mountain",
    "rocks": 1.4,
    "stages": [
     {
@@ -4228,28 +5592,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "sheet",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "sheet",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "sheet",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -4263,14 +5647,16 @@
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 2
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 2
       }
      ]
     },
@@ -4282,14 +5668,16 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
-       "dynamite": 2
+       "width": 7,
+       "dynamite": 2,
+       "rise": 6
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
-       "dynamite": 2
+       "width": 7,
+       "dynamite": 2,
+       "rise": 6
       }
      ]
     },
@@ -4303,15 +5691,15 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
+       "rise": 10,
        "loot": 67
       }
      ]
     }
    ],
-   "cannon": 6,
-   "goal": 0.3,
+   "cannon": 19,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -4333,6 +5721,41 @@
        "width": 14,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -4365,14 +5788,14 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 3,
        "crates": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 3,
        "crates": 2
       }
@@ -4388,7 +5811,6 @@
        "role": "main",
        "width": 14,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
        "crates": 2,
        "loot": 68
@@ -4396,8 +5818,8 @@
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.25,
+   "cannon": 21,
+   "goal": 0.81,
    "stars": [
     0,
     0.15,
@@ -4406,7 +5828,7 @@
   },
   {
    "name": "Мануфактура",
-   "terrain": "terraces",
+   "terrain": "ridge",
    "stages": [
     {
      "name": "Стена",
@@ -4418,28 +5840,48 @@
        "role": "outer",
        "width": 16,
        "wall": "brick",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -4453,14 +5895,16 @@
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 7
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 7
       }
      ]
     },
@@ -4474,14 +5918,16 @@
        "role": "aside",
        "width": 10,
        "wall": "brick",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 7
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 10,
        "wall": "brick",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 7
       }
      ]
     },
@@ -4495,15 +5941,15 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
+       "rise": 7,
        "loot": 70
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.2,
+   "cannon": 23,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -4525,6 +5971,41 @@
        "role": "outer",
        "width": 14,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -4548,13 +6029,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "gas": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "gas": 2
       }
      ]
@@ -4590,15 +6071,14 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "loot": 71
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.25,
+   "cannon": 21,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -4618,8 +6098,25 @@
       {
        "layout": "bridge",
        "role": "front",
-       "width": 14,
-       "gap": 14
+       "width": 16,
+       "gap": 18,
+       "wall": "brick"
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
       }
      ]
     },
@@ -4634,6 +6131,20 @@
        "width": 16,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -4687,14 +6198,14 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "gas": 1,
        "barrels": 1
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "gas": 1,
        "barrels": 1
       }
@@ -4710,7 +6221,6 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "barrels": 2,
        "loot": 108
@@ -4719,8 +6229,8 @@
     }
    ],
    "wall": true,
-   "cannon": 10,
-   "goal": 0.45,
+   "cannon": 26,
+   "goal": 0.78,
    "stars": [
     0,
     0.15,
@@ -4729,7 +6239,7 @@
   },
   {
    "name": "Литейный цех",
-   "terrain": "field",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Забор",
@@ -4740,7 +6250,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -4754,14 +6305,16 @@
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 7
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 7
       }
      ]
     },
@@ -4775,16 +6328,16 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "iron": 0.4,
        "chests": 2,
+       "rise": 7,
        "loot": 73
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.4,
+   "cannon": 14,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -4793,7 +6346,7 @@
   },
   {
    "name": "Ткацкая фабрика",
-   "terrain": "hills",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Стена",
@@ -4805,28 +6358,48 @@
        "role": "outer",
        "width": 14,
        "wall": "brick",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -4838,7 +6411,8 @@
       {
        "layout": "watertower",
        "role": "watch",
-       "width": 6
+       "width": 6,
+       "rise": 7
       }
      ]
     },
@@ -4850,12 +6424,14 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11
+       "width": 7,
+       "rise": 7
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11
+       "width": 7,
+       "rise": 7
       }
      ]
     },
@@ -4869,15 +6445,15 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
+       "rise": 7,
        "loot": 74
       }
      ]
     }
    ],
-   "cannon": 5,
-   "goal": 0.35,
+   "cannon": 19,
+   "goal": 0.76,
    "stars": [
     0,
     0.15,
@@ -4898,6 +6474,41 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -4930,13 +6541,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 3
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 3
       }
      ]
@@ -4951,7 +6562,6 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 2,
        "gas": 2,
        "loot": 76
@@ -4959,8 +6569,8 @@
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.3,
+   "cannon": 18,
+   "goal": 0.83,
    "stars": [
     0,
     0.15,
@@ -4969,7 +6579,7 @@
   },
   {
    "name": "Паровозное депо",
-   "terrain": "terraces",
+   "terrain": "pass",
    "stages": [
     {
      "name": "Стена",
@@ -4982,6 +6592,41 @@
        "width": 16,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -5028,15 +6673,14 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "loot": 77
       }
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.2,
+   "cannon": 22,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -5079,6 +6723,20 @@
        "wall": "sheet",
        "height": 1.0,
        "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -5111,13 +6769,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 2
       }
      ]
@@ -5132,15 +6790,14 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "loot": 78
       }
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.25,
+   "cannon": 18,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -5149,7 +6806,7 @@
   },
   {
    "name": "Кирпичная крепость",
-   "terrain": "field",
+   "terrain": "hillfort",
    "stages": [
     {
      "name": "Стена",
@@ -5183,6 +6840,20 @@
        "wall": "brick",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -5215,12 +6886,12 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11
+       "width": 7
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11
+       "width": 7
       }
      ]
     },
@@ -5234,23 +6905,31 @@
        "role": "inner",
        "width": 12,
        "wall": "brick",
-       "rise": 0
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "brick",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "brick",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "brick",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -5264,15 +6943,15 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
+       "rise": 9,
        "loot": 79
       }
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.14,
+   "cannon": 26,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -5281,7 +6960,7 @@
   },
   {
    "name": "Рудник в горах",
-   "terrain": "cliff",
+   "terrain": "mountain",
    "rocks": 1.6,
    "stages": [
     {
@@ -5293,7 +6972,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 14,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -5307,14 +7027,16 @@
        "role": "watch",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 6
       },
       {
        "layout": "tower",
        "role": "watch",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 6
       }
      ]
     },
@@ -5326,14 +7048,16 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
-       "dynamite": 2
+       "width": 7,
+       "dynamite": 2,
+       "rise": 10
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
-       "dynamite": 2
+       "width": 7,
+       "dynamite": 2,
+       "rise": 10
       }
      ]
     },
@@ -5347,15 +7071,15 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 3,
        "chests": 3,
+       "rise": 14,
        "loot": 80
       }
      ]
     }
    ],
-   "cannon": 3,
-   "goal": 0.25,
+   "cannon": 19,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -5375,8 +7099,25 @@
       {
        "layout": "bridge",
        "role": "front",
-       "width": 14,
-       "gap": 14
+       "width": 16,
+       "gap": 18,
+       "wall": "brick"
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
       }
      ]
     },
@@ -5390,6 +7131,41 @@
        "role": "outer",
        "width": 14,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -5424,15 +7200,14 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "loot": 82
       }
      ]
     }
    ],
-   "cannon": 3,
-   "goal": 0.3,
+   "cannon": 21,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -5454,6 +7229,20 @@
        "width": 14,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -5498,13 +7287,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 3
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11,
+       "width": 7,
        "barrels": 3
       }
      ]
@@ -5540,15 +7329,14 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "loot": 83
       }
      ]
     }
    ],
-   "cannon": 4,
-   "goal": 0.2,
+   "cannon": 25,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -5557,7 +7345,7 @@
   },
   {
    "name": "Сталелитейный комбинат",
-   "terrain": "hills",
+   "terrain": "mountain",
    "stages": [
     {
      "name": "Забор",
@@ -5568,28 +7356,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 16,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "sheet",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "sheet",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "palisade",
        "role": "enclosure",
        "wall": "sheet",
        "height": 1.0,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -5603,14 +7411,16 @@
        "role": "flank",
        "width": 6,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 2
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 6,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 2
       }
      ]
     },
@@ -5624,14 +7434,16 @@
        "role": "watch",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 5
       },
       {
        "layout": "tower",
        "role": "watch",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 5
       }
      ]
     },
@@ -5643,14 +7455,16 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
-       "gas": 2
+       "width": 8,
+       "gas": 2,
+       "rise": 8
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
-       "gas": 2
+       "width": 8,
+       "gas": 2,
+       "rise": 8
       }
      ]
     },
@@ -5664,18 +7478,18 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "iron": 0.5,
        "chests": 4,
        "barrels": 2,
+       "rise": 11,
        "loot": 126
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 9,
-   "goal": 0.35,
+   "cannon": 19,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -5696,6 +7510,41 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -5728,13 +7577,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 4
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 4
       }
      ]
@@ -5749,7 +7598,6 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "gas": 2,
        "loot": 85
@@ -5757,8 +7605,8 @@
      ]
     }
    ],
-   "cannon": 3,
-   "goal": 0.3,
+   "cannon": 18,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -5802,6 +7650,20 @@
        "wall": "brick",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -5857,15 +7719,14 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "loot": 86
       }
      ]
     }
    ],
-   "cannon": 3,
-   "goal": 0.2,
+   "cannon": 22,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -5874,7 +7735,7 @@
   },
   {
    "name": "Химический завод",
-   "terrain": "field",
+   "terrain": "banks",
    "stages": [
     {
      "name": "Забор",
@@ -5885,7 +7746,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 16,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
       }
      ]
     },
@@ -5897,7 +7799,8 @@
       {
        "layout": "watertower",
        "role": "watch",
-       "width": 6
+       "width": 6,
+       "rise": 5
       }
      ]
     },
@@ -5909,16 +7812,18 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "barrels": 2,
-       "gas": 2
+       "gas": 2,
+       "rise": 5
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "barrels": 2,
-       "gas": 2
+       "gas": 2,
+       "rise": 5
       }
      ]
     },
@@ -5932,23 +7837,31 @@
        "role": "inner",
        "width": 12,
        "wall": "brick",
-       "rise": 0
+       "rise": 5
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "brick",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 5
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "brick",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "brick",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 5
       }
      ]
     },
@@ -5962,15 +7875,16 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
+       "rise": 5,
        "loot": 88
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.14,
+   "water": "river",
+   "cannon": 22,
+   "goal": 0.75,
    "stars": [
     0,
     0.15,
@@ -5979,7 +7893,7 @@
   },
   {
    "name": "Электростанция",
-   "terrain": "terraces",
+   "terrain": "pass",
    "stages": [
     {
      "name": "Стена",
@@ -5992,6 +7906,20 @@
        "width": 16,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -6045,12 +7973,12 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12
+       "width": 8
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12
+       "width": 8
       }
      ]
     },
@@ -6064,15 +7992,14 @@
        "role": "main",
        "width": 18,
        "wall": "concrete",
-       "rise": 0,
        "chests": 3,
        "loot": 89
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.25,
+   "cannon": 21,
+   "goal": 0.82,
    "stars": [
     0,
     0.15,
@@ -6081,7 +8008,7 @@
   },
   {
    "name": "Элеватор",
-   "terrain": "valley",
+   "terrain": "ridge",
    "stages": [
     {
      "name": "Забор",
@@ -6092,7 +8019,48 @@
        "layout": "palisade",
        "role": "outer",
        "width": 16,
-       "wall": "sheet"
+       "wall": "sheet",
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -6106,14 +8074,16 @@
        "role": "watch",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 8
       },
       {
        "layout": "tower",
        "role": "watch",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 8
       }
      ]
     },
@@ -6127,14 +8097,16 @@
        "role": "aside",
        "width": 11,
        "wall": "brick",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 8
       },
       {
        "layout": "house",
        "role": "aside",
        "width": 11,
        "wall": "brick",
-       "roof": "gable"
+       "roof": "gable",
+       "rise": 8
       }
      ]
     },
@@ -6148,15 +8120,15 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
+       "rise": 8,
        "loot": 90
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 23,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -6165,18 +8137,32 @@
   },
   {
    "name": "Арсенал",
-   "terrain": "mounds",
+   "terrain": "crag",
    "stages": [
     {
-     "name": "Мост",
+     "name": "КПП",
      "kind": "defense",
-     "fall": "Мост обрушен!",
+     "fall": "КПП снесён!",
      "parts": [
       {
-       "layout": "bridge",
+       "layout": "tower",
        "role": "front",
-       "width": 14,
-       "gap": 14
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.7,
+       "gap": 18,
+       "rise": 8
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.7,
+       "gap": 18,
+       "rise": 8
       }
      ]
     },
@@ -6190,28 +8176,48 @@
        "role": "outer",
        "width": 16,
        "wall": "brick",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "brick",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -6225,14 +8231,16 @@
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 8
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 8
       }
      ]
     },
@@ -6244,16 +8252,18 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "dynamite": 2,
-       "crates": 2
+       "crates": 2,
+       "rise": 8
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "dynamite": 2,
-       "crates": 2
+       "crates": 2,
+       "rise": 8
       }
      ]
     },
@@ -6267,16 +8277,16 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "chests": 3,
        "crates": 2,
+       "rise": 8,
        "loot": 91
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 23,
+   "goal": 0.74,
    "stars": [
     0,
     0.15,
@@ -6285,7 +8295,7 @@
   },
   {
    "name": "Завод на утёсе",
-   "terrain": "cliff",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Стена",
@@ -6297,7 +8307,48 @@
        "role": "outer",
        "width": 14,
        "wall": "brick",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 10
       }
      ]
     },
@@ -6311,14 +8362,16 @@
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 10
       },
       {
        "layout": "tower",
        "role": "flank",
        "width": 5,
        "wall": "brick",
-       "roof": "battlements"
+       "roof": "battlements",
+       "rise": 10
       }
      ]
     },
@@ -6330,12 +8383,14 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11
+       "width": 7,
+       "rise": 10
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 11
+       "width": 7,
+       "rise": 10
       }
      ]
     },
@@ -6349,15 +8404,15 @@
        "role": "main",
        "width": 16,
        "wall": "brick",
-       "rise": 4,
        "chests": 3,
+       "rise": 10,
        "loot": 92
       }
      ]
     }
    ],
-   "cannon": 3,
-   "goal": 0.25,
+   "cannon": 21,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -6400,6 +8455,20 @@
        "wall": "brick",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -6432,13 +8501,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 2
       }
      ]
@@ -6474,7 +8543,6 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "iron": 0.5,
        "chests": 3,
        "loot": 94
@@ -6482,8 +8550,8 @@
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.12,
+   "cannon": 25,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -6503,8 +8571,25 @@
       {
        "layout": "bridge",
        "role": "front",
-       "width": 14,
-       "gap": 14
+       "width": 16,
+       "gap": 18,
+       "wall": "brick"
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.75
       }
      ]
     },
@@ -6518,6 +8603,41 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -6550,13 +8670,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "barrels": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "barrels": 2
       }
      ]
@@ -6571,15 +8691,14 @@
        "role": "main",
        "width": 18,
        "wall": "brick",
-       "rise": 0,
        "chests": 4,
        "loot": 95
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 22,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -6588,18 +8707,30 @@
   },
   {
    "name": "Промзона",
-   "terrain": "hills",
+   "terrain": "hillfort",
    "stages": [
     {
-     "name": "Мост",
+     "name": "КПП",
      "kind": "defense",
-     "fall": "Мост обрушен!",
+     "fall": "КПП снесён!",
      "parts": [
       {
-       "layout": "bridge",
+       "layout": "tower",
        "role": "front",
-       "width": 14,
-       "gap": 14
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.7,
+       "gap": 18
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "brick",
+       "roof": "battlements",
+       "height": 0.7,
+       "gap": 18
       }
      ]
     },
@@ -6614,6 +8745,20 @@
        "width": 16,
        "wall": "brick",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "brick",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -6667,13 +8812,13 @@
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 2
       },
       {
        "layout": "hangar",
        "role": "row",
-       "width": 12,
+       "width": 8,
        "gas": 2
       }
      ]
@@ -6688,23 +8833,31 @@
        "role": "inner",
        "width": 12,
        "wall": "brick",
-       "rise": 2
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "brick",
-       "roof": "battlements",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "brick",
-       "roof": "battlements",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "brick",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -6718,17 +8871,17 @@
        "role": "main",
        "width": 18,
        "wall": "concrete",
-       "rise": 2,
        "iron": 0.5,
        "chests": 4,
+       "rise": 9,
        "loot": 144
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 8,
-   "goal": 0.3,
+   "cannon": 28,
+   "goal": 0.81,
    "stars": [
     0,
     0.15,
@@ -6750,6 +8903,41 @@
        "width": 14,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -6763,15 +8951,14 @@
        "role": "main",
        "width": 10,
        "floors": 3,
-       "rise": 0,
        "chests": 2,
        "loot": 97
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.6,
+   "cannon": 12,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -6793,6 +8980,41 @@
        "width": 14,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -6825,15 +9047,14 @@
        "role": "main",
        "width": 12,
        "floors": 4,
-       "rise": 0,
        "chests": 2,
        "loot": 98
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.25,
+   "cannon": 17,
+   "goal": 0.75,
    "stars": [
     0,
     0.15,
@@ -6842,7 +9063,7 @@
   },
   {
    "name": "Военный склад",
-   "terrain": "field",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Блокпост",
@@ -6854,7 +9075,48 @@
        "role": "outer",
        "width": 14,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 6
       }
      ]
     },
@@ -6869,7 +9131,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 6
       },
       {
        "layout": "tower",
@@ -6877,7 +9140,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 6
       }
      ]
     },
@@ -6890,13 +9154,15 @@
        "layout": "hangar",
        "role": "aside",
        "width": 12,
-       "gas": 1
+       "gas": 1,
+       "rise": 6
       },
       {
        "layout": "hangar",
        "role": "aside",
        "width": 12,
-       "gas": 1
+       "gas": 1,
+       "rise": 6
       }
      ]
     },
@@ -6910,15 +9176,15 @@
        "role": "main",
        "width": 10,
        "floors": 3,
-       "rise": 0,
        "chests": 2,
+       "rise": 6,
        "loot": 100
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 16,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -6939,6 +9205,41 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -6986,15 +9287,14 @@
        "role": "main",
        "width": 12,
        "floors": 3,
-       "rise": 0,
        "chests": 3,
        "loot": 101
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.5,
+   "cannon": 14,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -7003,7 +9303,7 @@
   },
   {
    "name": "Телецентр",
-   "terrain": "field",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Блокпост",
@@ -7015,28 +9315,48 @@
        "role": "outer",
        "width": 14,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -7051,7 +9371,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 8
       },
       {
        "layout": "tower",
@@ -7059,7 +9380,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 8
       }
      ]
     },
@@ -7072,13 +9394,15 @@
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 8
       },
       {
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 8
       }
      ]
     },
@@ -7092,15 +9416,15 @@
        "role": "main",
        "width": 10,
        "floors": 6,
-       "rise": 0,
        "chests": 3,
+       "rise": 8,
        "loot": 102
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.18,
+   "cannon": 19,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -7109,7 +9433,7 @@
   },
   {
    "name": "Бункер в лесу",
-   "terrain": "field",
+   "terrain": "ridge",
    "trees": 2.2,
    "stages": [
     {
@@ -7122,7 +9446,48 @@
        "role": "outer",
        "width": 14,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -7137,7 +9502,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 7
       },
       {
        "layout": "tower",
@@ -7145,7 +9511,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 7
       }
      ]
     },
@@ -7159,16 +9526,16 @@
        "role": "main",
        "width": 12,
        "floors": 2,
-       "rise": 0,
        "budget": 500,
        "chests": 2,
+       "rise": 7,
        "loot": 103
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.4,
+   "cannon": 12,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -7190,6 +9557,41 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -7241,15 +9643,14 @@
        "role": "main",
        "width": 10,
        "floors": 7,
-       "rise": 0,
        "chests": 3,
        "loot": 104
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.16,
+   "cannon": 24,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -7258,7 +9659,7 @@
   },
   {
    "name": "Ракетная база",
-   "terrain": "mounds",
+   "terrain": "pass",
    "stages": [
     {
      "name": "Блокпост",
@@ -7271,6 +9672,20 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -7347,7 +9762,6 @@
        "role": "main",
        "width": 12,
        "floors": 3,
-       "rise": 0,
        "chests": 3,
        "gas": 2,
        "loot": 106
@@ -7355,8 +9769,8 @@
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.25,
+   "cannon": 18,
+   "goal": 0.81,
    "stars": [
     0,
     0.15,
@@ -7378,6 +9792,41 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -7433,15 +9882,14 @@
        "role": "main",
        "width": 10,
        "floors": 7,
-       "rise": 0,
        "chests": 3,
        "loot": 107
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.25,
+   "cannon": 18,
+   "goal": 0.76,
    "stars": [
     0,
     0.15,
@@ -7450,7 +9898,7 @@
   },
   {
    "name": "Военная база",
-   "terrain": "terraces",
+   "terrain": "mountain",
    "stages": [
     {
      "name": "Дот",
@@ -7464,7 +9912,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18
       }
      ]
     },
@@ -7478,28 +9926,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 2
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -7514,7 +9982,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 2
       },
       {
        "layout": "tower",
@@ -7522,7 +9991,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 2
       }
      ]
     },
@@ -7535,13 +10005,15 @@
        "layout": "hangar",
        "role": "aside",
        "width": 13,
-       "gas": 2
+       "gas": 2,
+       "rise": 6
       },
       {
        "layout": "hangar",
        "role": "aside",
        "width": 13,
-       "gas": 2
+       "gas": 2,
+       "rise": 6
       }
      ]
     },
@@ -7555,16 +10027,16 @@
        "role": "main",
        "width": 14,
        "floors": 4,
-       "rise": 0,
        "chests": 4,
+       "rise": 10,
        "loot": 162
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 7,
-   "goal": 0.4,
+   "cannon": 21,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -7573,7 +10045,7 @@
   },
   {
    "name": "Обсерватория",
-   "terrain": "cliff",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Блокпост",
@@ -7585,7 +10057,48 @@
        "role": "outer",
        "width": 14,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 11
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 11
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 11
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 11
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 11
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 11
       }
      ]
     },
@@ -7600,7 +10113,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 11
       }
      ]
     },
@@ -7614,15 +10128,15 @@
        "role": "main",
        "width": 10,
        "floors": 6,
-       "rise": 4,
        "chests": 3,
+       "rise": 11,
        "loot": 109
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.5,
+   "cannon": 15,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -7644,6 +10158,20 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -7714,15 +10242,14 @@
        "role": "main",
        "width": 12,
        "floors": 8,
-       "rise": 0,
        "chests": 3,
        "loot": 110
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 22,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -7744,6 +10271,41 @@
        "width": 14,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -7799,7 +10361,6 @@
        "role": "main",
        "width": 12,
        "floors": 5,
-       "rise": 0,
        "iron": 0.6,
        "chests": 4,
        "loot": 112
@@ -7807,8 +10368,8 @@
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.18,
+   "cannon": 23,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -7821,6 +10382,36 @@
    "water": "river",
    "stages": [
     {
+     "name": "Мост",
+     "kind": "defense",
+     "fall": "Мост обрушен!",
+     "parts": [
+      {
+       "layout": "bridge",
+       "role": "front",
+       "width": 16,
+       "gap": 18,
+       "wall": "concrete"
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "concrete",
+       "roof": "battlements",
+       "height": 0.75
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "concrete",
+       "roof": "battlements",
+       "height": 0.75
+      }
+     ]
+    },
+    {
      "name": "Блокпост",
      "kind": "wall",
      "fall": "Блокпост прорван!",
@@ -7831,6 +10422,41 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -7886,15 +10512,14 @@
        "role": "main",
        "width": 10,
        "floors": 8,
-       "rise": 0,
        "chests": 3,
        "loot": 113
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.18,
+   "cannon": 29,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -7903,7 +10528,7 @@
   },
   {
    "name": "Небоскрёб на холме",
-   "terrain": "hills",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Блокпост",
@@ -7915,28 +10540,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -7951,7 +10596,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 9
       },
       {
        "layout": "tower",
@@ -7959,7 +10605,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 9
       }
      ]
     },
@@ -7972,13 +10619,15 @@
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 9
       },
       {
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 9
       }
      ]
     },
@@ -7992,15 +10641,15 @@
        "role": "main",
        "width": 12,
        "floors": 9,
-       "rise": 3,
        "chests": 3,
+       "rise": 9,
        "loot": 114
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.18,
+   "cannon": 24,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -8009,7 +10658,7 @@
   },
   {
    "name": "Секретный завод",
-   "terrain": "field",
+   "terrain": "mountain",
    "trees": 1.8,
    "stages": [
     {
@@ -8024,7 +10673,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18
       }
      ]
     },
@@ -8038,7 +10687,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -8053,7 +10743,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 6
       },
       {
        "layout": "tower",
@@ -8061,7 +10752,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 6
       }
      ]
     },
@@ -8074,13 +10766,15 @@
        "layout": "hangar",
        "role": "aside",
        "width": 13,
-       "gas": 2
+       "gas": 2,
+       "rise": 10
       },
       {
        "layout": "hangar",
        "role": "aside",
        "width": 13,
-       "gas": 2
+       "gas": 2,
+       "rise": 10
       }
      ]
     },
@@ -8094,15 +10788,15 @@
        "role": "main",
        "width": 18,
        "wall": "concrete",
-       "rise": 0,
        "chests": 3,
+       "rise": 14,
        "loot": 115
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.16,
+   "cannon": 26,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -8124,6 +10818,20 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -8219,15 +10927,14 @@
        "role": "main",
        "width": 12,
        "floors": 9,
-       "rise": 0,
        "chests": 4,
        "loot": 116
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.14,
+   "cannon": 28,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -8236,12 +10943,12 @@
   },
   {
    "name": "Укрепрайон",
-   "terrain": "mounds",
+   "terrain": "ridge",
    "stages": [
     {
-     "name": "Дот",
+     "name": "Доты",
      "kind": "defense",
-     "fall": "Дот разбит!",
+     "fall": "Доты разбиты!",
      "parts": [
       {
        "layout": "tower",
@@ -8250,7 +10957,18 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18,
+       "rise": 8
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "concrete",
+       "roof": "battlements",
+       "height": 0.6,
+       "gap": 18,
+       "rise": 8
       }
      ]
     },
@@ -8264,28 +10982,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -8300,7 +11038,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 8
       },
       {
        "layout": "tower",
@@ -8308,7 +11047,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 8
       }
      ]
     },
@@ -8322,23 +11062,31 @@
        "role": "inner",
        "width": 12,
        "wall": "concrete",
-       "rise": 0
+       "rise": 8
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 8
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "concrete",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 8
       }
      ]
     },
@@ -8352,15 +11100,15 @@
        "role": "main",
        "width": 14,
        "floors": 4,
-       "rise": 0,
        "chests": 3,
+       "rise": 8,
        "loot": 118
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.1,
+   "cannon": 25,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -8382,6 +11130,41 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       }
      ]
     },
@@ -8456,15 +11239,14 @@
        "role": "main",
        "width": 12,
        "floors": 9,
-       "rise": 0,
        "chests": 4,
        "loot": 119
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 26,
+   "goal": 0.83,
    "stars": [
     0,
     0.15,
@@ -8473,7 +11255,7 @@
   },
   {
    "name": "Корпорация",
-   "terrain": "terraces",
+   "terrain": "hillfort",
    "stages": [
     {
      "name": "Дот",
@@ -8487,7 +11269,7 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18
       }
      ]
     },
@@ -8502,6 +11284,20 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -8578,23 +11374,31 @@
        "role": "inner",
        "width": 12,
        "wall": "concrete",
-       "rise": 0
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "concrete",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -8608,16 +11412,16 @@
        "role": "main",
        "width": 12,
        "floors": 10,
-       "rise": 0,
        "chests": 4,
+       "rise": 9,
        "loot": 180
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 6,
-   "goal": 0.16,
+   "cannon": 30,
+   "goal": 0.78,
    "stars": [
     0,
     0.15,
@@ -8626,7 +11430,7 @@
   },
   {
    "name": "Энергоблок",
-   "terrain": "field",
+   "terrain": "pass",
    "stages": [
     {
      "name": "Блокпост",
@@ -8639,6 +11443,41 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -8692,7 +11531,6 @@
        "role": "main",
        "width": 18,
        "wall": "concrete",
-       "rise": 0,
        "iron": 0.5,
        "chests": 3,
        "loot": 121
@@ -8700,8 +11538,8 @@
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 24,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -8745,6 +11583,20 @@
        "wall": "concrete",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -8794,15 +11646,14 @@
        "role": "main",
        "width": 14,
        "floors": 5,
-       "rise": 0,
        "chests": 4,
        "loot": 122
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 24,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -8811,7 +11662,7 @@
   },
   {
    "name": "Командный пункт",
-   "terrain": "hills",
+   "terrain": "crag",
    "stages": [
     {
      "name": "Дот",
@@ -8825,7 +11676,8 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18,
+       "rise": 9
       }
      ]
     },
@@ -8839,7 +11691,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -8854,7 +11747,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 9
       },
       {
        "layout": "tower",
@@ -8862,7 +11756,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 9
       }
      ]
     },
@@ -8876,23 +11771,31 @@
        "role": "inner",
        "width": 12,
        "wall": "concrete",
-       "rise": 0
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "concrete",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -8906,16 +11809,16 @@
        "role": "main",
        "width": 14,
        "floors": 4,
-       "rise": 0,
        "budget": 520,
        "chests": 4,
+       "rise": 9,
        "loot": 124
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.1,
+   "cannon": 25,
+   "goal": 0.79,
    "stars": [
     0,
     0.15,
@@ -8937,6 +11840,20 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -9032,15 +11949,14 @@
        "role": "main",
        "width": 12,
        "floors": 10,
-       "rise": 0,
        "chests": 4,
        "loot": 125
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.14,
+   "cannon": 28,
+   "goal": 0.71,
    "stars": [
     0,
     0.15,
@@ -9049,7 +11965,7 @@
   },
   {
    "name": "Горная база",
-   "terrain": "cliff",
+   "terrain": "mountain",
    "stages": [
     {
      "name": "Блокпост",
@@ -9061,7 +11977,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 2
       }
      ]
     },
@@ -9076,7 +12033,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 2
       },
       {
        "layout": "tower",
@@ -9084,7 +12042,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 2
       }
      ]
     },
@@ -9097,13 +12056,15 @@
        "layout": "hangar",
        "role": "aside",
        "width": 13,
-       "gas": 2
+       "gas": 2,
+       "rise": 6
       },
       {
        "layout": "hangar",
        "role": "aside",
        "width": 13,
-       "gas": 2
+       "gas": 2,
+       "rise": 6
       }
      ]
     },
@@ -9117,15 +12078,15 @@
        "role": "main",
        "width": 14,
        "floors": 4,
-       "rise": 4,
        "chests": 4,
+       "rise": 10,
        "loot": 126
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.3,
+   "cannon": 21,
+   "goal": 0.85,
    "stars": [
     0,
     0.15,
@@ -9134,7 +12095,7 @@
   },
   {
    "name": "Медиахолдинг",
-   "terrain": "field",
+   "terrain": "hilltop",
    "stages": [
     {
      "name": "Дот",
@@ -9148,7 +12109,8 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18,
+       "rise": 7
       }
      ]
     },
@@ -9162,28 +12124,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 7
       }
      ]
     },
@@ -9198,7 +12180,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 7
       },
       {
        "layout": "tower",
@@ -9206,7 +12189,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.6
+       "height": 0.6,
+       "rise": 7
       }
      ]
     },
@@ -9219,13 +12203,15 @@
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 7
       },
       {
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 7
       }
      ]
     },
@@ -9239,15 +12225,15 @@
        "role": "main",
        "width": 12,
        "floors": 11,
-       "rise": 0,
        "chests": 4,
+       "rise": 7,
        "loot": 127
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 26,
+   "goal": 0.8,
    "stars": [
     0,
     0.15,
@@ -9268,6 +12254,20 @@
        "role": "outer",
        "width": 16,
        "wall": "sheet"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "sheet",
+       "height": 1.0,
+       "budget": 900
       },
       {
        "layout": "palisade",
@@ -9343,24 +12343,28 @@
        "layout": "wall",
        "role": "inner",
        "width": 12,
-       "wall": "concrete",
-       "rise": 0
+       "wall": "concrete"
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "concrete",
+       "height": 0.5,
+       "budget": 900
       }
      ]
     },
@@ -9374,15 +12378,14 @@
        "role": "main",
        "width": 10,
        "floors": 10,
-       "rise": 0,
        "chests": 4,
        "loot": 128
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.14,
+   "cannon": 25,
+   "goal": 0.84,
    "stars": [
     0,
     0.15,
@@ -9426,6 +12429,20 @@
        "wall": "concrete",
        "height": 0.55,
        "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       }
      ]
     },
@@ -9502,15 +12519,14 @@
        "role": "main",
        "width": 12,
        "floors": 11,
-       "rise": 0,
        "chests": 4,
        "loot": 130
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.2,
+   "cannon": 26,
+   "goal": 0.72,
    "stars": [
     0,
     0.15,
@@ -9519,12 +12535,12 @@
   },
   {
    "name": "Цитадель будущего",
-   "terrain": "hills",
+   "terrain": "ridge",
    "stages": [
     {
-     "name": "Дот",
+     "name": "Доты",
      "kind": "defense",
-     "fall": "Дот разбит!",
+     "fall": "Доты разбиты!",
      "parts": [
       {
        "layout": "tower",
@@ -9533,7 +12549,18 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18,
+       "rise": 9
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "concrete",
+       "roof": "battlements",
+       "height": 0.6,
+       "gap": 18,
+       "rise": 9
       }
      ]
     },
@@ -9547,28 +12574,48 @@
        "role": "outer",
        "width": 16,
        "wall": "concrete",
-       "barrels": 1
+       "barrels": 1,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
       },
       {
        "layout": "wall",
        "role": "enclosure",
        "wall": "concrete",
        "height": 0.55,
-       "budget": 900
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -9583,7 +12630,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 9
       },
       {
        "layout": "tower",
@@ -9591,7 +12639,8 @@
        "width": 5,
        "wall": "concrete",
        "roof": "battlements",
-       "height": 0.7
+       "height": 0.7,
+       "rise": 9
       }
      ]
     },
@@ -9604,13 +12653,15 @@
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 9
       },
       {
        "layout": "office",
        "role": "row",
        "width": 9,
-       "floors": 3
+       "floors": 3,
+       "rise": 9
       }
      ]
     },
@@ -9624,23 +12675,31 @@
        "role": "inner",
        "width": 12,
        "wall": "concrete",
-       "rise": 2
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 2
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "concrete",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 9
       }
      ]
     },
@@ -9654,15 +12713,15 @@
        "role": "main",
        "width": 12,
        "floors": 11,
-       "rise": 2,
        "chests": 4,
+       "rise": 9,
        "loot": 131
       }
      ]
     }
    ],
-   "cannon": 2,
-   "goal": 0.14,
+   "cannon": 30,
+   "goal": 0.7,
    "stars": [
     0,
     0.15,
@@ -9671,12 +12730,12 @@
   },
   {
    "name": "Последний небоскрёб",
-   "terrain": "terraces",
+   "terrain": "hillfort",
    "stages": [
     {
-     "name": "Дот",
+     "name": "Доты",
      "kind": "defense",
-     "fall": "Дот разбит!",
+     "fall": "Доты разбиты!",
      "parts": [
       {
        "layout": "tower",
@@ -9685,7 +12744,16 @@
        "wall": "concrete",
        "roof": "battlements",
        "height": 0.6,
-       "gap": 14
+       "gap": 18
+      },
+      {
+       "layout": "tower",
+       "role": "front",
+       "width": 5,
+       "wall": "concrete",
+       "roof": "battlements",
+       "height": 0.6,
+       "gap": 18
       }
      ]
     },
@@ -9700,6 +12768,20 @@
        "width": 16,
        "wall": "concrete",
        "barrels": 1
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
+      },
+      {
+       "layout": "wall",
+       "role": "enclosure",
+       "wall": "concrete",
+       "height": 0.55,
+       "budget": 900
       },
       {
        "layout": "wall",
@@ -9795,23 +12877,31 @@
        "role": "inner",
        "width": 12,
        "wall": "concrete",
-       "rise": 0
+       "rise": 10
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 10
       },
       {
-       "layout": "tower",
-       "role": "innerflank",
-       "width": 5,
+       "layout": "wall",
+       "role": "innerenclosure",
        "wall": "concrete",
-       "roof": "battlements",
-       "rise": 0
+       "height": 0.5,
+       "budget": 900,
+       "rise": 10
+      },
+      {
+       "layout": "wall",
+       "role": "innerenclosure",
+       "wall": "concrete",
+       "height": 0.5,
+       "budget": 900,
+       "rise": 10
       }
      ]
     },
@@ -9825,17 +12915,17 @@
        "role": "main",
        "width": 14,
        "floors": 12,
-       "rise": 0,
        "budget": 600,
        "chests": 5,
+       "rise": 10,
        "loot": 198
       }
      ]
     }
    ],
    "wall": true,
-   "cannon": 4,
-   "goal": 0.16,
+   "cannon": 34,
+   "goal": 0.76,
    "stars": [
     0,
     0.15,

@@ -183,7 +183,11 @@ public:
     int   collapseMaxFalling = 170; // Pieces of a taken stage that fall into the heap at most, about; the rest crumble @SERIALIZABLE @EDITOR_PROPERTY
     float collapseSpin = 1.6f;      // Spin of its pieces at most, radians a second @SERIALIZABLE @EDITOR_PROPERTY
     float collapseRumble = 240.0f;  // Rumble of a collapse for the camera, see TakeRumble @SERIALIZABLE @EDITOR_PROPERTY
+    float doneHeight = 0.35f;       // A structure is down when what still stands of it is lower than this share of its height @SERIALIZABLE @EDITOR_PROPERTY
     float rubbleSettle = 3.5f;      // Seconds after a collapse the pieces still moving freeze anyway @SERIALIZABLE @EDITOR_PROPERTY
+    float rubbleTrimHeight = 150.0f; // Frozen rubble reaching higher than this over the ground shrinks away: the heaps stay low, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float rubbleTrimSpread = 1.2f;  // Seconds the pieces trimmed off a heap go one after another over @SERIALIZABLE @EDITOR_PROPERTY
+    float rubbleVanishTime = 0.45f; // Seconds a trimmed piece shrinks to nothing in @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> fireEffect; // Looping flame shown on burning pieces @SERIALIZABLE @EDITOR_PROPERTY
     int   maxFires = 10;          // Flames shown at once @SERIALIZABLE @EDITOR_PROPERTY
@@ -240,7 +244,7 @@ public:
     float  waterLevel = -40.0f;     // Water fills the ground lower than this @SERIALIZABLE @EDITOR_PROPERTY
     float  waterDepth = 170.0f;     // Depth of the moats, rivers and lakes @SERIALIZABLE @EDITOR_PROPERTY
     float  moatWidth = 340.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 waterColor = Color4(60, 130, 160, 255); // @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 waterColor = Color4(92, 152, 142, 255); // Of the shallows at the banks; the deep water is the lighting's @SERIALIZABLE @EDITOR_PROPERTY
 
     float  rumbleSpeed = 4.0f;      // Pieces hitting harder than this, meters a second, shake the camera @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -324,6 +328,10 @@ public:
     // Sets off every powder barrel and crate left @SCRIPTABLE
     void DetonateExplosives();
 
+    // The charges at the foot of the stage go off: puffs of dust and flashes round its structures, a moment before it is
+    // brought down by CollapseStage @SCRIPTABLE
+    void BurstStage(int stage);
+
     // The stage is taken: its chests open, its joints let go and what stands of it slumps into a heap; the pieces
     // freeze where they come to rest - static, never moved, damaged or updated again. Returns the seconds the
     // collapse takes @SCRIPTABLE
@@ -333,10 +341,18 @@ public:
     // the pieces removed @SCRIPTABLE
     int ClearRubbleAround(float x, float y, float radius);
 
-    // Returns how far the stage is knocked down to the goal: the mean over its structures of their destroyed shares by
-    // the goal, each counted up to one and a half, but no more than twice the share of the least touched one; 1 takes
-    // the stage @SCRIPTABLE
+    // Returns the bounds of the whole site with the walls round it, as JSON {"x0","x1","y0","y1","top"}: top is the
+    // height of its highest ground @SCRIPTABLE
+    String GetSiteBox() const;
+
+    // Returns how far the stage is knocked down, 0..1, 1 takes it: the mean over its structures of how far each is down.
+    // A structure is down when its pieces knocked out of their places weigh the goal share of it and what still stands
+    // of it is lower than doneHeight of its height @SCRIPTABLE
     float GetStageProgress(int stage, float goal) const;
+
+    // Returns the pieces of the stage that count and how many of them are knocked out of their places, as JSON
+    // {"pieces":0,"knocked":0} @SCRIPTABLE
+    String GetStagePieces(int stage) const;
 
     // Returns the number of structures of the stage that count @SCRIPTABLE
     int GetStagePartsCount(int stage) const;
@@ -390,6 +406,10 @@ public:
     // Returns a random piece of the barrier still standing, heavier ones likelier, as JSON {"x":0,"y":0,"z":0,"vx":0,"vy":0}
     // (see TakeLootEvents), or {} when nothing stands: where to aim for a bot or a hint @SCRIPTABLE
     String PickTarget(int stage) const;
+
+    // Returns where a good player aims at the stage, as PickTarget: a powder keg of it now and then, else the foot of its
+    // least damaged structure on the side of the battery; for the bot of a skilled player @SCRIPTABLE
+    String PickWeakSpot(int stage) const;
 
     // Returns the coins in the chests not opened yet @SCRIPTABLE
     int GetLootLeft() const;
@@ -533,6 +553,7 @@ private:
         int      skinCount = 0;
         int      part = 0;
         float    collapse = -1.0f; // Time its taken stage started to slump at
+        float    vanish = -1.0f;   // Time a piece trimmed off a heap starts to shrink at
         Vec3F    hitPoint;       // Where it was hit last, world space
         Vec3F    hitVelocity;    // How fast the thing that hit it moved into it
         bool     hit = false;
@@ -588,6 +609,8 @@ private:
         float destroyed = 0.0f;
         int   stage = 0;
         bool  taken = false;
+        float standing = 0.0f; // Weight of its pieces still in their places, of this frame
+        float top = 0.0f;      // Height under which nearly all of them stand
         String name;
 
         bool operator==(const Stage& other) const { return false; }
@@ -710,6 +733,7 @@ private:
     Vector<Flag>   mFlags;
     Vector<Blast>  mBlasts; // Explosions set off and waiting for their moment
     Vector<int>    mCollapsing; // Pieces of the taken stages slumping and not frozen yet
+    Vector<int>    mVanishing;  // Rubble trimmed off the heaps, shrinking away
     Vector<int>    mBurning;
     Vector<FireView> mFires;
     Vector<int>    mFlowing;  // Plastic joints yielding now
@@ -719,6 +743,24 @@ private:
     Vector<Loot>   mLoot;     // Chests opened and not taken yet
     std::vector<SkinVertex> mSkin;
     std::vector<b3BodyId>   mShardBodies; // Bodies of shards gone, switched off and waiting for the next ones
+    std::vector<float>      mStandingBins; // Weight still standing of every structure by heights, of this frame
+
+    // The landform under the site: its raised grounds (the structures standing at one height and the yard between
+    // them), the outer line and the bounds of the site
+    struct Plateau
+    {
+        float x0 = 0.0f, x1 = 0.0f, y0 = 0.0f, y1 = 0.0f, base = 0.0f;
+    };
+    std::vector<Plateau> mPlateaus;
+    float mSiteX0 = 0.0f;
+    float mSiteX1 = 0.0f;
+    float mSiteY0 = 0.0f;
+    float mSiteY1 = 0.0f;
+    float mSiteTop = 0.0f;
+    float mLineX0 = 0.0f;
+    float mLineX1 = 0.0f;
+    float mLineY = 0.0f;
+    float mLineBack = 0.0f;
 
     std::vector<PieceVertex> mVertices;    // Vertices of all pieces in the spaces of their bodies
     std::vector<int>         mBodyToPiece; // Box3D body index to piece index plus one
@@ -739,7 +781,8 @@ private:
     b3BodyId mAnchor = {};      // Static body the posts are welded to
     bool     mHasAnchor = false;
 
-    int         mTerrain = 0;           // 0 field, 1 terraces, 2 cliff, 3 hills, 4 mounds, 5 valley
+    int         mTerrain = 0;           // 0 field, 1 terraces, 2 cliff, 3 hills, 4 mounds, 5 valley; the landforms the site
+                                        // stands on: 6 hilltop, 7 ridge, 8 crag, 9 mountain, 10 pass, 11 banks, 12 hillfort
     int         mWater = 0;             // 0 none, 1 moat, 2 river, 3 lakes
     float       mTrees = 1.0f;          // Density of the kit of the level
     float       mRocks = 1.0f;
@@ -820,11 +863,18 @@ private:
     void BuildTerrain();
     void ClearTerrain();
     float TerrainProfile(float x, float y, float& yard, float& clear) const;
+    void MeasureLand();
+    float LandformHeight(float x, float y) const;
+    float LandPlateaus(float x, float y) const;
+    float LandEdge(float y) const;
     void BuildDecor();
     void BuildWater();
 
     void SyncPieces();
-    void WritePiece(Piece& piece, const b3WorldTransform& transform);
+    void WritePiece(Piece& piece, const b3WorldTransform& transform, float scale = 1.0f);
+    float PieceTop(const Piece& piece, const b3WorldTransform& transform) const;
+    void UpdateVanishing();
+    void UpdateStanding();
     void HidePiece(Piece& piece);
     void PaintPiece(Piece& piece, float brightness);
 
@@ -1036,7 +1086,11 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170).NAME(collapseMaxFalling);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(collapseSpin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240.0f).NAME(collapseRumble);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(doneHeight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.5f).NAME(rubbleSettle);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(150.0f).NAME(rubbleTrimHeight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(rubbleTrimSpread);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(rubbleVanishTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fireEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(10).NAME(maxFires);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(fireSpreadTime);
@@ -1086,7 +1140,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(-40.0f).NAME(waterLevel);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170.0f).NAME(waterDepth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(340.0f).NAME(moatWidth);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(60, 130, 160, 255)).NAME(waterColor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(92, 152, 142, 255)).NAME(waterColor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.0f).NAME(rumbleSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SCRIPTABLE_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(logStats);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(sweepCastles);
@@ -1106,6 +1160,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mFlags);
     FIELD().PRIVATE().NAME(mBlasts);
     FIELD().PRIVATE().NAME(mCollapsing);
+    FIELD().PRIVATE().NAME(mVanishing);
     FIELD().PRIVATE().NAME(mBurning);
     FIELD().PRIVATE().NAME(mFires);
     FIELD().PRIVATE().NAME(mFlowing);
@@ -1115,6 +1170,17 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mLoot);
     FIELD().PRIVATE().NAME(mSkin);
     FIELD().PRIVATE().NAME(mShardBodies);
+    FIELD().PRIVATE().NAME(mStandingBins);
+    FIELD().PRIVATE().NAME(mPlateaus);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mSiteX0);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mSiteX1);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mSiteY0);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mSiteY1);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mSiteTop);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLineX0);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLineX1);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLineY);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLineBack);
     FIELD().PRIVATE().NAME(mVertices);
     FIELD().PRIVATE().NAME(mBodyToPiece);
     FIELD().PRIVATE().NAME(mFreeSlots);
@@ -1199,9 +1265,12 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE(bool, GetTerrainRect, Vec2F&, Vec2F&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFocusStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, DetonateExplosives);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, BurstStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, CollapseStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, ClearRubbleAround, float, float, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetSiteBox);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetStageProgress, int, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetStagePieces, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetStagePartsCount, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetStageWeight, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, TakeProtectedHits);
@@ -1219,6 +1288,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, TakeLootEvents);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetChests);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, PickTarget, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, PickWeakSpot, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetLootLeft);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetChestsLeft);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, ProjectToView, float, float, float);
@@ -1279,10 +1349,17 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, BuildTerrain);
     FUNCTION().PRIVATE().SIGNATURE(void, ClearTerrain);
     FUNCTION().PRIVATE().SIGNATURE(float, TerrainProfile, float, float, float&, float&);
+    FUNCTION().PRIVATE().SIGNATURE(void, MeasureLand);
+    FUNCTION().PRIVATE().SIGNATURE(float, LandformHeight, float, float);
+    FUNCTION().PRIVATE().SIGNATURE(float, LandPlateaus, float, float);
+    FUNCTION().PRIVATE().SIGNATURE(float, LandEdge, float);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildDecor);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildWater);
     FUNCTION().PRIVATE().SIGNATURE(void, SyncPieces);
-    FUNCTION().PRIVATE().SIGNATURE(void, WritePiece, Piece&, const b3WorldTransform&);
+    FUNCTION().PRIVATE().SIGNATURE(void, WritePiece, Piece&, const b3WorldTransform&, float);
+    FUNCTION().PRIVATE().SIGNATURE(float, PieceTop, const Piece&, const b3WorldTransform&);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateVanishing);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateStanding);
     FUNCTION().PRIVATE().SIGNATURE(void, HidePiece, Piece&);
     FUNCTION().PRIVATE().SIGNATURE(void, PaintPiece, Piece&, float);
     FUNCTION().PRIVATE().SIGNATURE(void, ProcessHits);

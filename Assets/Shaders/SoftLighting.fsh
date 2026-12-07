@@ -188,24 +188,6 @@ float cloudShade(vec3 position)
     return 1.0 - smoothstep(0.48, 0.72, cover)*u_look[0].x;
 }
 
-// How much of the ground or of the things standing in the water is around a point of the water: foam gathers there
-float shoreline(vec2 uv, vec3 position, float distance)
-{
-    float pixels = clamp(55.0*u_extra[1].z/max(distance, 1.0), 2.0, 18.0);
-    float near = 0.0;
-    for (int i = 0; i < 6; i++)
-    {
-        float angle = float(i)*1.0471976 + 0.4;
-        float reach = i < 3 ? 0.45 : 1.0;
-        vec2 at = uv + vec2(cos(angle), sin(angle))*pixels*reach*u_extra[1].xy;
-        vec4 other = texture2D(u_positionsTex, at);
-        if (texture2D(u_normalsTex, at).a > 0.5 && other.z > u_extra[0].x + 3.0)
-            near += i < 3 ? 0.24 : 0.12;
-    }
-
-    return near;
-}
-
 // The aim mark projected along the shot on whatever is around the aimed point: a ring, four ticks
 // turning inside it, waves running out of the middle and a dot in it
 float aimMark(vec3 position)
@@ -268,26 +250,53 @@ void main()
         base *= 1.0 + (patches - 0.5)*2.0*u_misc[0].z;
     }
 
-    // Water: ripples tilt its normal, the sky shows in it at a glancing look and the sun glints
-    bool water = u_extra[0].y > 0.5 && abs(position.z - u_extra[0].x) < 2.0 && normal.z > 0.98;
+    // Water: its normal is shorter than 1, the length holds how shallow it is, and leans the way it flows. Ripples tilt
+    // the normal, calmer far away where they would sparkle; the color goes from the deep blue to the greener
+    // shallows, the sky shows in it at a glancing look, the sun glints in the deep water, a soft foam breathes along
+    // the banks - all of it in the world, so nothing shimmers when the camera moves
+    // The G-buffer is read smoothly: on the edge between two faces the normals of both blend into a shorter one, so the
+    // water is the short normal that looks up and lies at the level of the water
+    bool water = u_extra[0].y > 0.5 && normalLength < 0.88 && normal.z > 0.9 && abs(position.z - u_extra[0].x) < 8.0;
     float glint = 0.0;
+    float distance = length(u_view[0].xyz - position);
     if (water)
     {
-        vec2 flow = position.xy/u_extra[0].w;
-        float a = noise(flow + vec2(time*0.35, time*0.21));
-        float b = noise(flow*1.9 - vec2(time*0.27, -time*0.31));
-        normal = normalize(vec3((a - 0.5)*0.35 + (b - 0.5)*0.2, (b - 0.5)*0.35 - (a - 0.5)*0.15, 1.0));
-        float fresnel = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0);
-        base = mix(u_extra[2].rgb, u_skyLight[0].rgb*0.9, 0.25 + 0.55*fresnel);
+        float shallow = clamp((normalLength - 0.25)/0.5, 0.0, 1.0);
+        vec2 flow = normal.xy*3.0;
+        vec2 p = position.xy/u_extra[0].w;
+        vec2 drift = flow*time*0.3;
+        float swell = noise(p*0.4 + drift*0.5 + vec2(time*0.05, time*0.035));
+        float a = noise(p + drift + vec2(time*0.21, time*0.13));
+        float b = noise(p*2.3 + drift*1.7 - vec2(time*0.17, -time*0.19));
+        vec2 tilt = vec2((swell - 0.5)*0.12 + (a - 0.5)*0.14 + (b - 0.5)*0.08, (a - 0.5)*0.1 + (b - 0.5)*0.12 - (swell - 0.5)*0.06);
+        float far = smoothstep(2500.0, 9000.0, distance);
+        float edge = smoothstep(0.86, 1.0, shallow);
+        tilt *= (1.0 - 0.7*far)*(1.0 - 0.6*shallow);
+        normal = normalize(vec3(tilt, 1.0));
+
+        // The fresnel of the still surface, the ripples only stir it: they do not blink white at a glancing look
+        float still = 0.04 + 0.96*pow(1.0 - clamp(toCamera.z, 0.0, 1.0), 5.0);
+        float stirred = 0.04 + 0.96*pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 5.0);
+        float fresnel = mix(still, stirred, 0.45);
+        vec3 reflected = reflect(-toCamera, normal);
+        vec3 horizon = mix(u_view[1].rgb, u_skyLight[0].rgb, 0.35)*0.94;
+        vec3 sky = mix(horizon, u_skyLight[0].rgb*0.9, smoothstep(0.0, 0.35, reflected.z));
+        base = mix(u_extra[2].rgb, albedo.rgb, shallow*shallow);
+        base = mix(base, sky, clamp(0.08 + fresnel*1.1, 0.0, 0.7)*(1.0 - 0.75*edge));
+        base *= 1.0 + ((a - 0.5)*0.16 + (b - 0.5)*0.08)*(1.0 - far)*(1.0 - edge);
+        // The sun shows as a soft sheen broken into small sparkles near by
         vec3 halfway = normalize(u_sun[0].xyz + toCamera);
-        glint = pow(clamp(dot(normal, halfway), 0.0, 1.0), 90.0)*1.6;
+        float sheen = pow(clamp(dot(normal, halfway), 0.0, 1.0), 80.0);
+        float glitter = smoothstep(0.78, 0.96, noise(position.xy/11.0 + vec2(time*0.9, -time*0.7)));
+        glint = sheen*(0.1 + 0.9*glitter*(1.0 - far))*(1.0 - 0.8*shallow);
 
         if (u_look[1].y > 0.0)
         {
-            float near = shoreline(v_texCoords, position, length(u_view[0].xyz - position));
-            float churn = noise(flow*3.0 + vec2(time*0.6, -time*0.4))*0.6 + noise(flow*7.0 - vec2(time*0.9, time*0.5))*0.4;
-            float foam = smoothstep(0.35, 0.75, near*1.3 + (churn - 0.5)*0.7)*u_look[1].y;
-            base = mix(base, vec3(0.93, 0.97, 1.0), foam);
+            float waves = 0.5 + 0.5*sin(time*1.3 - shallow*7.0 + noise(position.xy/220.0)*6.0);
+            float churn = noise(position.xy/48.0 + flow*time*0.4 + vec2(time*0.15, -time*0.1));
+            float line = shallow + (churn - 0.5)*0.3*(1.0 - far) + waves*0.07;
+            float foam = smoothstep(0.66, 0.8, line)*(1.0 - smoothstep(0.9, 0.98, line))*u_look[1].y;
+            base = mix(base, vec3(0.94, 0.96, 0.97), foam*0.65);
         }
     }
 
@@ -302,7 +311,6 @@ void main()
     float sun = sunShare(position, normal, clamp(facing, 0.0, 1.0));
     float shadow = mix(1.0, sun, u_shadow[2].y)*cloudShade(position);
 
-    float distance = length(u_view[0].xyz - position);
     float open = water ? 1.0 : openness(v_texCoords, position, normal, distance);
 
     vec3 sky = mix(u_skyLight[1].rgb, u_skyLight[0].rgb, normal.z*0.5 + 0.5);

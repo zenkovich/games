@@ -543,6 +543,318 @@ namespace
         Box(b, f, Vec3F(length*0.5f, 0.0f, 0.33f), Vec3F(length*0.5f + 0.04f, 0.025f, 0.035f), Quat(), wood);
         Box(b, f, Vec3F(length*0.5f, 0.0f, 0.68f), Vec3F(length*0.5f + 0.04f, 0.025f, 0.035f), Quat(), wood);
     }
+
+    // A flat face of four corners turned to look the way of the hint; the first two corners and the last two can be
+    // shaded apart
+    void Quad(Builder& b, const Frame& f, const Vec3F& p0, const Vec3F& p1, const Vec3F& p2, const Vec3F& p3,
+              const Vec3F& outward, const Color4& color, const Color4& farColor)
+    {
+        Vec3F normal = (p1 - p0).Cross(p2 - p0).Normalized();
+        bool flip = normal.Dot(outward) < 0.0f;
+        if (flip)
+            normal = normal*-1.0f;
+
+        UInt first = (UInt)b.vertices.size();
+        b.Add(f.Point(p0), f.Normal(normal), color);
+        b.Add(f.Point(p1), f.Normal(normal), color);
+        b.Add(f.Point(p2), f.Normal(normal), farColor);
+        b.Add(f.Point(p3), f.Normal(normal), farColor);
+        if (flip)
+        {
+            b.Triangle(first, first + 2, first + 1);
+            b.Triangle(first, first + 3, first + 2);
+        }
+        else
+        {
+            b.Triangle(first, first + 1, first + 2);
+            b.Triangle(first, first + 2, first + 3);
+        }
+    }
+
+    // A thin face seen from both sides: the sails of a mill
+    void Sheet(Builder& b, const Frame& f, const Vec3F& p0, const Vec3F& p1, const Vec3F& p2, const Vec3F& p3,
+               const Vec3F& facing, const Color4& color)
+    {
+        Vec3F back = facing*-0.03f;
+        Quad(b, f, p0, p1, p2, p3, facing, color, color);
+        Quad(b, f, p0 + back, p1 + back, p2 + back, p3 + back, facing*-1.0f, Shade(color, 0.85f), Shade(color, 0.85f));
+    }
+
+    // How a house is built: the colors of its parts, the floors, the pitch of the roof, the door and the windows
+    struct HouseLook
+    {
+        Color4 walls, plinth, trim, roof, door, glass, stack; // The stack is the chimney
+        Color4 timber = Color4(102, 74, 52, 255);
+        int    floors = 1;
+        float  floorHeight = 2.7f;
+        float  rise = 0.9f;        // Height of the ridge over the half depth of the house
+        float  roofThick = 0.18f;
+        float  doorWidth = 1.0f;
+        float  doorHeight = 2.0f;
+        float  windowWidth = 0.9f; // None when zero
+        bool   timbered = false;   // Dark posts and beams over the walls
+        bool   chimney = true;
+    };
+
+    // A gable roof along X over the walls of the half sizes standing up to the height: two slopes reaching out over
+    // the walls, thick at the eaves and the verges, a rounded ridge, the gables of the walls' color under them
+    void GableRoof(Builder& b, const Frame& f, float halfX, float halfY, float top, const HouseLook& look)
+    {
+        float rise = halfY*look.rise;
+        float over = 0.4f;
+        float ridge = top + rise;
+        float eaveY = halfY + over;
+        float eaveZ = top - over*look.rise;
+        float endX = halfX + over*0.75f;
+        Color4 gable = Shade(look.walls, 0.96f);
+
+        for (int end = -1; end <= 1; end += 2)
+        {
+            float x = halfX*(float)end;
+            Vec3F normal((float)end, 0.0f, 0.0f);
+            Quad(b, f, Vec3F(x, -halfY, top - 0.02f), Vec3F(x, halfY, top - 0.02f), Vec3F(x, 0.001f, ridge), Vec3F(x, -0.001f, ridge),
+                 normal, gable, gable);
+        }
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float s = (float)side;
+            Vec3F up = Vec3F(0.0f, s*rise, halfY).Normalized();
+            Vec3F lift = up*look.roofThick;
+            Vec3F ridgeA(-endX, 0.0f, ridge), ridgeB(endX, 0.0f, ridge);
+            Vec3F eaveA(-endX, s*eaveY, eaveZ), eaveB(endX, s*eaveY, eaveZ);
+            Color4 edge = Shade(look.roof, 0.82f);
+            Quad(b, f, ridgeA + lift, ridgeB + lift, eaveB + lift, eaveA + lift, up, Shade(look.roof, 1.05f), Shade(look.roof, 0.9f));
+            Quad(b, f, eaveA, eaveB, eaveB + lift, eaveA + lift, Vec3F(0.0f, s, 0.0f), edge, edge);
+            Quad(b, f, ridgeA, eaveA, eaveA + lift, ridgeA + lift, Vec3F(-1.0f, 0.0f, 0.0f), edge, edge);
+            Quad(b, f, ridgeB, eaveB, eaveB + lift, ridgeB + lift, Vec3F(1.0f, 0.0f, 0.0f), edge, edge);
+            Quad(b, f, ridgeA, ridgeB, eaveB, eaveA, up*-1.0f, Shade(look.roof, 0.55f), Shade(look.roof, 0.6f));
+        }
+
+        float cap = look.roofThick*0.95f;
+        Cylinder(b, f, Vec3F(-endX, 0.0f, ridge + cap*0.6f), Vec3F(endX, 0.0f, ridge + cap*0.6f), cap, 8, Shade(look.roof, 0.95f),
+                 Shade(look.roof, 0.85f), true);
+    }
+
+    // A house along X with the door looking to +Y: walls on a plinth, windows on the long sides of every floor, a
+    // gable roof and a chimney. Its frame stands at the highest ground under it, the walls go down by the foot
+    void House(Builder& b, const Frame& f, Random& random, float halfX, float halfY, float foot, const HouseLook& look)
+    {
+        float top = look.floorHeight*(float)look.floors;
+        Box(b, f, Vec3F(0.0f, 0.0f, (top - foot)*0.5f), Vec3F(halfX, halfY, (top + foot)*0.5f), Quat(), look.walls);
+        Box(b, f, Vec3F(0.0f, 0.0f, (0.4f - foot)*0.5f), Vec3F(halfX + 0.07f, halfY + 0.07f, (0.4f + foot)*0.5f), Quat(), look.plinth);
+
+        if (look.timbered)
+        {
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float x = (corner & 1) ? halfX : -halfX;
+                float y = (corner & 2) ? halfY : -halfY;
+                Box(b, f, Vec3F(x, y, top*0.5f + 0.2f), Vec3F(0.16f, 0.16f, top*0.5f - 0.2f), Quat(), look.timber);
+            }
+
+            for (int floor = 1; floor <= look.floors; floor++)
+            {
+                float z = look.floorHeight*(float)floor - 0.12f;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Box(b, f, Vec3F(0.0f, halfY*(float)side, z), Vec3F(halfX, 0.1f, 0.12f), Quat(), look.timber);
+                    Box(b, f, Vec3F(halfX*(float)side, 0.0f, z), Vec3F(0.1f, halfY, 0.12f), Quat(), look.timber);
+                }
+            }
+        }
+
+        float doorX = random.Range(-0.35f, 0.35f)*halfX;
+        Box(b, f, Vec3F(doorX, halfY + 0.03f, look.doorHeight*0.5f + 0.02f), Vec3F(look.doorWidth*0.5f + 0.12f, 0.05f, look.doorHeight*0.5f + 0.08f),
+            Quat(), look.trim);
+        Box(b, f, Vec3F(doorX, halfY + 0.06f, look.doorHeight*0.5f), Vec3F(look.doorWidth*0.5f, 0.06f, look.doorHeight*0.5f), Quat(), look.door);
+
+        if (look.windowWidth > 0.0f)
+        {
+            int count = Math::Max(1, (int)((halfX*2.0f - 0.8f)/(look.windowWidth + 1.7f)));
+            float half = look.windowWidth*0.5f;
+            for (int floor = 0; floor < look.floors; floor++)
+            {
+                float z = look.floorHeight*(float)floor + 1.5f;
+                for (int k = 0; k < count; k++)
+                {
+                    float x = -halfX + (halfX*2.0f)*((float)k + 0.5f)/(float)count;
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        if (floor == 0 && side > 0 && Math::Abs(x - doorX) < look.doorWidth*0.5f + half + 0.5f)
+                            continue;
+
+                        float y = halfY*(float)side;
+                        Box(b, f, Vec3F(x, y + 0.03f*(float)side, z), Vec3F(half + 0.12f, 0.04f, 0.62f), Quat(), look.trim);
+                        Box(b, f, Vec3F(x, y + 0.06f*(float)side, z), Vec3F(half, 0.04f, 0.5f), Quat(), look.glass);
+                    }
+                }
+            }
+        }
+
+        GableRoof(b, f, halfX, halfY, top, look);
+
+        if (look.chimney)
+        {
+            float x = halfX*0.55f*(random.Next() < 0.5f ? -1.0f : 1.0f);
+            float ridge = top + halfY*look.rise;
+            Box(b, f, Vec3F(x, -halfY*0.3f, (top + ridge + 0.7f)*0.5f), Vec3F(0.32f, 0.32f, (ridge + 0.7f - top)*0.5f), Quat(), look.stack);
+            Box(b, f, Vec3F(x, -halfY*0.3f, ridge + 0.72f), Vec3F(0.4f, 0.4f, 0.08f), Quat(), Shade(look.stack, 0.85f));
+        }
+    }
+
+    // A windmill: a round white tower under a pointed cap, four sails on its front looking to +Y
+    void Windmill(Builder& b, const Frame& f, Random& random)
+    {
+        Color4 tower(226, 218, 200, 255);
+        Color4 cap(126, 88, 62, 255);
+        Color4 wood(132, 96, 64, 255);
+        Color4 cloth(238, 230, 212, 255);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.8f), Vec3F(0.0f, 0.0f, 6.6f), 2.1f, 16, tower, tower, false);
+        Cone(b, f, Vec3F(0.0f, 0.0f, 6.5f), 2.45f, 2.6f, 16, Shade(cap, 0.85f), Shade(cap, 1.1f), random.Range(0.0f, 50.0f));
+        Box(b, f, Vec3F(0.0f, 2.02f, 1.0f), Vec3F(0.5f, 0.12f, 1.0f), Quat(), wood);
+        Box(b, f, Vec3F(0.0f, 2.0f, 3.9f), Vec3F(0.32f, 0.14f, 0.42f), Quat(), Color4(70, 76, 84, 255));
+
+        Vec3F hub(0.0f, 2.9f, 6.3f);
+        Vec3F facing(0.0f, 1.0f, 0.0f);
+        Cylinder(b, f, Vec3F(0.0f, 1.6f, 6.3f), hub + Vec3F(0.0f, 0.15f, 0.0f), 0.3f, 8, wood, Shade(wood, 0.9f), true);
+        float turn = random.Range(0.0f, kPi*0.5f);
+        for (int k = 0; k < 4; k++)
+        {
+            float angle = turn + (float)k*kPi*0.5f;
+            Vec3F along(std::cos(angle), 0.0f, std::sin(angle));
+            Vec3F side(-along.z, 0.0f, along.x);
+            Sheet(b, f, hub + side*0.09f, hub + along*6.2f + side*0.09f, hub + along*6.2f - side*0.09f, hub - side*0.09f, facing, wood);
+            Sheet(b, f, hub + along*1.3f + side*0.15f + facing*0.04f, hub + along*6.0f + side*0.15f + facing*0.04f,
+                  hub + along*6.0f + side*1.15f + facing*0.04f, hub + along*1.3f + side*1.15f + facing*0.04f, facing, cloth);
+        }
+    }
+
+    // A round silo with a domed top and two dark bands
+    void Silo(Builder& b, const Frame& f, const Color4& color)
+    {
+        Color4 band = Shade(color, 0.78f);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.8f), Vec3F(0.0f, 0.0f, 8.0f), 1.7f, 16, color, color, false);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, 2.6f), Vec3F(0.0f, 0.0f, 2.8f), 1.73f, 16, band, band, false);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, 5.6f), Vec3F(0.0f, 0.0f, 5.8f), 1.73f, 16, band, band, false);
+        Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 8.0f), Vec3F(1.72f, 1.72f, 1.2f), 6, 16, Shade(color, 0.85f), Shade(color, 1.1f), 0.0f, 0.0f);
+    }
+
+    // The houses of an age: [0] the dwelling, [1] the second dwelling, [2] the barn, [3] the small one
+    void EraHouses(int era, Random& random, HouseLook* looks)
+    {
+        if (era == 0)
+        {
+            HouseLook cottage;
+            cottage.walls = Color4(234, 224, 198, 255);
+            cottage.plinth = Color4(150, 142, 128, 255);
+            cottage.trim = Color4(112, 82, 58, 255);
+            cottage.roof = Color4(198, 166, 98, 255);
+            cottage.door = Color4(106, 76, 52, 255);
+            cottage.glass = Color4(66, 74, 82, 255);
+            cottage.stack = Color4(156, 146, 132, 255);
+            cottage.rise = 1.05f;
+            cottage.roofThick = 0.38f;
+            cottage.windowWidth = 0.7f;
+            cottage.timbered = true;
+            looks[0] = cottage;
+            looks[0].floors = random.Next() < 0.5f ? 2 : 1;
+            looks[1] = cottage;
+            looks[1].roof = Color4(140, 96, 70, 255);
+            looks[1].roofThick = 0.2f;
+            looks[1].timbered = false;
+            looks[1].walls = Color4(222, 208, 180, 255);
+            looks[3] = cottage;
+            looks[3].chimney = false;
+
+            HouseLook barn = cottage;
+            barn.walls = Color4(150, 110, 74, 255);
+            barn.roof = Color4(124, 88, 64, 255);
+            barn.roofThick = 0.2f;
+            barn.timbered = false;
+            barn.chimney = false;
+            barn.floorHeight = 3.4f;
+            barn.rise = 0.9f;
+            barn.doorWidth = 2.4f;
+            barn.doorHeight = 2.8f;
+            barn.windowWidth = 0.0f;
+            looks[2] = barn;
+        }
+        else if (era == 1)
+        {
+            HouseLook brick;
+            brick.walls = Color4(178, 100, 78, 255);
+            brick.plinth = Color4(118, 110, 104, 255);
+            brick.trim = Color4(236, 230, 216, 255);
+            brick.roof = Color4(98, 104, 118, 255);
+            brick.door = Color4(64, 92, 76, 255);
+            brick.glass = Color4(72, 86, 100, 255);
+            brick.stack = Color4(158, 88, 70, 255);
+            brick.rise = 0.8f;
+            brick.windowWidth = 0.95f;
+            looks[0] = brick;
+            looks[0].floors = 2;
+            looks[1] = brick;
+            looks[1].walls = Color4(196, 124, 96, 255);
+            looks[1].floors = random.Next() < 0.5f ? 2 : 1;
+
+            HouseLook barn = brick;
+            barn.walls = Color4(172, 74, 62, 255);
+            barn.roof = Color4(104, 106, 114, 255);
+            barn.chimney = false;
+            barn.floorHeight = 3.6f;
+            barn.rise = 0.95f;
+            barn.doorWidth = 2.6f;
+            barn.doorHeight = 3.0f;
+            barn.door = Color4(236, 230, 216, 255);
+            barn.windowWidth = 0.0f;
+            looks[2] = barn;
+
+            HouseLook shed = brick;
+            shed.walls = Color4(156, 132, 102, 255);
+            shed.roof = Color4(146, 146, 148, 255);
+            shed.chimney = false;
+            shed.rise = 0.5f;
+            shed.door = Color4(118, 92, 66, 255);
+            looks[3] = shed;
+        }
+        else
+        {
+            HouseLook home;
+            home.walls = Color4(240, 236, 228, 255);
+            home.plinth = Color4(168, 168, 166, 255);
+            home.trim = Color4(252, 252, 250, 255);
+            home.roof = Color4(84, 92, 106, 255);
+            home.door = Color4(122, 92, 70, 255);
+            home.glass = Color4(104, 136, 160, 255);
+            home.stack = Color4(200, 196, 190, 255);
+            home.rise = 0.6f;
+            home.windowWidth = 1.5f;
+            looks[0] = home;
+            looks[0].floors = 2;
+            looks[1] = home;
+            looks[1].walls = Color4(228, 212, 182, 255);
+            looks[1].roof = Color4(178, 100, 76, 255);
+            looks[1].chimney = false;
+
+            HouseLook barn = home;
+            barn.walls = Color4(178, 188, 196, 255);
+            barn.roof = Color4(148, 158, 168, 255);
+            barn.trim = Color4(156, 166, 176, 255);
+            barn.door = Color4(150, 160, 170, 255);
+            barn.chimney = false;
+            barn.floorHeight = 4.0f;
+            barn.rise = 0.35f;
+            barn.doorWidth = 3.0f;
+            barn.doorHeight = 3.2f;
+            barn.windowWidth = 0.0f;
+            looks[2] = barn;
+
+            looks[3] = home;
+            looks[3].walls = Color4(214, 224, 228, 255);
+            looks[3].chimney = false;
+        }
+    }
 }
 
 Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& normals, const Vector<UInt>& indices, float crease)
@@ -611,11 +923,11 @@ String Scenery::MakeSignature() const
     if (!ground || !ground->GetTerrainRect(min, max))
         return String();
 
-    // A new level, the quality or the look of the leaves change the land
+    // A new level, the quality, the look of the leaves or the age of the houses change the land
     float first = ground->GetStagesCount() > 0 ? ground->GetStageFront(0) + ground->GetStageCenterX(0)*3.0f : 0.0f;
     const LookPreset& look = WorldLook::GetCurrent();
     return String(ground->seed) + ":" + String((int)min.x) + ":" + String((int)max.y) + ":" + String((int)first) + ":" +
-        String(SceneLighting::GetQuality()) + ":" + look.name;
+        String(SceneLighting::GetQuality()) + ":" + look.name + ":" + String(WorldLook::GetEra());
 }
 
 int Scenery::GetPropsCount() const
@@ -631,6 +943,7 @@ void Scenery::Rebuild()
     mHorizon = nullptr;
     mCasters = 0;
     mProps = 0;
+    mHouses = 0;
     mHasBounds = false;
 
     auto ground = castle.Get();
@@ -654,7 +967,8 @@ void Scenery::Rebuild()
         triangles += mesh->polyCount;
     }
 
-    o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", meshes " + String(mMeshes.Count()) + " (casting " +
+    o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", houses " + String(mHouses) + " at " + String((int)mHamlet.x) + "," +
+                   String((int)mHamlet.y) + ", meshes " + String(mMeshes.Count()) + " (casting " +
                    String(mCasters) + "), vertices " + String((int)vertices) + ", triangles " + String((int)triangles));
 }
 
@@ -831,11 +1145,21 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         return std::sqrt(dx*dx + dy*dy)/120.0f;
     };
 
-    // Free ground for a prop: on the grid, dry, not too steep, off the road, the yards and the line of fire
+    // The plots of the houses built: x, y and the radius
+    std::vector<Vec3F> taken;
+
+    // Free ground for a prop: on the grid, dry, not too steep, off the road, the yards, the line of fire and the houses
     auto isFree = [&](float x, float y, float keep, float steepest, bool inField)
     {
         if (x < min.x + 200.0f || x > max.x - 200.0f || y < min.y + 200.0f || y > max.y - 200.0f)
             return false;
+
+        for (auto& plot : taken)
+        {
+            float dx = x - plot.x, dy = y - plot.y, reach = plot.z + Math::Max(keep, 0.0f);
+            if (dx*dx + dy*dy < reach*reach)
+                return false;
+        }
 
         if (!inField && zone.Has(x, y, keep))
             return false;
@@ -880,6 +1204,114 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
     };
 
     auto nearField = [&](float x, float y) { return zone.Distance(x, y) < 2600.0f; };
+
+    // A hamlet of a few houses of the chapter's age behind the castle and to its side, away from the line of fire, where
+    // the battery sees it past the castle; a mill or a silo by it. The houses face the middle of the hamlet
+    const float meter = 70.0f;
+    int era = WorldLook::GetEra();
+    HouseLook looks[4];
+    EraHouses(era, random, looks);
+    float middleX = (zone.x0 + zone.x1)*0.5f;
+    Vec2F hamlet;
+    bool hamletFound = false;
+    for (int attempt = 0; attempt < 60 && !hamletFound; attempt++)
+    {
+        float side = random.Next() < 0.5f ? -1.0f : 1.0f;
+        hamlet = Vec2F(middleX + side*random.Range(700.0f, 2300.0f), back + random.Range(1100.0f, 3200.0f));
+        hamletFound = isFree(hamlet.x, hamlet.y, 750.0f, 0.15f, false);
+    }
+
+    if (hamletFound)
+    {
+        mHamlet = hamlet;
+        struct Plan { int look; float halfX, halfY; };
+        Plan plans[4] = { { 0, 4.2f, 3.0f }, { 1, 3.4f, 2.6f }, { 2, 5.2f, 3.6f }, { 3, 2.6f, 2.2f } };
+        int houses = quality == 0 ? 2 : 3 + (random.Next() < 0.4f ? 1 : 0);
+        float turn = random.Range(0.0f, 2.0f*kPi);
+        Vec2F barn;
+        bool barnBuilt = false;
+        for (int k = 0; k < houses; k++)
+        {
+            const Plan& plan = plans[k];
+            float radius = Vec2F(plan.halfX, plan.halfY).Length()*meter + 40.0f;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                float angle = turn + (float)k*2.0f*kPi/(float)houses + random.Range(-0.35f, 0.35f);
+                Vec2F p = hamlet + Vec2F(std::cos(angle), std::sin(angle))*random.Range(480.0f, 680.0f);
+                if (!isFree(p.x, p.y, radius, 0.22f, false))
+                    continue;
+
+                Vec2F toMiddle = (hamlet - p)/Math::Max((hamlet - p).Length(), 1.0f);
+                float yaw = std::atan2(-toMiddle.x, toMiddle.y) + random.Range(-0.25f, 0.25f);
+                Frame flat(Vec3F(p.x, p.y, 0.0f), yaw, meter);
+                float high = -1e9f, low = 1e9f;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    Vec3F at = flat.Point(Vec3F((corner & 1) ? plan.halfX : -plan.halfX, (corner & 2) ? plan.halfY : -plan.halfY, 0.0f));
+                    float z = ground->GetGroundHeight(at.x, at.y);
+                    high = Math::Max(high, z);
+                    low = Math::Min(low, z);
+                }
+
+                Builder& b = nearField(p.x, p.y) ? casters : props;
+                House(b, Frame(Vec3F(p.x, p.y, high - 3.0f), yaw, meter), random, plan.halfX, plan.halfY, (high - low)/meter + 0.4f,
+                      looks[plan.look]);
+
+                // A tree in the garden behind it, a wood pile or barrels by its side
+                Vec2F behind = p - toMiddle*(radius + 160.0f);
+                if (random.Next() < 0.7f && isFree(behind.x, behind.y, 0.0f, 0.5f, false))
+                    tree(b, behind.x, behind.y, 0.85f);
+
+                Vec2F aside = p + Vec2F(toMiddle.y, -toMiddle.x)*(radius + 40.0f);
+                if (plan.look != 2 && isFree(aside.x, aside.y, 0.0f, 0.4f, false))
+                {
+                    if (era == 0 || random.Next() < 0.5f)
+                        WoodPile(b, Frame(groundAt(aside.x, aside.y, 4.0f), yaw, 110.0f));
+                    else
+                        Barrel(b, Frame(groundAt(aside.x, aside.y, 2.0f), yaw, 110.0f));
+                }
+
+                b.Close(false);
+                taken.push_back(Vec3F(p.x, p.y, radius));
+                mProps++;
+                mHouses++;
+                if (plan.look == 2)
+                {
+                    barn = p + Vec2F(toMiddle.y, -toMiddle.x)*(radius + 170.0f);
+                    barnBuilt = true;
+                }
+                break;
+            }
+        }
+
+        // The mill of the middle ages stands on its own a little way off, later a silo stands by the barn
+        if (quality > 0)
+        {
+            Vec2F spot = barn;
+            bool found = era > 0 && barnBuilt && isFree(spot.x, spot.y, 140.0f, 0.3f, false);
+            for (int attempt = 0; attempt < 12 && !found && era == 0; attempt++)
+            {
+                float angle = random.Range(0.0f, 2.0f*kPi);
+                spot = hamlet + Vec2F(std::cos(angle), std::sin(angle))*random.Range(1100.0f, 1500.0f);
+                found = isFree(spot.x, spot.y, 260.0f, 0.2f, false);
+            }
+
+            if (found)
+            {
+                Vec2F toZone = Vec2F((zone.x0 + zone.x1)*0.5f, zone.y0) - spot;
+                float yaw = std::atan2(-toZone.x, toZone.y);
+                Builder& b = nearField(spot.x, spot.y) ? casters : props;
+                if (era == 0)
+                    Windmill(b, Frame(groundAt(spot.x, spot.y, 3.0f), yaw, meter), random);
+                else
+                    Silo(b, Frame(groundAt(spot.x, spot.y, 3.0f), yaw, meter), era == 1 ? Color4(198, 186, 166, 255) : Color4(206, 212, 218, 255));
+
+                b.Close(false);
+                taken.push_back(Vec3F(spot.x, spot.y, (era == 0 ? 2.6f : 1.8f)*meter + 40.0f));
+                mProps++;
+            }
+        }
+    }
 
     // Groves at the sides of the field and behind the castle
     int groves = (int)(7.0f*share + 0.5f);

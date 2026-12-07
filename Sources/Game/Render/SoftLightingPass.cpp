@@ -54,7 +54,7 @@ SoftLightingPass::SoftLightingPass(const SoftLightingPass& other):
     ownMaterial(other.ownMaterial),
     flipY(other.flipY), shadowFlipY(other.shadowFlipY), debugView(other.debugView), vertexShader(other.vertexShader),
     fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
-    terrainFragmentShader(other.terrainFragmentShader), groundDetail(other.groundDetail), groundFlowers(other.groundFlowers),
+    terrainFragmentShader(other.terrainFragmentShader), waterFragmentShader(other.waterFragmentShader), groundDetail(other.groundDetail), groundFlowers(other.groundFlowers),
     groundTexture(other.groundTexture), groundTile(other.groundTile), grassTint(other.grassTint),
     horizonFogStart(other.horizonFogStart), horizonFogEnd(other.horizonFogEnd),
     cloudShadows(other.cloudShadows), cloudSize(other.cloudSize), cloudSpeed(other.cloudSpeed), specular(other.specular),
@@ -68,10 +68,13 @@ SoftLightingPass::~SoftLightingPass()
 
     if (mTerrainMaterial && SceneLighting::GetTerrainMaterial() == mTerrainMaterial)
         SceneLighting::SetTerrainMaterial(nullptr);
+
+    if (mWaterMaterial && SceneLighting::GetWaterMaterial() == mWaterMaterial)
+        SceneLighting::SetWaterMaterial(nullptr);
 }
 
 // The G-buffer materials of the castle: the pieces with the char and the coal of burning wood, the ground
-// with its details. Each is given to the castle through the SceneLighting
+// with its details, the water. Each is given to the castle through the SceneLighting
 void SoftLightingPass::EnsurePieceMaterial()
 {
     if (mPieceFailed || mPieceMaterial || mTerrainMaterial)
@@ -107,6 +110,7 @@ void SoftLightingPass::EnsurePieceMaterial()
 
     mPieceMaterial = MakeSurfaceMaterial(vertex, pieceFragmentShader, "u_burn", 2, nullptr);
     mTerrainMaterial = MakeSurfaceMaterial(vertex, terrainFragmentShader, "u_ground", 5, &mGroundParam, "u_groundTex");
+    mWaterMaterial = MakeSurfaceMaterial(vertex, waterFragmentShader, String(), 0, nullptr);
     if (mTerrainMaterial && groundTexture)
     {
         TextureRef texture = groundTexture->GetTextureSource().texture;
@@ -118,6 +122,7 @@ void SoftLightingPass::EnsurePieceMaterial()
     }
     SceneLighting::SetPieceMaterial(mPieceMaterial);
     SceneLighting::SetTerrainMaterial(mTerrainMaterial);
+    SceneLighting::SetWaterMaterial(mWaterMaterial);
     mPieceFailed = !mPieceMaterial && !mTerrainMaterial;
 }
 
@@ -140,9 +145,12 @@ Ref<Material> SoftLightingPass::MakeSurfaceMaterial(const Ref<Shader>& vertex, c
     }
 
     material->SetColorAttachmentFormats({ TextureFormat::R8G8B8A8, TextureFormat::R16G16B16A16F, TextureFormat::R16G16B16A16F });
-    auto values = AddVector(material, param, vectors);
-    if (made)
-        *made = values;
+    if (vectors > 0)
+    {
+        auto values = AddVector(material, param, vectors);
+        if (made)
+            *made = values;
+    }
 
     if (!material->Build())
     {
@@ -497,7 +505,7 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
     values.Add(cloudSpeed.x);
     values.Add(cloudSpeed.y);
     values.Add(specular);
-    values.Add(SceneLighting::GetQuality() >= 1 ? shoreFoam : 0.0f);
+    values.Add(shoreFoam);
     values.Add(horizonFogStart);
     values.Add(Math::Max(horizonFogEnd, horizonFogStart + 1.0f));
     mLookParam->SetValue(values);

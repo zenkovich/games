@@ -29,11 +29,13 @@ GameFlow = class GameFlow extends o2.Component
         this.seedStep = 7919;        // Seeds of the levels go by this step
 
         this.starShares = [0, 0.15, 0.35]; // Share of the shots left at the win for one, two and three stars, when the config has none
-        this.stageGoal = 0.4;        // Destroyed share of every structure of a stage that takes it, when the config has none
+        this.stageGoal = 0.75;       // Share of every structure of a stage knocked out of its place that takes it, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.winDelay = 1.2;         // Seconds the fall of the last stage is shown before the result window
-        this.holdTime = 1.8;         // Real seconds the camera holds still on a fallen stage once it has come down
-        this.holdSkip = 0.6;         // A tap on the field ends the hold after this many seconds of it
+        this.settleTime = 1.6;       // Real seconds the decisive hit plays out before the stage is finished off
+        this.burstDelay = 0.45;      // Real seconds between the charges at its foot going off and its fall
+        this.holdTime = 3.0;         // Real seconds the camera holds still on a fallen stage once its dust has settled
+        this.holdSkip = 0.8;         // A tap on the field ends the hold after this many seconds of it
         this.moveTime = 1.8;         // Seconds the battery travels to the next stage at least ...
         this.moveTimeMax = 3.0;      // ... and at most
         this.moveSpeed = 1500;       // World units a second it travels with between the two
@@ -52,9 +54,12 @@ GameFlow = class GameFlow extends o2.Component
         this.fireWidth = 0.45;       // ... and more of it by this share of the stage's width
         this.fireReach = 2650;       // The lobbing weapons reach this far: the middle of the stage stays within it
         this.fireMin = 1250;         // The battery never stands closer than this to the stage
+        this.lobRange = 2940;        // Farthest the slowest lobbing weapon reaches on flat ground: less uphill
+        this.lobAim = 0.35;          // ... at this share of the stage's height, from its muzzle this high over the ground:
+        this.muzzleHeight = 100;
+        this.steepStand = 80;        // The ground under the battery rises or falls less than this over 150 units
         this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
         this.rubbleMargin = 260;     // Rubble this close to the battery and the camera behind it is cleared away
-        this.steepGround = 160;      // Ground this much higher or lower than the stage's is no place for the battery
         this.lineReach = 250;        // Stages whose fronts stand this close to the one in play are framed with it
 
         // States of the camera pivot per weapon: high over the battery for the lobbing ones, close for the harpoon
@@ -71,6 +76,7 @@ GameFlow = class GameFlow extends o2.Component
         this.introSeconds = 3.4;     // Real seconds the camera flies in over the site at the start of a level
         this.introBack = 1.1;        // It starts this many sizes of the site away ...
         this.introRise = 17;         // ... this many degrees over it ...
+        this.introRiseHigh = 34;     // ... over a pass, a mountain or a crag ...
         this.introSwing = 115;       // ... and turned around it by these degrees, to either side in turn
 
         // Shots sold after a defeat
@@ -133,6 +139,7 @@ GameFlow = class GameFlow extends o2.Component
         this._stages = [];           // Names, kinds and the words of the fall of the stages: { name, kind, fall }
         this._taken = [];
         this._share = 0;             // Progress of the stage in play to its goal
+        this._falls = [];            // Stages knocked down to their goal and being finished off: { stage, phase, left }
         this._holdTimer = 0;         // Real seconds left to look at a fallen stage before the battery moves on
         this._holdTime = 0;
         this._field = null;          // The aim area of the field: a tap there ends the hold
@@ -256,6 +263,8 @@ GameFlow = class GameFlow extends o2.Component
         this.UpdateRumble(dt);
         this.UpdateLoot();
         this.UpdateHud();
+        if (this._state != "intro" && this._state != "won" && this._state != "lost")
+            this.UpdateFalls(realDt);
 
         if (this._state == "intro")
         {
@@ -295,6 +304,9 @@ GameFlow = class GameFlow extends o2.Component
             this.UpdateHold(realDt);
             return;
         }
+
+        if (this._state == "falling")
+            return;
 
         if (this._state != "play")
             return;
@@ -392,8 +404,53 @@ GameFlow = class GameFlow extends o2.Component
             if (k == this._stage)
                 this._share = progress;
 
-            if (progress >= 1 && !controlled)
-                this.TakeStage(k);
+            if (progress >= 1 && !controlled && !this.IsFalling(k))
+                this.StartFall(k);
+        }
+    }
+
+    // A stage knocked down to its goal is finished off in beats: the hit that did it plays out, the charges at its foot go
+    // off, it comes down into a heap. The one in play holds the battery meanwhile: no more shots at it
+    StartFall(index)
+    {
+        this._falls.push({ stage: index, phase: "settle", left: this.settleTime });
+        if (index == this._stage)
+        {
+            this._state = "falling";
+            this.UpdateInput();
+        }
+    }
+
+    IsFalling(index)
+    {
+        return this._falls.some((f) => f.stage == index);
+    }
+
+    UpdateFalls(realDt)
+    {
+        for (let i = this._falls.length - 1; i >= 0; i--)
+        {
+            const fall = this._falls[i];
+            fall.left -= realDt;
+            if (fall.left > 0)
+                continue;
+
+            if (fall.phase == "settle")
+            {
+                fall.phase = "burst";
+                fall.left = this.burstDelay;
+                this._castle.BurstStage(fall.stage);
+                if (this.PlayCollapse)
+                    this.PlayCollapse(fall.stage);
+
+                continue;
+            }
+
+            this._falls.splice(i, 1);
+            if (this._state == "falling" && fall.stage == this._stage)
+                this._state = "play";
+
+            this.TakeStage(fall.stage);
         }
     }
 
@@ -432,8 +489,6 @@ GameFlow = class GameFlow extends o2.Component
 
         this._taken[index] = true;
         const wait = this._castle.CollapseStage(index);
-        if (this.PlayCollapse)
-            this.PlayCollapse(index);
 
         const last = this.LeftCount() == 0;
         if (last)
@@ -607,6 +662,7 @@ GameFlow = class GameFlow extends o2.Component
         this._target = 0;
         this._share = 0;
         this._holdTimer = 0;
+        this._falls = [];
         this._castle.SetFocusStage(0);
         this.FrameTarget(0, true);
         this._hud.SetAction("overview", false);
@@ -795,7 +851,7 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // The look of the level - its hour, weather and color grading: the one it names by "grade", or the one of its number
-    // and its ground; the land and its props around follow it
+    // and its ground - and the age of its chapter; the land and its props around follow them
     ApplyLook(entry)
     {
         if (!this._look)
@@ -803,6 +859,15 @@ GameFlow = class GameFlow extends o2.Component
 
         const level = entry ? entry.level : {};
         const number = this._mode == "test" ? 1 : this._level;
+        const chapters = (this._config && this._config.chapters) || [];
+        let era = 0;
+        for (let i = 0; i < chapters.length; i++)
+        {
+            if (number >= (chapters[i].from || 1))
+                era = i;
+        }
+
+        this._look.SetEra(era);
         this._look.ApplyFor(String(level.grade || ""), number, String(level.terrain || "field"));
     }
 
@@ -825,11 +890,24 @@ GameFlow = class GameFlow extends o2.Component
             top = Math.max(top, c.GetStageBase(i) + c.GetStageHeight(i));
         }
 
+        // The walls round a wide yard belong to the view of the site
+        const site = typeof c.GetSiteBox == "function" ? JSON.parse(String(c.GetSiteBox())) : {};
+        if (site.x0 !== undefined && x0 <= x1)
+        {
+            x0 = Math.min(x0, site.x0);
+            x1 = Math.max(x1, site.x1);
+            back = Math.max(back, site.y1);
+        }
+
         if (x0 <= x1)
             this._director.SetSite((x0 + x1)*0.5, (front + back)*0.5, base, x1 - x0, back - front, top - base);
 
         this._introSide = this._introSide == 1 ? -1 : 1;
-        this._director.PlayFlyIn(this.introSeconds, this.introBack, this.introRise, this.introSwing*this._introSide);
+        // Over the slopes of a pass or a mountain the camera flies higher
+        const entry = this.CurrentEntry();
+        const terrain = entry && entry.level ? String(entry.level.terrain || "") : "";
+        const rise = terrain == "pass" || terrain == "mountain" || terrain == "crag" ? this.introRiseHigh : this.introRise;
+        this._director.PlayFlyIn(this.introSeconds, this.introBack, rise, this.introSwing*this._introSide);
     }
 
     // Plays the show of the target, or of the settlement: the camera flies around it in slow motion with the cinema bars; after()
@@ -882,7 +960,7 @@ GameFlow = class GameFlow extends o2.Component
         const share = this.LevelShare();
         const stars = win ? this.CountStars() : 0;
         const test = this._mode == "test";
-        const coins = win && !test ? this.SaveProgress(stars) : 0;
+        const coins = test ? 0 : win ? this.SaveProgress(stars) : this.PayLoss(share);
         const progress = this.LoadProgress();
         this._hud.SetCoins(progress.coins || 0, true);
 
@@ -1341,9 +1419,9 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // Puts the battery at a firing distance before the stage: open ground between them, more for a wide stage, the
-    // whole stage in the view by its width and by its height, and its middle in the reach of the lobbing weapons. It
-    // stands on dry ground not much off the height of the stage. atOnce - placed now, otherwise only returned for the
-    // move
+    // whole stage in the view by its width and by its height, and its middle in the reach of the lobbing weapons - less
+    // of it uphill. It stands on dry ground that is not steep, from the foot of a hill when the weapons reach the stage
+    // from there, higher up the slope otherwise. atOnce - placed now, otherwise only returned for the move
     FrameTarget(index, atOnce)
     {
         const c = this._castle;
@@ -1351,49 +1429,91 @@ GameFlow = class GameFlow extends o2.Component
         const halfWidthTan = Math.tan(this.cameraFov*0.5*Math.PI/180)*this._hud.GetAspect();
         const x = box.x;
         const top = box.base + box.height;
-        const reach = Math.max(this.fireMin, this.fireReach - (box.back - box.front)*0.5);
+        const half = (box.back - box.front)*0.5;
+
+        // From the front of the stage: how far its middle stays in the reach from the ground at this height - the
+        // structures at its sides a little farther, the aim at a third of its height higher up
+        const reachFrom = (ground) =>
+        {
+            const up = Math.max(0, box.base + box.height*this.lobAim - ground - this.muzzleHeight);
+            const range = this.lobRange*Math.sqrt(Math.max(0, 1 - 2*up/this.lobRange));
+            const side = box.width*0.4;
+            const middle = Math.min(this.fireReach, Math.sqrt(Math.max(0, range*range - side*side)));
+            return Math.max(this.fireMin, middle - half);
+        };
+
+        // The ground under the battery changes the height to look up to and the reach: twice is enough to settle
         let ground = 0;
         let y = 0;
-
-        // The ground under the battery changes the height to look up to: twice is enough to settle
         const byWidth = box.width*0.5*this.viewMargin/halfWidthTan;
         for (let i = 0; i < 2; i++)
         {
             const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
             const view = Math.max(byWidth, byHeight) - this.cameraBack;
-            const distance = Math.min(reach, Math.max(this.fireMin, this.fireNear + this.fireWidth*box.width, view));
+            const distance = Math.min(reachFrom(ground), Math.max(this.fireMin, this.fireNear + this.fireWidth*box.width, view));
             y = box.front - distance;
             ground = c.GetGroundHeight(x, y);
         }
 
-        // Off the water and the steep slopes, backing off; the rubble where it stands is cleared when it comes
-        const bad = (py) =>
+        // The ground between keeps out of the straight line from the muzzle to the foot of the stage: the edge of a
+        // hill the stage stands on would take the flat shots
+        const open = (py, g) =>
         {
+            const z0 = g + this.muzzleHeight, z1 = box.base + box.height*0.25;
+            for (let k = 1; k < 12; k++)
+            {
+                const t = k/12;
+                if (c.GetGroundHeight(x, py + (box.front - py)*t) > z0 + (z1 - z0)*t)
+                    return false;
+            }
+
+            return true;
+        };
+
+        // Off the water and the steep slopes, low enough under the stage for the weapons to reach it, in the open
+        const bad = (py, steep, sight) =>
+        {
+            const g = c.GetGroundHeight(x, py);
+            if (box.front - py > reachFrom(g) + 1 || box.front - py < this.fireMin - 1 || (sight && !open(py, g)))
+                return true;
+
             for (let k = -1; k <= 1; k++)
             {
-                const g = c.GetGroundHeight(x, py + k*150);
-                if (g < this.waterGround || Math.abs(g - box.base) > this.steepGround + Math.abs(box.base)*0.5)
+                if (c.GetGroundHeight(x, py + k*150) < this.waterGround)
                     return true;
             }
 
-            return false;
+            return Math.abs(c.GetGroundHeight(x, py + 150) - g) > steep || Math.abs(c.GetGroundHeight(x, py - 150) - g) > steep ||
+                   Math.abs(c.GetGroundHeight(x + 150, py) - g) > steep || Math.abs(c.GetGroundHeight(x - 150, py) - g) > steep;
         };
 
-        // Nearest dry place, back or forward, within the firing distances; farther back only when there is none
-        let placed = y;
-        for (let i = 1; i < 40 && bad(placed); i++)
+        // Nearest good place, back or forward, within the firing distances; on a slope steeper than wanted when there
+        // is none, then with the foot of the stage out of sight, farther back as the last resort
+        const near = (steep, sight) =>
         {
-            const step = (i%2 == 1 ? -1 : 1)*Math.ceil(i/2)*100;
-            const d = box.front - (y + step);
-            if (d >= this.fireMin && d <= reach + 200)
-                placed = y + step;
+            for (let i = 0; i < 40; i++)
+            {
+                const py = y + (i%2 == 1 ? -1 : 1)*Math.ceil(i/2)*100;
+                if (!bad(py, steep, sight))
+                    return py;
+            }
+
+            return null;
+        };
+
+        let placed = null;
+        for (const [steep, sight] of [[1, true], [2, true], [1, false], [2, false]])
+        {
+            if (placed === null)
+                placed = near(this.steepStand*steep, sight);
         }
 
-        for (let i = 0; i < 30 && bad(placed); i++)
-            placed -= 100;
-
-        if (bad(placed))
+        if (placed === null)
+        {
             placed = y;
+            for (let i = 0; i < 30 && bad(placed, 1e9, false); i++)
+                placed -= 100;
+        }
 
         y = placed;
         ground = c.GetGroundHeight(x, y);
@@ -1534,6 +1654,22 @@ GameFlow = class GameFlow extends o2.Component
             levelStars.push(0);
         levelStars[this._level] = Math.max(before, stars);
         progress.levelStars = levelStars;
+        progress.coins = (progress.coins || 0) + paid;
+        this.WriteProgress(progress);
+        return paid;
+    }
+
+    // A lost try pays a little for the share of the level knocked down, so the shop stays in reach. Returns the coins
+    PayLoss(share)
+    {
+        const progress = this.LoadProgress();
+        const coins = this._config.coins || {};
+        const first = (progress.level || 1) <= this._level;
+        const pay = (coins.perLevel || 15) + (coins.perLevelGrowth || 0)*this._level;
+        const paid = Math.floor(pay*(first ? 1 : (coins.replayShare || 0.5))*(coins.lossShare || 0)*share);
+        if (paid <= 0)
+            return 0;
+
         progress.coins = (progress.coins || 0) + paid;
         this.WriteProgress(progress);
         return paid;
@@ -1695,8 +1831,8 @@ GameFlow = class GameFlow extends o2.Component
             win_stage: () =>
             {
                 this.ShowCheats(false);
-                if (this._state == "play" && !this._taken[this._stage])
-                    this.TakeStage(this._stage);
+                if (this._state == "play" && !this._taken[this._stage] && !this.IsFalling(this._stage))
+                    this.StartFall(this._stage);
             },
             win_level: () => { this.ShowCheats(false); this._state = "play"; this.Finish(true); },
             lose_level: () => { this.ShowCheats(false); this._state = "play"; this.Finish(false); },

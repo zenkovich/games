@@ -69,6 +69,13 @@ public:
     // Forces the share of the screen's side the 3D view is drawn at; 0 gives it back to the quality: for measuring @SCRIPTABLE
     void SetRenderScaleOverride(float scale);
 
+    // Sets the age of the land around the castle - 0 the middle ages, 1 the industrial one, 2 the modern one: the
+    // houses around are built in it @SCRIPTABLE
+    void SetEra(int era);
+
+    // Returns the age of the land set last
+    static int GetEra();
+
     // Returns the look in place in the running scene, the built-in first one without it
     static const LookPreset& GetCurrent();
 
@@ -159,6 +166,8 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, ApplyFor, const String&, int, const String&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetName);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetRenderScaleOverride, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetEra, int);
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(int, GetEra);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(const LookPreset&, GetCurrent);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(const Vector<LookPreset>&, GetBuiltIn);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);

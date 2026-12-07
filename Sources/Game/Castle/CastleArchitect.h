@@ -30,9 +30,11 @@ public:
     // site, split by a Gate in its middle; Flank: towers at its ends, in pairs; Watch: towers inside its corners;
     // Row: buildings in rows on both sides of the road to the main building; Aside: buildings along the inner sides
     // facing the yard; Inner and InnerFlank: the inner line before the main building; Main: the main building at the
-    // back; Enclosure: walls that only frame the site, the left, the right and the back one
-    enum class Role { Free, Front, Outer, Gate, Flank, Watch, Row, Aside, Inner, InnerFlank, Main, Enclosure };
-    static const int rolesCount = 12;
+    // back; Enclosure: walls that only frame the site, the left, the right and the back one; InnerEnclosure: the same
+    // round the inner line and the main building. A bridge among the outposts spans the road over the river before the
+    // line, the other outposts stand at its far end on both sides of the road
+    enum class Role { Free, Front, Outer, Gate, Flank, Watch, Row, Aside, Inner, InnerFlank, Main, Enclosure, InnerEnclosure };
+    static const int rolesCount = 13;
     enum class Top { Battlements, Overhang, Cone, Pyramid, Gable, Flat, Sawtooth };
 
     struct StagePlan

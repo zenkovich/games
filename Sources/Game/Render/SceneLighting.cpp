@@ -37,6 +37,7 @@ namespace
 
     Ref<Material> pieceMaterial;
     Ref<Material> terrainMaterial;
+    Ref<Material> waterMaterial;
     Vec3F viewPoint;
 
     bool  water = false;
@@ -158,6 +159,16 @@ void SceneLighting::SetTerrainMaterial(const Ref<Material>& material)
 const Ref<Material>& SceneLighting::GetTerrainMaterial()
 {
     return terrainMaterial;
+}
+
+void SceneLighting::SetWaterMaterial(const Ref<Material>& material)
+{
+    waterMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetWaterMaterial()
+{
+    return waterMaterial;
 }
 
 void SceneLighting::SetWater(bool enabled, float level)

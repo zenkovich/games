@@ -178,23 +178,6 @@ static float cloudShade(constant LightingParams& p, float3 position)
     return 1.0 - smoothstep(0.48, 0.72, cover)*p.u_look[0].x;
 }
 
-static float shoreline(constant LightingParams& p, thread const GBuffer& g, float2 uv, float distance)
-{
-    float pixels = clamp(55.0*p.u_extra[1].z/max(distance, 1.0), 2.0, 18.0);
-    float near = 0.0;
-    for (int i = 0; i < 6; i++)
-    {
-        float angle = float(i)*1.0471976 + 0.4;
-        float reach = i < 3 ? 0.45 : 1.0;
-        float2 at = uv + float2(cos(angle), sin(angle))*pixels*reach*p.u_extra[1].xy;
-        float4 other = g.positions.sample(g.positionsSampler, at);
-        if (g.normals.sample(g.normalsSampler, at).a > 0.5 && other.z > p.u_extra[0].x + 3.0)
-            near += i < 3 ? 0.24 : 0.12;
-    }
-
-    return near;
-}
-
 static float aimMark(constant LightingParams& p, float3 position)
 {
     if (p.u_aim[2].w <= 0.0)
@@ -263,25 +246,49 @@ fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
         base *= 1.0 + (patches - 0.5)*2.0*p.u_misc[0].z;
     }
 
-    bool water = p.u_extra[0].y > 0.5 && abs(position.z - p.u_extra[0].x) < 2.0 && normal.z > 0.98;
+    // The G-buffer is read smoothly: on the edge between two faces the normals of both blend into a shorter one, so the
+    // water is the short normal that looks up and lies at the level of the water
+    bool water = p.u_extra[0].y > 0.5 && normalLength < 0.88 && normal.z > 0.9 && abs(position.z - p.u_extra[0].x) < 8.0;
     float glint = 0.0;
+    float distance = length(p.u_view[0].xyz - position);
     if (water)
     {
-        float2 flow = position.xy/p.u_extra[0].w;
-        float a = noise(flow + float2(time*0.35, time*0.21));
-        float b = noise(flow*1.9 - float2(time*0.27, -time*0.31));
-        normal = normalize(float3((a - 0.5)*0.35 + (b - 0.5)*0.2, (b - 0.5)*0.35 - (a - 0.5)*0.15, 1.0));
-        float fresnel = pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 3.0);
-        base = mix(p.u_extra[2].rgb, p.u_skyLight[0].rgb*0.9, 0.25 + 0.55*fresnel);
+        float shallow = clamp((normalLength - 0.25)/0.5, 0.0, 1.0);
+        float2 flow = normal.xy*3.0;
+        float2 q = position.xy/p.u_extra[0].w;
+        float2 drift = flow*time*0.3;
+        float swell = noise(q*0.4 + drift*0.5 + float2(time*0.05, time*0.035));
+        float a = noise(q + drift + float2(time*0.21, time*0.13));
+        float b = noise(q*2.3 + drift*1.7 - float2(time*0.17, -time*0.19));
+        float2 tilt = float2((swell - 0.5)*0.12 + (a - 0.5)*0.14 + (b - 0.5)*0.08, (a - 0.5)*0.1 + (b - 0.5)*0.12 - (swell - 0.5)*0.06);
+        float far = smoothstep(2500.0, 9000.0, distance);
+        float edge = smoothstep(0.86, 1.0, shallow);
+        tilt *= (1.0 - 0.7*far)*(1.0 - 0.6*shallow);
+        normal = normalize(float3(tilt, 1.0));
+
+        // The fresnel of the still surface, the ripples only stir it: they do not blink white at a glancing look
+        float still = 0.04 + 0.96*pow(1.0 - clamp(toCamera.z, 0.0, 1.0), 5.0);
+        float stirred = 0.04 + 0.96*pow(1.0 - clamp(dot(normal, toCamera), 0.0, 1.0), 5.0);
+        float fresnel = mix(still, stirred, 0.45);
+        float3 reflected = reflect(-toCamera, normal);
+        float3 horizon = mix(p.u_view[1].rgb, p.u_skyLight[0].rgb, 0.35)*0.94;
+        float3 sky = mix(horizon, p.u_skyLight[0].rgb*0.9, smoothstep(0.0, 0.35, reflected.z));
+        base = mix(p.u_extra[2].rgb, albedo.rgb, shallow*shallow);
+        base = mix(base, sky, clamp(0.08 + fresnel*1.1, 0.0, 0.7)*(1.0 - 0.75*edge));
+        base *= 1.0 + ((a - 0.5)*0.16 + (b - 0.5)*0.08)*(1.0 - far)*(1.0 - edge);
+        // The sun shows as a soft sheen broken into small sparkles near by
         float3 halfway = normalize(p.u_sun[0].xyz + toCamera);
-        glint = pow(clamp(dot(normal, halfway), 0.0, 1.0), 90.0)*1.6;
+        float sheen = pow(clamp(dot(normal, halfway), 0.0, 1.0), 80.0);
+        float glitter = smoothstep(0.78, 0.96, noise(position.xy/11.0 + float2(time*0.9, -time*0.7)));
+        glint = sheen*(0.1 + 0.9*glitter*(1.0 - far))*(1.0 - 0.8*shallow);
 
         if (p.u_look[1].y > 0.0)
         {
-            float near = shoreline(p, g, uv, length(p.u_view[0].xyz - position));
-            float churn = noise(flow*3.0 + float2(time*0.6, -time*0.4))*0.6 + noise(flow*7.0 - float2(time*0.9, time*0.5))*0.4;
-            float foam = smoothstep(0.35, 0.75, near*1.3 + (churn - 0.5)*0.7)*p.u_look[1].y;
-            base = mix(base, float3(0.93, 0.97, 1.0), foam);
+            float waves = 0.5 + 0.5*sin(time*1.3 - shallow*7.0 + noise(position.xy/220.0)*6.0);
+            float churn = noise(position.xy/48.0 + flow*time*0.4 + float2(time*0.15, -time*0.1));
+            float line = shallow + (churn - 0.5)*0.3*(1.0 - far) + waves*0.07;
+            float foam = smoothstep(0.66, 0.8, line)*(1.0 - smoothstep(0.9, 0.98, line))*p.u_look[1].y;
+            base = mix(base, float3(0.94, 0.96, 0.97), foam*0.65);
         }
     }
 
@@ -296,7 +303,6 @@ fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
     float sun = sunShare(p, g, position, normal, clamp(facing, 0.0, 1.0), pixel);
     float shadow = mix(1.0, sun, p.u_shadow[2].y)*cloudShade(p, position);
 
-    float distance = length(p.u_view[0].xyz - position);
     float open = water ? 1.0 : openness(p, g, uv, position, normal, distance, pixel);
 
     float3 sky = mix(p.u_skyLight[1].rgb, p.u_skyLight[0].rgb, normal.z*0.5 + 0.5);

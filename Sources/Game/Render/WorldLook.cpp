@@ -15,6 +15,7 @@ namespace
 {
     WorldLook* instance = nullptr;
     const LookPreset* current = nullptr;
+    int era = 0;
 
     LookPreset MakePreset(const char* name)
     {
@@ -206,6 +207,16 @@ String WorldLook::ApplyFor(const String& grade, int level, const String& terrain
 void WorldLook::SetRenderScaleOverride(float scale)
 {
     SceneLighting::SetRenderScaleOverride(scale);
+}
+
+void WorldLook::SetEra(int newEra)
+{
+    era = Math::Clamp(newEra, 0, 2);
+}
+
+int WorldLook::GetEra()
+{
+    return era;
 }
 
 String WorldLook::GetName() const

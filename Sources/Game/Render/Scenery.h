@@ -48,6 +48,8 @@ private:
     AABB        mBounds;
     bool        mHasBounds = false;
     int         mProps = 0;
+    int         mHouses = 0;
+    Vec2F       mHamlet;
     String      mSignature;         // Of the level the land was made for
 
 private:
@@ -83,6 +85,8 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PRIVATE().NAME(mBounds);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasBounds);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mProps);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mHouses);
+    FIELD().PRIVATE().NAME(mHamlet);
     FIELD().PRIVATE().NAME(mSignature);
 }
 END_META;

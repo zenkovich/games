@@ -400,6 +400,7 @@ void Castle::Forget()
     mFlags.Clear();
     mBlasts.Clear();
     mCollapsing.Clear();
+    mVanishing.Clear();
     mParts.Clear();
     mBurning.Clear();
     mFires.Clear();
@@ -495,6 +496,8 @@ void Castle::OnUpdate(float dt)
     UpdatePlastic(dt);
     UpdateBlasts(dt);
     UpdateCollapse();
+    UpdateVanishing();
+    UpdateStanding();
     UpdateFires(dt);
     UpdateVents(dt);
     UpdateShards();
@@ -553,7 +556,13 @@ void Castle::OnDraw()
     }
 
     if (mWaterMesh && !shadows)
+    {
+        const Ref<Material>& material = SceneLighting::GetWaterMaterial();
+        if (mWaterMesh->GetMaterial() != material)
+            mWaterMesh->SetMaterial(material);
+
         mWaterMesh->Draw();
+    }
 
     Ref<Material> pieceMaterial = SceneLighting::GetPieceMaterial();
     if (pieceMaterial && !shadows)
@@ -737,8 +746,9 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
             }
             else if (key == "terrain")
             {
-                const char* terrains[] = { "field", "terraces", "cliff", "hills", "mounds", "valley" };
-                for (int i = 0; i < 6; i++)
+                const char* terrains[] = { "field", "terraces", "cliff", "hills", "mounds", "valley", "hilltop", "ridge",
+                                           "crag", "mountain", "pass", "banks", "hillfort" };
+                for (int i = 0; i < 13; i++)
                 {
                     if (value == terrains[i])
                         terrain = i;
@@ -820,6 +830,7 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
         mParts.Add(part);
     }
 
+    MeasureLand();
     BuildTerrain();
     BuildPieces();
     BuildFragmentChunk();
@@ -833,6 +844,7 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     mFocusStage = 0;
     ProtectStages();
     UpdateFocus();
+    UpdateStanding();
 
     if (settleSteps > 0)
         Settle();
@@ -913,6 +925,7 @@ void Castle::Clear()
     mFlags.Clear();
     mBlasts.Clear();
     mCollapsing.Clear();
+    mVanishing.Clear();
     mBurning.Clear();
     mFlowing.Clear();
     mShards.Clear();
@@ -1099,6 +1112,44 @@ void Castle::DetonateExplosives()
     }
 }
 
+// The charges at the foot of the stage go off before it comes down: puffs of dust and flashes round every structure
+void Castle::BurstStage(int stage)
+{
+    if (stage < 0 || stage >= mStages.Count() || mStages[stage].taken)
+        return;
+
+    if (!impactDust && !Integration::IsHeadless())
+        impactDust = AssetRef<ActorAsset>("Effects/GroundDust.proto");
+
+    for (auto& part : mParts)
+    {
+        if (part.stage != stage || part.total <= 0.0f)
+            continue;
+
+        float width = part.zoneMax.x - part.zoneMin.x, depth = part.zoneMax.y - part.zoneMin.y;
+        int along = Math::Clamp((int)(width/(unit*4.0f)), 1, 4);
+        int across = Math::Clamp((int)(depth/(unit*4.0f)), 0, 2);
+        float z = part.min.z + unit*0.5f;
+        for (int side = 0; side < 2; side++)
+        {
+            float y = side == 0 ? part.zoneMin.y : part.zoneMax.y;
+            for (int k = 0; k < along; k++)
+            {
+                Vec3F point(Math::Lerp(part.zoneMin.x, part.zoneMax.x, ((float)k + 0.5f)/(float)along), y, z);
+                EffectPool::Play(impactDust, point);
+                if (side == 0 && k == along/2)
+                    SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, unit), unit*5.0f, Color4(255, 190, 120, 255), 0.9f, 0.3f);
+            }
+
+            float x = side == 0 ? part.zoneMin.x : part.zoneMax.x;
+            for (int k = 0; k < across; k++)
+                EffectPool::Play(impactDust, Vec3F(x, Math::Lerp(part.zoneMin.y, part.zoneMax.y, ((float)k + 0.5f)/(float)across), z));
+        }
+    }
+
+    mRumble += collapseRumble*0.6f;
+}
+
 // What stands of the stage loses its foot and slumps into a heap: the lowest courses of every structure crumble to
 // dust, the joints let go and the rest falls in on itself. What was knocked down before only joins the heap
 float Castle::CollapseStage(int stage)
@@ -1201,9 +1252,10 @@ float Castle::CollapseStage(int stage)
         mCollapsing.Add(i);
     }
 
+    // A pole that crumbled to dust has no body to wake
     for (auto& flag : mFlags)
     {
-        if (flag.pole >= 0 && mPieces[flag.pole].stage == stage)
+        if (flag.pole >= 0 && mPieces[flag.pole].stage == stage && mPieces[flag.pole].alive)
             b3Body_SetAwake(mPieces[flag.pole].body, true);
     }
 
@@ -1238,7 +1290,16 @@ void Castle::UpdateCollapse()
 void Castle::FreezePiece(int index)
 {
     Piece& piece = mPieces[index];
-    WritePiece(piece, b3Body_GetTransform(piece.body));
+    b3WorldTransform transform = b3Body_GetTransform(piece.body);
+    WritePiece(piece, transform);
+
+    // What sticks up out of the heap goes a moment later: the heap stays low before the battery
+    if (PieceTop(piece, transform) - GetGroundHeight(piece.position.x, piece.position.y) > rubbleTrimHeight)
+    {
+        piece.vanish = mTime + Math::Random(0.0f, rubbleTrimSpread);
+        mVanishing.Add(index);
+    }
+
     b3Body_SetType(piece.body, b3_staticBody);
     uint64_t mask = PhysicsLayers::All & ~(PhysicsLayers::Projectile | PhysicsLayers::Wreck);
     PhysicsUtils::SetupShapes(piece.body, PhysicsLayers::Wreck, mask, false);
@@ -1250,6 +1311,62 @@ void Castle::FreezePiece(int index)
 
     if (piece.slot >= 0)
         MoveToRubbleChunk(piece);
+}
+
+// The top of the piece over the world: of its box turned as it lies, or by its reach for the other shapes
+float Castle::PieceTop(const Piece& piece, const b3WorldTransform& transform) const
+{
+    if (piece.half.SqrLength() <= 0.0f)
+        return piece.position.z + piece.reach;
+
+    Rotation rotation(transform.q);
+    float extent = 0.0f;
+    for (int axis = 0; axis < 3; axis++)
+        extent += Math::Abs((rotation*AxisVector(axis)).z)*At(piece.half, axis);
+
+    return piece.position.z + extent;
+}
+
+// Trimmed rubble shrinks to nothing and is gone with a puff of dust, a couple of puffs a frame at most
+void Castle::UpdateVanishing()
+{
+    int puffs = 0;
+    for (int k = mVanishing.Count() - 1; k >= 0; k--)
+    {
+        int index = mVanishing[k];
+        Piece& piece = mPieces[index];
+        if (!piece.alive)
+        {
+            mVanishing.RemoveAt(k);
+            continue;
+        }
+
+        if (mTime < piece.vanish)
+            continue;
+
+        float t = (mTime - piece.vanish)/Math::Max(rubbleVanishTime, 0.01f);
+        if (t < 1.0f)
+        {
+            WritePiece(piece, b3Body_GetTransform(piece.body), 1.0f - t*t);
+            continue;
+        }
+
+        if (puffs < 2 && piece.reach > unit*0.6f)
+        {
+            puffs++;
+            EffectPool::Play(MaterialOf(piece.material).breakEffect, piece.position);
+        }
+
+        if (piece.rubble)
+            mRubbleCount--;
+
+        piece.rubble = false;
+        RemoveQuietly(index);
+        mVanishing.RemoveAt(k);
+    }
+
+    if (!mVanishing.IsEmpty())
+        SceneLighting::MarkShadowsDirty();
 }
 
 void Castle::MoveToRubbleChunk(Piece& piece)
@@ -1365,28 +1482,91 @@ int Castle::ClearRubbleAround(float x, float y, float radius)
     return cleared;
 }
 
+String Castle::GetStagePieces(int stage) const
+{
+    int pieces = 0, knocked = 0;
+    for (auto& piece : mPieces)
+    {
+        if (piece.stage != stage || piece.weight <= 0.0f || piece.generation > 0)
+            continue;
+
+        pieces++;
+        if (piece.counted)
+            knocked++;
+    }
+
+    return String("{\"pieces\":") + String(pieces) + ",\"knocked\":" + String(knocked) + "}";
+}
+
+String Castle::GetSiteBox() const
+{
+    if (mParts.IsEmpty())
+        return "{}";
+
+    char buffer[192];
+    snprintf(buffer, sizeof(buffer), "{\"x0\":%.1f,\"x1\":%.1f,\"y0\":%.1f,\"y1\":%.1f,\"top\":%.1f}", mSiteX0, mSiteX1,
+             mSiteY0, mSiteY1, mSiteTop);
+    return buffer;
+}
+
 float Castle::GetStageProgress(int stage, float goal) const
 {
-    // A structure knocked down past the goal makes up for its neighbour a little; none of them may stay barely touched
-    const float overshoot = 1.5f;
-    const float least = 0.5f;
-    float sum = 0.0f, lowest = 1e9f;
+    float sum = 0.0f;
     int count = 0;
     for (auto& part : mParts)
     {
         if (part.stage != stage || part.total <= 0.0f)
             continue;
 
-        float share = part.destroyed/part.total/Math::Max(goal, 0.01f);
-        sum += Math::Min(overshoot, share);
-        lowest = Math::Min(lowest, share);
+        float gone = 1.0f - part.standing/part.total;
+        float height = Math::Max(part.max.z - part.min.z, 1.0f);
+        float low = 1.0f - Math::Clamp01((part.top - part.min.z)/height);
+        float down = Math::Min(gone/Math::Max(goal, 0.01f), low/Math::Max(1.0f - doneHeight, 0.01f));
+        sum += Math::Min(1.0f, down);
         count++;
     }
 
     if (count == 0)
         return stage >= 0 && stage < mStages.Count() ? 1.0f : 0.0f;
 
-    return Math::Clamp01(Math::Min(sum/(float)count, lowest/least));
+    return Math::Clamp01(sum/(float)count);
+}
+
+// What still stands of every structure: the weight of its pieces in their places and the height under which nearly
+// all of it stands, so a lone brick left up top does not hold the structure up
+void Castle::UpdateStanding()
+{
+    const int bins = 16;
+    const float spare = 0.06f;
+    std::vector<float>& heights = mStandingBins;
+    heights.assign(mParts.Count()*bins, 0.0f);
+
+    for (auto& part : mParts)
+        part.standing = 0.0f;
+
+    for (auto& piece : mPieces)
+    {
+        if (!piece.alive || piece.counted || piece.weight <= 0.0f || piece.rubble || piece.collapse >= 0.0f ||
+            piece.part < 0 || piece.part >= mParts.Count())
+            continue;
+
+        Stage& part = mParts[piece.part];
+        part.standing += piece.weight;
+        float height = Math::Max(part.max.z - part.min.z, 1.0f);
+        int bin = Math::Clamp((int)((piece.position.z - part.min.z)/height*bins), 0, bins - 1);
+        heights[piece.part*bins + bin] += piece.weight;
+    }
+
+    for (int i = 0; i < mParts.Count(); i++)
+    {
+        Stage& part = mParts[i];
+        float above = 0.0f;
+        int bin = bins - 1;
+        while (bin >= 0 && above + heights[i*bins + bin] <= part.total*spare)
+            above += heights[i*bins + bin--];
+
+        part.top = part.min.z + (float)(bin + 1)/bins*Math::Max(part.max.z - part.min.z, 1.0f);
+    }
 }
 
 int Castle::GetStagePartsCount(int stage) const
@@ -2075,12 +2255,12 @@ void Castle::FillCloth()
     mClothMesh->polyCount = (UInt)(mFlags.Count()*trianglesPerFlag);
 }
 
-void Castle::WritePiece(Piece& piece, const b3WorldTransform& transform)
+void Castle::WritePiece(Piece& piece, const b3WorldTransform& transform, float scale)
 {
     Chunk& chunk = mChunks[piece.chunk];
     Vertex* vertices = chunk.mesh->GetVertices<Vertex>() + piece.meshOffset;
-    WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform, piece.center);
-    if (piece.skinCount > 0)
+    WriteVertices(vertices, &mVertices[(size_t)piece.sourceVertex], piece.vertexCount, transform, piece.center, scale);
+    if (piece.skinCount > 0 && scale >= 1.0f)
         ApplySkin(piece, vertices);
 
     piece.position = PhysicsUtils::PointToWorld(transform.p) + Rotation(transform.q)*piece.center;
@@ -2922,7 +3102,8 @@ void Castle::UpdateFireViews()
 // A big piece hitting the ground or a rock raises a puff of dust, a few a second at most
 void Castle::RaiseDust(int piece, const Vec3F& point, float speed)
 {
-    if (piece < 0 || mPieces[piece].reach < unit*0.7f || mTime - mLastDust < dustInterval || mEffectsThisFrame >= breakEffectsPerFrame)
+    if (piece < 0 || mPieces[piece].reach < unit*0.7f || mTime - mLastDust < dustInterval || mEffectsThisFrame >= breakEffectsPerFrame ||
+        Integration::IsHeadless())
         return;
 
     if (!impactDust)
@@ -3350,6 +3531,163 @@ void Castle::FindPieces(const Vec3F& center, float radius, Vector<int>& pieces) 
     }
 }
 
+// The landform under the site: the raised grounds of the structures standing at one height, the outer line and the
+// bounds of the site with its framing walls
+void Castle::MeasureLand()
+{
+    using Role = CastleArchitect::Role;
+    mPlateaus.clear();
+    mSiteX0 = mSiteY0 = mLineX0 = mLineY = 1e9f;
+    mSiteX1 = mSiteY1 = mLineX1 = mLineBack = -1e9f;
+    mSiteTop = 0.0f;
+    for (int i = 0; i < mParts.Count(); i++)
+    {
+        const Stage& part = mParts[i];
+        Role role = i < mBlueprint.parts.Count() ? (Role)mBlueprint.parts[i].role : Role::Free;
+        mSiteX0 = Math::Min(mSiteX0, part.min.x);
+        mSiteX1 = Math::Max(mSiteX1, part.max.x);
+        mSiteY0 = Math::Min(mSiteY0, part.min.y);
+        mSiteY1 = Math::Max(mSiteY1, part.max.y);
+        mSiteTop = Math::Max(mSiteTop, part.base);
+        if (role == Role::Outer || role == Role::Gate || role == Role::Flank)
+        {
+            mLineX0 = Math::Min(mLineX0, part.zoneMin.x);
+            mLineX1 = Math::Max(mLineX1, part.zoneMax.x);
+            mLineY = Math::Min(mLineY, part.min.y);
+            mLineBack = Math::Max(mLineBack, part.max.y);
+        }
+
+        if (part.base < 1.0f)
+            continue;
+
+        // A terrace of a mountain spans the whole site across; elsewhere a raised ground spans its structures
+        Plateau* plateau = nullptr;
+        for (auto& p : mPlateaus)
+        {
+            if (Math::Abs(p.base - part.base) < 1.0f)
+                plateau = &p;
+        }
+
+        if (!plateau)
+        {
+            mPlateaus.push_back(Plateau{ part.min.x, part.max.x, part.min.y, part.max.y, part.base });
+            plateau = &mPlateaus.back();
+        }
+
+        plateau->x0 = Math::Min(plateau->x0, part.min.x);
+        plateau->x1 = Math::Max(plateau->x1, part.max.x);
+        plateau->y0 = Math::Min(plateau->y0, part.min.y);
+        plateau->y1 = Math::Max(plateau->y1, part.max.y);
+    }
+
+    if (mLineX0 > mLineX1)
+    {
+        mLineX0 = mSiteX0;
+        mLineX1 = mSiteX1;
+        mLineY = mSiteY0;
+        mLineBack = mSiteY0;
+    }
+
+    // The yard round the structures of a raised ground is raised with them; before them an apron: the battery comes up
+    // onto it for the structures deeper in, at its firing distance with the foot of them in sight
+    const float yard = 150.0f;
+    const float apron = 250.0f;
+    for (auto& p : mPlateaus)
+    {
+        p.x0 -= yard;
+        p.x1 += yard;
+        p.y0 -= yard + apron;
+        p.y1 += yard;
+        if (mTerrain == 9)
+        {
+            p.x0 = Math::Min(p.x0, mSiteX0 - yard);
+            p.x1 = Math::Max(p.x1, mSiteX1 + yard);
+        }
+    }
+}
+
+// Height of the raised grounds: every one flat at its height, its slopes down by the landform - long and gentle round a
+// hilltop, steep along the sides of a ridge, cliffs round a crag with a ramp up the road, steps of a mountain's
+// terraces, a steep bank over the river before the site
+float Castle::LandPlateaus(float x, float y) const
+{
+    float height = 0.0f;
+    for (auto& p : mPlateaus)
+    {
+        float b = p.base;
+        float side = 0.0f, front = 0.0f, back = 0.0f;
+        switch (mTerrain)
+        {
+            case 6: side = front = back = Math::Max(700.0f, b*2.6f); break;
+            case 7: side = Math::Max(200.0f, b*0.5f); front = Math::Max(500.0f, b*1.2f); back = Math::Max(600.0f, b*2.0f); break;
+            case 8: side = front = back = Math::Max(150.0f, b*0.35f); break;
+            case 9: side = 600.0f; front = 260.0f; back = 260.0f; break;
+            case 11: side = back = Math::Max(700.0f, b*2.5f); front = Math::Max(250.0f, b*0.7f); break;
+            default: side = front = back = Math::Max(500.0f, b*1.6f); break;
+        }
+
+        float dx = Math::Max(Math::Max(p.x0 - x, x - p.x1), 0.0f)/side;
+        float dy = y < p.y0 ? (p.y0 - y)/front : (y > p.y1 ? (y - p.y1)/back : 0.0f);
+        height = Math::Max(height, b*(1.0f - Smooth(std::sqrt(dx*dx + dy*dy))));
+
+        // The road climbs to a crag up a ramp, wide enough for the battery to stand on it before every structure
+        if (mTerrain == 8 && y < p.y0)
+        {
+            float ramp = Math::Max(1200.0f, b*3.6f);
+            float road = 520.0f;
+            float across = 1.0f - Smooth((Math::Abs(x - (mLineX0 + mLineX1)*0.5f) - road)/240.0f);
+            height = Math::Max(height, b*(1.0f - Smooth((p.y0 - y)/ramp))*across);
+        }
+    }
+
+    return height;
+}
+
+// Half width of a pass or of the hollow of a mountain at the depth: the outer line with the walls from its ends
+// closes it from slope to slope, it opens wider before the line towards the battery
+float Castle::LandEdge(float y) const
+{
+    float middle = (mLineX0 + mLineX1)*0.5f;
+    float site = Math::Max(mSiteX1 - middle, middle - mSiteX0) + (mTerrain == 9 ? 150.0f : 40.0f);
+    if (y < mLineY)
+        return site + Smooth((mLineY - y)/3000.0f)*1600.0f;
+
+    return site;
+}
+
+float Castle::LandformHeight(float x, float y) const
+{
+    if (mPlateaus.empty() && mTerrain != 10)
+        return 0.0f;
+
+    float height = LandPlateaus(x, y);
+    float middle = (mLineX0 + mLineX1)*0.5f;
+    float rugged = 0.8f + 0.4f*ValueNoise(x/1300.0f, y/1300.0f, seed + 11);
+
+    // A pass and a mountain's hollow: steep slopes on both sides from the ground at their feet
+    if (mTerrain == 9 || mTerrain == 10)
+    {
+        float edge = LandEdge(y);
+        float off = Math::Abs(x - middle) - edge;
+        if (off > 0.0f)
+        {
+            float foot = LandPlateaus(middle + (x > middle ? edge : -edge), y);
+            float rise = mTerrain == 10 ? 1300.0f*Smooth(off/380.0f) + off*0.15f : 1300.0f*Smooth(off/2000.0f);
+            height = Math::Max(height, foot + rise*rugged);
+        }
+    }
+
+    // The mountain the site stands against rises behind it
+    if (mTerrain == 8 || mTerrain == 9 || mTerrain == 10)
+    {
+        float behind = y - mSiteY1 - 400.0f;
+        if (behind > 0.0f)
+            height = Math::Max(height, mSiteTop + Math::Min(behind*0.55f, 3200.0f)*Smooth(behind/600.0f)*rugged);
+    }
+
+    return height;
+}
+
 // Height of the ground: raised flat pads under the barriers with slopes down to the field, a cliff under the
 // castle on a cliff, hills around the field away from the line of fire, water dug out for a moat, a river or
 // lakes. yard is how trodden the ground is, clear how far it is from the hills and the woods: the field
@@ -3378,7 +3716,9 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         float dy = Math::Max(Math::Max(y0 - y, y - y1), 0.0f);
         float distance = std::sqrt(dx*dx + dy*dy);
 
-        height = Math::Max(height, stage.base*(1.0f - Smooth(distance/Math::Max(slope, 1.0f))));
+        // On a landform the raised grounds carry the structures with their own slopes
+        if (mTerrain < 6)
+            height = Math::Max(height, stage.base*(1.0f - Smooth(distance/Math::Max(slope, 1.0f))));
         yard = Math::Max(yard, 1.0f - Math::Clamp01((distance - yardMargin + padMargin)/220.0f));
         if (i < maxPads)
             footprint[i] = 1.0f - Smooth(distance/60.0f);
@@ -3391,6 +3731,9 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         fieldY0 = Math::Min(fieldY0, stage.min.y);
         fieldY1 = Math::Max(fieldY1, stage.max.y);
     }
+
+    if (mTerrain >= 6)
+        height = Math::Max(height, LandformHeight(x, y));
 
     for (int i = 0; i < mParts.Count() && i < maxPads; i++)
         height = Math::Lerp(height, mParts[i].base, footprint[i]);
@@ -3415,6 +3758,7 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
 
     // A moat runs round the whole site; a river crosses the field before it
     float wet = 0.0f;
+    float ford = 0.0f;
     if (mWater == 1 && fieldX0 <= fieldX1)
     {
         float sx0 = 1e9f, sx1 = -1e9f;
@@ -3432,8 +3776,21 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
     }
     else if (mWater == 2 && !mParts.IsEmpty())
     {
-        float middle = fieldY0 - yardMargin - moatWidth*0.7f + std::sin(x/1700.0f + (float)seed)*120.0f;
+        // Under the bridge when there is one, straight along it; the road crosses by a ford, beside the bridge then
+        float middle = fieldY0 - yardMargin - moatWidth*0.7f;
+        float fordX = 0.0f;
+        for (auto& part : mParts)
+        {
+            if (part.name == "Bridge")
+            {
+                middle = (part.min.y + part.max.y)*0.5f;
+                fordX = part.max.x + moatWidth*1.2f;
+            }
+        }
+
+        middle += std::sin(x/1700.0f + (float)seed)*120.0f*Smooth(Math::Abs(x)/1600.0f);
         wet = 1.0f - Smooth((Math::Abs(y - middle) - moatWidth*0.35f)/(moatWidth*0.3f));
+        ford = (1.0f - Smooth((Math::Abs(x - fordX) - moatWidth*0.4f)/(moatWidth*0.35f)))*wet;
     }
     else if (mWater == 3 && fieldX0 <= fieldX1)
     {
@@ -3447,15 +3804,22 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         }
     }
 
-    // Water is never dug under a structure: a moat round the castle used to undermine the barrier in front of it
+    // Water is never dug under a structure but a bridge: a moat round the castle used to undermine the barrier in front
     for (int i = 0; i < mParts.Count() && i < maxPads && wet > 0.0f; i++)
-        wet = Math::Min(wet, 1.0f - footprint[i]);
+    {
+        if (mParts[i].name != "Bridge")
+            wet = Math::Min(wet, 1.0f - footprint[i]);
+    }
 
     if (wet > 0.0f)
     {
         height = Math::Lerp(height, waterLevel - waterDepth, wet);
         clear = Math::Max(clear, wet);
     }
+
+    // The riverbed of a ford rises just over the water: wheels cross it
+    if (ford > 0.0f)
+        height = Math::Lerp(height, waterLevel + 30.0f, ford);
 
     return height;
 }
@@ -3951,29 +4315,62 @@ void Castle::BuildWater()
     if (mWater <= 0 || mTerrainColumns < 2)
         return;
 
-    float width = terrainCell*(float)(mTerrainColumns - 1);
-    float depth = terrainCell*(float)(mTerrainRows - 1);
+    // The water lies only over the cells of the ground it covers, split the way the ground is, so the depth over the
+    // ground in the first texture coordinate runs out to zero right where the two meet; the second is the depth that
+    // already looks deep. The normal leans the way a river flows, the color is the one of the shallows
     float z = waterLevel + mOrigin.z;
-    UInt color = waterColor.ABGR();
+    float deepness = Math::Max(waterDepth*0.75f, 1.0f);
+    Vec3F normal = Vec3F(mWater == 2 ? 0.35f : 0.0f, 0.0f, 1.0f).Normalized();
 
-    mWaterMesh = mmake<Mesh>(TextureRef(), 4, 2);
-    Vertex* vertices = mWaterMesh->GetVertices<Vertex>();
-    const float corners[4][2] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
-    for (int i = 0; i < 4; i++)
+    std::vector<int> used((size_t)(mTerrainColumns*mTerrainRows), -1);
+    std::vector<Vertex> vertices;
+    std::vector<VertexIndex> indexes;
+    auto vertexAt = [&](int column, int row)
     {
-        vertices[i] = Vertex(mTerrainCorner.x + width*corners[i][0], mTerrainCorner.y + depth*corners[i][1], z, color, 0.5f, 0.5f);
-        vertices[i].nx = 0.0f;
-        vertices[i].ny = 0.0f;
-        vertices[i].nz = 1.0f;
+        int index = row*mTerrainColumns + column;
+        if (used[(size_t)index] >= 0)
+            return (VertexIndex)used[(size_t)index];
+
+        Vertex vertex(mTerrainCorner.x + terrainCell*(float)column, mTerrainCorner.y + terrainCell*(float)row, z,
+                      waterColor.ABGR(), z - mHeights[index], deepness);
+        vertex.nx = normal.x;
+        vertex.ny = normal.y;
+        vertex.nz = normal.z;
+        used[(size_t)index] = (int)vertices.size();
+        vertices.push_back(vertex);
+        return (VertexIndex)used[(size_t)index];
+    };
+
+    for (int row = 0; row + 1 < mTerrainRows; row++)
+    {
+        for (int column = 0; column + 1 < mTerrainColumns; column++)
+        {
+            const float* heights = mHeights.Data() + row*mTerrainColumns + column;
+            float lowest = Math::Min(Math::Min(heights[0], heights[1]), Math::Min(heights[mTerrainColumns], heights[mTerrainColumns + 1]));
+            if (lowest > z + 5.0f)
+                continue;
+
+            VertexIndex a = vertexAt(column, row), b = vertexAt(column + 1, row);
+            VertexIndex c = vertexAt(column + 1, row + 1), d = vertexAt(column, row + 1);
+            VertexIndex quad[6] = { a, b, c, a, c, d };
+            indexes.insert(indexes.end(), quad, quad + 6);
+        }
     }
 
-    VertexIndex* indexes = mWaterMesh->GetIndexes();
-    const VertexIndex quad[6] = { 0, 1, 2, 0, 2, 3 };
-    for (int i = 0; i < 6; i++)
-        indexes[i] = quad[i];
+    if (indexes.empty())
+        return;
 
-    mWaterMesh->vertexCount = 4;
-    mWaterMesh->polyCount = 2;
+    mWaterMesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(indexes.size()/3));
+    Vertex* out = mWaterMesh->GetVertices<Vertex>();
+    for (size_t i = 0; i < vertices.size(); i++)
+        out[i] = vertices[i];
+
+    VertexIndex* outIndexes = mWaterMesh->GetIndexes();
+    for (size_t i = 0; i < indexes.size(); i++)
+        outIndexes[i] = indexes[i];
+
+    mWaterMesh->vertexCount = (UInt)vertices.size();
+    mWaterMesh->polyCount = (UInt)(indexes.size()/3);
 }
 
 void Castle::SetQuality(int quality)
@@ -4945,6 +5342,85 @@ String Castle::PickTarget(int stage) const
     }
 
     return "{}";
+}
+
+// Where a good player aims: a powder keg of the stage now and then, else the foot of its least damaged structure on
+// the side that faces the battery, the heavier pieces likelier
+String Castle::PickWeakSpot(int stage) const
+{
+    auto point = [&](const Vec3F& position)
+    {
+        Vec3F view = ViewPoint(position);
+        return String::Format("{\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"vx\":%.3f,\"vy\":%.3f}", (double)position.x,
+                              (double)position.y, (double)position.z, (double)view.x, (double)view.y);
+    };
+
+    auto usable = [&](const Piece& piece)
+    {
+        return piece.alive && !piece.counted && !piece.fixed && !piece.decor && !piece.rubble && piece.collapse < 0.0f &&
+            piece.stage == stage;
+    };
+
+    Vector<int> kegs;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        if (usable(mPieces[i]) && MaterialOf(mPieces[i].material).explosionRadius > 0.0f)
+            kegs.Add(i);
+    }
+
+    if (!kegs.IsEmpty() && Math::Random(0.0f, 1.0f) < 0.5f)
+        return point(mPieces[kegs[Math::Min((int)Math::Random(0.0f, (float)kegs.Count()), kegs.Count() - 1)]].position);
+
+    int weakest = -1;
+    float least = 2.0f;
+    for (int i = 0; i < mParts.Count(); i++)
+    {
+        const Stage& part = mParts[i];
+        if (part.stage != stage || part.total <= 0.0f)
+            continue;
+
+        float share = part.destroyed/part.total;
+        if (share < least)
+        {
+            least = share;
+            weakest = i;
+        }
+    }
+
+    if (weakest < 0)
+        return PickTarget(stage);
+
+    const Stage& part = mParts[weakest];
+    float middle = (part.zoneMin.y + part.zoneMax.y)*0.5f;
+    float height = Math::Max(part.max.z - part.min.z, 1.0f);
+    float total = 0.0f;
+    Vector<float> chances;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        const Piece& piece = mPieces[i];
+        float chance = 0.0f;
+        if (usable(piece) && piece.part == weakest)
+        {
+            float t = (piece.position.z - part.min.z)/height;
+            chance = piece.weight*(piece.position.y < middle ? 2.0f : 0.4f)*(t > 0.1f && t < 0.45f ? 3.0f : 0.5f);
+        }
+
+        chances.Add(chance);
+        total += chance;
+    }
+
+    if (total <= 0.0f)
+        return PickTarget(stage);
+
+    float roll = Math::Random(0.0f, total);
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        roll -= chances[i];
+        if (roll <= 0.0f && chances[i] > 0.0f)
+            return point(mPieces[i].position);
+    }
+
+    return PickTarget(stage);
 }
 
 int Castle::GetLootLeft() const
