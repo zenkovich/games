@@ -108,7 +108,8 @@ void StableShadowPass::Execute(RenderPassContext& context)
     float centerX = std::floor((low.x + high.x)*0.5f/texel)*texel;
     float centerY = std::floor((low.y + high.y)*0.5f/texel)*texel;
     float depthNear = std::floor((low.z - casterReach)/step)*step;
-    float depthFar = std::ceil((high.z + 50.0f)/step)*step;
+    // The ground behind the focus along the light takes its shadows too; past the map's far side it is lit
+    float depthFar = std::ceil((high.z + casterReach*0.5f)/step)*step;
 
     Camera camera = Camera::Orthographic3D(size, size, 1.0f, depthFar - depthNear + 2.0f);
     camera.SetPosition(right*centerX + up*centerY + forward*(depthNear - 1.0f));

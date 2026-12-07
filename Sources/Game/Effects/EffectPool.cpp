@@ -44,6 +44,21 @@ void EffectPool::OnRemoveFromScene()
     Component::OnRemoveFromScene();
 }
 
+void EffectPool::PlayCollapse(float x, float y, float z, float width, float depth)
+{
+    if (!collapseDust)
+        return;
+
+    int count = Math::Clamp((int)(width/Math::Max(collapseSpacing, 50.0f)) + 1, 1, 3);
+    for (int i = 0; i < count; i++)
+    {
+        float share = count > 1 ? (float)i/(float)(count - 1) - 0.5f : 0.0f;
+        float across = share*width*0.7f;
+        float along = (i % 2 == 0 ? -0.15f : 0.15f)*depth;
+        Play(collapseDust, Vec3F(x + across, y + along, z + 40.0f));
+    }
+}
+
 void EffectPool::Play(const AssetRef<ActorAsset>& effect, const Vec3F& position, const Quat& rotation)
 {
     if (!instance || !instance->mStarted || !effect)

@@ -18,6 +18,7 @@ namespace SlowMotion
         int   normalFixedFPS = 0;
         std::chrono::steady_clock::time_point lastTime;
         bool  timed = false;
+        float fixedDelta = 0.0f;
 
         const float easeRate = 9.0f; // How fast the speed follows the target, per real second
     }
@@ -54,7 +55,7 @@ namespace SlowMotion
         lastFrame = frame;
 
         auto now = std::chrono::steady_clock::now();
-        float delta = timed ? std::chrono::duration<float>(now - lastTime).count() : 1.0f/60.0f;
+        float delta = fixedDelta > 0.0f ? fixedDelta : (timed ? std::chrono::duration<float>(now - lastTime).count() : 1.0f/60.0f);
         lastTime = now;
         timed = true;
 
@@ -87,5 +88,10 @@ namespace SlowMotion
             Integration::forcedFrameDeltaTime = 0.0f;
             integration.fixedFPS = normalFixedFPS;
         }
+    }
+
+    void SetFixedDelta(float realDelta)
+    {
+        fixedDelta = Math::Max(realDelta, 0.0f);
     }
 }

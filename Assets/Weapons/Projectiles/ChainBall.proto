@@ -53,7 +53,7 @@
                         "chainLength": 240.0,
                         "chainSpacing": 60.0,
                         "chainSpread": 430.0,
-                        "chainSpin": 700.0,
+                        "chainSpin": 1750.0,
                         "chainCuts": 14,
                         "chainDamage": 2.6,
                         "shockRadius": 70.0,

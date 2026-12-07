@@ -2,6 +2,8 @@
 #include "PostProcessPasses.h"
 
 #include "Render/SceneLighting.h"
+#include "Render/SoftLightingPass.h"
+#include "Render/StableShadowPass.h"
 #include "o2/Render/Pipeline/DeferredPasses.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
 #include "o2/Render/Render.h"
@@ -68,6 +70,7 @@ public:
         mPost = AddVector("u_post", 3);
         mTint = AddVector("u_tint", 2);
         mShock = AddVector("u_shock", SceneLighting::maxShockwaves);
+        mGrade = AddVector("u_grade", 3);
 
         if (!mMaterial->Build())
         {
@@ -82,7 +85,7 @@ public:
 
     // Draws the source over the whole of the target, or of the camera's target when there is none
     void Draw(const TextureRef& source, const TextureRef& extra, const TextureRef& target, const Vec2I& size, bool flip,
-              const Vector<float>& post, const Vector<float>& tint, const Vector<float>& shock)
+              const Vector<float>& post, const Vector<float>& tint, const Vector<float>& shock, const Vector<float>& grade)
     {
         if (target)
             o2Render.PushRenderTargets({ target });
@@ -91,14 +94,19 @@ public:
         mPost->SetValue(post);
         mTint->SetValue(tint);
         mShock->SetValue(shock);
+        mGrade->SetValue(grade);
 
         mMaterial->SetSamplerTextureOverride("u_normalsTex", extra ? extra : source);
         mMaterial->InvalidateHash();
 
-        o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+        Camera frameCamera = Camera::FixedSize(Vec2F((float)size.x, (float)size.y));
+        o2Render.SetCamera(frameCamera);
         o2Render.BindMaterial(mMaterial);
         o2Render.DrawBuffer(PrimitiveType::Polygon, mQuad->GetVertices<Vertex>(), mQuad->vertexCount, mQuad->GetIndexes(),
                             mQuad->polyCount, mMaterial, source, RectI(), true);
+
+        // Binding a material does not draw the batch: the camera's set flushes it while the step's program is on
+        o2Render.SetCamera(frameCamera);
         o2Render.BindMaterial(o2Render.GetDefaultMaterial());
 
         if (target)
@@ -115,6 +123,7 @@ private:
     Ref<ShaderParamFloatVector> mPost;
     Ref<ShaderParamFloatVector> mTint;
     Ref<ShaderParamFloatVector> mShock;
+    Ref<ShaderParamFloatVector> mGrade;
     bool mReady = false;
 
 private:
@@ -131,11 +140,75 @@ private:
     }
 };
 
+// The sky: the engine's material of a full frame quad with the shader of the sky swapped in
+class SkyStage: public DeferredLightingPass
+{
+public:
+    bool Prepare(const AssetRef<BinaryAsset>& shader)
+    {
+        if (mReady)
+            return true;
+
+        if (!DeferredLightingPass::EnsureResources() || !mMaterial)
+            return false;
+
+        auto fragment = SceneLighting::CompileShader(shader, Shader::Type::Fragment);
+        if (!fragment)
+            return false;
+
+        mMaterial->SetFragmentShader(fragment);
+        Vector<float> values;
+        values.Resize(10*4);
+        for (int i = 0; i < values.Count(); i++)
+            values[i] = 0.0f;
+
+        mParams = mmake<ShaderParamFloatVector>("u_sky", values);
+        mMaterial->AddParam(mParams);
+
+        if (!mMaterial->Build())
+        {
+            o2Debug.LogError("PostProcessBeginPass: the shader of the sky is not linked");
+            return false;
+        }
+
+        mQuad = mmake<Mesh>(TextureRef(), 4, 2);
+        mReady = true;
+        return true;
+    }
+
+    void Draw(const TextureRef& sky, const TextureRef& hills, const Vec2I& size, const Vector<float>& params)
+    {
+        FillQuad(mQuad, size, false, WholeUV());
+        mParams->SetValue(params);
+        mMaterial->SetSamplerTextureOverride("u_normalsTex", hills);
+        mMaterial->InvalidateHash();
+
+        Camera frameCamera = Camera::FixedSize(Vec2F((float)size.x, (float)size.y));
+        o2Render.SetCamera(frameCamera);
+        o2Render.BindMaterial(mMaterial);
+        o2Render.DrawBuffer(PrimitiveType::Polygon, mQuad->GetVertices<Vertex>(), mQuad->vertexCount, mQuad->GetIndexes(),
+                            mQuad->polyCount, mMaterial, sky, RectI(), true);
+
+        // Binding a material does not draw the batch: the camera's set flushes it while the sky's program is on
+        o2Render.SetCamera(frameCamera);
+        o2Render.BindMaterial(o2Render.GetDefaultMaterial());
+    }
+
+private:
+    Ref<Mesh> mQuad;
+    Ref<ShaderParamFloatVector> mParams;
+    bool mReady = false;
+};
+
 PostProcessBeginPass::PostProcessBeginPass()
 {}
 
 PostProcessBeginPass::PostProcessBeginPass(const PostProcessBeginPass& other):
-    RenderPass(other), backdrop(other.backdrop), fillColor(other.fillColor), flipBackdrop(other.flipBackdrop)
+    RenderPass(other), backdrop(other.backdrop), fillColor(other.fillColor), flipBackdrop(other.flipBackdrop),
+    skyShader(other.skyShader), skyTexture(other.skyTexture), hillsTexture(other.hillsTexture), skyHeight(other.skyHeight),
+    skyWraps(other.skyWraps), hillsWraps(other.hillsWraps), hillsRise(other.hillsRise), hillsSink(other.hillsSink),
+    hillsHaze(other.hillsHaze), sunGlow(other.sunGlow), zenith(other.zenith), horizon(other.horizon), skyFlipY(other.skyFlipY),
+    skyTint(other.skyTint), overcast(other.overcast), overcastColor(other.overcastColor)
 {}
 
 void PostProcessBeginPass::Execute(RenderPassContext& context)
@@ -162,44 +235,108 @@ void PostProcessBeginPass::Execute(RenderPassContext& context)
     o2Render.Clear(fillColor);
     mOpen = true;
 
-    // The backdrop covers the frame and is cropped at the sides or at the top and bottom
-    if (backdrop)
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+    o2Render.SetOverrideMaterial(nullptr);
+    o2Render.SetDepthTestEnabled(false);
+
+    if (!DrawSky(context, size))
+        DrawBackdrop(context, size);
+
+    o2Render.SetCamera(context.camera);
+    o2Render.SetOverrideMaterial(previousOverride);
+}
+
+bool PostProcessBeginPass::DrawSky(RenderPassContext& context, const Vec2I& size)
+{
+    if (mSkyFailed || !skyShader || !skyTexture || !hillsTexture ||
+        context.camera.projection != Camera::Projection::Perspective)
+        return false;
+
+    if (!mSky)
     {
-        if (!mQuad)
-            mQuad = mmake<Mesh>(TextureRef(), 4, 2);
-
-        RectF uv = SceneLighting::GetTextureRect(backdrop);
-        Vec2F picture = backdrop->GetSize();
-        float frameAspect = (float)size.x/(float)size.y;
-        float pictureAspect = picture.y > 0.0f ? picture.x/picture.y : frameAspect;
-        if (pictureAspect > frameAspect)
+        auto sky = mmake<SkyStage>();
+        if (!sky->Prepare(skyShader))
         {
-            float keep = frameAspect/pictureAspect;
-            float middle = (uv.left + uv.right)*0.5f;
-            float half = (uv.right - uv.left)*keep*0.5f;
-            uv.left = middle - half;
-            uv.right = middle + half;
-        }
-        else
-        {
-            float keep = pictureAspect/frameAspect;
-            float middle = (uv.bottom + uv.top)*0.5f;
-            float half = (uv.top - uv.bottom)*keep*0.5f;
-            uv.bottom = middle - half;
-            uv.top = middle + half;
+            mSkyFailed = true;
+            return false;
         }
 
-        FillQuad(mQuad, size, flipBackdrop, uv);
-        mQuad->SetTexture(backdrop->GetTextureSource().texture);
-
-        Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
-        o2Render.SetOverrideMaterial(nullptr);
-        o2Render.SetDepthTestEnabled(false);
-        o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
-        mQuad->Draw();
-        o2Render.SetCamera(context.camera);
-        o2Render.SetOverrideMaterial(previousOverride);
+        mSky = sky;
     }
+
+    TextureRef skyPicture = skyTexture->GetTextureSource().texture;
+    TextureRef hillsPicture = hillsTexture->GetTextureSource().texture;
+    if (!skyPicture || !hillsPicture)
+        return false;
+
+    // The camera's axes in the world; it looks along its -Z
+    Quat rotation = context.camera.GetRotation();
+    Vec3F forward = (rotation*Vec3F(0.0f, 0.0f, -1.0f)).Normalized();
+    Vec3F right = (rotation*Vec3F(1.0f, 0.0f, 0.0f)).Normalized();
+    Vec3F up = (rotation*Vec3F(0.0f, 1.0f, 0.0f)).Normalized();
+    float halfHeight = std::tan(context.camera.fov*0.5f);
+    float halfWidth = halfHeight*(float)size.x/(float)Math::Max(size.y, 1);
+
+    Color4 haze = horizon;
+    if (auto lighting = context.pipeline ? context.pipeline->GetPass<SoftLightingPass>() : nullptr)
+        haze = lighting->fogColor;
+
+    Vec3F toSun(-0.5f, -0.3f, 0.8f);
+    if (auto sun = StableShadowPass::FindSun())
+        toSun = sun->GetWorldDirection()*-1.0f;
+
+    RectF rect = SceneLighting::GetTextureRect(skyTexture);
+    Vector<float> params = {
+        forward.x, forward.y, forward.z, skyFlipY ? 1.0f : 0.0f,
+        right.x*halfWidth, right.y*halfWidth, right.z*halfWidth, 0.0f,
+        up.x*halfHeight, up.y*halfHeight, up.z*halfHeight, 0.0f,
+        toSun.x, toSun.y, toSun.z, sunGlow,
+        haze.RF(), haze.GF(), haze.BF(), Math::Max(skyHeight, 1.0f),
+        Math::Max(skyWraps, 1.0f), Math::Max(hillsWraps, 1.0f), hillsRise, hillsSink,
+        zenith.RF(), zenith.GF(), zenith.BF(), hillsHaze,
+        rect.left, rect.top, rect.right, rect.bottom,
+        skyTint.RF(), skyTint.GF(), skyTint.BF(), Math::Clamp01(overcast),
+        overcastColor.RF(), overcastColor.GF(), overcastColor.BF(), 0.0f };
+
+    DynamicCast<SkyStage>(mSky)->Draw(skyPicture, hillsPicture, size, params);
+
+    return true;
+}
+
+// The backdrop covers the frame and is cropped at the sides or at the top and bottom
+void PostProcessBeginPass::DrawBackdrop(RenderPassContext& context, const Vec2I& size)
+{
+    if (!backdrop)
+        return;
+
+    if (!mQuad)
+        mQuad = mmake<Mesh>(TextureRef(), 4, 2);
+
+    RectF uv = SceneLighting::GetTextureRect(backdrop);
+    Vec2F picture = backdrop->GetSize();
+    float frameAspect = (float)size.x/(float)size.y;
+    float pictureAspect = picture.y > 0.0f ? picture.x/picture.y : frameAspect;
+    if (pictureAspect > frameAspect)
+    {
+        float keep = frameAspect/pictureAspect;
+        float middle = (uv.left + uv.right)*0.5f;
+        float half = (uv.right - uv.left)*keep*0.5f;
+        uv.left = middle - half;
+        uv.right = middle + half;
+    }
+    else
+    {
+        float keep = pictureAspect/frameAspect;
+        float middle = (uv.bottom + uv.top)*0.5f;
+        float half = (uv.top - uv.bottom)*keep*0.5f;
+        uv.bottom = middle - half;
+        uv.top = middle + half;
+    }
+
+    FillQuad(mQuad, size, flipBackdrop, uv);
+    mQuad->SetTexture(backdrop->GetTextureSource().texture);
+    o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+    mQuad->Draw();
 }
 
 TextureRef PostProcessBeginPass::TakeFrame()
@@ -219,7 +356,9 @@ PostProcessPass::PostProcessPass(const PostProcessPass& other):
     RenderPass(other), bloomThreshold(other.bloomThreshold), bloomSoftness(other.bloomSoftness),
     bloomIntensity(other.bloomIntensity), bloomScale(other.bloomScale), bloomTint(other.bloomTint),
     saturation(other.saturation), contrast(other.contrast), brightness(other.brightness), shadowTint(other.shadowTint),
-    highlightTint(other.highlightTint), shockStrength(other.shockStrength), shockFlipY(other.shockFlipY), flipY(other.flipY),
+    highlightTint(other.highlightTint), exposure(other.exposure), filmic(other.filmic), lift(other.lift),
+    liftColor(other.liftColor), midTint(other.midTint), midTintStrength(other.midTintStrength),
+    shockStrength(other.shockStrength), shockFlipY(other.shockFlipY), flipY(other.flipY),
     debugView(other.debugView), fragmentShader(other.fragmentShader)
 {}
 
@@ -353,15 +492,20 @@ void PostProcessPass::Execute(RenderPassContext& context)
     for (int i = 0; i < calm.Count(); i++)
         calm[i] = 0.0f;
 
+    Vector<float> grade = {
+        exposure, Math::Clamp01(filmic), Math::Clamp01(lift), 0.0f,
+        (float)midTint.r/255.0f, (float)midTint.g/255.0f, (float)midTint.b/255.0f, Math::Clamp01(midTintStrength),
+        (float)liftColor.r/255.0f, (float)liftColor.g/255.0f, (float)liftColor.b/255.0f, 0.0f };
+
     if (bloom)
     {
-        bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(frameSize, 0.0f), tint, calm);
-        blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint, calm);
-        blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint, calm);
+        bright->Draw(frame, TextureRef(), mGlowA, glowSize, flipY, post(frameSize, 0.0f), tint, calm, grade);
+        blurX->Draw(mGlowA, TextureRef(), mGlowB, glowSize, flipY, post(glowSize, 1.0f), tint, calm, grade);
+        blurY->Draw(mGlowB, TextureRef(), mGlowA, glowSize, flipY, post(glowSize, 2.0f), tint, calm, grade);
     }
 
     composite->Draw(frame, bloom ? mGlowA : frame, TextureRef(), size, flipY, post(frameSize, 3.0f), tint,
-                    Shockwaves(context, frameSize));
+                    Shockwaves(context, frameSize), grade);
 
     float now = o2Time.GetApplicationTime();
     if (now > mLogTime)

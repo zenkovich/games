@@ -19,11 +19,18 @@ public:
 
     Vec3F parking = Vec3F(0.0f, 0.0f, -20000.0f); // Where fresh copies play their first run unseen @SERIALIZABLE @EDITOR_PROPERTY
 
+    AssetRef<ActorAsset> collapseDust; // Billow of dust and smoke over a stage that comes down @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseSpacing = 420.0f;    // One billow per this much of the width of the stage, three at most @SERIALIZABLE @EDITOR_PROPERTY
+
 public:
     ~EffectPool();
 
     // Plays the effect at the place through the pool of the scene; without a pool nothing is played
     static void Play(const AssetRef<ActorAsset>& effect, const Vec3F& position, const Quat& rotation = Quat());
+
+    // Raises the dust of a stage coming down over its ground: the middle of its foot, its width along X and depth
+    // along Y @SCRIPTABLE
+    void PlayCollapse(float x, float y, float z, float width, float depth);
 
     SERIALIZABLE(EffectPool);
     CLONEABLE_REF(EffectPool);
@@ -67,6 +74,8 @@ CLASS_FIELDS_META(EffectPool)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4).NAME(copies);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(warmUp);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Vec3F(0.0f, 0.0f, -20000.0f)).NAME(parking);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(collapseDust);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(collapseSpacing);
     FIELD().PRIVATE().NAME(mCopies);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mPlays);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mStarted);
@@ -76,6 +85,7 @@ CLASS_METHODS_META(EffectPool)
 {
 
     FUNCTION().PUBLIC().SIGNATURE_STATIC(void, Play, const AssetRef<ActorAsset>&, const Vec3F&, const Quat&);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayCollapse, float, float, float, float, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnStart);
     FUNCTION().PRIVATE().SIGNATURE(void, OnRemoveFromScene);
     FUNCTION().PRIVATE().SIGNATURE(int, Take, const AssetRef<ActorAsset>&);

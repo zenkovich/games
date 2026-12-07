@@ -1,0 +1,1115 @@
+#include "o2/stdafx.h"
+#include "Scenery.h"
+
+#include "Render/SceneLighting.h"
+#include "Render/WorldLook.h"
+#include "o2/Utils/Debug/Debug.h"
+
+#include <cmath>
+#include <unordered_map>
+#include <vector>
+
+namespace
+{
+    const float kPi = 3.14159265f;
+    const size_t kMeshVertices = 60000;
+
+    struct Random
+    {
+        UInt state = 1;
+
+        float Next()
+        {
+            state = state*1664525u + 1013904223u;
+            return (float)((state >> 8) & 0xFFFF)/65535.0f;
+        }
+
+        float Range(float from, float to)
+        {
+            return from + (to - from)*Next();
+        }
+    };
+
+    float Hash(float x, float y, float seed)
+    {
+        float value = std::sin(x*127.1f + y*311.7f + seed*74.7f)*43758.5453f;
+        return value - std::floor(value);
+    }
+
+    float Noise(float x, float y, float seed)
+    {
+        float ix = std::floor(x), iy = std::floor(y);
+        float fx = x - ix, fy = y - iy;
+        fx = fx*fx*(3.0f - 2.0f*fx);
+        fy = fy*fy*(3.0f - 2.0f*fy);
+        float a = Hash(ix, iy, seed), b = Hash(ix + 1.0f, iy, seed);
+        float c = Hash(ix, iy + 1.0f, seed), d = Hash(ix + 1.0f, iy + 1.0f, seed);
+        return Math::Lerp(Math::Lerp(a, b, fx), Math::Lerp(c, d, fx), fy);
+    }
+
+    Color4 Mix(const Color4& a, const Color4& b, float t)
+    {
+        t = Math::Clamp01(t);
+        return Color4((int)Math::Lerp((float)a.r, (float)b.r, t), (int)Math::Lerp((float)a.g, (float)b.g, t),
+                      (int)Math::Lerp((float)a.b, (float)b.b, t), 255);
+    }
+
+    Color4 Shade(const Color4& color, float scale)
+    {
+        return Color4((int)Math::Clamp((float)color.r*scale, 0.0f, 255.0f), (int)Math::Clamp((float)color.g*scale, 0.0f, 255.0f),
+                      (int)Math::Clamp((float)color.b*scale, 0.0f, 255.0f), 255);
+    }
+
+    // Smooth shaded triangles gathered in the world, made into meshes small enough for the batches
+    struct Builder
+    {
+        std::vector<Vertex> vertices;
+        std::vector<VertexIndex> indexes;
+        Vector<Ref<Mesh>> meshes;
+
+        UInt Add(const Vec3F& position, const Vec3F& normal, const Color4& color)
+        {
+            Vertex vertex(position.x, position.y, position.z, color.ABGR(), 0.5f, 0.5f);
+            vertex.nx = normal.x;
+            vertex.ny = normal.y;
+            vertex.nz = normal.z;
+            vertices.push_back(vertex);
+            return (UInt)vertices.size() - 1;
+        }
+
+        void Triangle(UInt a, UInt b, UInt c)
+        {
+            indexes.push_back(a);
+            indexes.push_back(b);
+            indexes.push_back(c);
+        }
+
+        // A prop is never split between two meshes: a new one starts before it when the current one is full
+        void Close(bool force)
+        {
+            if (vertices.empty() || (!force && vertices.size() < kMeshVertices))
+                return;
+
+            auto mesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(indexes.size()/3));
+            Vertex* out = mesh->GetVertices<Vertex>();
+            VertexIndex* outIndexes = mesh->GetIndexes();
+            for (size_t i = 0; i < vertices.size(); i++)
+                out[i] = vertices[i];
+
+            for (size_t i = 0; i < indexes.size(); i++)
+                outIndexes[i] = indexes[i];
+
+            mesh->vertexCount = (UInt)vertices.size();
+            mesh->polyCount = (UInt)(indexes.size()/3);
+            meshes.Add(mesh);
+            vertices.clear();
+            indexes.clear();
+        }
+    };
+
+    // Where a prop stands, how it is turned around the vertical and its size
+    struct Frame
+    {
+        Vec3F at;
+        float cosine = 1.0f;
+        float sine = 0.0f;
+        float scale = 1.0f;
+
+        Frame(const Vec3F& at, float yaw, float scale): at(at), cosine(std::cos(yaw)), sine(std::sin(yaw)), scale(scale) {}
+
+        Vec3F Point(const Vec3F& local) const
+        {
+            Vec3F scaled = local*scale;
+            return at + Vec3F(scaled.x*cosine - scaled.y*sine, scaled.x*sine + scaled.y*cosine, scaled.z);
+        }
+
+        Vec3F Normal(const Vec3F& normal) const
+        {
+            return Vec3F(normal.x*cosine - normal.y*sine, normal.x*sine + normal.y*cosine, normal.z);
+        }
+    };
+
+    // A rounded lump: the outline is bumped by the noise, the shading stays that of the smooth ellipsoid; darker below
+    void Ellipsoid(Builder& b, const Frame& f, const Vec3F& center, const Vec3F& radii, int rings, int segments,
+                   const Color4& bottom, const Color4& top, float bumps, float seed)
+    {
+        UInt first = (UInt)b.vertices.size();
+        for (int i = 0; i <= rings; i++)
+        {
+            float theta = kPi*(float)i/(float)rings;
+            float z = std::cos(theta);
+            float r = std::sin(theta);
+            for (int j = 0; j <= segments; j++)
+            {
+                float phi = 2.0f*kPi*(float)j/(float)segments;
+                Vec3F direction(r*std::cos(phi), r*std::sin(phi), z);
+                bool pole = i == 0 || i == rings;
+                float bump = 1.0f + bumps*(Hash((float)i, pole ? 0.0f : (float)(j % segments), seed) - 0.5f)*2.0f;
+                Vec3F local = center + Vec3F(direction.x*radii.x, direction.y*radii.y, direction.z*radii.z)*bump;
+                Vec3F normal = Vec3F(direction.x/radii.x, direction.y/radii.y, direction.z/radii.z).Normalized();
+                b.Add(f.Point(local), f.Normal(normal), Mix(bottom, top, z*0.5f + 0.5f));
+            }
+        }
+
+        UInt row = (UInt)segments + 1;
+        for (int i = 0; i < rings; i++)
+        {
+            for (int j = 0; j < segments; j++)
+            {
+                UInt a = first + (UInt)i*row + (UInt)j;
+                b.Triangle(a, a + 1, a + row + 1);
+                b.Triangle(a, a + row + 1, a + row);
+            }
+        }
+    }
+
+    // A cone standing on its base: smooth sides, the tip lighter
+    void Cone(Builder& b, const Frame& f, const Vec3F& base, float radius, float height, int segments, const Color4& bottom,
+              const Color4& tip, float seed)
+    {
+        UInt first = (UInt)b.vertices.size();
+        float slope = radius/Math::Max(height, 0.01f);
+        for (int j = 0; j <= segments; j++)
+        {
+            float phi = 2.0f*kPi*(float)j/(float)segments;
+            float wobble = 1.0f + 0.12f*(Hash((float)(j % segments), 3.0f, seed) - 0.5f);
+            Vec3F normal = Vec3F(std::cos(phi), std::sin(phi), slope).Normalized();
+            b.Add(f.Point(base + Vec3F(std::cos(phi)*radius*wobble, std::sin(phi)*radius*wobble, 0.0f)), f.Normal(normal), bottom);
+        }
+
+        for (int j = 0; j < segments; j++)
+        {
+            float phi = 2.0f*kPi*((float)j + 0.5f)/(float)segments;
+            Vec3F normal = Vec3F(std::cos(phi), std::sin(phi), slope).Normalized();
+            UInt top = b.Add(f.Point(base + Vec3F(0.0f, 0.0f, height)), f.Normal(normal), tip);
+            b.Triangle(first + (UInt)j, first + (UInt)j + 1, top);
+        }
+
+        // The underside, so it does not show hollow from below
+        UInt middle = b.Add(f.Point(base), f.Normal(Vec3F(0.0f, 0.0f, -1.0f)), Shade(bottom, 0.7f));
+        for (int j = 0; j < segments; j++)
+            b.Triangle(first + (UInt)j + 1, first + (UInt)j, middle);
+    }
+
+    // A cylinder between two points, with its ends closed when asked
+    void Cylinder(Builder& b, const Frame& f, const Vec3F& from, const Vec3F& to, float radius, int segments,
+                  const Color4& color, const Color4& ends, bool closed)
+    {
+        Vec3F axis = to - from;
+        float length = axis.Length();
+        if (length < 0.001f)
+            return;
+
+        axis = axis/length;
+        Vec3F side = Math::Abs(axis.z) < 0.9f ? axis.Cross(Vec3F(0.0f, 0.0f, 1.0f)).Normalized() :
+                                                 axis.Cross(Vec3F(1.0f, 0.0f, 0.0f)).Normalized();
+        Vec3F other = axis.Cross(side);
+
+        UInt first = (UInt)b.vertices.size();
+        for (int j = 0; j <= segments; j++)
+        {
+            float phi = 2.0f*kPi*(float)j/(float)segments;
+            Vec3F radial = side*std::cos(phi) + other*std::sin(phi);
+            b.Add(f.Point(from + radial*radius), f.Normal(radial), Shade(color, 0.85f));
+            b.Add(f.Point(to + radial*radius), f.Normal(radial), color);
+        }
+
+        for (int j = 0; j < segments; j++)
+        {
+            UInt a = first + (UInt)j*2;
+            b.Triangle(a, a + 2, a + 3);
+            b.Triangle(a, a + 3, a + 1);
+        }
+
+        if (!closed)
+            return;
+
+        for (int end = 0; end < 2; end++)
+        {
+            Vec3F center = end == 0 ? from : to;
+            Vec3F normal = end == 0 ? axis*-1.0f : axis;
+            UInt middle = b.Add(f.Point(center), f.Normal(normal), ends);
+            UInt ring = (UInt)b.vertices.size();
+            for (int j = 0; j <= segments; j++)
+            {
+                float phi = 2.0f*kPi*(float)j/(float)segments;
+                b.Add(f.Point(center + (side*std::cos(phi) + other*std::sin(phi))*radius), f.Normal(normal), Shade(ends, 0.9f));
+            }
+
+            for (int j = 0; j < segments; j++)
+                b.Triangle(middle, ring + (UInt)j, ring + (UInt)j + 1);
+        }
+    }
+
+    // A box turned by the rotation around its middle; the planks, the posts, the crates are boxes
+    void Box(Builder& b, const Frame& f, const Vec3F& center, const Vec3F& half, const Quat& turn, const Color4& color)
+    {
+        static const int faces[6][4] = { { 0, 1, 3, 2 }, { 4, 6, 7, 5 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 }, { 0, 2, 6, 4 }, { 1, 5, 7, 3 } };
+        static const Vec3F normals[6] = { Vec3F(-1, 0, 0), Vec3F(1, 0, 0), Vec3F(0, -1, 0), Vec3F(0, 1, 0), Vec3F(0, 0, -1), Vec3F(0, 0, 1) };
+
+        Vec3F corners[8];
+        for (int i = 0; i < 8; i++)
+        {
+            Vec3F local((i & 4) ? half.x : -half.x, (i & 2) ? half.y : -half.y, (i & 1) ? half.z : -half.z);
+            corners[i] = f.Point(center + turn*local);
+        }
+
+        for (int face = 0; face < 6; face++)
+        {
+            Vec3F normal = f.Normal(turn*normals[face]);
+            Color4 shade = Shade(color, face == 5 ? 1.06f : (face == 4 ? 0.7f : 0.94f));
+            UInt first = (UInt)b.vertices.size();
+            for (int k = 0; k < 4; k++)
+                b.Add(corners[faces[face][k]], normal, shade);
+
+            b.Triangle(first, first + 1, first + 2);
+            b.Triangle(first, first + 2, first + 3);
+        }
+    }
+
+    // A tuft of grass: thin blades leaning out, lit as if they faced the sky
+    void Tuft(Builder& b, const Frame& f, Random& random, const Color4& base, const Color4& tip, int blades)
+    {
+        for (int k = 0; k < blades; k++)
+        {
+            float angle = random.Range(0.0f, 2.0f*kPi);
+            float lean = random.Range(0.15f, 0.55f);
+            float height = random.Range(0.6f, 1.0f);
+            Vec3F out(std::cos(angle), std::sin(angle), 0.0f);
+            Vec3F across(-out.y, out.x, 0.0f);
+            Vec3F root = out*random.Range(0.0f, 0.12f);
+            Vec3F top = root + out*lean*height + Vec3F(0.0f, 0.0f, height);
+            Vec3F normal = (Vec3F(0.0f, 0.0f, 1.0f) + out*0.35f).Normalized();
+            UInt a = b.Add(f.Point(root - across*0.045f), f.Normal(normal), base);
+            UInt c = b.Add(f.Point(root + across*0.045f), f.Normal(normal), base);
+            UInt t = b.Add(f.Point(top), f.Normal(normal), tip);
+            b.Triangle(a, c, t);
+        }
+    }
+
+    // A few flowers on stems over a tuft
+    void Flowers(Builder& b, const Frame& f, Random& random, const Color4& petals, const Color4& stem)
+    {
+        int count = 2 + (int)(random.Next()*3.0f);
+        for (int k = 0; k < count; k++)
+        {
+            Vec3F at(random.Range(-0.35f, 0.35f), random.Range(-0.35f, 0.35f), random.Range(0.55f, 0.85f));
+            Vec3F up(0.0f, 0.0f, 1.0f);
+            UInt s0 = b.Add(f.Point(Vec3F(at.x - 0.02f, at.y, 0.0f)), f.Normal(up), stem);
+            UInt s1 = b.Add(f.Point(Vec3F(at.x + 0.02f, at.y, 0.0f)), f.Normal(up), stem);
+            UInt s2 = b.Add(f.Point(at), f.Normal(up), stem);
+            b.Triangle(s0, s1, s2);
+
+            UInt middle = b.Add(f.Point(at + Vec3F(0.0f, 0.0f, 0.02f)), f.Normal(up), Color4(250, 214, 90, 255));
+            UInt ring = (UInt)b.vertices.size();
+            for (int j = 0; j <= 5; j++)
+            {
+                float phi = 2.0f*kPi*(float)j/5.0f;
+                b.Add(f.Point(at + Vec3F(std::cos(phi)*0.11f, std::sin(phi)*0.11f, 0.0f)), f.Normal(up), petals);
+            }
+
+            for (int j = 0; j < 5; j++)
+                b.Triangle(middle, ring + (UInt)j, ring + (UInt)j + 1);
+        }
+    }
+
+    // The trees: a round broad-leaved one, a pine and a tall poplar
+    void RoundTree(Builder& b, const Frame& f, Random& random, const Color4& leaves)
+    {
+        Color4 bark(104, 78, 56, 255);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.52f), 0.055f, 7, bark, bark, false);
+        int blobs = 3 + (int)(random.Next()*2.0f);
+        for (int k = 0; k < blobs; k++)
+        {
+            float angle = random.Range(0.0f, 2.0f*kPi);
+            float out = k == 0 ? 0.0f : random.Range(0.12f, 0.2f);
+            float size = k == 0 ? random.Range(0.3f, 0.36f) : random.Range(0.2f, 0.28f);
+            Vec3F center(std::cos(angle)*out, std::sin(angle)*out, k == 0 ? 0.7f : random.Range(0.55f, 0.82f));
+            Color4 tone = Shade(leaves, random.Range(0.9f, 1.08f));
+            Ellipsoid(b, f, center, Vec3F(size, size, size*0.9f), 6, 10, Shade(tone, 0.62f), Shade(tone, 1.18f), 0.1f,
+                      random.Range(0.0f, 50.0f));
+        }
+    }
+
+    void Pine(Builder& b, const Frame& f, Random& random, const Color4& needles)
+    {
+        Color4 bark(96, 72, 54, 255);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.3f), 0.045f, 6, bark, bark, false);
+        float radii[3] = { 0.3f, 0.24f, 0.17f };
+        float bases[3] = { 0.16f, 0.38f, 0.58f };
+        float heights[3] = { 0.42f, 0.36f, 0.34f };
+        for (int k = 0; k < 3; k++)
+        {
+            Color4 tone = Shade(needles, 0.92f + 0.08f*(float)k);
+            Cone(b, f, Vec3F(0.0f, 0.0f, bases[k]), radii[k]*random.Range(0.92f, 1.08f), heights[k], 10, Shade(tone, 0.72f),
+                 Shade(tone, 1.2f), random.Range(0.0f, 50.0f));
+        }
+    }
+
+    void Poplar(Builder& b, const Frame& f, Random& random, const Color4& leaves)
+    {
+        Color4 bark(150, 138, 120, 255);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.4f), 0.04f, 6, bark, bark, false);
+        Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.66f), Vec3F(0.17f, 0.17f, 0.4f), 7, 10, Shade(leaves, 0.65f), Shade(leaves, 1.2f),
+                  0.08f, random.Range(0.0f, 50.0f));
+    }
+
+    void Bush(Builder& b, const Frame& f, Random& random, const Color4& leaves)
+    {
+        int blobs = 2 + (int)(random.Next()*2.0f);
+        for (int k = 0; k < blobs; k++)
+        {
+            float angle = random.Range(0.0f, 2.0f*kPi);
+            float out = k == 0 ? 0.0f : random.Range(0.25f, 0.4f);
+            float size = random.Range(0.35f, 0.5f);
+            Color4 tone = Shade(leaves, random.Range(0.85f, 1.05f));
+            Ellipsoid(b, f, Vec3F(std::cos(angle)*out, std::sin(angle)*out, size*0.45f), Vec3F(size, size, size*0.75f), 5, 9,
+                      Shade(tone, 0.6f), Shade(tone, 1.15f), 0.12f, random.Range(0.0f, 50.0f));
+        }
+    }
+
+    void Rock(Builder& b, const Frame& f, Random& random)
+    {
+        Color4 stone = Mix(Color4(150, 144, 134, 255), Color4(170, 160, 142, 255), random.Next());
+        Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.12f), Vec3F(random.Range(0.5f, 0.7f), random.Range(0.4f, 0.55f), random.Range(0.3f, 0.45f)),
+                  6, 10, Shade(stone, 0.6f), Shade(stone, 1.12f), 0.16f, random.Range(0.0f, 50.0f));
+    }
+
+    void Haystack(Builder& b, const Frame& f, Random& random)
+    {
+        Color4 straw(214, 178, 96, 255);
+        Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.18f), Vec3F(0.5f, 0.5f, 0.55f), 7, 12, Shade(straw, 0.68f), Shade(straw, 1.12f),
+                  0.05f, random.Range(0.0f, 50.0f));
+        Cone(b, f, Vec3F(0.0f, 0.0f, 0.62f), 0.16f, 0.2f, 8, Shade(straw, 0.95f), Shade(straw, 1.1f), random.Range(0.0f, 50.0f));
+    }
+
+    void WoodPile(Builder& b, const Frame& f)
+    {
+        Color4 bark(112, 82, 58, 255);
+        Color4 cut(206, 170, 120, 255);
+        int rows[3] = { 4, 3, 2 };
+        for (int row = 0; row < 3; row++)
+        {
+            for (int k = 0; k < rows[row]; k++)
+            {
+                float y = ((float)k - (float)(rows[row] - 1)*0.5f)*0.2f;
+                float z = 0.1f + (float)row*0.17f;
+                Cylinder(b, f, Vec3F(-0.45f, y, z), Vec3F(0.45f, y, z), 0.1f, 7, bark, cut, true);
+            }
+        }
+    }
+
+    void Barrel(Builder& b, const Frame& f)
+    {
+        Color4 wood(146, 102, 64, 255);
+        Color4 band(70, 64, 60, 255);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.0f), Vec3F(0.0f, 0.0f, 0.6f), 0.24f, 10, wood, Shade(wood, 0.8f), true);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.12f), Vec3F(0.0f, 0.0f, 0.17f), 0.25f, 10, band, band, false);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.43f), Vec3F(0.0f, 0.0f, 0.48f), 0.25f, 10, band, band, false);
+    }
+
+    void Crate(Builder& b, const Frame& f, float size)
+    {
+        Color4 planks(170, 128, 82, 255);
+        Box(b, f, Vec3F(0.0f, 0.0f, size*0.5f), Vec3F(size, size, size)*0.5f, Quat(), planks);
+    }
+
+    void Cart(Builder& b, const Frame& f, Random& random)
+    {
+        Color4 wood(138, 98, 62, 255);
+        Color4 dark(92, 66, 46, 255);
+        Box(b, f, Vec3F(0.0f, 0.0f, 0.42f), Vec3F(0.55f, 0.32f, 0.05f), Quat(), wood);
+        Box(b, f, Vec3F(0.0f, 0.31f, 0.56f), Vec3F(0.55f, 0.025f, 0.12f), Quat(), wood);
+        Box(b, f, Vec3F(0.0f, -0.31f, 0.56f), Vec3F(0.55f, 0.025f, 0.12f), Quat(), wood);
+        Box(b, f, Vec3F(-0.53f, 0.0f, 0.56f), Vec3F(0.025f, 0.3f, 0.12f), Quat(), wood);
+        Box(b, f, Vec3F(0.95f, 0.16f, 0.4f), Vec3F(0.42f, 0.025f, 0.025f), Quat(), dark);
+        Box(b, f, Vec3F(0.95f, -0.16f, 0.4f), Vec3F(0.42f, 0.025f, 0.025f), Quat(), dark);
+        for (int side = -1; side <= 1; side += 2)
+            Cylinder(b, f, Vec3F(0.0f, 0.34f*(float)side, 0.3f), Vec3F(0.0f, 0.4f*(float)side, 0.3f), 0.3f, 12, dark, wood, true);
+
+        if (random.Next() < 0.6f)
+            Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.58f), Vec3F(0.5f, 0.28f, 0.22f), 5, 10, Color4(170, 140, 74, 255),
+                      Color4(226, 196, 112, 255), 0.1f, random.Range(0.0f, 50.0f));
+    }
+
+    void Well(Builder& b, const Frame& f)
+    {
+        Color4 stone(158, 152, 142, 255);
+        Color4 wood(128, 92, 60, 255);
+        Color4 roof(150, 76, 58, 255);
+        Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.42f), 0.42f, 14, stone, Color4(44, 52, 58, 255), true);
+        Box(b, f, Vec3F(0.0f, 0.38f, 0.75f), Vec3F(0.04f, 0.04f, 0.5f), Quat(), wood);
+        Box(b, f, Vec3F(0.0f, -0.38f, 0.75f), Vec3F(0.04f, 0.04f, 0.5f), Quat(), wood);
+        Cylinder(b, f, Vec3F(0.0f, -0.36f, 0.95f), Vec3F(0.0f, 0.36f, 0.95f), 0.04f, 6, wood, wood, false);
+        Quat left = Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), 0.6f);
+        Quat right = Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -0.6f);
+        Box(b, f, Vec3F(-0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), left, roof);
+        Box(b, f, Vec3F(0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), right, roof);
+    }
+
+    void Signpost(Builder& b, const Frame& f)
+    {
+        Color4 wood(128, 92, 60, 255);
+        Color4 board(176, 136, 88, 255);
+        Box(b, f, Vec3F(0.0f, 0.0f, 0.6f), Vec3F(0.04f, 0.04f, 0.62f), Quat(), wood);
+        Box(b, f, Vec3F(0.22f, 0.0f, 1.0f), Vec3F(0.26f, 0.025f, 0.07f), Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), 0.2f), board);
+        Box(b, f, Vec3F(-0.2f, 0.0f, 0.8f), Vec3F(0.24f, 0.025f, 0.065f), Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), -0.35f), board);
+    }
+
+    // How round a ring of the far land is: the near ones follow the rectangle of the ground, the far ones a circle
+    float RoundBlend(float out)
+    {
+        float t = Math::Clamp01((out - 2000.0f)/8000.0f);
+        return t*t*(3.0f - 2.0f*t);
+    }
+
+    // A fence span along the frame's X: two rails between the posts at its ends
+    void Fence(Builder& b, const Frame& f, float length)
+    {
+        Color4 wood(132, 98, 66, 255);
+        Box(b, f, Vec3F(0.0f, 0.0f, 0.42f), Vec3F(0.045f, 0.045f, 0.45f), Quat(), Shade(wood, 0.9f));
+        Box(b, f, Vec3F(length, 0.0f, 0.42f), Vec3F(0.045f, 0.045f, 0.45f), Quat(), Shade(wood, 0.9f));
+        Box(b, f, Vec3F(length*0.5f, 0.0f, 0.33f), Vec3F(length*0.5f + 0.04f, 0.025f, 0.035f), Quat(), wood);
+        Box(b, f, Vec3F(length*0.5f, 0.0f, 0.68f), Vec3F(length*0.5f + 0.04f, 0.025f, 0.035f), Quat(), wood);
+    }
+}
+
+Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& normals, const Vector<UInt>& indices, float crease)
+{
+    Vector<Vec3F> result;
+    result.Resize(points.Count());
+    for (int i = 0; i < points.Count(); i++)
+        result[i] = i < normals.Count() ? normals[i] : Vec3F(0.0f, 0.0f, 1.0f);
+
+    // The faces around every point, by the point rounded to a grid finer than the models' details
+    std::unordered_map<int64_t, std::vector<Vec3F>> faces;
+    auto key = [](const Vec3F& p)
+    {
+        int64_t x = (int64_t)std::llround(p.x*2000.0f), y = (int64_t)std::llround(p.y*2000.0f), z = (int64_t)std::llround(p.z*2000.0f);
+        return (x*73856093) ^ (y*19349663) ^ (z*83492791);
+    };
+
+    for (int t = 0; t + 2 < indices.Count(); t += 3)
+    {
+        UInt a = indices[t], b = indices[t + 1], c = indices[t + 2];
+        if (a >= (UInt)points.Count() || b >= (UInt)points.Count() || c >= (UInt)points.Count())
+            continue;
+
+        Vec3F face = (points[b] - points[a]).Cross(points[c] - points[a]);
+        if (face.SqrLength() < 1e-12f)
+            continue;
+
+        for (UInt corner : { a, b, c })
+            faces[key(points[corner])].push_back(face);
+    }
+
+    float threshold = std::cos(Math::Deg2rad(crease));
+    for (int i = 0; i < points.Count(); i++)
+    {
+        auto found = faces.find(key(points[i]));
+        if (found == faces.end())
+            continue;
+
+        Vec3F own = result[i].SqrLength() > 1e-8f ? result[i].Normalized() : found->second[0].Normalized();
+        Vec3F sum;
+        for (auto& face : found->second)
+        {
+            if (face.Normalized().Dot(own) >= threshold)
+                sum += face;
+        }
+
+        if (sum.SqrLength() > 1e-12f)
+            result[i] = sum.Normalized();
+    }
+
+    return result;
+}
+
+void Scenery::OnUpdate(float dt)
+{
+    String signature = MakeSignature();
+    if (signature != mSignature)
+        Rebuild();
+}
+
+String Scenery::MakeSignature() const
+{
+    auto ground = castle.Get();
+    Vec2F min, max;
+    if (!ground || !ground->GetTerrainRect(min, max))
+        return String();
+
+    // A new level, the quality or the look of the leaves change the land
+    float first = ground->GetStagesCount() > 0 ? ground->GetStageFront(0) + ground->GetStageCenterX(0)*3.0f : 0.0f;
+    const LookPreset& look = WorldLook::GetCurrent();
+    return String(ground->seed) + ":" + String((int)min.x) + ":" + String((int)max.y) + ":" + String((int)first) + ":" +
+        String(SceneLighting::GetQuality()) + ":" + look.name;
+}
+
+int Scenery::GetPropsCount() const
+{
+    return mProps;
+}
+
+void Scenery::Rebuild()
+{
+    mSignature = MakeSignature();
+    mMeshes.Clear();
+    mHorizon = nullptr;
+    mCasters = 0;
+    mProps = 0;
+    mHasBounds = false;
+
+    auto ground = castle.Get();
+    Vec2F min, max;
+    if (!ground || !ground->GetTerrainRect(min, max))
+        return;
+
+    BuildHorizon(ground, min, max);
+    BuildProps(ground, min, max);
+
+    Vec2F center = (min + max)*0.5f;
+    mBounds = AABB(Vec3F(center.x - horizonRadius - 2000.0f, center.y - horizonRadius - 2000.0f, -2000.0f),
+                   Vec3F(center.x + horizonRadius + 2000.0f, center.y + horizonRadius + 2000.0f, horizonHills*2.0f + 3000.0f));
+    mHasBounds = true;
+    SceneLighting::MarkShadowsDirty();
+
+    UInt vertices = mHorizon ? mHorizon->vertexCount : 0, triangles = mHorizon ? mHorizon->polyCount : 0;
+    for (auto& mesh : mMeshes)
+    {
+        vertices += mesh->vertexCount;
+        triangles += mesh->polyCount;
+    }
+
+    o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", meshes " + String(mMeshes.Count()) + " (casting " +
+                   String(mCasters) + "), vertices " + String((int)vertices) + ", triangles " + String((int)triangles));
+}
+
+// Rings around the ground of the level, each a rectangle a little bigger than the last that rounds into a circle far
+// out: the first ring hides under the edge of the ground, the next ones take its height and roll on into hills that
+// grow towards the horizon, where the haze of the lighting takes them
+void Scenery::BuildHorizon(Castle* ground, const Vec2F& min, const Vec2F& max)
+{
+    const float steps[] = { -450.0f, 160.0f, 700.0f, 1500.0f, 2700.0f, 4400.0f, 6800.0f, 9800.0f, 13500.0f, 18000.0f, 23000.0f, 27000.0f };
+    const int rings = (int)(sizeof(steps)/sizeof(steps[0]));
+    int sides = Math::Clamp(horizonSides, 16, 400);
+
+    Vec2F center = (min + max)*0.5f;
+    Vec2F half = (max - min)*0.5f;
+    float reach = Math::Max(horizonRadius, 6000.0f)/steps[rings - 1];
+    float seed = (float)(ground->seed % 1000);
+
+    // The level of the far land: the edge of the ground on the average
+    float level = 0.0f;
+    for (int k = 0; k < 64; k++)
+    {
+        float t = (float)k/64.0f;
+        Vec2F p = k < 16 ? Vec2F(Math::Lerp(min.x, max.x, t*4.0f), min.y + 1.0f) :
+                  k < 32 ? Vec2F(Math::Lerp(min.x, max.x, t*4.0f - 1.0f), max.y - 1.0f) :
+                  k < 48 ? Vec2F(min.x + 1.0f, Math::Lerp(min.y, max.y, t*4.0f - 2.0f)) :
+                           Vec2F(max.x - 1.0f, Math::Lerp(min.y, max.y, t*4.0f - 3.0f));
+        level += ground->GetGroundHeight(p.x, p.y)/64.0f;
+    }
+
+    std::vector<Vec3F> points((size_t)(rings*sides));
+    for (int r = 0; r < rings; r++)
+    {
+        float out = r < 3 ? steps[r] : steps[r]*reach;
+        for (int k = 0; k < sides; k++)
+        {
+            float angle = 2.0f*kPi*(float)k/(float)sides;
+            Vec2F direction(std::cos(angle), std::sin(angle));
+
+            // Where the ray from the middle leaves the rectangle grown by the step
+            float tx = Math::Abs(direction.x) > 0.0001f ? (half.x + out)/Math::Abs(direction.x) : 1e9f;
+            float ty = Math::Abs(direction.y) > 0.0001f ? (half.y + out)/Math::Abs(direction.y) : 1e9f;
+            Vec2F onRect = center + direction*Math::Min(tx, ty);
+            Vec2F onCircle = center + direction*(Math::Max(half.x, half.y) + out);
+            Vec2F p = Math::Lerp(onRect, onCircle, RoundBlend(out));
+
+            Vec2F edge(Math::Clamp(p.x, min.x + 1.0f, max.x - 1.0f), Math::Clamp(p.y, min.y + 1.0f, max.y - 1.0f));
+            float edgeHeight = ground->GetGroundHeight(edge.x, edge.y);
+            float height;
+            if (r == 0)
+                height = ground->GetGroundHeight(p.x, p.y) - 30.0f;
+            else
+            {
+                float hills = Noise(p.x/5200.0f, p.y/5200.0f, seed)*0.65f + Noise(p.x/2100.0f, p.y/2100.0f, seed + 9.0f)*0.35f;
+                float rise = std::pow(Math::Clamp01((out - 600.0f)/(steps[rings - 1]*reach)), 0.8f);
+                float far = level + (hills - 0.3f)*horizonHills*rise + rise*horizonHills*0.35f;
+                height = Math::Lerp(edgeHeight - 8.0f, far, Math::Clamp01((out - 160.0f)/2600.0f));
+            }
+
+            points[(size_t)(r*sides + k)] = Vec3F(p.x, p.y, height);
+        }
+    }
+
+    Builder b;
+    Color4 grass(124, 190, 92, 255);
+    Color4 rock(150, 142, 132, 255);
+    for (int r = 0; r < rings; r++)
+    {
+        for (int k = 0; k < sides; k++)
+        {
+            const Vec3F& p = points[(size_t)(r*sides + k)];
+            const Vec3F& left = points[(size_t)(r*sides + (k + sides - 1) % sides)];
+            const Vec3F& right = points[(size_t)(r*sides + (k + 1) % sides)];
+            const Vec3F& inner = points[(size_t)(Math::Max(r - 1, 0)*sides + k)];
+            const Vec3F& outer = points[(size_t)(Math::Min(r + 1, rings - 1)*sides + k)];
+            Vec3F normal = (right - left).Cross(outer - inner).Normalized();
+            if (normal.z < 0.0f)
+                normal = normal*-1.0f;
+
+            float patches = Noise(p.x/1700.0f, p.y/1700.0f, 5.0f);
+            Color4 color = Shade(grass, 0.9f + 0.2f*patches);
+            color = Mix(color, rock, (0.86f - normal.z)*4.0f);
+            b.Add(p, normal, color);
+        }
+    }
+
+    for (int r = 0; r + 1 < rings; r++)
+    {
+        for (int k = 0; k < sides; k++)
+        {
+            UInt a = (UInt)(r*sides + k);
+            UInt c = (UInt)(r*sides + (k + 1) % sides);
+            b.Triangle(a, c, c + (UInt)sides);
+            b.Triangle(a, c + (UInt)sides, a + (UInt)sides);
+        }
+    }
+
+    b.Close(true);
+    if (!b.meshes.IsEmpty())
+        mHorizon = b.meshes[0];
+}
+
+void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
+{
+    Random random;
+    random.state = (UInt)ground->seed*2246822519u + 3266489917u;
+    const LookPreset& look = WorldLook::GetCurrent();
+    int quality = SceneLighting::GetQuality();
+    float share = Math::Clamp(density, 0.0f, 2.0f)*(quality == 0 ? 0.5f : 1.0f);
+
+    // The stages with their prepared ground and the line of fire before them
+    struct Area
+    {
+        float x0, y0, x1, y1;
+
+        bool Has(float x, float y, float margin = 0.0f) const
+        {
+            return x > x0 - margin && x < x1 + margin && y > y0 - margin && y < y1 + margin;
+        }
+
+        float Distance(float x, float y) const
+        {
+            float dx = Math::Max(Math::Max(x0 - x, x - x1), 0.0f);
+            float dy = Math::Max(Math::Max(y0 - y, y - y1), 0.0f);
+            return std::sqrt(dx*dx + dy*dy);
+        }
+    };
+
+    std::vector<Area> yards;
+    Area zone = { 1e9f, 1e9f, -1e9f, -1e9f };
+    for (int i = 0; i < ground->GetStagesCount(); i++)
+    {
+        float x = ground->GetStageCenterX(i);
+        float half = ground->GetStageWidth(i)*0.5f;
+        float front = ground->GetStageFront(i);
+        float back = ground->GetStageBack(i);
+        yards.push_back({ x - half - 420.0f, front - 420.0f, x + half + 420.0f, back + 420.0f });
+        zone.x0 = Math::Min(zone.x0, x - half);
+        zone.x1 = Math::Max(zone.x1, x + half);
+        zone.y0 = Math::Min(zone.y0, front);
+        zone.y1 = Math::Max(zone.y1, back);
+    }
+
+    if (yards.empty())
+        return;
+
+    float back = zone.y1;
+    float front = zone.y0;
+    zone = { zone.x0 - fieldMargin, front - fieldBack, zone.x1 + fieldMargin, back + 350.0f };
+
+    Vec2F roadStart, roadGate, roadEnd;
+    float roadWidth = SceneLighting::GetRoad(roadStart, roadGate, roadEnd);
+    auto roadDistance = [&](float x, float y)
+    {
+        if (roadWidth <= 0.0f)
+            return 1e9f;
+
+        auto segment = [&](const Vec2F& a, const Vec2F& c)
+        {
+            Vec2F ab = c - a;
+            float t = Math::Clamp01(((Vec2F(x, y) - a).Dot(ab))/Math::Max(ab.Dot(ab), 1.0f));
+            return (Vec2F(x, y) - a - ab*t).Length();
+        };
+
+        return Math::Min(segment(roadStart, roadGate), segment(roadGate, roadEnd));
+    };
+
+    float waterLevel = -1e9f;
+    if (!SceneLighting::GetWater(waterLevel))
+        waterLevel = -1e9f;
+
+    auto slope = [&](float x, float y)
+    {
+        float dx = ground->GetGroundHeight(x + 60.0f, y) - ground->GetGroundHeight(x - 60.0f, y);
+        float dy = ground->GetGroundHeight(x, y + 60.0f) - ground->GetGroundHeight(x, y - 60.0f);
+        return std::sqrt(dx*dx + dy*dy)/120.0f;
+    };
+
+    // Free ground for a prop: on the grid, dry, not too steep, off the road, the yards and the line of fire
+    auto isFree = [&](float x, float y, float keep, float steepest, bool inField)
+    {
+        if (x < min.x + 200.0f || x > max.x - 200.0f || y < min.y + 200.0f || y > max.y - 200.0f)
+            return false;
+
+        if (!inField && zone.Has(x, y, keep))
+            return false;
+
+        for (auto& yard : yards)
+        {
+            if (yard.Has(x, y, keep))
+                return false;
+        }
+
+        if (roadDistance(x, y) < roadWidth*0.5f + 60.0f + keep)
+            return false;
+
+        if (ground->GetGroundHeight(x, y) < waterLevel + 30.0f)
+            return false;
+
+        return slope(x, y) <= steepest;
+    };
+
+    auto groundAt = [&](float x, float y, float sink) { return Vec3F(x, y, ground->GetGroundHeight(x, y) - sink); };
+
+    Builder casters, props, small;
+    Color4 leaves = look.foliage;
+    Color4 leavesAlt = look.foliageAlt;
+    Color4 needles = Mix(Color4(66, 118, 78, 255), look.foliage, 0.15f);
+
+    auto tree = [&](Builder& b, float x, float y, float sizeScale)
+    {
+        float roll = random.Next();
+        float size = random.Range(380.0f, 560.0f)*sizeScale;
+        Frame frame(groundAt(x, y, 6.0f), random.Range(0.0f, 2.0f*kPi), size);
+        Color4 tone = random.Next() < 0.5f ? leaves : leavesAlt;
+        if (roll < 0.45f)
+            RoundTree(b, frame, random, tone);
+        else if (roll < 0.8f)
+            Pine(b, Frame(frame.at, random.Range(0.0f, 2.0f*kPi), size*1.15f), random, needles);
+        else
+            Poplar(b, Frame(frame.at, 0.0f, size*1.1f), random, Mix(tone, Color4(140, 170, 80, 255), 0.25f));
+
+        b.Close(false);
+        mProps++;
+    };
+
+    auto nearField = [&](float x, float y) { return zone.Distance(x, y) < 2600.0f; };
+
+    // Groves at the sides of the field and behind the castle
+    int groves = (int)(7.0f*share + 0.5f);
+    for (int g = 0; g < groves; g++)
+    {
+        Vec2F center;
+        bool found = false;
+        for (int attempt = 0; attempt < 40 && !found; attempt++)
+        {
+            float side = random.Next() < 0.5f ? -1.0f : 1.0f;
+            float x = side < 0.0f ? zone.x0 - random.Range(500.0f, 4200.0f) : zone.x1 + random.Range(500.0f, 4200.0f);
+            float y = random.Range(front - 2500.0f, back + 4200.0f);
+
+            // Some stand behind the castle, where the battery sees them over it
+            if (g % 3 == 0)
+            {
+                x = random.Range(zone.x0 - 1500.0f, zone.x1 + 1500.0f);
+                y = back + random.Range(1300.0f, 3800.0f);
+            }
+            found = isFree(x, y, 300.0f, 0.7f, false);
+            center = Vec2F(x, y);
+        }
+
+        if (!found)
+            continue;
+
+        int count = 5 + (int)(random.Next()*8.0f);
+        for (int k = 0; k < count; k++)
+        {
+            float angle = random.Range(0.0f, 2.0f*kPi);
+            float out = random.Range(0.0f, 850.0f);
+            float x = center.x + std::cos(angle)*out;
+            float y = center.y + std::sin(angle)*out;
+            if (!isFree(x, y, 120.0f, 0.75f, false))
+                continue;
+
+            tree(nearField(x, y) ? casters : props, x, y, 1.0f);
+        }
+
+        for (int k = 0; k < 4; k++)
+        {
+            float angle = random.Range(0.0f, 2.0f*kPi);
+            float x = center.x + std::cos(angle)*random.Range(600.0f, 1100.0f);
+            float y = center.y + std::sin(angle)*random.Range(600.0f, 1100.0f);
+            if (!isFree(x, y, 60.0f, 0.75f, false))
+                continue;
+
+            Bush(props, Frame(groundAt(x, y, 8.0f), random.Range(0.0f, 2.0f*kPi), random.Range(90.0f, 150.0f)), random,
+                 random.Next() < 0.5f ? leaves : leavesAlt);
+            props.Close(false);
+            mProps++;
+        }
+    }
+
+    // Lone trees with a bush or a rock at their foot, nearer to the field
+    int lone = (int)(12.0f*share + 0.5f);
+    for (int k = 0; k < lone; k++)
+    {
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            float x = random.Next() < 0.5f ? zone.x0 - random.Range(250.0f, 2200.0f) : zone.x1 + random.Range(250.0f, 2200.0f);
+            float y = random.Range(front - 3000.0f, back + 2500.0f);
+            if (!isFree(x, y, 150.0f, 0.6f, false))
+                continue;
+
+            tree(casters, x, y, random.Range(0.9f, 1.15f));
+            float angle = random.Range(0.0f, 2.0f*kPi);
+            Vec3F foot = groundAt(x + std::cos(angle)*160.0f, y + std::sin(angle)*160.0f, 10.0f);
+            if (random.Next() < 0.5f)
+                Bush(casters, Frame(foot, angle, random.Range(80.0f, 120.0f)), random, leavesAlt);
+            else
+                Rock(casters, Frame(foot, angle, random.Range(70.0f, 120.0f)), random);
+
+            casters.Close(false);
+            break;
+        }
+    }
+
+    // Boulders and bushes scattered over the slopes and the edges of the field
+    int scattered = (int)(26.0f*share + 0.5f);
+    for (int k = 0; k < scattered; k++)
+    {
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            float x = random.Range(zone.x0 - 4500.0f, zone.x1 + 4500.0f);
+            float y = random.Range(front - 4000.0f, back + 5000.0f);
+            if (!isFree(x, y, 80.0f, 0.9f, false))
+                continue;
+
+            Builder& b = nearField(x, y) ? casters : props;
+            if (random.Next() < 0.55f)
+                Rock(b, Frame(groundAt(x, y, 20.0f), random.Range(0.0f, 2.0f*kPi), random.Range(70.0f, 200.0f)), random);
+            else
+                Bush(b, Frame(groundAt(x, y, 8.0f), random.Range(0.0f, 2.0f*kPi), random.Range(80.0f, 150.0f)), random,
+                     random.Next() < 0.5f ? leaves : leavesAlt);
+
+            b.Close(false);
+            mProps++;
+            break;
+        }
+    }
+
+    // Farmsteads at the sides of the field: haystacks, a cart, a wood pile, barrels and crates, a well, a fenced
+    // paddock and a crop field, turned to face the field
+    int farms = quality == 0 ? 1 : 2;
+    for (int farm = 0; farm < farms; farm++)
+    {
+        float side = farm == 0 ? (random.Next() < 0.5f ? -1.0f : 1.0f) : 0.0f;
+        Vec2F center;
+        bool found = false;
+        for (int attempt = 0; attempt < 40 && !found; attempt++)
+        {
+            float useSide = side != 0.0f ? side : (random.Next() < 0.5f ? -1.0f : 1.0f);
+            float x = useSide < 0.0f ? zone.x0 - random.Range(700.0f, 2200.0f) : zone.x1 + random.Range(700.0f, 2200.0f);
+            float y = random.Range(front - 2200.0f, back + 1500.0f);
+            found = isFree(x, y, 700.0f, 0.18f, false);
+            center = Vec2F(x, y);
+        }
+
+        if (!found)
+            continue;
+
+        float yaw = std::atan2((zone.y0 + zone.y1)*0.5f - center.y, (zone.x0 + zone.x1)*0.5f - center.x);
+        Vec2F along(std::cos(yaw), std::sin(yaw));
+        Vec2F across(-along.y, along.x);
+        auto at = [&](float a, float c) { return center + along*a + across*c; };
+        auto placeAt = [&](float a, float c, float sink) { Vec2F p = at(a, c); return groundAt(p.x, p.y, sink); };
+
+        for (int k = 0; k < 3; k++)
+        {
+            Vec2F p = at(random.Range(-250.0f, 150.0f), -350.0f + (float)k*230.0f);
+            if (isFree(p.x, p.y, 0.0f, 0.3f, false))
+                Haystack(casters, Frame(groundAt(p.x, p.y, 12.0f), random.Range(0.0f, 2.0f*kPi), random.Range(170.0f, 230.0f)), random);
+        }
+
+        Cart(casters, Frame(placeAt(250.0f, 120.0f, 2.0f), yaw + random.Range(-0.8f, 0.8f), 150.0f), random);
+        WoodPile(casters, Frame(placeAt(-120.0f, 380.0f, 4.0f), yaw + kPi*0.5f, 120.0f));
+        Well(casters, Frame(placeAt(380.0f, -260.0f, 4.0f), yaw, 130.0f));
+        for (int k = 0; k < 3; k++)
+            Barrel(casters, Frame(placeAt(40.0f + (float)k*38.0f, 470.0f + (float)(k % 2)*40.0f, 2.0f), random.Range(0.0f, 6.0f), 110.0f));
+
+        Crate(casters, Frame(placeAt(-40.0f, 520.0f, 2.0f), yaw + 0.3f, 100.0f), 0.55f);
+        Crate(casters, Frame(placeAt(-40.0f, 520.0f, -52.0f), yaw + 0.8f, 100.0f), 0.42f);
+        casters.Close(false);
+        mProps += 9;
+
+        // The paddock: a fence around a rectangle behind the farm, open towards it
+        float fenceA0 = -900.0f, fenceA1 = -400.0f, fenceC0 = -500.0f, fenceC1 = 500.0f;
+        Vec2F corners[4] = { at(fenceA0, fenceC0), at(fenceA1, fenceC0), at(fenceA1, fenceC1), at(fenceA0, fenceC1) };
+        for (int edge = 0; edge < 4; edge++)
+        {
+            Vec2F from = corners[edge];
+            Vec2F to = corners[(edge + 1) % 4];
+            float length = (to - from).Length();
+            int spans = Math::Max(1, (int)(length/170.0f));
+            Vec2F step = (to - from)/(float)spans;
+            float direction = std::atan2(step.y, step.x);
+            for (int s = 0; s < spans; s++)
+            {
+                if (edge == 1 && s == spans/2)
+                    continue;
+
+                Vec2F p = from + step*(float)s;
+                if (!isFree(p.x, p.y, -100.0f, 0.4f, false))
+                    continue;
+
+                Fence(props, Frame(groundAt(p.x, p.y, 4.0f), direction, 100.0f), step.Length()/100.0f);
+            }
+        }
+
+        // A crop field: rows of wheat or of greens on dark soil
+        bool wheat = random.Next() < 0.6f;
+        Color4 crop = wheat ? Color4(214, 182, 92, 255) : Color4(92, 140, 70, 255);
+        Color4 soil(104, 82, 62, 255);
+        for (int row = 0; row < 12; row++)
+        {
+            float c = -480.0f + (float)row*85.0f;
+            Vec2F a = at(500.0f, c);
+            Vec2F d = at(1350.0f, c);
+            if (!isFree(a.x, a.y, -150.0f, 0.2f, false) || !isFree(d.x, d.y, -150.0f, 0.2f, false))
+                continue;
+
+            int pieces = 6;
+            for (int k = 0; k < pieces; k++)
+            {
+                Vec2F p0 = Math::Lerp(a, d, (float)k/(float)pieces);
+                Vec2F p1 = Math::Lerp(a, d, (float)(k + 1)/(float)pieces);
+                Vec3F from = groundAt(p0.x, p0.y, -14.0f);
+                Vec3F to = groundAt(p1.x, p1.y, -14.0f);
+                Frame frame(Vec3F(), 0.0f, 1.0f);
+                Cylinder(props, frame, from - Vec3F(0.0f, 0.0f, 4.0f), to - Vec3F(0.0f, 0.0f, 4.0f), 34.0f, 6, soil, soil, false);
+                Cylinder(props, frame, from + Vec3F(0.0f, 0.0f, wheat ? 14.0f : 6.0f), to + Vec3F(0.0f, 0.0f, wheat ? 14.0f : 6.0f),
+                         wheat ? 22.0f : 26.0f, 6, Shade(crop, 0.85f + 0.1f*(float)(row % 2)), crop, false);
+            }
+
+            props.Close(false);
+        }
+
+        mProps++;
+    }
+
+    // Fences along the road on its way to the field, and a signpost where it comes into it
+    if (roadWidth > 0.0f)
+    {
+        Vec2F way = roadGate - roadStart;
+        float length = way.Length();
+        Vec2F direction = way/Math::Max(length, 1.0f);
+        Vec2F normal(-direction.y, direction.x);
+        float yaw = std::atan2(direction.y, direction.x);
+        for (float t = 0.0f; t < length; t += 175.0f)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vec2F p = roadStart + direction*t + normal*((roadWidth*0.5f + 90.0f)*(float)side);
+                if ((int)(t/175.0f + (float)side) % 9 == 0 || !isFree(p.x, p.y, -roadWidth, 0.3f, false))
+                    continue;
+
+                Fence(props, Frame(groundAt(p.x, p.y, 4.0f), yaw, 100.0f), 1.75f);
+            }
+
+            props.Close(false);
+        }
+
+        float t = Math::Clamp((zone.y0 - 250.0f - roadStart.y)/Math::Max(way.y, 1.0f), 0.0f, 1.0f);
+        Vec2F post = roadStart + way*t + normal*(roadWidth*0.5f + 120.0f);
+        if (isFree(post.x, post.y, -roadWidth, 0.5f, true))
+        {
+            Signpost(casters, Frame(groundAt(post.x, post.y, 4.0f), yaw + kPi*0.5f, 130.0f));
+            casters.Close(false);
+            mProps++;
+        }
+    }
+
+    // Tufts of grass and flowers over the field and around it: thick near the battery, thinner far away
+    int tufts = quality == 0 ? 0 : (int)((quality == 1 ? 450.0f : 900.0f)*share);
+    Color4 grassBase = Mix(Color4(70, 112, 50, 255), look.foliage, 0.2f);
+    Color4 grassTip = Mix(Color4(150, 176, 84, 255), look.foliageAlt, 0.25f);
+    Color4 petalsColors[4] = { Color4(250, 248, 236, 255), Color4(250, 214, 96, 255), Color4(236, 140, 170, 255), Color4(150, 170, 240, 255) };
+    for (int k = 0; k < tufts; k++)
+    {
+        float near = random.Next();
+        float x = random.Range(zone.x0 - 1800.0f, zone.x1 + 1800.0f);
+        float y = Math::Lerp(front - fieldBack - 800.0f, back + 1500.0f, near*near*near);
+        if (!isFree(x, y, 30.0f, 0.8f, true))
+            continue;
+
+        Frame frame(groundAt(x, y, 2.0f), random.Range(0.0f, 2.0f*kPi), random.Range(55.0f, 95.0f));
+        Tuft(small, frame, random, grassBase, grassTip, 7);
+        if (random.Next() < 0.4f)
+            Flowers(small, frame, random, petalsColors[(int)(random.Next()*3.99f)], grassBase);
+
+        small.Close(false);
+    }
+
+    casters.Close(true);
+    props.Close(true);
+    small.Close(true);
+
+    for (auto& mesh : casters.meshes)
+        mMeshes.Add(mesh);
+
+    mCasters = mMeshes.Count();
+    for (auto& mesh : props.meshes)
+        mMeshes.Add(mesh);
+
+    for (auto& mesh : small.meshes)
+        mMeshes.Add(mesh);
+}
+
+SceneDrawableCategory Scenery::GetSceneDrawableCategory() const
+{
+    return SceneDrawableCategory::Scene3D;
+}
+
+bool Scenery::Get3DDrawableBounds(AABB& bounds)
+{
+    if (!mHasBounds)
+        return false;
+
+    bounds = mBounds;
+    return true;
+}
+
+void Scenery::OnDraw()
+{
+    // Only the props by the field cast shadows: the far land and the small ones would keep the map redrawn
+    bool shadows = SceneLighting::IsDrawingShadows();
+    if (mHorizon && !shadows)
+    {
+        if (mHorizon->GetMaterial() != SceneLighting::GetTerrainMaterial())
+            mHorizon->SetMaterial(SceneLighting::GetTerrainMaterial());
+
+        mHorizon->Draw();
+    }
+
+    for (int i = 0; i < mMeshes.Count(); i++)
+    {
+        if (!shadows || i < mCasters)
+            mMeshes[i]->Draw();
+    }
+}
+// --- META ---
+
+DECLARE_CLASS(Scenery, Scenery);
+// --- END META ---

@@ -1,0 +1,166 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "layer/glow/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 3135498854008880680,
+                                        "value": 0.45,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 8472713573437694615,
+                                        "value": 1.0,
+                                        "position": 0.7,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 5538022165747715509,
+                                        "value": 0.45,
+                                        "position": 1.4,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/medallion/transform/scaleX",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 822587020590286780,
+                                        "value": 1.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 2305034739570706013,
+                                        "value": 1.06,
+                                        "position": 0.7,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 5457800506814499256,
+                                        "value": 1.0,
+                                        "position": 1.4,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/medallion/transform/scaleY",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 3290232126019233733,
+                                        "value": 1.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 478349782775001111,
+                                        "value": 1.06,
+                                        "position": 0.7,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 4395291687609292278,
+                                        "value": 1.0,
+                                        "position": 1.4,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/icon/transform/scaleX",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 8713747109015479500,
+                                        "value": 1.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 7940520744059410516,
+                                        "value": 1.06,
+                                        "position": 0.7,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 2090447790965834398,
+                                        "value": 1.0,
+                                        "position": 1.4,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/icon/transform/scaleY",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 8828837149120522145,
+                                        "value": 1.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 4954990932485116228,
+                                        "value": 1.06,
+                                        "position": 0.7,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 3833556803664756772,
+                                        "value": 1.0,
+                                        "position": 1.4,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "mDuration": 1.4,
+            "mLoop": "Repeat"
+        }
+    }
+}

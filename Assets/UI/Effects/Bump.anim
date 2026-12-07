@@ -12,21 +12,27 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 1842817842603420479,
+                                        "uid": 8788895676147492029,
                                         "value": 1.0,
                                         "position": 0.0,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 2717544118833605179,
-                                        "value": 1.15,
-                                        "position": 0.1,
+                                        "uid": 6077782362171047304,
+                                        "value": 1.16,
+                                        "position": 0.09,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 2478280794268891700,
+                                        "uid": 8733694547598724794,
+                                        "value": 0.96,
+                                        "position": 0.18,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 7022218082855735672,
                                         "value": 1.0,
-                                        "position": 0.24,
+                                        "position": 0.26,
                                         "supportsType": "Smooth"
                                     }
                                 ]
@@ -43,21 +49,27 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 1014495382142224623,
+                                        "uid": 7142303084774265132,
                                         "value": 1.0,
                                         "position": 0.0,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 3876005538122420178,
-                                        "value": 1.15,
-                                        "position": 0.1,
+                                        "uid": 4570351973397408462,
+                                        "value": 1.16,
+                                        "position": 0.09,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 2071476223020575937,
+                                        "uid": 5188265019584512924,
+                                        "value": 0.96,
+                                        "position": 0.18,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 8593044274470312579,
                                         "value": 1.0,
-                                        "position": 0.24,
+                                        "position": 0.26,
                                         "supportsType": "Smooth"
                                     }
                                 ]
@@ -66,7 +78,7 @@
                     }
                 }
             ],
-            "mDuration": 0.24
+            "mDuration": 0.26
         }
     }
 }

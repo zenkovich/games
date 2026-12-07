@@ -68,13 +68,10 @@ public:
     float releaseDistance = 520.0f; // The winch lets go of what it has pulled this close to the battery @SERIALIZABLE @EDITOR_PROPERTY
     float pullTravel = 420.0f;      // ... or once it has dragged it this far out, world units @SERIALIZABLE @EDITOR_PROPERTY
 
-    bool  guided = false;      // Turns towards the point under the finger while it is held @SERIALIZABLE @EDITOR_PROPERTY
-    float turnRate = 2.4f;     // Radians a second @SERIALIZABLE @EDITOR_PROPERTY
+    bool  powered = false;     // An engine keeps it on the launch course at the thrust speed, out of the gravity, while the fuel lasts @SERIALIZABLE @EDITOR_PROPERTY
     float thrust = 2300.0f;    // Speed the engine keeps while the fuel lasts, world units a second @SERIALIZABLE @EDITOR_PROPERTY
     float fuel = 4.0f;         // Seconds the engine works @SERIALIZABLE @EDITOR_PROPERTY
-    bool  followCamera = false; // The camera flies after it while it is steered @SERIALIZABLE @EDITOR_PROPERTY
-    float slowMotion = 1.0f;   // Speed of the game while it is steered @SERIALIZABLE @EDITOR_PROPERTY
-    float slowTurn = 1.0f;     // The turn rate grows this many times when the game is at its slowest @SERIALIZABLE @EDITOR_PROPERTY
+    bool  followCamera = false; // The camera flies after it and watches where it ends @SERIALIZABLE @EDITOR_PROPERTY
 
     float chainLength = 0.0f;  // Two of them fly joined by a chain this long when above zero @SERIALIZABLE @EDITOR_PROPERTY
     float chainSpacing = 50.0f; // How far apart the two leave the muzzle @SERIALIZABLE @EDITOR_PROPERTY
@@ -110,8 +107,11 @@ public:
     // Takes the shot out of the game
     void Remove();
 
-    // Returns true while the player may steer, split or pull it
+    // Returns true while the player may split or pull it
     bool IsControllable() const;
+
+    // Returns true while it is in the air and has hit nothing yet
+    bool IsFlying() const;
 
     // Returns true when it is a harpoon stuck in something, on its rope
     bool IsHooked() const;
@@ -140,11 +140,6 @@ public:
     void SetPulling(bool pulling);
 
     bool IsPulling() const;
-
-    // Turns a guided shot towards the point; StopSteering lets it fly on
-    void Steer(const Vec3F& target);
-
-    void StopSteering();
 
     // Joins the shot to its pair by a chain once both bodies are made; the leader draws the chain and cuts with it
     void SetChainPartner(const Ref<Projectile>& partner, bool leader);
@@ -197,8 +192,6 @@ private:
     Vec3F mRopeAnchor;
 
     float mFuelLeft = 0.0f;
-    bool  mSteering = false;
-    Vec3F mSteerTarget;
 
     bool  mSplitWanted = false;
     bool  mSplit = false;
@@ -251,7 +244,7 @@ private:
     void BreakChain();
     void Unhook();
     void UpdateHarpoon(float dt);
-    void UpdateGuidance(float dt);
+    void UpdateEngine(float dt);
     void FaceVelocity();
 
     REF_COUNTERABLE_IMPL(Component);
@@ -308,13 +301,10 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(ropeEye);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(520.0f).NAME(releaseDistance);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(pullTravel);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(guided);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.4f).NAME(turnRate);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(powered);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2300.0f).NAME(thrust);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.0f).NAME(fuel);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(followCamera);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(slowMotion);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(slowTurn);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(chainLength);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(50.0f).NAME(chainSpacing);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(chainSpread);
@@ -348,8 +338,6 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRopeLeft);
     FIELD().PRIVATE().NAME(mRopeAnchor);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mFuelLeft);
-    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSteering);
-    FIELD().PRIVATE().NAME(mSteerTarget);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSplitWanted);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSplit);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mFalling);
@@ -389,6 +377,7 @@ CLASS_METHODS_META(Projectile)
     FUNCTION().PUBLIC().SIGNATURE(bool, IsDead);
     FUNCTION().PUBLIC().SIGNATURE(void, Remove);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsControllable);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsFlying);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsHooked);
     FUNCTION().PUBLIC().SIGNATURE(bool, HasRope);
     FUNCTION().PUBLIC().SIGNATURE(int, GetBitingTeeth);
@@ -399,8 +388,6 @@ CLASS_METHODS_META(Projectile)
     FUNCTION().PUBLIC().SIGNATURE(const Vec3F&, GetRopeAnchor);
     FUNCTION().PUBLIC().SIGNATURE(void, SetPulling, bool);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsPulling);
-    FUNCTION().PUBLIC().SIGNATURE(void, Steer, const Vec3F&);
-    FUNCTION().PUBLIC().SIGNATURE(void, StopSteering);
     FUNCTION().PUBLIC().SIGNATURE(void, SetChainPartner, const Ref<Projectile>&, bool);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsChained);
     FUNCTION().PUBLIC().SIGNATURE(void, RequestSplit);
@@ -424,7 +411,7 @@ CLASS_METHODS_META(Projectile)
     FUNCTION().PRIVATE().SIGNATURE(void, BreakChain);
     FUNCTION().PRIVATE().SIGNATURE(void, Unhook);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateHarpoon, float);
-    FUNCTION().PRIVATE().SIGNATURE(void, UpdateGuidance, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateEngine, float);
     FUNCTION().PRIVATE().SIGNATURE(void, FaceVelocity);
 }
 END_META;

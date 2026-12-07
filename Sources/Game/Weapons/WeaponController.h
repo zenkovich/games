@@ -19,8 +19,8 @@ using namespace o2;
 // order of the HUD buttons; one is selected and shown. Pressing on the field aims the selected weapon
 // at the point under the cursor - the model turns, a dashed line shows the flight and the lighting lays
 // the aim mark over the place it comes down to - and releasing fires; a held weapon fires while the finger
-// is down. Presses on UI widgets are left to the UI. A steered rocket takes the camera along and slows the
-// game down; a grappling hook on its rope is let go by a tap on any weapon. The battery stands on the ground
+// is down. Presses on UI widgets are left to the UI. A shot that asks for it takes the camera along; a grappling
+// hook on its rope is let go by a tap on any weapon. The battery stands on the ground
 class WeaponController: public Component
 {
 public:
@@ -54,8 +54,8 @@ public:
     float chaseBack = 460.0f;  // How far behind a followed shot the camera flies @SERIALIZABLE @EDITOR_PROPERTY
     float chaseUp = 170.0f;    // ... and how high over it @SERIALIZABLE @EDITOR_PROPERTY
     float chaseAhead = 900.0f; // The camera looks at the point this far ahead of the shot @SERIALIZABLE @EDITOR_PROPERTY
-    float chaseLag = 0.08f;    // Real seconds the camera smooths its way over @SERIALIZABLE @EDITOR_PROPERTY
-    float chaseBlend = 0.45f;  // Real seconds the camera takes to fly to the shot and back @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseLag = 0.16f;    // Real seconds the springs of the camera smooth its way over @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseBlend = 0.6f;   // Real seconds the camera takes to fly to the shot and back @SERIALIZABLE @EDITOR_PROPERTY
     float chaseHold = 1.1f;    // Real seconds the camera stays looking at the place the shot ended @SERIALIZABLE @EDITOR_PROPERTY
     float watchBack = 1300.0f; // ... backing off this far from it along the course @SERIALIZABLE @EDITOR_PROPERTY
     float watchUp = 420.0f;    // ... and rising this high @SERIALIZABLE @EDITOR_PROPERTY
@@ -124,7 +124,7 @@ public:
     // Sets off all the charges stuck @SCRIPTABLE
     void DetonateCharges();
 
-    // Returns what a press does now: "pull" for a harpoon on its rope, "steer" for a guided shot, "split" for a
+    // Returns what a press does now: "pull" for a harpoon on its rope, "split" for a
     // cluster shot, or an empty string when a press aims @SCRIPTABLE
     String GetControlHint() const;
 
@@ -212,6 +212,8 @@ private:
     bool  mCameraMoved = false;
     Vec3F mChaseEye;
     Vec3F mChaseLook;
+    Vec3F mChaseEyeSpeed;            // Of the springs the camera follows on
+    Vec3F mChaseLookSpeed;
     Vec3F mChaseCourse;
     Vec3F mRestPosition;             // The camera's own pose in its parent
     Quat  mRestRotation;
@@ -249,6 +251,7 @@ private:
     void UpdateGround();
     void UpdateWaves(float dt);
     void UpdateChase();
+    Ref<Projectile> GetFollowed() const;
     void RestoreCamera();
 
     REF_COUNTERABLE_IMPL(Component);
@@ -286,8 +289,8 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(460.0f).NAME(chaseBack);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170.0f).NAME(chaseUp);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(900.0f).NAME(chaseAhead);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.08f).NAME(chaseLag);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(chaseBlend);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.16f).NAME(chaseLag);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(chaseBlend);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.1f).NAME(chaseHold);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1300.0f).NAME(watchBack);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(watchUp);
@@ -323,6 +326,8 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mCameraMoved);
     FIELD().PRIVATE().NAME(mChaseEye);
     FIELD().PRIVATE().NAME(mChaseLook);
+    FIELD().PRIVATE().NAME(mChaseEyeSpeed);
+    FIELD().PRIVATE().NAME(mChaseLookSpeed);
     FIELD().PRIVATE().NAME(mChaseCourse);
     FIELD().PRIVATE().NAME(mRestPosition);
     FIELD().PRIVATE().NAME(mRestRotation);
@@ -386,6 +391,7 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateGround);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateWaves, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateChase);
+    FUNCTION().PRIVATE().SIGNATURE(Ref<Projectile>, GetFollowed);
     FUNCTION().PRIVATE().SIGNATURE(void, RestoreCamera);
 }
 END_META;

@@ -12,27 +12,27 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 8173075226213792768,
-                                        "value": 0.3,
+                                        "uid": 1783736389947326934,
+                                        "value": 0.2,
                                         "position": 0.0,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 8929330767201588127,
-                                        "value": 1.08,
-                                        "position": 0.22,
+                                        "uid": 3863056740593804167,
+                                        "value": 1.06,
+                                        "position": 0.24,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 3682143706642585762,
+                                        "uid": 4886126628837159738,
                                         "value": 1.0,
-                                        "position": 0.38,
+                                        "position": 0.36,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 1865327344995354400,
+                                        "uid": 6962953151567489215,
                                         "value": 1.0,
-                                        "position": 1.9,
+                                        "position": 2.0,
                                         "supportsType": "Smooth"
                                     }
                                 ]
@@ -49,27 +49,27 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 7710173849963273679,
-                                        "value": 0.3,
+                                        "uid": 8118985643307891192,
+                                        "value": 0.6,
                                         "position": 0.0,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 22677968521408293,
-                                        "value": 1.08,
-                                        "position": 0.22,
+                                        "uid": 6825953806854479187,
+                                        "value": 1.06,
+                                        "position": 0.24,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 5814091828777910435,
+                                        "uid": 8000783872125631865,
                                         "value": 1.0,
-                                        "position": 0.38,
+                                        "position": 0.36,
                                         "supportsType": "Smooth"
                                     },
                                     {
-                                        "uid": 7923000171810764755,
+                                        "uid": 4526345100928934269,
                                         "value": 1.0,
-                                        "position": 1.9,
+                                        "position": 2.0,
                                         "supportsType": "Smooth"
                                     }
                                 ]
@@ -86,27 +86,89 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 4576504082181695300,
+                                        "uid": 2296552406846434374,
                                         "value": 0.0,
                                         "position": 0.0,
                                         "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 5293079316804138795,
+                                        "uid": 8873702673397447701,
                                         "value": 1.0,
-                                        "position": 0.12,
+                                        "position": 0.1,
                                         "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 1662227414886148301,
+                                        "uid": 4854221488139782746,
                                         "value": 1.0,
-                                        "position": 1.6,
+                                        "position": 1.7,
                                         "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 8299632211397170045,
+                                        "uid": 280939471270135811,
                                         "value": 0.0,
-                                        "position": 1.9,
+                                        "position": 2.0,
+                                        "supportsType": "Linear"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/title/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 2862705984518401234,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 1692180981857409121,
+                                        "value": 0.0,
+                                        "position": 0.2,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 913366736390859734,
+                                        "value": 1.0,
+                                        "position": 0.36,
+                                        "supportsType": "Linear"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/sub/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 5386328731000756107,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 1325973899856837659,
+                                        "value": 0.0,
+                                        "position": 0.4,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 2807009258035912279,
+                                        "value": 1.0,
+                                        "position": 0.6,
                                         "supportsType": "Linear"
                                     }
                                 ]
@@ -115,7 +177,7 @@
                     }
                 }
             ],
-            "mDuration": 1.9
+            "mDuration": 2.0
         }
     }
 }

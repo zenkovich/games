@@ -1,0 +1,33 @@
+{
+    "mEffects": [
+        {
+            "Type": "o2::FontStrokeEffect",
+            "Value": {
+                "radius": 2.6,
+                "alphaThreshold": 100,
+                "color": {
+                    "r": 0,
+                    "g": 0,
+                    "b": 0,
+                    "a": 80
+                }
+            }
+        },
+        {
+            "Type": "o2::FontShadowEffect",
+            "Value": {
+                "blurRadius": 0.0,
+                "offset": {
+                    "x": 0,
+                    "y": 2
+                },
+                "color": {
+                    "r": 0,
+                    "g": 0,
+                    "b": 0,
+                    "a": 70
+                }
+            }
+        }
+    ]
+}

@@ -42,7 +42,8 @@ struct CastlePieceDef
     Kind  kind = Kind::Brick;
     Shape shape = Shape::Box;
     int   material = CastleMaterials::Stone;
-    int   stage = 0;           // Barrier the piece belongs to, from the front one
+    int   stage = 0;           // Stage of play the piece belongs to, from the front one
+    int   part = 0;            // Structure the piece belongs to
     Vec3F position;            // Center of a box; origin of the points of a prism or a slab, castle local space
     Quat  rotation;            // Turn of a box
     Vec3F size;                // Box extents; bounds of a prism; a slab: bounds and its thickness in z
@@ -54,6 +55,7 @@ struct CastlePieceDef
     float strength = 1.0f;     // Multiplier of the material's strength
     float tip = 0.0f;          // Height of the pointed top drawn over a box: the look only
     bool  fixed = false;       // Stands in the far part of a long barrier: a static body that breaks but never falls
+    bool  decor = false;       // A wall round the site that only frames it: static, nothing damages it
     int   loot = 0;            // Coins a chest gives when broken or knocked out
     int   style = 0;           // Look inside its kind: 1 an I-profile of a metal member, 2 a wrapped prism; 1 office glass
     int   along = -1;          // Axis of its box a segment of a metal member runs along
@@ -84,16 +86,30 @@ struct CastleFlagDef
     int   style = 0;     // 0 banner, 1 pennant, 2 swallowtail
 };
 
-// One barrier of a level: the first is the closest to the player, the last is the castle itself
-struct CastleStageDef
+// One structure of a level: a wall, a tower, a house, the keep. Several of them may make one stage of play
+struct CastlePartDef
 {
     String name;
     Vec3F  boundsMin;
     Vec3F  boundsMax;
-    Vec3F  zoneMin;     // The part to break: all of a barrier but the far parts of a long one
+    Vec3F  zoneMin;     // The part to break: all of a structure but the far parts of a long one
     Vec3F  zoneMax;
-    float  base = 0.0f; // Height of the ground the barrier stands on
+    float  base = 0.0f; // Height of the ground the structure stands on
     bool   across = false; // Runs across the whole field
+    int    stage = 0;
+    int    role = 0;    // Its place on the site, CastleArchitect::Role
+};
+
+// A stage of play: the structures taken together, the first is the closest to the player
+struct CastleStageDef
+{
+    String name;        // Layouts of its structures
+    Vec3F  boundsMin;
+    Vec3F  boundsMax;
+    Vec3F  zoneMin;
+    Vec3F  zoneMax;
+    float  base = 0.0f;
+    bool   across = false;
 };
 
 // What the architect hands to the builder: every piece and joint of one level
@@ -102,6 +118,7 @@ struct CastleBlueprint
     Vector<CastlePieceDef> pieces;
     Vector<CastleJointDef> joints;
     Vector<CastleFlagDef>  flags;
+    Vector<CastlePartDef>  parts;
     Vector<CastleStageDef> stages;
 
     Vec3F  boundsMin;

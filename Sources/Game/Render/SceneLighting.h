@@ -88,9 +88,34 @@ namespace SceneLighting
     // Fills the lights to draw now, the fires after the flashes; returns their number
     int CollectGlows(Glow* out, int max);
 
+    // A scorch an explosion leaves on the ground: it fades away over the seconds
+    struct Scorch
+    {
+        Vec3F position;
+        float radius = 100.0f;
+        float strength = 0.0f; // 1 fresh, 0 gone
+        float seed = 0.0f;     // Turns the ragged edge of the mark differently for every one
+    };
+
+    const int maxScorches = 6;
+
+    // Leaves a scorch of the radius under the blast; the oldest one gives its place to it when all are taken
+    void AddScorch(const Vec3F& position, float radius, float seconds = 24.0f);
+
+    // Fills the scorches still seen; returns their number
+    int CollectScorches(Scorch* out, int max);
+
+    // Takes all the scorches away: a new level
+    void ClearScorches();
+
     // Water lies over everything lower than its level
     void SetWater(bool enabled, float level);
     bool GetWater(float& level);
+
+    // The road the ground shader paints: from the far field to the gate, and on through the castle to its heart;
+    // a width of zero takes it away
+    void SetRoad(const Vec2F& start, const Vec2F& gate, const Vec2F& end, float width);
+    float GetRoad(Vec2F& start, Vec2F& gate, Vec2F& end);
 
     // 0 low, 1 medium, 2 high: the size of the frame and of the shadow map, the softness of the shadows, the
     // glow and the shading of the corners

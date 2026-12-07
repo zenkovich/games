@@ -12,16 +12,16 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 7114257507987500010,
+                                        "uid": 1669568120428397501,
                                         "value": 1.0,
                                         "position": 0.0,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 2439541126443303329,
+                                        "uid": 2144215762958436587,
                                         "value": 0.0,
                                         "position": 0.3,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     }
                                 ]
                             }
@@ -37,16 +37,16 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 4989547673932598229,
+                                        "uid": 3006939683299738746,
                                         "value": 1.0,
                                         "position": 0.0,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 5556286916440992161,
+                                        "uid": 1867031171187780519,
                                         "value": 0.0,
                                         "position": 0.3,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     }
                                 ]
                             }
@@ -62,16 +62,16 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 1355292629987415712,
+                                        "uid": 5533801651159162578,
                                         "value": 1.0,
                                         "position": 0.0,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 928980133840794434,
+                                        "uid": 2209633550202479038,
                                         "value": 0.0,
                                         "position": 0.3,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     }
                                 ]
                             }
@@ -87,16 +87,16 @@
                             "Value": {
                                 "mKeys": [
                                     {
-                                        "uid": 2154604191644171026,
+                                        "uid": 83120769669456701,
                                         "value": 1.0,
                                         "position": 0.0,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     },
                                     {
-                                        "uid": 4191824278659603864,
+                                        "uid": 5370958573193318322,
                                         "value": 0.0,
                                         "position": 0.3,
-                                        "supportsType": "Smooth"
+                                        "supportsType": "Linear"
                                     }
                                 ]
                             }

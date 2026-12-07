@@ -65,6 +65,7 @@
                             "id": "05e2d0c003614c61b76e42ef5d2ae423",
                             "path": "Effects/NukeBlast.proto"
                         },
+                        "followCamera": true,
                         "mId": 4505369984638156611
                     }
                 }

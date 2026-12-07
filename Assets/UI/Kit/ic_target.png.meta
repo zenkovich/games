@@ -1,6 +1,7 @@
 {
     "Type": "o2::ImageAsset::Meta",
     "Value": {
-        "mId": "cd893759e653eb1e72dc1c1a23f54226"
+        "mId": "cd893759e653eb1e72dc1c1a23f54226",
+        "defaultMode": "FixedAspect"
     }
 }

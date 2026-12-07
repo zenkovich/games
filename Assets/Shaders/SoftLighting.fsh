@@ -25,7 +25,9 @@ uniform vec4 u_extra[3];    // [0] x - water level, y - water on, z - shading of
                             // [1] xy - texel of the frame, z - focal length in pixels, w - reach of the corner shading;
                             // [2] rgb - deep water
 uniform vec4 u_look[2];     // [0] x - cloud shadows, y - one over their size, zw - their speed;
-                            // [1] x - soft shine of the sun, y - shore foam
+                            // [1] x - soft shine of the sun, y - shore foam, zw - where the land sinks into the horizon
+uniform vec4 u_scorch[12];  // Six scorches of the explosions, two vectors each: xyz - the middle, w - radius;
+                            // x - darkness, y - seed of the ragged edge
 
 float hash(vec2 p)
 {
@@ -67,6 +69,10 @@ float sunShare(vec3 position, vec3 normal, float facing)
         return 1.0;
 
     float depth = (dot(shifted, u_shadow[0].xyz) - u_shadow[0].w)*u_shadow[1].x - u_shadow[1].y;
+
+    // Beyond the far side of the map nothing was drawn: lit, not a dark slab over the far field
+    if (depth > 0.995)
+        return 1.0;
 
     // As many looks as the quality allows; a few of them turned in every pixel would only make grain
     float looks = clamp(u_shadow[2].w, 1.0, 12.0);
@@ -139,6 +145,36 @@ vec3 glows(vec3 position, vec3 normal)
     }
 
     return sum;
+}
+
+// How burnt the point is by the scorches of the explosions: a ragged dark blot on what faces up near the blast
+float scorched(vec3 position, vec3 normal)
+{
+    float burnt = 0.0;
+    float up = smoothstep(0.35, 0.75, normal.z);
+    if (up <= 0.0)
+        return 0.0;
+
+    for (int i = 0; i < 6; i++)
+    {
+        vec4 place = u_scorch[i*2];
+        vec4 look = u_scorch[i*2 + 1];
+        if (place.w <= 0.0 || look.x <= 0.0)
+            continue;
+
+        vec3 delta = position - place.xyz;
+        float r = length(delta.xy)/place.w;
+        if (r > 1.4 || abs(delta.z) > place.w*0.7)
+            continue;
+
+        vec2 p = delta.xy/place.w;
+        float edge = noise(p*3.0 + look.y)*0.5 + noise(p*7.0 - look.y)*0.25;
+        float blot = 1.0 - smoothstep(0.35, 0.95, r + (edge - 0.37)*0.7);
+        float streaks = 0.6 + 0.4*noise(vec2(atan(p.y, p.x)*4.0 + look.y, r*2.0));
+        burnt = max(burnt, blot*mix(1.0, streaks, smoothstep(0.2, 0.7, r))*look.x);
+    }
+
+    return burnt*up;
 }
 
 // Shadows of the clouds running over the ground with the wind
@@ -255,6 +291,12 @@ void main()
         }
     }
 
+    if (!water)
+    {
+        float burnt = scorched(position, normal);
+        base = mix(base, base*vec3(0.2, 0.18, 0.16) + vec3(0.025, 0.02, 0.015), burnt);
+    }
+
     float facing = dot(normal, u_sun[0].xyz);
     float diffuse = clamp((facing + u_sun[0].w)/(1.0 + u_sun[0].w), 0.0, 1.0);
     float sun = sunShare(position, normal, clamp(facing, 0.0, 1.0));
@@ -281,7 +323,12 @@ void main()
     color += mix(vec3(0.75, 0.08, 0.0), vec3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
 
     float fog = clamp((distance - u_view[0].w)/max(u_view[1].w - u_view[0].w, 1.0), 0.0, 1.0)*u_misc[1].x;
-    color = mix(color, u_view[1].rgb, fog);
+
+    // The far land sinks all the way into the haze, which the sky has at its horizon
+    fog = max(fog, smoothstep(u_look[1].z, u_look[1].w, distance));
+    // The far ground melts into a greener haze than the sky's: the field goes on into the distant plains
+    vec3 haze = mix(u_view[1].rgb, u_view[1].rgb*vec3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7);
+    color = mix(color, haze, fog);
     color = mix(color, u_aim[2].rgb, aimMark(position));
 
     int view = int(u_misc[0].y + 0.5);

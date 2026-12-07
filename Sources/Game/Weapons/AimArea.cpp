@@ -6,8 +6,7 @@
 namespace
 {
     // A quick second press is a press too, not a double click that would drop it - the tap that splits a cluster
-    // shot, the press that steers a rocket right after the shot; in the slow motion the clock of the double clicks
-    // runs slow and stretches that window
+    // shot right after the shot; in the slow motion the clock of the double clicks runs slow and stretches that window
     class PressArea: public CursorEventsArea
     {
     public:

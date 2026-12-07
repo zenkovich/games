@@ -39,6 +39,21 @@ namespace
     bool  water = false;
     float waterLevel = 0.0f;
     int   quality = 2;
+
+    struct ScorchSlot
+    {
+        SceneLighting::Scorch scorch;
+        float start = -1.0f;
+        float length = 1.0f;
+    };
+
+    ScorchSlot scorches[SceneLighting::maxScorches];
+    int nextScorch = 0;
+
+    Vec2F roadStart;
+    Vec2F roadGate;
+    Vec2F roadEnd;
+    float roadWidth = 0.0f;
 }
 
 void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration)
@@ -152,6 +167,63 @@ bool SceneLighting::GetWater(float& level)
 {
     level = waterLevel;
     return water;
+}
+
+void SceneLighting::AddScorch(const Vec3F& position, float radius, float seconds)
+{
+    ScorchSlot& slot = scorches[nextScorch];
+    nextScorch = (nextScorch + 1)%maxScorches;
+
+    slot.scorch.position = position;
+    slot.scorch.radius = Math::Max(radius, 10.0f);
+    slot.scorch.seed = Math::Random(0.0f, 100.0f);
+    slot.start = o2Time.GetApplicationTime();
+    slot.length = Math::Max(seconds, 0.5f);
+}
+
+int SceneLighting::CollectScorches(Scorch* out, int max)
+{
+    float now = o2Time.GetApplicationTime();
+    int count = 0;
+    for (int i = 0; i < maxScorches && count < max; i++)
+    {
+        const ScorchSlot& slot = scorches[i];
+        if (slot.start < 0.0f)
+            continue;
+
+        float age = (now - slot.start)/slot.length;
+        if (age >= 1.0f || age < 0.0f)
+            continue;
+
+        // It darkens in a moment and fades away slowly at the end
+        out[count] = slot.scorch;
+        out[count].strength = Math::Clamp01((now - slot.start)*8.0f)*(1.0f - age*age*age);
+        count++;
+    }
+
+    return count;
+}
+
+void SceneLighting::ClearScorches()
+{
+    for (auto& slot : scorches)
+        slot.start = -1.0f;
+}
+
+void SceneLighting::SetRoad(const Vec2F& start, const Vec2F& gate, const Vec2F& end, float width)
+{
+    roadStart = start;
+    roadGate = gate;
+    roadEnd = end;
+    roadWidth = Math::Max(width, 0.0f);
+}
+
+float SceneLighting::GetRoad(Vec2F& start, Vec2F& gate, Vec2F& end)
+{
+    start = roadStart;
+    gate = roadGate;
+    end = roadEnd;
+    return roadWidth;
 }
 
 void SceneLighting::SetQuality(int level)

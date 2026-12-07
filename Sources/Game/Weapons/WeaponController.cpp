@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include "WeaponController.h"
 
+#include "Camera/CameraMath.h"
 #include "Camera/SlowMotion.h"
 #include "Physics/PhysicsUtils.h"
 #include "Effects/EffectPool.h"
@@ -260,7 +261,6 @@ void WeaponController::ClearProjectiles()
 
     mBlastSlow = 0.0f;
     SlowMotion::Set("blast", 1.0f);
-    SlowMotion::Set("rocket", 1.0f);
     mChased = nullptr;
     mChasing = false;
     mChaseWeight = 0.0f;
@@ -343,9 +343,6 @@ String WeaponController::GetControlHint() const
     if (shot->harpoon)
         return String("pull");
 
-    if (shot->guided)
-        return String("steer");
-
     return String("split");
 }
 
@@ -407,8 +404,7 @@ Ref<Projectile> WeaponController::GetControlled() const
     return nullptr;
 }
 
-// Hands the presses to the controlled shot: a harpoon is reeled in while held, a guided shot turns to
-// the finger, a cluster shot splits on a tap. Returns false when there is nothing to control
+// Hands the presses to the controlled shot: a harpoon is reeled in while held, a cluster shot splits on a tap. Returns false when there is nothing to control
 bool WeaponController::UpdateControl()
 {
     auto area = aimArea.Get();
@@ -429,14 +425,6 @@ bool WeaponController::UpdateControl()
 
     if (shot->harpoon)
         shot->SetPulling(down);
-    else if (shot->guided)
-    {
-        Vec3F target;
-        if (down && FindTarget(target, false))
-            shot->Steer(target);
-        else
-            shot->StopSteering();
-    }
     else if (down)
         shot->RequestSplit();
 
@@ -504,8 +492,7 @@ bool WeaponController::GetCursorRay(Vec3F& origin, Vec3F& direction, bool lifted
     return true;
 }
 
-// The point a finger aims at stands a little above it, out from under the finger; a steered shot goes right to
-// the finger
+// The point a finger aims at stands a little above it, out from under the finger
 Vec2F WeaponController::GetCursor(bool lifted) const
 {
     if (demoAim && !mAiming)
@@ -524,7 +511,7 @@ bool WeaponController::FindTarget(Vec3F& target, bool lifted)
     const float reach = 30000.0f;
 
     b3QueryFilter filter = b3DefaultQueryFilter();
-    filter.maskBits = PhysicsLayers::All & ~(PhysicsLayers::Projectile | PhysicsLayers::Debris);
+    filter.maskBits = PhysicsLayers::All & ~(PhysicsLayers::Projectile | PhysicsLayers::Debris | PhysicsLayers::Wreck);
 
     b3RayResult result = b3World_CastRayClosest(o2Physics3D.GetWorldId(), PhysicsUtils::ToPhysics(origin),
                                                 PhysicsUtils::VectorToPhysics(direction*reach), filter);
@@ -554,6 +541,10 @@ bool WeaponController::FindTarget(Vec3F& target, bool lifted)
 Vec3F WeaponController::SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime)
 {
     float gravity = Math::Abs(o2Config.physics3D.gravity.z)*PhysicsUtils::Scale();
+
+    // Without gravity there is no arc to solve: 0/0 would launch the shot with a NaN velocity
+    if (gravity < 1e-3f)
+        return SolveStraight(from, to, speed, flightTime);
 
     Vec3F delta = to - from;
     float distance = Math::Max(1.0f, std::sqrt(delta.x*delta.x + delta.y*delta.y));
@@ -995,9 +986,23 @@ void WeaponController::UpdateWaves(float dt)
     }
 }
 
-// A steered shot that asks for it takes the camera along: it flies behind and above it looking ahead, eased in
-// real time while the game is slowed down; after the shot is over the camera watches the place a moment, then
-// flies back to its own pose. The camera's own pose is kept and given back exactly
+// The newest shot in the air that takes the camera along
+Ref<Projectile> WeaponController::GetFollowed() const
+{
+    for (int i = mShots.Count() - 1; i >= 0; i--)
+    {
+        const auto& shot = mShots[i].projectile;
+        if (shot->followCamera && shot->IsFlying())
+            return shot;
+    }
+
+    return nullptr;
+}
+
+// A shot that asks for it takes the camera along: it flies behind and above it looking ahead, on springs that smooth
+// its way; after the shot is over the camera backs off from the blast and watches it a moment, then flies back to
+// its own pose. The blends ease in and out, so the view never jerks. The camera's own pose is kept and given back
+// exactly
 void WeaponController::UpdateChase()
 {
     auto cameraActor = camera.Get();
@@ -1005,9 +1010,7 @@ void WeaponController::UpdateChase()
         return;
 
     float realDelta = SlowMotion::GetRealDelta();
-    auto followed = GetControlled();
-    if (followed && !(followed->guided && followed->followCamera))
-        followed = nullptr;
+    auto followed = GetFollowed();
 
     if (followed)
     {
@@ -1017,8 +1020,12 @@ void WeaponController::UpdateChase()
             {
                 mRestPosition = cameraActor->transform->GetPosition();
                 mRestRotation = cameraActor->transform->GetRotation();
-                mChaseEye = cameraActor->transform->GetWorldPosition();
-                mChaseLook = followed->GetPosition();
+                Vec3F eye = cameraActor->transform->GetWorldPosition();
+                Vec3F forward = cameraActor->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, -1.0f);
+                mChaseEye = eye;
+                mChaseLook = eye + forward*Math::Max((followed->GetPosition() - eye).Length(), 500.0f);
+                mChaseEyeSpeed = Vec3F();
+                mChaseLookSpeed = Vec3F();
             }
 
             mChasing = true;
@@ -1028,34 +1035,33 @@ void WeaponController::UpdateChase()
         mChaseHoldLeft = chaseHold;
         if (followed->GetVelocity().SqrLength() > 1.0f)
             mChaseCourse = followed->GetVelocity().Normalized();
-        SlowMotion::Set("rocket", followed->slowMotion);
 
         Vec3F eye, look;
         WeaponMath::ChaseView(followed->GetPosition(), followed->GetVelocity(), chaseBack, chaseUp, chaseAhead, eye, look);
-        float smooth = 1.0f - std::exp(-realDelta/Math::Max(chaseLag, 0.001f));
-        mChaseEye = Math::Lerp(mChaseEye, eye, smooth);
-        mChaseLook = Math::Lerp(mChaseLook, look, smooth);
+        CameraMath::SmoothDamp(mChaseEye, mChaseEyeSpeed, eye, chaseLag, realDelta);
+        CameraMath::SmoothDamp(mChaseLook, mChaseLookSpeed, look, chaseLag*0.7f, realDelta);
         mChaseWeight = Math::Min(1.0f, mChaseWeight + realDelta/Math::Max(chaseBlend, 0.01f));
     }
     else if (mChasing || mChaseWeight > 0.0f)
     {
         mChasing = false;
-        SlowMotion::Set("rocket", 1.0f);
 
         // The camera backs off from the blast and watches it
         if (mChaseHoldLeft > 0.0f)
         {
             mChaseHoldLeft -= realDelta;
+            Vec3F place = mChaseLook;
             if (auto last = mChased.Lock())
-                mChaseLook = Math::Lerp(mChaseLook, last->GetPosition(), Math::Min(1.0f, realDelta*4.0f));
+                place = last->GetPosition();
 
             Vec3F course = Vec3F(mChaseCourse.x, mChaseCourse.y, 0.0f);
             course = course.SqrLength() > 0.01f ? course.Normalized() : Vec3F(0.0f, 1.0f, 0.0f);
-            Vec3F watch = mChaseLook - course*watchBack + Vec3F(0.0f, 0.0f, watchUp);
-            mChaseEye = Math::Lerp(mChaseEye, watch, Math::Min(1.0f, realDelta*3.0f));
+            Vec3F watch = place - course*watchBack + Vec3F(0.0f, 0.0f, watchUp);
+            CameraMath::SmoothDamp(mChaseEye, mChaseEyeSpeed, watch, chaseLag*3.0f, realDelta);
+            CameraMath::SmoothDamp(mChaseLook, mChaseLookSpeed, place, chaseLag*2.0f, realDelta);
         }
         else
-            mChaseWeight = Math::Max(0.0f, mChaseWeight - realDelta/Math::Max(chaseBlend, 0.01f));
+            mChaseWeight = Math::Max(0.0f, mChaseWeight - realDelta/Math::Max(chaseBlend*1.4f, 0.01f));
     }
 
     if (mChaseWeight <= 0.0f)
@@ -1073,13 +1079,12 @@ void WeaponController::UpdateChase()
         restPosition = parent->transform->GetWorldPosition() + parent->transform->GetWorldRotation()*mRestPosition;
     }
 
-    // The camera looks along its -Z
-    Vec3F look = mChaseLook - mChaseEye;
-    Quat chaseRotation = look.SqrLength() > 1.0f ? Quat::LookRotation(-look, Vec3F(0.0f, 0.0f, 1.0f)) : restRotation;
+    if (auto ground = castle.Get())
+        mChaseEye.z = Math::Max(mChaseEye.z, ground->GetGroundHeight(mChaseEye.x, mChaseEye.y) + 120.0f);
 
-    float weight = mChaseWeight*mChaseWeight*(3.0f - 2.0f*mChaseWeight);
+    float weight = CameraMath::SmootherStep(mChaseWeight);
     cameraActor->transform->SetWorldPosition(Math::Lerp(restPosition, mChaseEye, weight));
-    cameraActor->transform->SetWorldRotation(Quat::Slerp(restRotation, chaseRotation, weight));
+    cameraActor->transform->SetWorldRotation(Quat::Slerp(restRotation, CameraMath::LookAt(mChaseEye, mChaseLook), weight));
     mCameraMoved = true;
     SceneLighting::MarkShadowsDirty();
 }

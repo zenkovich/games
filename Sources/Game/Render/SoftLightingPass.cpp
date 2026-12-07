@@ -54,8 +54,10 @@ SoftLightingPass::SoftLightingPass(const SoftLightingPass& other):
     flipY(other.flipY), shadowFlipY(other.shadowFlipY), debugView(other.debugView), vertexShader(other.vertexShader),
     fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
     terrainFragmentShader(other.terrainFragmentShader), groundDetail(other.groundDetail), groundFlowers(other.groundFlowers),
+    groundTexture(other.groundTexture), groundTile(other.groundTile), grassTint(other.grassTint),
+    horizonFogStart(other.horizonFogStart), horizonFogEnd(other.horizonFogEnd),
     cloudShadows(other.cloudShadows), cloudSize(other.cloudSize), cloudSpeed(other.cloudSpeed), specular(other.specular),
-    shoreFoam(other.shoreFoam)
+    shoreFoam(other.shoreFoam), scorchDarkness(other.scorchDarkness)
 {}
 
 SoftLightingPass::~SoftLightingPass()
@@ -77,7 +79,17 @@ void SoftLightingPass::EnsurePieceMaterial()
         {
             // The low quality keeps the plain ground: the details cost the most on the weakest phones
             float detail = SceneLighting::GetQuality() > 0 ? groundDetail : 0.0f;
-            mGroundParam->SetValue({ detail, groundFlowers, 0.0f, 0.0f });
+            float level = 0.0f;
+            bool water = SceneLighting::GetWater(level);
+            Vec2F start, gate, end;
+            float road = SceneLighting::GetRoad(start, gate, end);
+            RectF rect = SceneLighting::GetTextureRect(groundTexture);
+            bool textured = groundTexture && mGroundTextureBound && detail > 0.0f;
+            mGroundParam->SetValue({ detail, groundFlowers, water ? level : -1e6f, textured ? 1.0f : 0.0f,
+                                     rect.left, rect.top, rect.right, rect.bottom,
+                                     start.x, start.y, gate.x, gate.y,
+                                     end.x, end.y, road, Math::Max(groundTile, 10.0f),
+                                     grassTint.RF(), grassTint.GF(), grassTint.BF(), 0.0f });
             mTerrainMaterial->InvalidateHash();
         }
 
@@ -93,14 +105,24 @@ void SoftLightingPass::EnsurePieceMaterial()
         return;
 
     mPieceMaterial = MakeSurfaceMaterial(vertex, pieceFragmentShader, "u_burn", 2, nullptr);
-    mTerrainMaterial = MakeSurfaceMaterial(vertex, terrainFragmentShader, "u_ground", 1, &mGroundParam);
+    mTerrainMaterial = MakeSurfaceMaterial(vertex, terrainFragmentShader, "u_ground", 5, &mGroundParam, "u_groundTex");
+    if (mTerrainMaterial && groundTexture)
+    {
+        TextureRef texture = groundTexture->GetTextureSource().texture;
+        if (texture)
+        {
+            mTerrainMaterial->SetSamplerTextureOverride("u_groundTex", texture);
+            mGroundTextureBound = true;
+        }
+    }
     SceneLighting::SetPieceMaterial(mPieceMaterial);
     SceneLighting::SetTerrainMaterial(mTerrainMaterial);
     mPieceFailed = !mPieceMaterial && !mTerrainMaterial;
 }
 
 Ref<Material> SoftLightingPass::MakeSurfaceMaterial(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
-                                                    const String& param, int vectors, Ref<ShaderParamFloatVector>* made)
+                                                    const String& param, int vectors, Ref<ShaderParamFloatVector>* made,
+                                                    const String& sampler)
 {
     auto fragment = SceneLighting::CompileShader(fragmentShader, Shader::Type::Fragment);
     if (!fragment)
@@ -109,6 +131,13 @@ Ref<Material> SoftLightingPass::MakeSurfaceMaterial(const Ref<Shader>& vertex, c
     auto material = mmake<Material>();
     material->SetVertexShader(vertex);
     material->SetFragmentShader(fragment);
+    if (!sampler.IsEmpty())
+    {
+        TextureSampler textureSampler;
+        textureSampler.samplerUniformName = sampler;
+        material->AddTextureSampler(textureSampler);
+    }
+
     material->SetColorAttachmentFormats({ TextureFormat::R8G8B8A8, TextureFormat::R16G16B16A16F, TextureFormat::R16G16B16A16F });
     auto values = AddVector(material, param, vectors);
     if (made)
@@ -272,6 +301,7 @@ void SoftLightingPass::AddParams(const Ref<Material>& material)
     mGlowParam = AddVector(material, "u_glow", SceneLighting::maxGlows*3);
     mExtraParam = AddVector(material, "u_extra", 3);
     mLookParam = AddVector(material, "u_look", 2);
+    mScorchParam = AddVector(material, "u_scorch", SceneLighting::maxScorches*2);
 }
 
 // A quad over the whole target, in the space of a camera of the target's size
@@ -442,6 +472,23 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
     values.Add(0.0f);
     mExtraParam->SetValue(values);
 
+    // Scorches of the explosions: the middle and the radius, then the strength, the seed of the edge and the darkness
+    SceneLighting::Scorch scorches[SceneLighting::maxScorches];
+    int scorchesCount = SceneLighting::CollectScorches(scorches, SceneLighting::maxScorches);
+    values.Clear();
+    for (int i = 0; i < SceneLighting::maxScorches; i++)
+    {
+        bool used = i < scorchesCount;
+        AddPoint(values, used ? scorches[i].position : Vec3F());
+        values.Add(used ? scorches[i].radius : 0.0f);
+        values.Add(used ? scorches[i].strength*scorchDarkness : 0.0f);
+        values.Add(used ? scorches[i].seed : 0.0f);
+        values.Add(0.0f);
+        values.Add(0.0f);
+    }
+
+    mScorchParam->SetValue(values);
+
     values.Clear();
     values.Add(cloudShadows);
     values.Add(1.0f/Math::Max(cloudSize, 1.0f));
@@ -449,8 +496,8 @@ void SoftLightingPass::UpdateParams(RenderPassContext& context, const Ref<Materi
     values.Add(cloudSpeed.y);
     values.Add(specular);
     values.Add(SceneLighting::GetQuality() >= 1 ? shoreFoam : 0.0f);
-    values.Add(0.0f);
-    values.Add(0.0f);
+    values.Add(horizonFogStart);
+    values.Add(Math::Max(horizonFogEnd, horizonFogStart + 1.0f));
     mLookParam->SetValue(values);
 
     material->InvalidateHash();

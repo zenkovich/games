@@ -13,6 +13,7 @@ struct LightingParams
     float4 u_glow[12];
     float4 u_extra[3];
     float4 u_look[2];
+    float4 u_scorch[12];
 };
 
 struct GBuffer
@@ -65,6 +66,9 @@ static float sunShare(constant LightingParams& p, thread const GBuffer& g, float
         return 1.0;
 
     float depth = (dot(shifted, p.u_shadow[0].xyz) - p.u_shadow[0].w)*p.u_shadow[1].x - p.u_shadow[1].y;
+    if (depth > 0.995)
+        return 1.0;
+
     float looks = clamp(p.u_shadow[2].w, 1.0, 12.0);
     float turn = looks < 6.0 ? 0.4 : hash(pixel)*6.2831853;
     float lit = 0.0;
@@ -132,6 +136,36 @@ static float3 glows(constant LightingParams& p, float3 position, float3 normal)
     }
 
     return sum;
+}
+
+// How burnt the point is by the scorches of the explosions
+static float scorched(constant LightingParams& p, float3 position, float3 normal)
+{
+    float burnt = 0.0;
+    float up = smoothstep(0.35, 0.75, normal.z);
+    if (up <= 0.0)
+        return 0.0;
+
+    for (int i = 0; i < 6; i++)
+    {
+        float4 place = p.u_scorch[i*2];
+        float4 look = p.u_scorch[i*2 + 1];
+        if (place.w <= 0.0 || look.x <= 0.0)
+            continue;
+
+        float3 delta = position - place.xyz;
+        float r = length(delta.xy)/place.w;
+        if (r > 1.4 || abs(delta.z) > place.w*0.7)
+            continue;
+
+        float2 q = delta.xy/place.w;
+        float edge = noise(q*3.0 + look.y)*0.5 + noise(q*7.0 - look.y)*0.25;
+        float blot = 1.0 - smoothstep(0.35, 0.95, r + (edge - 0.37)*0.7);
+        float streaks = 0.6 + 0.4*noise(float2(atan2(q.y, q.x)*4.0 + look.y, r*2.0));
+        burnt = max(burnt, blot*mix(1.0, streaks, smoothstep(0.2, 0.7, r))*look.x);
+    }
+
+    return burnt*up;
 }
 
 static float cloudShade(constant LightingParams& p, float3 position)
@@ -251,6 +285,12 @@ fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
         }
     }
 
+    if (!water)
+    {
+        float burnt = scorched(p, position, normal);
+        base = mix(base, base*float3(0.2, 0.18, 0.16) + float3(0.025, 0.02, 0.015), burnt);
+    }
+
     float facing = dot(normal, p.u_sun[0].xyz);
     float diffuse = clamp((facing + p.u_sun[0].w)/(1.0 + p.u_sun[0].w), 0.0, 1.0);
     float sun = sunShare(p, g, position, normal, clamp(facing, 0.0, 1.0), pixel);
@@ -275,7 +315,9 @@ fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
     color += mix(float3(0.75, 0.08, 0.0), float3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
 
     float fog = clamp((distance - p.u_view[0].w)/max(p.u_view[1].w - p.u_view[0].w, 1.0), 0.0, 1.0)*p.u_misc[1].x;
-    color = mix(color, p.u_view[1].rgb, fog);
+    fog = max(fog, smoothstep(p.u_look[1].z, p.u_look[1].w, distance));
+    float3 haze = mix(p.u_view[1].rgb, p.u_view[1].rgb*float3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7);
+    color = mix(color, haze, fog);
     color = mix(color, p.u_aim[2].rgb, aimMark(p, position));
 
     int view = int(p.u_misc[0].y + 0.5);

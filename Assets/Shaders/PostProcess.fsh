@@ -11,16 +11,36 @@ uniform vec4 u_post[3]; // [0] xy - texel of the source, z - step: 0 hot parts, 
                         // [1] x - threshold, y - softness, z - saturation, w - contrast; [2] rgb - shadow tint, w - brightness
 uniform vec4 u_tint[2]; // [0] rgb - highlight tint; [1] rgb - glow tint
 uniform vec4 u_shock[2]; // Rings of explosions: xy - the middle in pixels of the frame, z - radius in pixels, w - strength
+uniform vec4 u_grade[3]; // [0] x - exposure, y - the S of the tones, z - lift of the blacks; [1] rgb - tint of the
+                         // middle tones, w - its strength; [2] rgb - color of the lifted blacks
 
 const vec3 kLuma = vec3(0.299, 0.587, 0.114);
 
-// Hot colors - fire, explosions, sparks - and the near white glow; the sky and the white walls do not
+// Only the hottest and brightest glow: fire, explosions, sparks, the glint of the sun; the lit walls, the roofs, the
+// grass and the clouds do not
 float heat(vec3 c)
 {
     float luma = dot(c, kLuma);
-    float warm = max(c.r - c.b*0.85, 0.0)*luma*2.2;
-    float white = max(luma - 0.94, 0.0)*5.0;
-    return warm + white;
+    float warm = max(c.r - c.b, 0.0)*smoothstep(0.8, 0.97, luma)*2.2;
+    float white = smoothstep(0.965, 1.0, min(min(c.r, c.g), c.b));
+    return warm + white*0.5;
+}
+
+// The grading of a film: a soft S of the tones with a gentle shoulder, the colors a little faded, cool shadows and
+// warm lights, lifted blacks
+vec3 grade(vec3 color)
+{
+    color *= u_grade[0].x;
+    vec3 x = clamp(color, 0.0, 1.0);
+    vec3 s = x*x*(3.0 - 2.0*x);
+    vec3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
+    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), u_grade[0].y);
+    float luma = dot(x, kLuma);
+    x = mix(vec3(luma), x, u_post[1].z);
+    x = (x - 0.5)*u_post[1].w + 0.5 + u_post[2].w;
+    x *= mix(u_post[2].rgb, u_tint[0].rgb, smoothstep(0.05, 0.85, luma));
+    x = mix(x, x*u_grade[1].rgb, u_grade[1].w);
+    return x*(1.0 - u_grade[0].z) + u_grade[2].rgb*u_grade[0].z;
 }
 
 void main()
@@ -81,10 +101,5 @@ void main()
         return;
     }
 
-    vec3 color = scene + glow*u_post[0].w;
-    float luma = dot(color, kLuma);
-    color = mix(vec3(luma), color, u_post[1].z);
-    color = (color - 0.5)*u_post[1].w + 0.5 + u_post[2].w;
-    color *= mix(u_post[2].rgb, u_tint[0].rgb, smoothstep(0.1, 0.9, luma));
-    gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+    gl_FragColor = vec4(clamp(grade(scene + glow*u_post[0].w), 0.0, 1.0), 1.0);
 }

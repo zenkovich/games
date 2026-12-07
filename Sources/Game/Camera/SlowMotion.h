@@ -4,8 +4,8 @@
 
 using namespace o2;
 
-// Slows the whole game down - the scene updates, the physics, the effects - while the real time goes on: the rocket
-// steered by the finger and the camera showing a collapse ask for it. Several requests may stand at once under their
+// Slows the whole game down - the scene updates, the physics, the effects - while the real time goes on: the camera
+// showing a collapse and the blast of a big bomb ask for it. Several requests may stand at once under their
 // keys, the slowest wins; the speed eases to the target. The engine has no time scale, so the frame delta is forced
 // and the fixed steps are made shorter to keep the physics smooth
 namespace SlowMotion
@@ -27,4 +27,7 @@ namespace SlowMotion
 
     // Applies the requests after the real seconds have passed
     void Step(float realDelta);
+
+    // Makes every frame last the real seconds instead of the clock's, 0 gives the clock back: for the tests
+    void SetFixedDelta(float realDelta);
 }

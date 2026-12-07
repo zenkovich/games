@@ -6,6 +6,7 @@
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2libs/o2libs.h"
+#include "Debug/ScenarioPlayer.h"
 #include "o2/Scripts/ScriptEngine.h"
 
 #ifdef __EMSCRIPTEN__
@@ -34,6 +35,8 @@ void GameApplication::OnStarted()
 
 	// The battle scene: the same one the editor opens
 	o2Scene.Load(o2Assets.GetBuiltAssetsPath() + mScenePath);
+
+	ScenarioPlayer::Start();
 }
 
 const String& GameApplication::GetScenePath() const
@@ -49,6 +52,8 @@ void GameApplication::Restart()
 
 void GameApplication::OnUpdate(float dt)
 {
+	ScenarioPlayer::Update(dt);
+
 	o2Application.windowCaption = String("Castle Crush") +
 		"; FPS: " + (String)((int)o2Time.GetFPS());
 }

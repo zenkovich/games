@@ -4,9 +4,11 @@
 
 #include <map>
 
-// Procedural castle generator. A level is a row of barriers - a house, a tower, a palisade, a wall, a
-// fort or a castle, and later a factory, a water tower, a hangar, an office or a skyscraper - each built on
-// a grid of units (one unit is half a brick) and placed one behind another, the castle itself the last.
+// Procedural castle generator. A level is a site of structures - houses, towers, palisades, walls, forts and
+// keeps, and later factories, water towers, hangars, offices and skyscrapers - each built on a grid of units (one
+// unit is half a brick). The structures of a site are placed by their roles, in depth from the player: the outer
+// line with its gate and flanking towers, watchtowers inside, rows of buildings round the yard, an inner wall and
+// the main building at the back; walls round the sides frame it. Without roles they stand one behind another.
 // Masonry is laid course by course with broken joints and relief, timber frames stand inside and are tied to
 // the masonry, beams are made of two halves that bend before they snap, roofs are rafters with tile sheets
 // on them, windows get glass, gates get iron, powder barrels stand around. Steel members are chains of
@@ -23,6 +25,14 @@ public:
     };
 
     enum class Layout { House, Tower, Palisade, Wall, Fort, Keep, Office, Skyscraper, Factory, WaterTower, Hangar, Bridge };
+
+    // Where a structure stands on the site. Front: outposts before the outer line; Outer: the outer line across the
+    // site, split by a Gate in its middle; Flank: towers at its ends, in pairs; Watch: towers inside its corners;
+    // Row: buildings in rows on both sides of the road to the main building; Aside: buildings along the inner sides
+    // facing the yard; Inner and InnerFlank: the inner line before the main building; Main: the main building at the
+    // back; Enclosure: walls that only frame the site, the left, the right and the back one
+    enum class Role { Free, Front, Outer, Gate, Flank, Watch, Row, Aside, Inner, InnerFlank, Main, Enclosure };
+    static const int rolesCount = 12;
     enum class Top { Battlements, Overhang, Cone, Pyramid, Gable, Flat, Sawtooth };
 
     struct StagePlan
@@ -49,6 +59,8 @@ public:
         float  shift = 0.0f;    // Units the barrier stands aside of the line of fire
         float  front = 0.0f;    // Units along the line of fire its front stands at, below zero towards the battery
         bool   placed = false;  // The front is given; otherwise the barrier stands its gap before the next one
+        int    stage = -1;      // Stage of play the structure is taken in; -1 - its own, by its order
+        Role   role = Role::Free;
     };
 
     static const int archetypesCount = 5;
@@ -58,6 +70,9 @@ public:
 
     // The plan of a level when the game gives none: barriers get more and harder with the level
     static Vector<StagePlan> DefaultPlan(int level, int seed);
+
+    // Returns the role by its name in a plan, Free for an unknown one
+    static Role RoleByName(const String& name);
 
 private:
     // A hole in a face of a tower or a wall, in absolute units along the face and courses from its base
@@ -114,6 +129,20 @@ private:
         Vec3F to;
     };
 
+    // What a structure took of the blueprint and where it stands, units
+    struct Built
+    {
+        int   firstPiece = 0, lastPiece = 0;
+        int   firstJoint = 0, lastJoint = 0;
+        int   firstFlag = 0, lastFlag = 0;
+        Vec3F min, max;
+        Vec3F zoneMin, zoneMax;
+        bool  across = false;
+
+        float Width() const { return zoneMax.x - zoneMin.x; }
+        float Depth() const { return max.y - min.y; }
+    };
+
 private:
     UInt     mRandomState = 1;
     Settings mSettings;
@@ -122,6 +151,7 @@ private:
     CastleBlueprint* mOut = nullptr;
 
     int   mStage = 0;
+    int   mTwinOf = -1;  // Structure whose random stream this one repeats
     int   mStageBricks = 0;
     int   mWidth = 16;
     float mHeightScale = 1.0f;
@@ -232,11 +262,21 @@ private:
     void PlaceStage(int index, int firstPiece, int firstJoint, int firstFlag, float backY);
     int  MarkFixed(int firstPiece);
 
+    void BuildSite(int seed, Vector<StagePlan>& plans);
+    Built BuildPart(int seed, int index, const StagePlan& plan, int twinOf = -1);
+    void Measure(Built& built) const;
+    void Turn(Built& built, int quarters);
+    void Move(Built& built, const Vec3F& offset);
+    void PlaceAt(Built& built, float centerX, float frontY, float rise);
+    void AssignStages(const Vector<StagePlan>& plans);
+
     void Finish();
 };
 // --- META ---
 
 PRE_ENUM_META(CastleArchitect::Layout);
+
+PRE_ENUM_META(CastleArchitect::Role);
 
 PRE_ENUM_META(CastleArchitect::Top);
 // --- END META ---

@@ -1,7 +1,6 @@
 #include "o2/stdafx.h"
 #include "Projectile.h"
 
-#include "Camera/SlowMotion.h"
 #include "Effects/EffectPool.h"
 #include "Physics/PhysicsUtils.h"
 #include "Render/SceneLighting.h"
@@ -142,8 +141,7 @@ void Projectile::Launch(const Ref<Castle>& castle, const Vec3F& velocity)
     mTeeth.clear();
     mReleased = false;
     mSplashed = false;
-    mFuelLeft = guided ? fuel : 0.0f;
-    mSteering = false;
+    mFuelLeft = powered ? fuel : 0.0f;
     mSplitWanted = false;
     mSplit = false;
     mFalling = 0.0f;
@@ -187,13 +185,15 @@ bool Projectile::IsControllable() const
     if (harpoon)
         return mStuck && mRopeLeft > 0.0f && !mReleased;
 
-    if (guided)
-        return mFlying && !mHit && mFuelLeft > 0.0f;
-
     if (clusterCount > 0)
         return mFlying && !mHit && !mSplit;
 
     return false;
+}
+
+bool Projectile::IsFlying() const
+{
+    return (mFlying || mPending) && !mHit && !mDead;
 }
 
 bool Projectile::IsHooked() const
@@ -256,17 +256,6 @@ void Projectile::SetPulling(bool pulling)
 bool Projectile::IsPulling() const
 {
     return mPulling;
-}
-
-void Projectile::Steer(const Vec3F& target)
-{
-    mSteering = true;
-    mSteerTarget = target;
-}
-
-void Projectile::StopSteering()
-{
-    mSteering = false;
 }
 
 void Projectile::SetChainPartner(const Ref<Projectile>& partner, bool leader)
@@ -361,8 +350,8 @@ void Projectile::OnUpdate(float dt)
                                   PhysicsLayers::All & ~(PhysicsLayers::Debris | PhysicsLayers::Projectile), true);
         b3Body_SetBullet(id, true);
         b3Body_SetLinearVelocity(id, PhysicsUtils::VectorToPhysics(mVelocity));
-        b3Body_SetGravityScale(id, guided ? 0.0f : gravity);
-        body->SetIsFixedRotation(keepHeading || guided);
+        b3Body_SetGravityScale(id, powered ? 0.0f : gravity);
+        body->SetIsFixedRotation(keepHeading || powered);
 
         Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, spin);
         b3Body_SetAngularVelocity(id, b3Vec3{ spinVelocity.x, spinVelocity.y, spinVelocity.z });
@@ -385,8 +374,8 @@ void Projectile::OnUpdate(float dt)
 
         mVelocity = PhysicsUtils::VectorToWorld(b3Body_GetLinearVelocity(body->GetBodyId()));
 
-        if (guided)
-            UpdateGuidance(dt);
+        if (powered)
+            UpdateEngine(dt);
         else if (faceCourse && !mHit)
             FaceVelocity();
     }
@@ -412,9 +401,9 @@ void Projectile::OnFixedUpdate(float dt)
         CutWithChain();
 }
 
-// The engine keeps up the speed and turns the shot towards the point under the finger. In the slow motion it
-// turns faster for its speed, so the finger keeps up with it
-void Projectile::UpdateGuidance(float dt)
+// The engine keeps the shot on its launch course at a steady speed; a hit or the end of the fuel gives it to the
+// gravity
+void Projectile::UpdateEngine(float dt)
 {
     auto body = DynamicCast<RigidBody3D>(GetActor());
     b3BodyId id = body->GetBodyId();
@@ -433,28 +422,6 @@ void Projectile::UpdateGuidance(float dt)
     Vec3F direction = mVelocity.Normalized();
     if (direction.SqrLength() < 0.5f)
         direction = Vec3F(0.0f, 1.0f, 0.0f);
-
-    float boost = 1.0f;
-    if (slowMotion < 0.999f)
-        boost = Math::Lerp(1.0f, slowTurn, Math::Clamp01((1.0f - SlowMotion::GetScale())/(1.0f - slowMotion)));
-
-    // Turns at a steady rate around the axis to the target, however far round it is
-    if (mSteering)
-    {
-        Vec3F wanted = (mSteerTarget - GetPosition()).Normalized();
-        float angle = std::acos(Math::Clamp(direction.Dot(wanted), -1.0f, 1.0f));
-        float turn = Math::Min(angle, turnRate*boost*dt);
-
-        Vec3F axis = direction.Cross(wanted);
-        if (axis.SqrLength() < 0.000001f)
-            axis = direction.Cross(Vec3F(0.0f, 0.0f, 1.0f));
-
-        if (turn > 0.0001f && axis.SqrLength() > 0.000001f)
-        {
-            axis = axis.Normalized();
-            direction = (direction*std::cos(turn) + axis.Cross(direction)*std::sin(turn)).Normalized();
-        }
-    }
 
     mVelocity = direction*thrust;
     b3Body_SetLinearVelocity(id, PhysicsUtils::VectorToPhysics(mVelocity));
@@ -693,6 +660,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
         EffectPool::Play(explosionEffect, point);
         float flash = shockwaveRadius > 0.0f ? 4.0f : 2.6f;
         SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, 60.0f), explosionRadius*flash, Color4(255, 176, 90, 255), 1.7f, 0.45f);
+        SceneLighting::AddScorch(point, explosionRadius*0.85f);
         mExploded = true;
         Remove();
         return;
@@ -1027,6 +995,7 @@ void Projectile::Detonate()
 
     EffectPool::Play(explosionEffect, point);
     SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, 60.0f), explosionRadius*2.6f, Color4(255, 176, 90, 255), 1.7f, 0.45f);
+    SceneLighting::AddScorch(point, explosionRadius*0.85f);
     mExploded = true;
     Remove();
 }

@@ -4,6 +4,7 @@ struct PostParams
     float4 u_post[3];
     float4 u_tint[2];
     float4 u_shock[2];
+    float4 u_grade[3];
 };
 
 constant float3 kLuma = float3(0.299, 0.587, 0.114);
@@ -11,9 +12,24 @@ constant float3 kLuma = float3(0.299, 0.587, 0.114);
 static float heat(float3 c)
 {
     float luma = dot(c, kLuma);
-    float warm = max(c.r - c.b*0.85, 0.0)*luma*2.2;
-    float white = max(luma - 0.94, 0.0)*5.0;
-    return warm + white;
+    float warm = max(c.r - c.b, 0.0)*smoothstep(0.8, 0.97, luma)*2.2;
+    float white = smoothstep(0.965, 1.0, min(min(c.r, c.g), c.b));
+    return warm + white*0.5;
+}
+
+static float3 grade(constant PostParams& p, float3 color)
+{
+    color *= p.u_grade[0].x;
+    float3 x = clamp(color, 0.0, 1.0);
+    float3 s = x*x*(3.0 - 2.0*x);
+    float3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
+    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), p.u_grade[0].y);
+    float luma = dot(x, kLuma);
+    x = mix(float3(luma), x, p.u_post[1].z);
+    x = (x - 0.5)*p.u_post[1].w + 0.5 + p.u_post[2].w;
+    x *= mix(p.u_post[2].rgb, p.u_tint[0].rgb, smoothstep(0.05, 0.85, luma));
+    x = mix(x, x*p.u_grade[1].rgb, p.u_grade[1].w);
+    return x*(1.0 - p.u_grade[0].z) + p.u_grade[2].rgb*p.u_grade[0].z;
 }
 
 fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
@@ -74,10 +90,5 @@ fragment float4 fragmentShader(O2RasterizerData input [[stage_in]],
     if (p.u_post[0].w < 0.0)
         return float4(glow*-p.u_post[0].w, 1.0);
 
-    float3 color = scene + glow*p.u_post[0].w;
-    float luma = dot(color, kLuma);
-    color = mix(float3(luma), color, p.u_post[1].z);
-    color = (color - 0.5)*p.u_post[1].w + 0.5 + p.u_post[2].w;
-    color *= mix(p.u_post[2].rgb, p.u_tint[0].rgb, smoothstep(0.1, 0.9, luma));
-    return float4(clamp(color, 0.0, 1.0), 1.0);
+    return float4(clamp(grade(p, scene + glow*p.u_post[0].w), 0.0, 1.0), 1.0);
 }

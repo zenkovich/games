@@ -338,11 +338,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         PROPERTIES MACOSX_PACKAGE_LOCATION Resources
     )
 
-    # Copy built assets into the app bundle
+    # Copy built assets into the app bundle; the engine reads the project settings (3D gravity and scale) next to them
     add_custom_command(TARGET Game POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/BuiltAssets/iOS"
             "$<TARGET_BUNDLE_CONTENT_DIR:Game>"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "${CMAKE_CURRENT_SOURCE_DIR}/ProjectSettings.json"
+            "$<TARGET_BUNDLE_CONTENT_DIR:Game>/ProjectSettings.json"
     )
 elseif (EMSCRIPTEN)
     target_sources(Game PRIVATE "Platforms/WebAssembly/main.cpp")
