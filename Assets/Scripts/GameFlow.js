@@ -47,7 +47,7 @@ GameFlow = class GameFlow extends o2.Component
         this.maxDistance = 3200;
         this.overviewBack = 2050;    // How far before the middle of the settlement the battery looks over it from: its middle comes to the middle of the view from above
         this.overviewFit = 1100;     // A settlement wider than this sends the battery farther back ...
-        this.overviewWidth = 1.2;    // ... by this much of its extra width
+        this.overviewWidth = 1.7;    // ... by this much of its extra width
         this.overviewView = "high";  // State of the camera pivot while the battery looks over the settlement
         this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
 
