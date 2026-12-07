@@ -1,8 +1,10 @@
-// Rules and flow of the game: the menu with the castles, the arsenal and the test ground; a level flies the camera in,
-// frames the plot in play, watches the destruction, the ammo and the chests, shows the big moments in slow motion,
-// blows a taken plot up and moves the battery on to the next one, decides the win or the defeat, pays coins, sells
-// extra shots after a defeat, offers upgrades and new weapons, keeps the progress, the weapons bought and their
-// upgrades; the pause, the quality and the cheats panel
+// Rules and flow of the game: the menu with the castles, the arsenal and the test ground. A level is a settlement:
+// a few buildings on one field, all of them targets at once. The battery looks over the whole of it, the player
+// picks a building by its mark and the battery drives up to it; a building knocked down enough is taken and blown
+// up. The flow watches the destruction, the ammo and the chests, shows the big moments in slow motion, decides the
+// win or the defeat by the share of the settlement taken, pays coins, sells extra shots after a defeat, offers
+// upgrades and new weapons, keeps the progress, the weapons bought and their upgrades; the pause, the quality and
+// the cheats panel
 GameFlow = class GameFlow extends o2.Component
 {
     constructor()
@@ -27,13 +29,11 @@ GameFlow = class GameFlow extends o2.Component
         this.winShare = 0.55;        // Destroyed share of the castle that wins the level and gives a star, when the config has none
         this.twoStarsShare = 0.75;
         this.threeStarsShare = 0.92;
-        this.stageGoal = 0.4;        // Destroyed share of a plot that opens the way to the next one, when the config has none
+        this.stageGoal = 0.4;        // Destroyed share of a building that takes it, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.winDelay = 1.2;         // Seconds the full destruction is shown before the result window
-        this.stageDelay = 1.0;       // Seconds at least a taken plot is shown before the battery moves on; its demolition may take longer
-        this.aheadCheck = 0.5;       // Seconds between the looks at the plots further on
-        this.aheadStep = 0.05;       // Share of a plot further on knocked down that is told about
-        this.moveTime = 1.4;         // Seconds the battery travels to the next barrier
+        this.returnDelay = 0.8;      // Seconds after the blast of a taken target the battery goes back to look over the settlement
+        this.moveTime = 1.4;         // Seconds the battery travels to a building
         this.chargesWait = 6.0;      // Seconds the stuck charges wait for the detonation once the ammo is out
         this.lostShotWait = 3.5;     // Seconds after the last shot the shots still in the air stop being waited for
         this.cheatHold = 0.7;        // Seconds of a press on the corner that open the cheats
@@ -45,7 +45,10 @@ GameFlow = class GameFlow extends o2.Component
         this.topViewAngle = 27;      // Angle above the horizon the barrier top may reach, degrees
         this.minDistance = 1500;     // Closest the camera comes to the barrier front
         this.maxDistance = 3200;
-        this.stageAdvance = 0.65;    // The battery moves at least this share of the way between the fronts of two barriers
+        this.overviewBack = 2050;    // How far before the middle of the settlement the battery looks over it from: its middle comes to the middle of the view from above
+        this.overviewFit = 1100;     // A settlement wider than this sends the battery farther back ...
+        this.overviewWidth = 1.2;    // ... by this much of its extra width
+        this.overviewView = "high";  // State of the camera pivot while the battery looks over the settlement
         this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
 
         // States of the camera pivot per weapon: high over the battery for the lobbing ones, close for the harpoon
@@ -81,7 +84,8 @@ GameFlow = class GameFlow extends o2.Component
             steer: "Веди пальцем — ракета летит следом",
             split: "Тапни — снаряд разлетится",
             charges: "Заряды прилипли — жми «Взорвать»",
-            orbit: "Два пальца — осмотреть замок"
+            orbit: "Два пальца — осмотреть замок",
+            choose: "Стреляй отсюда или тапни метку — батарея подъедет"
         };
 
         this.names = { cannon: "Пушка", ballista: "Баллиста", catapult: "Катапульта", mortar: "Мортира", grapeshot: "Картечь",
@@ -111,8 +115,10 @@ GameFlow = class GameFlow extends o2.Component
         this._config = null;
         this._level = 1;
         this._seedShift = 0;
-        this._stage = 0;
-        this._stageWait = 0;
+        this._target = -1;           // Building the battery stands at, -1 while it looks over the settlement
+        this._taken = [];
+        this._progress = 0;
+        this._returnTimer = -1;
         this._stars = [0.55, 0.75, 0.92];
         this._goal = 0.4;
         this._state = "menu";
@@ -140,8 +146,6 @@ GameFlow = class GameFlow extends o2.Component
         this._frameCount = 0;
         this._rig = null;
         this._rumbleTimer = 0;
-        this._aheadShown = {};
-        this._aheadTimer = 0;
         this._cannonShots = 5;
         this._hardLevel = false;
         this._offerRows = [];
@@ -253,15 +257,6 @@ GameFlow = class GameFlow extends o2.Component
             return;
         }
 
-        if (this._state == "stage")
-        {
-            this._timer += dt;
-            if (this._timer >= this._stageWait)
-                this.MoveToStage(this._stage + 1);
-
-            return;
-        }
-
         if (this._state == "moving")
         {
             this.UpdateMove(realDt);
@@ -275,13 +270,11 @@ GameFlow = class GameFlow extends o2.Component
         this.PlayRules(dt);
     }
 
-    // The battle: an empty weapon hands over, a fallen barrier opens the way, the stars and the end of the shots decide
+    // The battle: an empty weapon hands over, a building knocked down enough is taken, the stars and the end of the
+    // shots decide
     PlayRules(dt)
     {
         const count = this._weapons.GetWeaponsCount();
-        const stages = this._castle.GetStagesCount();
-        const last = this._stage >= stages - 1;
-        const share = this.StageShare();
         const armed = this._weapons.GetArmedCharges();
 
         const selected = this._weapons.GetSelectedWeapon();
@@ -297,25 +290,13 @@ GameFlow = class GameFlow extends o2.Component
             }
         }
 
-        this.UpdateAhead(dt);
-
         // A shot the camera follows keeps the camera: the shows wait for it
         const controlled = String(this._weapons.GetControlHint()) != "" || this._weapons.IsFollowingShot();
 
-        if (!last)
-        {
-            if (share >= this._goal && !controlled)
-            {
-                this._hud.ShowToast("Участок взят!");
-                this.PlayShow("Строение рушится", () => this.DemolishStage());
-                if (this._state == "play")
-                    this.DemolishStage();
-            }
+        this.UpdateBuildings(dt, controlled);
+        const share = this._progress;
 
-            return;
-        }
-
-        // Every star reached on the last barrier is shown in slow motion, once
+        // Every star but the last is shown in slow motion, once
         const stars = this._hud.CountStars(share, this._stars);
         if (stars > this._shownStars)
         {
@@ -323,7 +304,7 @@ GameFlow = class GameFlow extends o2.Component
             if (stars < 3 && !controlled && this._showTimer > this.showGap)
             {
                 this._hud.ShowToast(["", "Первая звезда!", "Вторая звезда!"][stars]);
-                this.PlayShow(stars == 1 ? "Замок трещит" : "Замок рушится");
+                this.PlayShow(stars == 1 ? "Поселение трещит" : "Поселение рушится");
                 return;
             }
         }
@@ -339,7 +320,7 @@ GameFlow = class GameFlow extends o2.Component
                 this._weapons.DetonateCharges();
         }
 
-        if (share >= this._stars[2])
+        if (share >= this._stars[2] || this.LeftCount() == 0)
         {
             this._timer += dt;
             if (this._timer >= this.winDelay && !controlled)
@@ -361,6 +342,86 @@ GameFlow = class GameFlow extends o2.Component
         this._emptyTimer = empty && armed == 0 ? this._emptyTimer + dt : 0;
     }
 
+    // Destroyed share of the building, what the shots knocked down of it from any place
+    BuildingShare(index)
+    {
+        return this._castle.GetStageDestruction(index);
+    }
+
+    LeftCount()
+    {
+        return this._taken.filter((t) => !t).length;
+    }
+
+    // A building knocked down to the goal is taken and blown up; the share of the settlement taken counts a taken
+    // building whole and the rest by their way to the goal. A taken target sends the battery back to look over the rest
+    UpdateBuildings(dt, controlled)
+    {
+        const count = this._taken.length;
+        let sum = 0;
+        for (let i = 0; i < count; i++)
+        {
+            const reached = Math.min(1, this.BuildingShare(i)/Math.max(0.05, this._goal));
+            if (!this._taken[i] && reached >= 1 && !controlled)
+                this.TakeBuilding(i);
+
+            sum += this._taken[i] ? 1 : Math.min(0.99, reached);
+        }
+
+        this._progress = count > 0 ? sum/count : 0;
+
+        if (this._returnTimer >= 0)
+        {
+            this._returnTimer -= dt;
+            if (this._returnTimer < 0 && this.LeftCount() > 0 && this._state == "play")
+                this.ChooseTarget(-1);
+        }
+    }
+
+    TakeBuilding(index)
+    {
+        this._taken[index] = true;
+        const left = this.LeftCount();
+        const total = this._taken.length;
+        const wait = this._castle.DemolishStage(index);
+        this._hud.ShowToast(left > 0 ? "Постройка взята! " + (total - left) + " из " + total : "Поселение взято!");
+        if (index == this._target && left > 0 && total > 1)
+            this._returnTimer = wait + this.returnDelay;
+    }
+
+    // The marks over the buildings not taken: where they are seen, how far each is knocked down, which one the battery
+    // stands at; they show while the battle goes on and there is a choice
+    UpdateTargets()
+    {
+        const count = this._taken.length;
+        const marks = [];
+        const shown = this._state == "play" && count > 1 && !(this._director && this._director.IsShowPlaying());
+        for (let i = 0; i < count; i++)
+        {
+            if (!shown || this._taken[i])
+            {
+                marks.push(null);
+                continue;
+            }
+
+            const x = this._castle.GetStageCenterX(i);
+            const y = (this._castle.GetStageFront(i) + this._castle.GetStageBack(i))*0.5;
+            const z = this._castle.GetStageBase(i) + this._castle.GetStageHeight(i);
+            let view = null;
+            try { view = JSON.parse(String(this._castle.ProjectToView(x, y, z))); } catch (error) { view = null; }
+            if (!view || view.depth <= 0)
+            {
+                marks.push(null);
+                continue;
+            }
+
+            marks.push({ x: view.x, y: view.y, current: i == this._target,
+                         percent: Math.floor(Math.min(1, this.BuildingShare(i)/Math.max(0.05, this._goal))*100) });
+        }
+
+        this._hud.SetTargets(marks);
+    }
+
     UpdateHud()
     {
         const count = this._weapons.GetWeaponsCount();
@@ -368,22 +429,19 @@ GameFlow = class GameFlow extends o2.Component
         for (let i = 0; i < count; i++)
             ammo.push(this._weapons.GetAmmo(i));
 
-        const stages = this._castle.GetStagesCount();
-        const last = this._stage >= stages - 1;
-        const share = this.StageShare();
-        if (last)
-            this._hud.SetProgress(share, this._stars);
-        else
-            this._hud.SetProgress(Math.min(1, share/this._goal), [1.01, 1.01, 1.01]);
-
+        const share = this._progress;
+        this._hud.SetProgress(share, this._stars);
+        this._hud.SetBuildings(this._taken, this._target);
         this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless || this._mode == "test");
+        this.UpdateTargets();
 
         const playing = this._state == "play";
         const armed = this._weapons.GetArmedCharges();
         const control = String(this._weapons.GetControlHint());
         this._hud.SetAction("detonate", armed > 0 && playing);
         this._hud.SetAction("release", this._weapons.IsHookActive() && playing);
-        this._hud.SetAction("finish", playing && last && share >= this._stars[0] && share < this._stars[2]);
+        this._hud.SetAction("finish", playing && share >= this._stars[0] && share < this._stars[2]);
+        this._hud.SetAction("overview", playing && this._target >= 0 && this.LeftCount() > 1);
         this.UpdateHint(armed, control);
         this.UpdateInput();
     }
@@ -400,7 +458,8 @@ GameFlow = class GameFlow extends o2.Component
         else if (armed > 0)
             hint = this.hints.charges;
         else if (this._state == "play" && this._weapons.GetShotsFired() == 0 && this._mode == "campaign")
-            hint = this._level == 1 ? this.hints.start : (this._level == 2 ? this.hints.orbit : "");
+            hint = this._level == 1 ? this.hints.start : (this._target < 0 && this._taken.length > 1 ? this.hints.choose :
+                   (this._level == 2 ? this.hints.orbit : ""));
 
         if (hint != this._hud.GetHint())
             this._hud.SetHint(hint);
@@ -430,15 +489,16 @@ GameFlow = class GameFlow extends o2.Component
         }
     }
 
-    // The camera turns to the view of the weapon in hands
+    // The camera turns to the view of the weapon in hands; it looks over the settlement from above
     UpdateView()
     {
         const selected = this._weapons.GetSelectedWeapon();
-        if (selected == this._lastSelected || !this._viewAnimation)
+        if (!this._viewAnimation)
             return;
 
+        const overview = this._target < 0 && this._taken.length > 1;
+        const view = overview ? this.overviewView : (this.weaponViews[this._titles[selected]] || this.defaultView);
         this._lastSelected = selected;
-        const view = this.weaponViews[this._titles[selected]] || this.defaultView;
         if (view == this._viewName)
             return;
 
@@ -498,18 +558,23 @@ GameFlow = class GameFlow extends o2.Component
         this.ArmBattery();
 
         this._weapons.ClearProjectiles();
-        this._stage = 0;
-        this._aheadShown = {};
-        this._aheadTimer = 0;
+        const buildings = this._castle.GetStagesCount();
+        this._taken = [];
+        for (let i = 0; i < buildings; i++)
+            this._taken.push(false);
+
+        this._progress = 0;
+        this._returnTimer = -1;
+        this._target = buildings > 1 ? -1 : 0;
         this._castle.SetFocusStage(0);
-        this.FrameStage(0, true);
+        this.FrameTarget(this._target, true);
 
         this._hud.HideResult();
         this._hud.ShowBattle(true);
         this._hud.SetHint("");
         const name = entry && entry.level.name ? " · " + entry.level.name : "";
         this._hud.SetLevel(this._mode == "test" ? "Полигон" + name : "Уровень " + this._level + name);
-        this._hud.SetStage(0, this._castle.GetStagesCount());
+        this._hud.SetBuildings(this._taken, this._target);
         this._hud.SetCoins(this.LoadProgress().coins || 0, true);
 
         this._shownStars = 0;
@@ -534,7 +599,7 @@ GameFlow = class GameFlow extends o2.Component
         this._timer = 0;
         const count = this._castle.GetStagesCount();
         const title = this._mode == "test" ? "Полигон" : (this._hardLevel ? "Крепкий орешек!" : "Уровень " + this._level);
-        this._hud.ShowBanner(count > 1 ? title + " · участков: " + count : title);
+        this._hud.ShowBanner(count > 1 ? title + " · построек: " + count : title);
     }
 
     // Gives the battery the cannon with the shots of the level and every weapon bought with its own shots, all with
@@ -592,55 +657,21 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.LayoutWeapons(available);
     }
 
-    // Destroyed share of the plot in play, with what the shots knocked down of it while it waited its turn
-    StageShare()
+    // The battery drives up to the building, or back to look over the settlement for -1; the camera goes with it
+    ChooseTarget(index)
     {
-        return this._castle.GetStageDestruction(this._stage);
-    }
-
-    // Hits on the plots further on count for them: a toast tells how much of one is down already
-    UpdateAhead(dt)
-    {
-        this._aheadTimer += dt;
-        if (this._aheadTimer < this.aheadCheck)
+        if (this._state != "play" || index == this._target || (index >= 0 && this._taken[index]))
             return;
 
-        this._aheadTimer = 0;
-        const count = this._castle.GetStagesCount();
-        for (let i = this._stage + 1; i < count; i++)
-        {
-            const share = this._castle.GetStageDestruction(i);
-            if (share - (this._aheadShown[i] || 0) < this.aheadStep)
-                continue;
-
-            this._aheadShown[i] = share;
-            this._hud.ShowToast("Участок " + (i + 1) + ": уже " + Math.floor(share*100) + "%");
-        }
-    }
-
-    // The taken plot is blown up and its pieces vanish; the battery moves on when they are gone
-    DemolishStage()
-    {
-        this._stageWait = Math.max(this.stageDelay, this._castle.DemolishStage(this._stage));
-        this._state = "stage";
-        this._timer = 0;
-        this.UpdateInput();
-    }
-
-    // The battery travels over the ruins to the next plot; the camera goes with it
-    MoveToStage(stage)
-    {
         const from = { x: this._playerPos.x, y: this._playerPos.y, z: this._playerPos.z };
+        this._target = index;
+        this._returnTimer = -1;
         this._weapons.ClearProjectiles();
-        this._stage = stage;
-        this._castle.ClearStagesBefore(stage);
-        this._castle.SetFocusStage(stage);
-        const to = this.FrameStage(stage, false);
+        const to = this.FrameTarget(index, false);
         this._move = { from: from, to: to, time: 0 };
         this._state = "moving";
-        this._hud.SetStage(stage, this._castle.GetStagesCount());
-        this._hud.ShowBanner("Участок " + (stage + 1) + " из " + this._castle.GetStagesCount());
-        this._shownStars = 0;
+        this._hud.SetTargets([]);
+        this.UpdateInput();
     }
 
     UpdateMove(realDt)
@@ -663,7 +694,7 @@ GameFlow = class GameFlow extends o2.Component
         }
     }
 
-    // Plays the show of the plot in play: the camera flies around it in slow motion with the cinema bars; after()
+    // Plays the show of the target, or of the settlement: the camera flies around it in slow motion with the cinema bars; after()
     // goes on when it ends
     PlayShow(caption, after)
     {
@@ -675,11 +706,8 @@ GameFlow = class GameFlow extends o2.Component
             return;
         }
 
-        const stage = this._stage;
-        const x = this._castle.GetStageCenterX(stage);
-        const y = (this._castle.GetStageFront(stage) + this._castle.GetStageBack(stage))*0.5;
-        const z = this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage)*0.35;
-        this._director.SetPivot(x, y, z);
+        const box = this.TargetBox(this._target);
+        this._director.SetPivot(box.x, (box.front + box.back)*0.5, box.base + box.height*0.35);
         this._director.PlayShow(this.showSeconds, this.showSwing*(Math.random() < 0.5 ? -1 : 1), 0.3, 12, this.showSlow);
         this._hud.SetCinema(true, caption);
         this._afterShow = after || null;
@@ -713,8 +741,7 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetAction("detonate", false);
         this._hud.SetAction("release", false);
 
-        const last = this._castle.GetStagesCount() - 1;
-        const share = this._stage >= last ? this.StageShare() : 0;
+        const share = this._progress;
         const stars = win ? Math.max(1, this._hud.CountStars(share, this._stars)) : 0;
         const test = this._mode == "test";
         const coins = win && !test ? this.SaveProgress(stars) : 0;
@@ -730,7 +757,7 @@ GameFlow = class GameFlow extends o2.Component
                       note: have >= price ? "У тебя " + have + " монет" : "Не хватает монет: есть " + have };
         }
 
-        this._hud.ShowResult(win, stars, win ? share : this._castle.GetDestruction(), coins, this._chestCoins, test, offer);
+        this._hud.ShowResult(win, stars, share, coins, this._chestCoins, test, offer);
         this.ShowOffers();
     }
 
@@ -986,7 +1013,8 @@ GameFlow = class GameFlow extends o2.Component
             const last = i + 1 < eras.length ? eras[i + 1].from - 1 : levels.length;
             const cards = [];
             for (let n = first; n <= last; n++)
-                cards.push({ id: n, number: n, name: levels[n - 1].name || ("Замок " + n), preview: "UI/Previews/level_" + Pad(n) + ".png" });
+                cards.push({ id: n, number: n, name: levels[n - 1].name || ("Замок " + n), preview: "UI/Previews/level_" + Pad(n) + ".png",
+                             hard: !!levels[n - 1].wall });
 
             chapters.push({ title: "Глава " + (i + 1) + " · " + eras[i].title, sub: "Замки " + first + "–" + last, cards: cards });
         }
@@ -1121,6 +1149,8 @@ GameFlow = class GameFlow extends o2.Component
                 this.CloseMenu();
             },
             upgrade: (index) => { if (this.Buy(index)) this.RefreshMenu(); },
+            target: (index) => this.ChooseTarget(index),
+            overview: () => this.ChooseTarget(-1),
             offer: (row) => this.TakeOffer(row)
         };
     }
@@ -1128,36 +1158,58 @@ GameFlow = class GameFlow extends o2.Component
     // ---------------------------------------------------------------------------------------------------------------
     // Camera
 
-    // Moves the player back until the barrier fits the view by its width and by its height, in front of its middle
-    // and on the ground there; a later barrier never puts the battery further than the way between the barriers
-    // allows. atOnce - placed now, otherwise only returned for the move
-    FrameStage(stage, atOnce)
+    // The box of the building, or of all the buildings not taken for -1: its middle across, front, back, width,
+    // ground and height
+    TargetBox(index)
     {
-        const halfWidthTan = Math.tan(this.cameraFov*0.5*Math.PI/180)*this._hud.GetAspect();
-        const x = this._castle.GetStageCenterX(stage);
-        const front = this._castle.GetStageFront(stage);
-        const top = this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage);
-        const byWidth = this._castle.GetStageWidth(stage)*0.5*this.viewMargin/halfWidthTan;
+        const c = this._castle;
+        if (index >= 0)
+            return { x: c.GetStageCenterX(index), front: c.GetStageFront(index), back: c.GetStageBack(index),
+                     width: c.GetStageWidth(index), base: c.GetStageBase(index), height: c.GetStageHeight(index) };
 
-        // The ground under the battery changes the height to look up to: twice is enough to settle
-        let ground = 0;
-        let y = 0;
-        for (let i = 0; i < 2; i++)
+        let x0 = 1e9, x1 = -1e9, front = 1e9, back = -1e9, base = 1e9, top = -1e9;
+        for (let i = 0; i < c.GetStagesCount(); i++)
         {
-            const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
-            const distance = Math.min(this.maxDistance, Math.max(this.minDistance, byWidth, byHeight));
-            y = front - distance + this.cameraBack;
-            ground = this._castle.GetGroundHeight(x, y);
+            if (this._taken[i] && this.LeftCount() > 0)
+                continue;
+
+            const half = c.GetStageWidth(i)*0.5;
+            x0 = Math.min(x0, c.GetStageCenterX(i) - half);
+            x1 = Math.max(x1, c.GetStageCenterX(i) + half);
+            front = Math.min(front, c.GetStageFront(i));
+            back = Math.max(back, c.GetStageBack(i));
+            base = Math.min(base, c.GetStageBase(i));
+            top = Math.max(top, c.GetStageBase(i) + c.GetStageHeight(i));
         }
 
-        // The battery comes closer with every barrier taken: a wider or taller next barrier must not push it back
-        if (stage > 0)
+        return { x: (x0 + x1)*0.5, front: front, back: back, width: x1 - x0, base: base, height: top - base };
+    }
+
+    // Puts the battery in front of the building so that it fits the view by its width and by its height; for -1 it
+    // stands farther back, before the middle of the settlement, and looks over all of it from above.
+    // atOnce - placed now, otherwise only returned for the move
+    FrameTarget(index, atOnce)
+    {
+        const box = this.TargetBox(index);
+        const halfWidthTan = Math.tan(this.cameraFov*0.5*Math.PI/180)*this._hud.GetAspect();
+        const x = box.x;
+        const top = box.base + box.height;
+        let ground = 0;
+        let y = 0;
+        if (index < 0)
         {
-            const previousFront = this._castle.GetStageFront(stage - 1);
-            const least = this._playerPos.y + (front - previousFront)*this.stageAdvance;
-            if (y < least)
+            y = (box.front + box.back)*0.5 - this.overviewBack - Math.max(0, box.width - this.overviewFit)*this.overviewWidth;
+            ground = this._castle.GetGroundHeight(x, y);
+        }
+        else
+        {
+            // The ground under the battery changes the height to look up to: twice is enough to settle
+            const byWidth = box.width*0.5*this.viewMargin/halfWidthTan;
+            for (let i = 0; i < 2; i++)
             {
-                y = least;
+                const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
+                const distance = Math.min(this.maxDistance, Math.max(this.minDistance, byWidth, byHeight));
+                y = box.front - distance + this.cameraBack;
                 ground = this._castle.GetGroundHeight(x, y);
             }
         }
@@ -1170,10 +1222,7 @@ GameFlow = class GameFlow extends o2.Component
         }
 
         if (this._director)
-        {
-            const pivotY = (front + this._castle.GetStageBack(stage))*0.5;
-            this._director.SetPivot(x, pivotY, this._castle.GetStageBase(stage) + this._castle.GetStageHeight(stage)*0.4);
-        }
+            this._director.SetPivot(x, (box.front + box.back)*0.5, box.base + box.height*0.4);
 
         if (atOnce)
             this.PlacePlayer(x, y, ground);
@@ -1400,8 +1449,8 @@ GameFlow = class GameFlow extends o2.Component
             const stages = this._castle.GetStagesCount();
             const entry = this.CurrentEntry();
             this._hud.SetCheatInfo((this._mode == "test" ? "Полигон" : "Уровень " + this._level) +
-                                   (entry ? " «" + entry.level.name + "»" : "") + ", участок " +
-                                   (this._stage + 1) + " из " + stages + ", сид " + (this._level*this.seedStep + this._seedShift) +
+                                   (entry ? " «" + entry.level.name + "»" : "") + ", взято " +
+                                   (stages - this.LeftCount()) + " из " + stages + ", сид " + (this._level*this.seedStep + this._seedShift) +
                                    "\nразрушено " + Math.floor(this._castle.GetDestruction()*100) + "%, кусков " +
                                    this._castle.GetPiecesCount() + ", монет " + (this.LoadProgress().coins || 0));
             this._hud.SetCheatCaption("endless", "Бесконечно: " + (this._endless ? "вкл" : "выкл"));
@@ -1444,13 +1493,9 @@ GameFlow = class GameFlow extends o2.Component
             win_stage: () =>
             {
                 this.ShowCheats(false);
-                if (this._stage < this._castle.GetStagesCount() - 1)
-                    this.DemolishStage();
-                else
-                {
-                    this._state = "play";
-                    this.Finish(true);
-                }
+                const next = this._target >= 0 && !this._taken[this._target] ? this._target : this._taken.indexOf(false);
+                if (next >= 0)
+                    this.TakeBuilding(next);
             },
             win_level: () => { this.ShowCheats(false); this._state = "play"; this.Finish(true); },
             lose_level: () => { this.ShowCheats(false); this._state = "play"; this.Finish(false); },

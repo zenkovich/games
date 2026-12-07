@@ -266,7 +266,8 @@ public:
     // separated by ',': layout (house, tower, palisade, wall, fort, keep, office, skyscraper, factory,
     // watertower, hangar, bridge), archetype, width, height, floors, wall (stone, sandstone, adobe, granite,
     // planks, brick, concrete, sheet), roof (battlements, overhang, cone, pyramid, gable, flat, sawtooth),
-    // glass, iron, steel, barrels, crates, dynamite, gas, chests, loot, gap, budget, span, rise, shift; the
+    // glass, iron, steel, barrels, crates, dynamite, gas, chests, loot, gap, budget, span, rise, shift, y (the front
+    // of the barrier along the line of fire, units; without it a barrier stands its gap before the next one); the
     // ground of the level: terrain, water, trees, rocks @SCRIPTABLE
     void BuildLevel(int newSeed, const String& plan);
 
@@ -325,9 +326,9 @@ public:
     // Sets off every powder barrel and crate left @SCRIPTABLE
     void DetonateExplosives();
 
-    // Blows up what is left of the barrier and the ones before it: blasts go off over it one by one and throw
-    // its pieces up and away from the barriers ahead, which they fly through without touching; the pieces
-    // shrink to nothing a moment later. Returns the seconds until the last of them is gone @SCRIPTABLE
+    // Blows up what is left of the barrier: blasts go off over it one by one and throw its pieces up and away
+    // from the barriers ahead, which they fly through without touching; the pieces shrink to nothing a moment
+    // later. Returns the seconds until the last of them is gone @SCRIPTABLE
     float DemolishStage(int stage);
 
     // Returns the number of pieces the castle was built of @SCRIPTABLE

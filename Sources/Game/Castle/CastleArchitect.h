@@ -47,6 +47,8 @@ public:
         int    span = 0;        // Units of a barrier running across the whole field; its middle width units are to break
         float  rise = 0.0f;     // Units the ground under the barrier stands above the field
         float  shift = 0.0f;    // Units the barrier stands aside of the line of fire
+        float  front = 0.0f;    // Units along the line of fire its front stands at, below zero towards the battery
+        bool   placed = false;  // The front is given; otherwise the barrier stands its gap before the next one
     };
 
     static const int archetypesCount = 5;

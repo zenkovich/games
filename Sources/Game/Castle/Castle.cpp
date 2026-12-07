@@ -705,6 +705,11 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
                 stage.rise = (float)value;
             else if (key == "shift")
                 stage.shift = (float)value;
+            else if (key == "y")
+            {
+                stage.front = (float)value;
+                stage.placed = true;
+            }
             else if (key == "terrain")
             {
                 const char* terrains[] = { "field", "terraces", "cliff", "hills", "mounds", "valley" };
@@ -1064,7 +1069,7 @@ float Castle::DemolishStage(int stage)
     for (int i = 0; i < mPieces.Count(); i++)
     {
         const Piece& piece = mPieces[i];
-        if (!piece.alive || piece.fixed || piece.stage > stage || piece.demolition >= 0)
+        if (!piece.alive || piece.fixed || piece.stage != stage || piece.demolition >= 0)
             continue;
 
         doomed.Add(i);

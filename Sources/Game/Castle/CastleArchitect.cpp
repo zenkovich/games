@@ -300,9 +300,11 @@ void CastleArchitect::PlaceStage(int index, int firstPiece, int firstJoint, int 
         zoneMax = max;
     }
 
-    // The part to break stands in the line of fire, or aside of it by the shift; its ground rises by the rise
+    // The part to break stands in the line of fire, or aside of it by the shift; its ground rises by the rise.
+    // A barrier with its own front stands there, the rest one before another
     bool last = index == mOut->stages.Count() - 1;
-    Vec3F offset(-(zoneMin.x + zoneMax.x)*0.5f + mPlan.shift, last ? -min.y : backY - max.y, mPlan.rise);
+    float y = mPlan.placed ? mPlan.front - min.y : (last ? -min.y : backY - max.y);
+    Vec3F offset(-(zoneMin.x + zoneMax.x)*0.5f + mPlan.shift, y, mPlan.rise);
 
     for (int i = firstPiece; i < mOut->pieces.Count(); i++)
     {

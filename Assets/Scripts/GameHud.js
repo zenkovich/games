@@ -14,8 +14,7 @@ GameHud = class GameHud extends o2.Component
         this.dockMargin = 22;    // Space before the first weapon button
         this.dragStart = 14;     // Units a finger moves before it scrolls instead of tapping
         this.listInertia = 4.5;  // How fast a flicked list slows down, per second
-        this.cardWidth = 324;
-        this.cardHeight = 306;
+        this.cardHeight = 430;   // A card of a level takes the width of the list, one in a row
         this.cardGap = 24;
         this.margin = 24;
         this.rowHeight = 172;
@@ -25,6 +24,8 @@ GameHud = class GameHud extends o2.Component
         this.emptyTransparency = 0.45;
         this.coinFlight = 0.95;  // Seconds of the clip a coin flies to the counter in (UI/Effects/Fly.anim)
         this.coinStagger = 0.06; // Seconds between the coins of one chest
+        this.targetSize = 104;   // Side of the mark over a building
+        this.targetLift = 10;    // The plate of the mark stands this much over the top of the building
 
         this._ready = false;
         this._w = {};
@@ -54,6 +55,7 @@ GameHud = class GameHud extends o2.Component
         this._coinsShown = 0;
         this._coinsTarget = 0;
         this._flights = [];
+        this._targets = [];
         this._time = 0;
     }
 
@@ -75,6 +77,7 @@ GameHud = class GameHud extends o2.Component
             stageDots: "battle/top/level/stages/dots", coins: "battle/top/coins", coinsValue: "battle/top/coins/value",
             coinsIcon: "battle/top/coins/icon", hint: "battle/hint", hintText: "battle/hint/text",
             release: "battle/actions/release", detonate: "battle/actions/detonate", finish: "battle/actions/finish",
+            overview: "battle/actions/overview", targets: "battle/targets",
             dock: "battle/dock", weaponName: "battle/weapon name", weapons: "battle/weapons", banner: "battle/banner",
             bannerTitle: "battle/banner/title", toast: "battle/toast", cinema: "battle/cinema", cinemaTop: "battle/cinema/bar top",
             cinemaBottom: "battle/cinema/bar bottom", cinemaCaption: "battle/cinema/caption", vignette: "battle/cinema/vignette",
@@ -105,7 +108,7 @@ GameHud = class GameHud extends o2.Component
 
         const t = this._w.templates;
         this._templates = { card: this.Find(t, "card"), chapter: this.Find(t, "chapter"), row: this.Find(t, "row"),
-                            weapon: this.Find(t, "weapon") };
+                            weapon: this.Find(t, "weapon"), target: this.Find(t, "target") };
         this._factory = root.GetComponent("UiFactory");
 
         // The bars of a show wait folded, the HUD stands shown
@@ -114,8 +117,9 @@ GameHud = class GameHud extends o2.Component
         this._w.battle.SetStateForcible("away", false);
     }
 
-    // handlers: weapon(index), pause(), release(), detonate(), finish(), next(), retry(), toMenu(), buy(), resume(),
-    // restart(), map(), quality(), tab(name), card(tab, index), upgrade(index), offer(row), play(), settings()
+    // handlers: weapon(index), pause(), release(), detonate(), finish(), overview(), target(index), next(), retry(),
+    // toMenu(), buy(), resume(), restart(), map(), quality(), tab(name), card(tab, index), upgrade(index), offer(row),
+    // play(), settings()
     Bind(handlers)
     {
         this.Init();
@@ -127,6 +131,7 @@ GameHud = class GameHud extends o2.Component
         this.Find(w.release, "button").onClick = call("release");
         this.Find(w.detonate, "button").onClick = call("detonate");
         this.Find(w.finish, "button").onClick = call("finish");
+        this.Find(w.overview, "button").onClick = call("overview");
         w.resultNext.onClick = call("next");
         w.resultRetry.onClick = call("retry");
         w.resultMenu.onClick = call("toMenu");
@@ -244,23 +249,85 @@ GameHud = class GameHud extends o2.Component
         this._w.levelTitle.SetText(title);
     }
 
-    // stage - index of the plot in play, count - number of them
-    SetStage(stage, count)
+    // taken - for every building of the settlement whether it is taken, target - the one the battery stands at
+    SetBuildings(taken, target)
     {
         this.Init();
 
         const w = this._w;
+        const count = taken.length;
         w.stages.SetEnabled(count > 1);
         if (count <= 1)
             return;
 
-        w.stageLabel.SetText("Участок " + (stage + 1) + " из " + count);
+        const done = taken.filter((t) => t).length;
+        const text = "Взято " + done + " из " + count;
+        if (text != this._buildingsText)
+        {
+            this._buildingsText = text;
+            w.stageLabel.SetText(text);
+        }
+
         const dots = w.stageDots.GetChildren();
         for (let i = 0; i < dots.length; i++)
         {
             dots[i].SetEnabled(i < count);
-            dots[i].GetLayer("done").SetEnabled(i < stage);
-            dots[i].GetLayer("now").SetEnabled(i == stage);
+            dots[i].GetLayer("done").SetEnabled(i < count && taken[i]);
+            dots[i].GetLayer("now").SetEnabled(i == target && !taken[i]);
+        }
+    }
+
+    // marks - for every building null (no mark) or { x, y (-1..1 across the view), percent, current }: a mark over it
+    // picks it as the target
+    SetTargets(marks)
+    {
+        this.Init();
+        const halfW = this.GetWidth()*0.5;
+        const halfH = this.GetHeight()*0.5;
+        for (let i = 0; i < Math.max(marks.length, this._targets.length); i++)
+        {
+            const mark = i < marks.length ? marks[i] : null;
+            if (!mark)
+            {
+                if (this._targets[i] && this._targets[i].widget.IsEnabled())
+                    this._targets[i].widget.SetEnabled(false);
+
+                continue;
+            }
+
+            if (!this._targets[i])
+            {
+                const widget = this.Make(this._templates.target, this._w.targets, "target " + i);
+                if (widget.GetStateObject("pop"))
+                    widget.SetStateForcible("pop", true);
+
+                const index = i;
+                widget.onClick = () => { if (this._handlers.target) this._handlers.target(index); };
+                this._targets[i] = { widget: widget, percent: this.Find(widget, "percent"), text: "", current: null };
+            }
+
+            const target = this._targets[i];
+            target.widget.SetEnabled(true);
+            const x = mark.x*halfW;
+            const y = Math.min(mark.y*halfH + this.targetLift + 44, halfH - 300);
+            const half = this.targetSize*0.5;
+            const layout = target.widget.GetLayout();
+            layout.SetOffsetMin(new Vec2(x - half, y));
+            layout.SetOffsetMax(new Vec2(x + half, y + this.targetSize));
+
+            const text = mark.percent + "%";
+            if (text != target.text)
+            {
+                target.text = text;
+                target.percent.SetText(text);
+            }
+
+            if (target.current !== mark.current)
+            {
+                target.current = mark.current;
+                target.widget.GetLayer("current").SetEnabled(mark.current);
+            }
+
         }
     }
 
@@ -745,7 +812,8 @@ GameHud = class GameHud extends o2.Component
         this._w.playLevel.SetText(text);
     }
 
-    // chapters - [{ title, sub, cards: [{ number, name, preview }] }] for the campaign and for the test ground
+    // chapters - [{ title, sub, cards: [{ number, name, preview, hard }] }] for the campaign and for the test ground:
+    // one card in a row across the list
     BuildCards(tab, chapters)
     {
         this.Init();
@@ -763,21 +831,18 @@ GameHud = class GameHud extends o2.Component
             const cards = chapters[c].cards;
             for (let i = 0; i < cards.length; i++)
             {
-                const column = i%2;
-                if (column == 0 && i > 0)
-                    y += this.cardHeight + this.cardGap;
-
                 const card = this.Make(this._templates.card, parent, "card " + cards[i].id);
-                const x = this.margin + column*(this.cardWidth + this.cardGap);
-                this.PlaceTop(card, x, y, this.cardWidth, this.cardHeight);
+                this.PlaceTop(card, 0, y, null, this.cardHeight);
                 this.Find(card, "preview").SetImageName(cards[i].preview);
                 this.Find(card, "number").SetText(String(cards[i].number));
                 this.Find(card, "name").SetText(cards[i].name);
-                list.items.push({ widget: card, id: cards[i].id, x: x, y: y, w: this.cardWidth, h: this.cardHeight,
+                this.Find(card, "hard").SetEnabled(!!cards[i].hard);
+                list.items.push({ widget: card, id: cards[i].id, x: this.margin, y: y, w: 0, h: this.cardHeight,
                                   lock: this.Find(card, "lock"), glow: this.Find(card, "glow"), stars: this.Find(card, "stars") });
+                y += this.cardHeight + this.cardGap;
             }
 
-            y += this.cardHeight + this.cardGap + 10;
+            y += 10;
         }
 
         list.height = y + 20;
@@ -1025,7 +1090,7 @@ GameHud = class GameHud extends o2.Component
         for (let i = 0; i < list.items.length; i++)
         {
             const item = list.items[i];
-            const width = this._tab == "arsenal" ? this._list.GetFrameWidth() - this.margin*2 : item.w;
+            const width = this._list.GetFrameWidth() - this.margin*2;
             if (x < item.x || x > item.x + width || y < item.y || y > item.y + item.h)
                 continue;
 

@@ -6711,6 +6711,41 @@
                                                 "Type": "o2::Widget",
                                                 "Data": {
                                                     "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "targets",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 4132383097740169471,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.0,
+                                                            "y": 0.0
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 1.0,
+                                                            "y": 1.0
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": 0.0,
+                                                            "y": 0.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 0.0,
+                                                            "y": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [],
+                                                    "States": []
+                                                }
+                                            },
+                                            {
+                                                "Type": "o2::Widget",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
                                                     "mName": "top",
                                                     "mSceneLayer": {
                                                         "Type": "o2::SceneLayer",
@@ -6753,7 +6788,25 @@
                                                                     }
                                                                 },
                                                                 "mUID": 3850202054706029418,
-                                                                "mDepth": 0.0
+                                                                "mDepth": 0.0,
+                                                                "layout": {
+                                                                    "mAnchorMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "mAnchorMax": {
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
+                                                                    },
+                                                                    "mOffsetMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "mOffsetMax": {
+                                                                        "x": 0.0,
+                                                                        "y": 220.0
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     ],
@@ -7022,7 +7075,8 @@
                                                                                     }
                                                                                 }
                                                                             ],
-                                                                            "States": []
+                                                                            "States": [],
+                                                                            "mHorOverflow": "Dots"
                                                                         }
                                                                     },
                                                                     {
@@ -9731,6 +9785,290 @@
                                                                     }
                                                                 ]
                                                             }
+                                                        },
+                                                        {
+                                                            "Type": "o2::Widget",
+                                                            "Data": {
+                                                                "mInheritDrawingDepthFromParent": true,
+                                                                "mName": "overview",
+                                                                "mSceneLayer": {
+                                                                    "Type": "o2::SceneLayer",
+                                                                    "Value": {
+                                                                        "mName": "2D"
+                                                                    }
+                                                                },
+                                                                "Id": 2302274428366969319,
+                                                                "Transform": {
+                                                                    "anchorMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "anchorMax": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "offsetMin": {
+                                                                        "x": 18.0,
+                                                                        "y": 400.0
+                                                                    },
+                                                                    "offsetMax": {
+                                                                        "x": 134.0,
+                                                                        "y": 540.0
+                                                                    },
+                                                                    "pivot": {
+                                                                        "x": 0.5,
+                                                                        "y": 0.5,
+                                                                        "z": 0.0
+                                                                    }
+                                                                },
+                                                                "InternalWidgets": [],
+                                                                "Layers": [],
+                                                                "States": [
+                                                                    {
+                                                                        "Type": "o2::WidgetState",
+                                                                        "Value": {
+                                                                            "name": "pop",
+                                                                            "offStateAnimationSpeed": 1.0,
+                                                                            "mAnimation": {
+                                                                                "id": "67ed7a6ac467b1f66f21e828a62f8d99",
+                                                                                "path": "UI/Effects/Pop.anim"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "mEnabled": false,
+                                                                "Children": [
+                                                                    {
+                                                                        "Type": "o2::Button",
+                                                                        "Data": {
+                                                                            "mInheritDrawingDepthFromParent": true,
+                                                                            "mName": "button",
+                                                                            "mSceneLayer": {
+                                                                                "Type": "o2::SceneLayer",
+                                                                                "Value": {
+                                                                                    "mName": "2D"
+                                                                                }
+                                                                            },
+                                                                            "Id": 2817551769720610804,
+                                                                            "Transform": {
+                                                                                "anchorMin": {
+                                                                                    "x": 0.5,
+                                                                                    "y": 1.0
+                                                                                },
+                                                                                "anchorMax": {
+                                                                                    "x": 0.5,
+                                                                                    "y": 1.0
+                                                                                },
+                                                                                "offsetMin": {
+                                                                                    "x": -50.0,
+                                                                                    "y": -106.0
+                                                                                },
+                                                                                "offsetMax": {
+                                                                                    "x": 50.0,
+                                                                                    "y": 0.0
+                                                                                }
+                                                                            },
+                                                                            "InternalWidgets": [],
+                                                                            "Layers": [
+                                                                                {
+                                                                                    "Type": "o2::WidgetLayer",
+                                                                                    "Value": {
+                                                                                        "name": "back",
+                                                                                        "mDrawable": {
+                                                                                            "Type": "o2::Sprite",
+                                                                                            "Value": {
+                                                                                                "mImageAsset": {
+                                                                                                    "path": "UI/Kit/btn_blue_round.png"
+                                                                                                }
+                                                                                            }
+                                                                                        },
+                                                                                        "mUID": 2678321505436960285,
+                                                                                        "mDepth": 0.0
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "Type": "o2::WidgetLayer",
+                                                                                    "Value": {
+                                                                                        "name": "press",
+                                                                                        "mDrawable": {
+                                                                                            "Type": "o2::Sprite",
+                                                                                            "Value": {
+                                                                                                "mColor": {
+                                                                                                    "r": 0,
+                                                                                                    "g": 0,
+                                                                                                    "b": 0,
+                                                                                                    "a": 80
+                                                                                                },
+                                                                                                "mImageAsset": {
+                                                                                                    "path": "UI/Kit/btn_blue_round.png"
+                                                                                                }
+                                                                                            }
+                                                                                        },
+                                                                                        "mUID": 3523036733752284632,
+                                                                                        "mDepth": 0.5,
+                                                                                        "mTransparency": 0.0
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "Type": "o2::WidgetLayer",
+                                                                                    "Value": {
+                                                                                        "name": "icon",
+                                                                                        "mDrawable": {
+                                                                                            "Type": "o2::Sprite",
+                                                                                            "Value": {
+                                                                                                "mImageAsset": {
+                                                                                                    "path": "UI/Kit/ic_castle.png"
+                                                                                                }
+                                                                                            }
+                                                                                        },
+                                                                                        "mUID": 377088845262168902,
+                                                                                        "mDepth": 2.0,
+                                                                                        "layout": {
+                                                                                            "mAnchorMin": {
+                                                                                                "x": 0.0,
+                                                                                                "y": 0.0
+                                                                                            },
+                                                                                            "mAnchorMax": {
+                                                                                                "x": 1.0,
+                                                                                                "y": 1.0
+                                                                                            },
+                                                                                            "mOffsetMin": {
+                                                                                                "x": 20.0,
+                                                                                                "y": 26.0
+                                                                                            },
+                                                                                            "mOffsetMax": {
+                                                                                                "x": -20.0,
+                                                                                                "y": -16.0
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ],
+                                                                            "States": [
+                                                                                {
+                                                                                    "Type": "o2::WidgetState",
+                                                                                    "Value": {
+                                                                                        "name": "pressed",
+                                                                                        "offStateAnimationSpeed": 0.6,
+                                                                                        "mAnimation": {
+                                                                                            "instance": {
+                                                                                                "Type": "o2::AnimationAsset",
+                                                                                                "Value": {
+                                                                                                    "animation": {
+                                                                                                        "Type": "o2::AnimationClip",
+                                                                                                        "Value": {
+                                                                                                            "mTracks": [
+                                                                                                                {
+                                                                                                                    "Type": "o2::AnimationTrack<float>",
+                                                                                                                    "Value": {
+                                                                                                                        "path": "layer/press/transparency",
+                                                                                                                        "curve": {
+                                                                                                                            "Type": "o2::Curve",
+                                                                                                                            "Value": {
+                                                                                                                                "mKeys": [
+                                                                                                                                    {
+                                                                                                                                        "uid": 7455424508098620728,
+                                                                                                                                        "rightSupportPosition": 0.02,
+                                                                                                                                        "supportsType": "Broken"
+                                                                                                                                    },
+                                                                                                                                    {
+                                                                                                                                        "uid": 1406387185431779787,
+                                                                                                                                        "value": 1.0,
+                                                                                                                                        "position": 0.06,
+                                                                                                                                        "leftSupportPosition": -0.06,
+                                                                                                                                        "supportsType": "Broken"
+                                                                                                                                    }
+                                                                                                                                ]
+                                                                                                                            }
+                                                                                                                        }
+                                                                                                                    }
+                                                                                                                }
+                                                                                                            ],
+                                                                                                            "mDuration": 0.06
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            "meta": {
+                                                                                                "Type": "o2::DefaultAssetMeta<o2::AnimationAsset>",
+                                                                                                "Value": {
+                                                                                                    "mId": "cf96a2478374a39943a0b39727805eb2"
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::Label",
+                                                                        "Data": {
+                                                                            "mInheritDrawingDepthFromParent": true,
+                                                                            "mName": "caption",
+                                                                            "mSceneLayer": {
+                                                                                "Type": "o2::SceneLayer",
+                                                                                "Value": {
+                                                                                    "mName": "2D"
+                                                                                }
+                                                                            },
+                                                                            "Id": 2009021002564127186,
+                                                                            "Transform": {
+                                                                                "anchorMin": {
+                                                                                    "x": 0.0,
+                                                                                    "y": 0.0
+                                                                                },
+                                                                                "anchorMax": {
+                                                                                    "x": 1.0,
+                                                                                    "y": 0.0
+                                                                                },
+                                                                                "offsetMin": {
+                                                                                    "x": -20.0,
+                                                                                    "y": 0.0
+                                                                                },
+                                                                                "offsetMax": {
+                                                                                    "x": 20.0,
+                                                                                    "y": 34.0
+                                                                                }
+                                                                            },
+                                                                            "InternalWidgets": [],
+                                                                            "Layers": [
+                                                                                {
+                                                                                    "Type": "o2::WidgetLayer",
+                                                                                    "Value": {
+                                                                                        "name": "text",
+                                                                                        "mDrawable": {
+                                                                                            "Type": "o2::Text",
+                                                                                            "Value": {
+                                                                                                "mText": "\u041e\u0431\u0437\u043e\u0440",
+                                                                                                "mFontAssetId": "024026fae66a7fbbeb6eb54cca586a6e",
+                                                                                                "mHeight": 22,
+                                                                                                "mSymbolsDistCoef": 1.0,
+                                                                                                "mLinesDistanceCoef": 1.0,
+                                                                                                "mVerAlign": "Middle",
+                                                                                                "mHorAlign": "Middle",
+                                                                                                "mColor": {
+                                                                                                    "r": 255,
+                                                                                                    "g": 255,
+                                                                                                    "b": 255,
+                                                                                                    "a": 255
+                                                                                                },
+                                                                                                "mFontStyleAsset": {
+                                                                                                    "id": "2aae692697c814fc60c4c76ba88dec1e",
+                                                                                                    "path": "UI/Kit/Fonts/Bold.fntstyle"
+                                                                                                }
+                                                                                            }
+                                                                                        },
+                                                                                        "mUID": 1535362227777304765,
+                                                                                        "mDepth": 1.0
+                                                                                    }
+                                                                                }
+                                                                            ],
+                                                                            "States": []
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     ]
                                                 }
@@ -10011,7 +10349,25 @@
                                                                     }
                                                                 },
                                                                 "mUID": 3406627994243807684,
-                                                                "mDepth": 0.0
+                                                                "mDepth": 0.0,
+                                                                "layout": {
+                                                                    "mAnchorMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "mAnchorMax": {
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
+                                                                    },
+                                                                    "mOffsetMin": {
+                                                                        "x": 0.0,
+                                                                        "y": -220.0
+                                                                    },
+                                                                    "mOffsetMax": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     ],
@@ -10123,7 +10479,8 @@
                                                                 }
                                                             }
                                                         }
-                                                    ]
+                                                    ],
+                                                    "mHorOverflow": "Dots"
                                                 }
                                             },
                                             {
@@ -15536,7 +15893,25 @@
                                                                     }
                                                                 },
                                                                 "mUID": 1408671167496444724,
-                                                                "mDepth": 0.0
+                                                                "mDepth": 0.0,
+                                                                "layout": {
+                                                                    "mAnchorMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "mAnchorMax": {
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
+                                                                    },
+                                                                    "mOffsetMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "mOffsetMax": {
+                                                                        "x": 0.0,
+                                                                        "y": 220.0
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     ],
@@ -16023,7 +16398,7 @@
                                                                     },
                                                                     "mOffsetMin": {
                                                                         "x": 0.0,
-                                                                        "y": 0.0
+                                                                        "y": -220.0
                                                                     },
                                                                     "mOffsetMax": {
                                                                         "x": 0.0,
@@ -16290,7 +16665,8 @@
                                                                                     }
                                                                                 }
                                                                             ],
-                                                                            "States": []
+                                                                            "States": [],
+                                                                            "mHorOverflow": "Dots"
                                                                         }
                                                                     }
                                                                 ]
@@ -18708,10 +19084,10 @@
                                                         },
                                                         "offsetMin": {
                                                             "x": 0.0,
-                                                            "y": -306.0
+                                                            "y": -430.0
                                                         },
                                                         "offsetMax": {
-                                                            "x": 324.0,
+                                                            "x": 672.0,
                                                             "y": 0.0
                                                         },
                                                         "pivot": {
@@ -18845,7 +19221,7 @@
                                                                     },
                                                                     "offsetMin": {
                                                                         "x": 14.0,
-                                                                        "y": 104.0
+                                                                        "y": 84.0
                                                                     },
                                                                     "offsetMax": {
                                                                         "x": -14.0,
@@ -18898,7 +19274,7 @@
                                                                     },
                                                                     "offsetMin": {
                                                                         "x": 14.0,
-                                                                        "y": 104.0
+                                                                        "y": 84.0
                                                                     },
                                                                     "offsetMax": {
                                                                         "x": -14.0,
@@ -18958,7 +19334,7 @@
                                                                     },
                                                                     "offsetMin": {
                                                                         "x": 14.0,
-                                                                        "y": 104.0
+                                                                        "y": 84.0
                                                                     },
                                                                     "offsetMax": {
                                                                         "x": -14.0,
@@ -19017,12 +19393,12 @@
                                                                                     "y": 0.5
                                                                                 },
                                                                                 "offsetMin": {
-                                                                                    "x": -40.0,
-                                                                                    "y": -40.0
+                                                                                    "x": -56.0,
+                                                                                    "y": -56.0
                                                                                 },
                                                                                 "offsetMax": {
-                                                                                    "x": 40.0,
-                                                                                    "y": 40.0
+                                                                                    "x": 56.0,
+                                                                                    "y": 56.0
                                                                                 }
                                                                             },
                                                                             "InternalWidgets": [],
@@ -19073,12 +19449,12 @@
                                                                         "y": 1.0
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 2.0,
-                                                                        "y": -78.0
+                                                                        "x": 0.0,
+                                                                        "y": -104.0
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 70.0,
-                                                                        "y": -2.0
+                                                                        "x": 92.0,
+                                                                        "y": 0.0
                                                                     }
                                                                 },
                                                                 "InternalWidgets": [],
@@ -19144,7 +19520,7 @@
                                                                                             "Value": {
                                                                                                 "mText": "1",
                                                                                                 "mFontAssetId": "024026fae66a7fbbeb6eb54cca586a6e",
-                                                                                                "mHeight": 28,
+                                                                                                "mHeight": 38,
                                                                                                 "mSymbolsDistCoef": 1.0,
                                                                                                 "mLinesDistanceCoef": 1.0,
                                                                                                 "mVerAlign": "Middle",
@@ -19194,12 +19570,12 @@
                                                                         "y": 0.0
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 8.0,
-                                                                        "y": 52.0
+                                                                        "x": 28.0,
+                                                                        "y": 10.0
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": -8.0,
-                                                                        "y": 98.0
+                                                                        "x": -190.0,
+                                                                        "y": 80.0
                                                                     }
                                                                 },
                                                                 "InternalWidgets": [],
@@ -19213,11 +19589,11 @@
                                                                                 "Value": {
                                                                                     "mText": "\u0417\u0430\u043c\u043e\u043a",
                                                                                     "mFontAssetId": "024026fae66a7fbbeb6eb54cca586a6e",
-                                                                                    "mHeight": 22,
+                                                                                    "mHeight": 34,
                                                                                     "mSymbolsDistCoef": 1.0,
                                                                                     "mLinesDistanceCoef": 1.0,
                                                                                     "mVerAlign": "Middle",
-                                                                                    "mHorAlign": "Middle",
+                                                                                    "mHorAlign": "Left",
                                                                                     "mColor": {
                                                                                         "r": 34,
                                                                                         "g": 40,
@@ -19231,7 +19607,8 @@
                                                                         }
                                                                     }
                                                                 ],
-                                                                "States": []
+                                                                "States": [],
+                                                                "mHorOverflow": "Dots"
                                                             }
                                                         },
                                                         {
@@ -19248,20 +19625,20 @@
                                                                 "Id": 999379947527919459,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0.5,
+                                                                        "x": 1.0,
                                                                         "y": 0.0
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 0.5,
+                                                                        "x": 1.0,
                                                                         "y": 0.0
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": -66.0,
-                                                                        "y": 10.0
+                                                                        "x": -178.0,
+                                                                        "y": 22.0
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 66.0,
-                                                                        "y": 50.0
+                                                                        "x": -16.0,
+                                                                        "y": 70.0
                                                                     }
                                                                 },
                                                                 "InternalWidgets": [],
@@ -19291,11 +19668,11 @@
                                                                                 },
                                                                                 "offsetMin": {
                                                                                     "x": 0.0,
-                                                                                    "y": -20.0
+                                                                                    "y": -24.0
                                                                                 },
                                                                                 "offsetMax": {
-                                                                                    "x": 40.0,
-                                                                                    "y": 20.0
+                                                                                    "x": 48.0,
+                                                                                    "y": 24.0
                                                                                 }
                                                                             },
                                                                             "InternalWidgets": [],
@@ -19361,12 +19738,12 @@
                                                                                     "y": 0.5
                                                                                 },
                                                                                 "offsetMin": {
-                                                                                    "x": 46.0,
-                                                                                    "y": -20.0
+                                                                                    "x": 56.0,
+                                                                                    "y": -24.0
                                                                                 },
                                                                                 "offsetMax": {
-                                                                                    "x": 86.0,
-                                                                                    "y": 20.0
+                                                                                    "x": 104.0,
+                                                                                    "y": 24.0
                                                                                 }
                                                                             },
                                                                             "InternalWidgets": [],
@@ -19432,12 +19809,12 @@
                                                                                     "y": 0.5
                                                                                 },
                                                                                 "offsetMin": {
-                                                                                    "x": 92.0,
-                                                                                    "y": -20.0
+                                                                                    "x": 112.0,
+                                                                                    "y": -24.0
                                                                                 },
                                                                                 "offsetMax": {
-                                                                                    "x": 132.0,
-                                                                                    "y": 20.0
+                                                                                    "x": 160.0,
+                                                                                    "y": 24.0
                                                                                 }
                                                                             },
                                                                             "InternalWidgets": [],
@@ -19482,6 +19859,98 @@
                                                                         }
                                                                     }
                                                                 ]
+                                                            }
+                                                        },
+                                                        {
+                                                            "Type": "o2::Label",
+                                                            "Data": {
+                                                                "mInheritDrawingDepthFromParent": true,
+                                                                "mName": "hard",
+                                                                "mSceneLayer": {
+                                                                    "Type": "o2::SceneLayer",
+                                                                    "Value": {
+                                                                        "mName": "2D"
+                                                                    }
+                                                                },
+                                                                "Id": 1778220769111725229,
+                                                                "Transform": {
+                                                                    "anchorMin": {
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
+                                                                    },
+                                                                    "anchorMax": {
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
+                                                                    },
+                                                                    "offsetMin": {
+                                                                        "x": -270.0,
+                                                                        "y": -76.0
+                                                                    },
+                                                                    "offsetMax": {
+                                                                        "x": -24.0,
+                                                                        "y": -28.0
+                                                                    }
+                                                                },
+                                                                "InternalWidgets": [],
+                                                                "Layers": [
+                                                                    {
+                                                                        "Type": "o2::WidgetLayer",
+                                                                        "Value": {
+                                                                            "name": "back",
+                                                                            "mDrawable": {
+                                                                                "Type": "o2::Sprite",
+                                                                                "Value": {
+                                                                                    "mImageAsset": {
+                                                                                        "id": "f3cf7bfd1ece6c3d471a10c29afefeef",
+                                                                                        "path": "UI/Kit/pill_dark.png"
+                                                                                    },
+                                                                                    "mMode": "Sliced",
+                                                                                    "mSlices": {
+                                                                                        "left": 28,
+                                                                                        "bottom": 28,
+                                                                                        "right": 28,
+                                                                                        "top": 28
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "mUID": 2820474183950760353,
+                                                                            "mDepth": 0.0,
+                                                                            "mTransparency": 0.85
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::WidgetLayer",
+                                                                        "Value": {
+                                                                            "name": "text",
+                                                                            "mDrawable": {
+                                                                                "Type": "o2::Text",
+                                                                                "Value": {
+                                                                                    "mText": "\u041a\u0440\u0435\u043f\u043a\u0438\u0439 \u043e\u0440\u0435\u0448\u0435\u043a",
+                                                                                    "mFontAssetId": "024026fae66a7fbbeb6eb54cca586a6e",
+                                                                                    "mHeight": 26,
+                                                                                    "mSymbolsDistCoef": 1.0,
+                                                                                    "mLinesDistanceCoef": 1.0,
+                                                                                    "mVerAlign": "Middle",
+                                                                                    "mHorAlign": "Middle",
+                                                                                    "mColor": {
+                                                                                        "r": 255,
+                                                                                        "g": 255,
+                                                                                        "b": 255,
+                                                                                        "a": 255
+                                                                                    },
+                                                                                    "mFontStyleAsset": {
+                                                                                        "id": "929feb99d2b061d217b31c38c32aed04",
+                                                                                        "path": "UI/Kit/Fonts/Gold.fntstyle"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "mUID": 3150543914492154753,
+                                                                            "mDepth": 1.0
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "States": [],
+                                                                "mEnabled": false
                                                             }
                                                         }
                                                     ]
@@ -19644,7 +20113,8 @@
                                                                         }
                                                                     }
                                                                 ],
-                                                                "States": []
+                                                                "States": [],
+                                                                "mHorOverflow": "Dots"
                                                             }
                                                         },
                                                         {
@@ -19953,7 +20423,8 @@
                                                                         }
                                                                     }
                                                                 ],
-                                                                "States": []
+                                                                "States": [],
+                                                                "mHorOverflow": "Dots"
                                                             }
                                                         },
                                                         {
@@ -21074,6 +21545,285 @@
                                                                                 }
                                                                             },
                                                                             "mUID": 3509162641217488099,
+                                                                            "mDepth": 1.0
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "States": []
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "Type": "o2::Button",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "target",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 3950886221293555742,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": -52.0,
+                                                            "y": 44.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 52.0,
+                                                            "y": 148.0
+                                                        },
+                                                        "pivot": {
+                                                            "x": 0.5,
+                                                            "y": 0.0,
+                                                            "z": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "back",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "path": "UI/Kit/btn_blue_round.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 1624240504830516467,
+                                                                "mDepth": 0.0
+                                                            }
+                                                        },
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "current",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "path": "UI/Kit/btn_orange_round.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 3337822449831200845,
+                                                                "mDepth": 0.2,
+                                                                "mEnabled": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "press",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mColor": {
+                                                                            "r": 0,
+                                                                            "g": 0,
+                                                                            "b": 0,
+                                                                            "a": 80
+                                                                        },
+                                                                        "mImageAsset": {
+                                                                            "id": "919baab22629452c8d6a26409746ad4b",
+                                                                            "path": "UI/Kit/btn_orange_round.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 99623564056620679,
+                                                                "mDepth": 0.5,
+                                                                "mTransparency": 0.0
+                                                            }
+                                                        },
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "icon",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "path": "UI/Kit/ic_target.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 4454856573583222490,
+                                                                "mDepth": 2.0,
+                                                                "layout": {
+                                                                    "mAnchorMin": {
+                                                                        "x": 0.0,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "mAnchorMax": {
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
+                                                                    },
+                                                                    "mOffsetMin": {
+                                                                        "x": 26.0,
+                                                                        "y": 34.0
+                                                                    },
+                                                                    "mOffsetMax": {
+                                                                        "x": -26.0,
+                                                                        "y": -18.0
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
+                                                    "States": [
+                                                        {
+                                                            "Type": "o2::WidgetState",
+                                                            "Value": {
+                                                                "name": "pressed",
+                                                                "offStateAnimationSpeed": 0.6,
+                                                                "mAnimation": {
+                                                                    "instance": {
+                                                                        "Type": "o2::AnimationAsset",
+                                                                        "Value": {
+                                                                            "animation": {
+                                                                                "Type": "o2::AnimationClip",
+                                                                                "Value": {
+                                                                                    "mTracks": [
+                                                                                        {
+                                                                                            "Type": "o2::AnimationTrack<float>",
+                                                                                            "Value": {
+                                                                                                "path": "layer/press/transparency",
+                                                                                                "curve": {
+                                                                                                    "Type": "o2::Curve",
+                                                                                                    "Value": {
+                                                                                                        "mKeys": [
+                                                                                                            {
+                                                                                                                "uid": 1581304865520597519,
+                                                                                                                "rightSupportPosition": 0.02,
+                                                                                                                "supportsType": "Broken"
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "uid": 8297457909003905949,
+                                                                                                                "value": 1.0,
+                                                                                                                "position": 0.06,
+                                                                                                                "leftSupportPosition": -0.06,
+                                                                                                                "supportsType": "Broken"
+                                                                                                            }
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "mDuration": 0.06
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "meta": {
+                                                                        "Type": "o2::DefaultAssetMeta<o2::AnimationAsset>",
+                                                                        "Value": {
+                                                                            "mId": "4706f097e279ccbfee52fc084a8e4edf"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
+                                                    "Children": [
+                                                        {
+                                                            "Type": "o2::Label",
+                                                            "Data": {
+                                                                "mInheritDrawingDepthFromParent": true,
+                                                                "mName": "percent",
+                                                                "mSceneLayer": {
+                                                                    "Type": "o2::SceneLayer",
+                                                                    "Value": {
+                                                                        "mName": "2D"
+                                                                    }
+                                                                },
+                                                                "Id": 2145020452177164539,
+                                                                "Transform": {
+                                                                    "anchorMin": {
+                                                                        "x": 0.5,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "anchorMax": {
+                                                                        "x": 0.5,
+                                                                        "y": 0.0
+                                                                    },
+                                                                    "offsetMin": {
+                                                                        "x": -54.0,
+                                                                        "y": -44.0
+                                                                    },
+                                                                    "offsetMax": {
+                                                                        "x": 54.0,
+                                                                        "y": 0.0
+                                                                    }
+                                                                },
+                                                                "InternalWidgets": [],
+                                                                "Layers": [
+                                                                    {
+                                                                        "Type": "o2::WidgetLayer",
+                                                                        "Value": {
+                                                                            "name": "back",
+                                                                            "mDrawable": {
+                                                                                "Type": "o2::Sprite",
+                                                                                "Value": {
+                                                                                    "mImageAsset": {
+                                                                                        "id": "f3cf7bfd1ece6c3d471a10c29afefeef",
+                                                                                        "path": "UI/Kit/pill_dark.png"
+                                                                                    },
+                                                                                    "mMode": "Sliced",
+                                                                                    "mSlices": {
+                                                                                        "left": 28,
+                                                                                        "bottom": 28,
+                                                                                        "right": 28,
+                                                                                        "top": 28
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "mUID": 2582361807137440314,
+                                                                            "mDepth": 0.0,
+                                                                            "mTransparency": 0.85
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::WidgetLayer",
+                                                                        "Value": {
+                                                                            "name": "text",
+                                                                            "mDrawable": {
+                                                                                "Type": "o2::Text",
+                                                                                "Value": {
+                                                                                    "mText": "0%",
+                                                                                    "mFontAssetId": "024026fae66a7fbbeb6eb54cca586a6e",
+                                                                                    "mHeight": 28,
+                                                                                    "mSymbolsDistCoef": 1.0,
+                                                                                    "mLinesDistanceCoef": 1.0,
+                                                                                    "mVerAlign": "Middle",
+                                                                                    "mHorAlign": "Middle",
+                                                                                    "mColor": {
+                                                                                        "r": 255,
+                                                                                        "g": 255,
+                                                                                        "b": 255,
+                                                                                        "a": 255
+                                                                                    },
+                                                                                    "mFontStyleAsset": {
+                                                                                        "id": "929feb99d2b061d217b31c38c32aed04",
+                                                                                        "path": "UI/Kit/Fonts/Gold.fntstyle"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "mUID": 785921009202668490,
                                                                             "mDepth": 1.0
                                                                         }
                                                                     }

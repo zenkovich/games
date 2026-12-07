@@ -21,7 +21,7 @@ public:
     float sizeStep = 250.0f;        // The covered square grows and shrinks by these steps, world units @SERIALIZABLE @EDITOR_PROPERTY
     float casterReach = 2500.0f;    // How far towards the sun out of the parts things still cast, world units @SERIALIZABLE @EDITOR_PROPERTY
     bool  redrawEveryFrame = false; // Draws the map every frame, moved or not @SERIALIZABLE @EDITOR_PROPERTY
-    float dirtyInterval = 0.034f;   // Moving casters draw the map again at most this often, seconds: a collapse redraws it at 30 Hz @SERIALIZABLE @EDITOR_PROPERTY
+    float dirtyInterval = 0.0f;     // Moving casters draw the map again at most this often, seconds; 0 - every frame they move: a turning thing shaded by a map a frame behind flickers @SERIALIZABLE @EDITOR_PROPERTY
     bool  ownMaterial = false;      // Draws with a material of its own instead of the engine's one with the shaders swapped @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<BinaryAsset> vertexShader;   // Writes the depth along the light, GLSL text @SERIALIZABLE @EDITOR_PROPERTY
@@ -92,7 +92,7 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(250.0f).NAME(sizeStep);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2500.0f).NAME(casterReach);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(redrawEveryFrame);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.034f).NAME(dirtyInterval);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(dirtyInterval);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(ownMaterial);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);

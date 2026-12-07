@@ -1,11 +1,11 @@
 {
     "stageGoal": 0.35,
     "stars": [
-        0.5,
-        0.7,
-        0.9
+        0.4,
+        0.75,
+        1.0
     ],
-    "repeatFrom": 44,
+    "repeatFrom": 71,
     "coins": {
         "perLevel": 15,
         "perLevelGrowth": 2,
@@ -48,82 +48,82 @@
             "upgrade": 200
         },
         "harpoon": {
-            "from": 13,
+            "from": 14,
             "price": 650,
             "shots": 2,
             "upgrade": 250
         },
         "fire": {
-            "from": 16,
+            "from": 18,
             "price": 800,
             "shots": 2,
             "upgrade": 300
         },
         "rocket": {
-            "from": 19,
+            "from": 23,
             "price": 1000,
             "shots": 2,
             "upgrade": 350
         },
         "cluster": {
-            "from": 23,
+            "from": 28,
             "price": 1200,
             "shots": 2,
             "upgrade": 400
         },
         "mine": {
-            "from": 27,
+            "from": 33,
             "price": 1400,
             "shots": 2,
             "upgrade": 450
         },
         "grapeshot": {
-            "from": 31,
+            "from": 38,
             "price": 1600,
             "shots": 2,
             "upgrade": 500
         },
         "flamethrower": {
-            "from": 38,
-            "price": 2000,
+            "from": 44,
+            "price": 2200,
             "shots": 2,
-            "upgrade": 600
+            "upgrade": 650
         },
         "gatling": {
-            "from": 40,
-            "price": 2400,
+            "from": 50,
+            "price": 2700,
             "shots": 2,
-            "upgrade": 700
+            "upgrade": 750
         },
         "chainshot": {
-            "from": 42,
-            "price": 2800,
-            "shots": 2,
-            "upgrade": 800
-        },
-        "tesla": {
-            "from": 44,
+            "from": 56,
             "price": 3200,
             "shots": 2,
-            "upgrade": 900
+            "upgrade": 850
+        },
+        "tesla": {
+            "from": 62,
+            "price": 3800,
+            "shots": 2,
+            "upgrade": 950
         },
         "acid": {
-            "from": 47,
-            "price": 3600,
+            "from": 68,
+            "price": 4400,
             "shots": 2,
-            "upgrade": 1000
-        },
-        "saw": {
-            "from": 50,
-            "price": 4000,
-            "shots": 1,
             "upgrade": 1100
         },
-        "nuke": {
-            "from": 54,
-            "price": 5000,
+        "saw": {
+            "from": 76,
+            "price": 5200,
             "shots": 1,
-            "upgrade": 1500
+            "upgrade": 1300
+        },
+        "nuke": {
+            "from": 85,
+            "price": 7000,
+            "shots": 1,
+            "upgrade": 1800
         }
     },
     "chapters": [
@@ -133,11 +133,11 @@
         },
         {
             "title": "Промышленная эпоха",
-            "from": 38
+            "from": 41
         },
         {
             "title": "Современность",
-            "from": 48
+            "from": 71
         }
     ],
     "levels": [
@@ -147,19 +147,20 @@
             "stages": [
                 {
                     "layout": "house",
-                    "width": 7,
+                    "width": 11,
                     "wall": "planks",
-                    "roof": "gable",
                     "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
                     "chests": 1,
                     "loot": 4
                 }
             ],
-            "cannon": 5,
+            "cannon": 4,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
             "goal": 0.3
         },
@@ -170,18 +171,29 @@
                 {
                     "layout": "house",
                     "width": 9,
-                    "wall": "adobe",
+                    "wall": "planks",
                     "barrels": 1,
-                    "shift": 3,
+                    "shift": -10,
+                    "y": -26,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 12,
+                    "wall": "planks",
+                    "barrels": 1,
+                    "shift": 10,
+                    "y": 0,
                     "chests": 1,
-                    "loot": 4
+                    "loot": 4,
+                    "rise": 1
                 }
             ],
             "cannon": 5,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
             "goal": 0.3
         },
@@ -191,19 +203,30 @@
             "stages": [
                 {
                     "layout": "tower",
-                    "width": 6,
-                    "wall": "sandstone",
+                    "width": 7,
+                    "wall": "planks",
                     "barrels": 1,
-                    "rise": 3,
+                    "shift": 10,
+                    "y": -22,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "planks",
+                    "barrels": 1,
+                    "shift": -10,
+                    "y": 0,
                     "chests": 1,
-                    "loot": 4
+                    "loot": 4,
+                    "rise": 1
                 }
             ],
-            "cannon": 5,
+            "cannon": 4,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
             "goal": 0.3
         },
@@ -213,24 +236,28 @@
             "stages": [
                 {
                     "layout": "house",
-                    "width": 8,
-                    "wall": "planks",
-                    "barrels": 1
+                    "width": 9,
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": -10,
+                    "y": -24
                 },
                 {
                     "layout": "house",
-                    "width": 14,
+                    "width": 11,
                     "wall": "planks",
-                    "barrels": 2,
+                    "barrels": 1,
+                    "shift": 10,
+                    "y": 0,
                     "chests": 1,
                     "loot": 5
                 }
             ],
-            "cannon": 6,
+            "cannon": 4,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
             "goal": 0.3
         },
@@ -240,21 +267,40 @@
             "stages": [
                 {
                     "layout": "house",
-                    "width": 10,
-                    "wall": "stone",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 0,
+                    "shift": 13.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "adobe",
                     "barrels": 1,
-                    "crates": 1,
-                    "rise": 4,
-                    "shift": -3,
+                    "shift": -15,
+                    "y": -30,
                     "chests": 1,
-                    "loot": 5
+                    "loot": 5,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 12,
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 2
                 }
             ],
             "cannon": 6,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
             "goal": 0.3
         },
@@ -266,24 +312,29 @@
                     "layout": "house",
                     "width": 8,
                     "wall": "adobe",
-                    "barrels": 1
+                    "barrels": 1,
+                    "shift": -10,
+                    "y": -22,
+                    "rise": 3
                 },
                 {
-                    "layout": "tower",
-                    "width": 7,
-                    "wall": "stone",
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "planks",
                     "barrels": 1,
-                    "rise": 3,
+                    "shift": 10,
+                    "y": 0,
                     "chests": 1,
-                    "loot": 5
+                    "loot": 5,
+                    "rise": 0
                 }
             ],
+            "cannon": 4,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 6,
             "goal": 0.3
         },
         {
@@ -291,28 +342,42 @@
             "terrain": "terraces",
             "stages": [
                 {
-                    "layout": "tower",
-                    "width": 6,
-                    "wall": "sandstone",
-                    "barrels": 1
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 0,
+                    "shift": 13.5,
+                    "y": -3
                 },
                 {
-                    "layout": "fort",
-                    "width": 16,
+                    "layout": "tower",
+                    "width": 6,
                     "wall": "stone",
-                    "barrels": 2,
-                    "budget": 300,
-                    "rise": 2,
+                    "barrels": 1,
+                    "shift": -15,
+                    "y": -28,
                     "chests": 1,
-                    "loot": 5
+                    "loot": 5,
+                    "rise": 1
+                },
+                {
+                    "layout": "keep",
+                    "width": 13,
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 1
                 }
             ],
+            "cannon": 10,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 7,
             "goal": 0.3
         },
         {
@@ -321,28 +386,41 @@
             "stages": [
                 {
                     "layout": "house",
-                    "width": 9,
-                    "wall": "sandstone",
-                    "barrels": 1
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 0,
+                    "shift": -14.0,
+                    "y": -3
                 },
                 {
-                    "layout": "keep",
-                    "archetype": "citadel",
-                    "width": 16,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "budget": 360,
-                    "rise": 3,
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": 15,
+                    "y": -30,
                     "chests": 1,
-                    "loot": 6
+                    "loot": 6,
+                    "rise": 0
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 0
                 }
             ],
+            "cannon": 9,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 7,
             "goal": 0.3
         },
         {
@@ -352,26 +430,30 @@
                 {
                     "layout": "house",
                     "width": 8,
-                    "wall": "planks",
-                    "barrels": 1
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 10,
+                    "y": -22,
+                    "rise": 3
                 },
                 {
-                    "layout": "keep",
-                    "width": 14,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "budget": 320,
-                    "rise": 9,
+                    "layout": "fort",
+                    "width": 12,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": -10,
+                    "y": 0,
                     "chests": 1,
-                    "loot": 6
+                    "loot": 6,
+                    "rise": 5
                 }
             ],
+            "cannon": 6,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 8,
             "goal": 0.3
         },
         {
@@ -379,30 +461,51 @@
             "terrain": "terraces",
             "stages": [
                 {
-                    "layout": "fort",
-                    "width": 14,
-                    "wall": "sandstone",
-                    "barrels": 2,
-                    "budget": 260,
-                    "rise": 1
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 1,
+                    "loot": 6,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 0,
+                    "shift": 0.5,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 9,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34,
+                    "rise": 3
                 },
                 {
                     "layout": "keep",
-                    "width": 14,
-                    "wall": "granite",
-                    "barrels": 3,
-                    "budget": 340,
-                    "rise": 5,
-                    "chests": 1,
-                    "loot": 6
+                    "width": 13,
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 1
                 }
             ],
+            "cannon": 11,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 8,
             "goal": 0.3
         },
         {
@@ -410,30 +513,42 @@
             "terrain": "hills",
             "stages": [
                 {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 14.0,
+                    "y": -3
+                },
+                {
                     "layout": "tower",
                     "width": 6,
-                    "wall": "stone",
-                    "barrels": 1
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": -15,
+                    "y": -30,
+                    "chests": 1,
+                    "loot": 6,
+                    "rise": 1
                 },
                 {
                     "layout": "keep",
                     "width": 14,
-                    "wall": "stone",
-                    "barrels": 3,
-                    "crates": 1,
-                    "budget": 340,
-                    "rise": 4,
-                    "shift": 3,
-                    "chests": 1,
-                    "loot": 6
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
-            "stars": [
-                0.45,
-                0.65,
-                0.85
-            ],
             "cannon": 9,
+            "stars": [
+                0.34,
+                0.67,
+                1.0
+            ],
             "goal": 0.3
         },
         {
@@ -441,224 +556,361 @@
             "terrain": "cliff",
             "stages": [
                 {
-                    "layout": "house",
-                    "width": 10,
-                    "wall": "stone",
-                    "barrels": 2
-                },
-                {
-                    "layout": "fort",
-                    "width": 16,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "budget": 280,
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 1,
+                    "loot": 7,
                     "rise": 2
                 },
                 {
-                    "layout": "keep",
-                    "width": 14,
-                    "wall": "stone",
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
                     "barrels": 3,
-                    "budget": 340,
-                    "rise": 8,
-                    "chests": 1,
-                    "loot": 7
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -32,
+                    "rise": 2
+                },
+                {
+                    "layout": "fort",
+                    "width": 12,
+                    "wall": "adobe",
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 7
                 }
             ],
+            "cannon": 8,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 9,
             "goal": 0.3
         },
         {
             "name": "Лесная сторожка",
             "terrain": "hills",
+            "trees": 1.7,
             "stages": [
                 {
                     "layout": "house",
                     "width": 8,
                     "wall": "planks",
-                    "barrels": 1
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 14.5,
+                    "y": -3
                 },
                 {
                     "layout": "tower",
                     "width": 6,
                     "wall": "sandstone",
-                    "rise": 2,
-                    "shift": 4,
                     "barrels": 1,
+                    "shift": -15,
+                    "y": -28,
                     "chests": 2,
-                    "loot": 7
+                    "loot": 7,
+                    "rise": 0
+                },
+                {
+                    "layout": "keep",
+                    "width": 15,
+                    "wall": "stone",
+                    "archetype": "citadel",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
-            "trees": 1.7,
+            "cannon": 11,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 7,
             "goal": 0.3
         },
         {
             "name": "Мельница у реки",
             "terrain": "field",
+            "water": "river",
+            "trees": 1.2,
             "stages": [
                 {
-                    "layout": "house",
-                    "width": 9,
-                    "wall": "adobe",
-                    "barrels": 1
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 7
                 },
                 {
                     "layout": "house",
-                    "width": 12,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "gap": 18,
-                    "chests": 2,
-                    "loot": 7
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -36
+                },
+                {
+                    "layout": "keep",
+                    "width": 16,
+                    "wall": "sandstone",
+                    "archetype": "row",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
                 }
             ],
-            "water": "river",
-            "trees": 1.2,
+            "cannon": 12,
             "stars": [
-                0.45,
-                0.65,
-                0.85
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 8,
             "goal": 0.3
         },
         {
             "name": "Озёрный форт",
             "terrain": "field",
-            "stages": [
-                {
-                    "layout": "fort",
-                    "width": 16,
-                    "wall": "sandstone",
-                    "barrels": 2,
-                    "budget": 260
-                },
-                {
-                    "layout": "tower",
-                    "width": 7,
-                    "wall": "stone",
-                    "rise": 2,
-                    "barrels": 1,
-                    "chests": 2,
-                    "loot": 7
-                }
-            ],
             "water": "lakes",
-            "stars": [
-                0.45,
-                0.65,
-                0.85
-            ],
-            "cannon": 8,
-            "goal": 0.3
-        },
-        {
-            "name": "Курган вождя",
-            "terrain": "mounds",
             "stages": [
                 {
                     "layout": "house",
                     "width": 8,
                     "wall": "planks",
-                    "barrels": 1
-                },
-                {
-                    "layout": "house",
-                    "width": 10,
-                    "wall": "adobe",
-                    "rise": 2,
-                    "barrels": 1
+                    "barrels": 3,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 15.5,
+                    "y": -3
                 },
                 {
                     "layout": "tower",
-                    "width": 7,
+                    "width": 6,
                     "wall": "stone",
-                    "rise": 4,
                     "barrels": 1,
+                    "shift": -15,
+                    "y": -26,
                     "chests": 2,
-                    "loot": 8
+                    "loot": 7
+                },
+                {
+                    "layout": "keep",
+                    "width": 17,
+                    "wall": "stone",
+                    "archetype": "ziggurat",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
                 }
             ],
-            "trees": 1.4,
+            "cannon": 12,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.34,
+                0.67,
+                1.0
             ],
-            "cannon": 8,
+            "goal": 0.3
+        },
+        {
+            "name": "Курган вождя",
+            "terrain": "mounds",
+            "trees": 1.4,
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 8,
+                    "rise": 0
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34,
+                    "rise": 1
+                },
+                {
+                    "layout": "keep",
+                    "width": 14,
+                    "wall": "stone",
+                    "archetype": "ziggurat",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 2
+                }
+            ],
+            "cannon": 11,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
             "name": "Ущелье",
             "terrain": "valley",
+            "rocks": 1.6,
             "stages": [
                 {
                     "layout": "tower",
-                    "width": 7,
+                    "width": 6,
                     "wall": "sandstone",
-                    "barrels": 1
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 8
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.5,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -17,
+                    "y": -36
                 },
                 {
                     "layout": "keep",
-                    "archetype": "row",
-                    "width": 16,
-                    "wall": "stone",
-                    "barrels": 2,
+                    "width": 15,
+                    "wall": "sandstone",
+                    "archetype": "spires",
                     "budget": 360,
-                    "rise": 2,
-                    "chests": 2,
-                    "loot": 8
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": 0
                 }
             ],
-            "rocks": 1.6,
+            "cannon": 11,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 8,
             "goal": 0.35
         },
         {
             "name": "Замок со рвом",
             "terrain": "field",
+            "water": "moat",
             "stages": [
                 {
                     "layout": "house",
-                    "width": 10,
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -2.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
                     "wall": "stone",
-                    "barrels": 1
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 2,
+                    "loot": 8
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -40
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48
                 },
                 {
                     "layout": "keep",
-                    "archetype": "spires",
                     "width": 16,
-                    "wall": "stone",
-                    "barrels": 2,
+                    "wall": "sandstone",
+                    "archetype": "ziggurat",
                     "budget": 360,
-                    "rise": 1,
-                    "chests": 2,
-                    "loot": 8
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
                 }
             ],
-            "water": "moat",
+            "cannon": 13,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 8,
             "goal": 0.35
         },
         {
@@ -667,311 +919,520 @@
             "stages": [
                 {
                     "layout": "tower",
-                    "width": 7,
-                    "wall": "stone",
-                    "barrels": 1
+                    "width": 6,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 8,
+                    "rise": 2
                 },
                 {
-                    "layout": "fort",
-                    "width": 16,
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 1.5,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 9,
                     "wall": "stone",
-                    "barrels": 2,
-                    "budget": 280,
-                    "rise": 3
+                    "barrels": 1,
+                    "shift": -17,
+                    "y": -34,
+                    "rise": 1
                 },
                 {
                     "layout": "keep",
-                    "archetype": "ziggurat",
-                    "width": 16,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "budget": 340,
-                    "rise": 6,
-                    "chests": 2,
-                    "loot": 8
+                    "width": 17,
+                    "wall": "sandstone",
+                    "archetype": "row",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
+            "cannon": 11,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 9,
             "goal": 0.35
         },
         {
             "name": "Горная застава",
             "terrain": "cliff",
+            "rocks": 1.5,
             "stages": [
                 {
-                    "layout": "tower",
+                    "layout": "house",
                     "width": 8,
-                    "wall": "granite",
-                    "barrels": 1,
-                    "shift": -4
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
                 },
                 {
-                    "layout": "fort",
-                    "width": 16,
-                    "wall": "granite",
-                    "barrels": 2,
-                    "budget": 300,
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 2,
+                    "loot": 9,
                     "rise": 3
                 },
                 {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44,
+                    "rise": 2
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 2
+                },
+                {
                     "layout": "keep",
-                    "width": 16,
-                    "archetype": "fortress",
-                    "wall": "granite",
-                    "barrels": 2,
+                    "width": 14,
+                    "wall": "stone",
+                    "archetype": "citadel",
                     "budget": 360,
-                    "rise": 7,
-                    "chests": 2,
-                    "loot": 9
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0,
+                    "rise": 6
                 }
             ],
-            "rocks": 1.5,
+            "cannon": 13,
             "stars": [
-                0.55,
-                0.75,
-                0.92
+                0.5,
+                0.8,
+                1.0
             ],
-            "cannon": 9,
             "goal": 0.4,
             "wall": true
         },
         {
             "name": "Пограничная крепость",
             "terrain": "hills",
-            "stages": [
-                {
-                    "layout": "house",
-                    "width": 10,
-                    "wall": "sandstone",
-                    "barrels": 2
-                },
-                {
-                    "layout": "fort",
-                    "width": 18,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "crates": 1,
-                    "budget": 300,
-                    "rise": 2,
-                    "chests": 2,
-                    "loot": 9
-                }
-            ],
             "trees": 1.5,
-            "stars": [
-                0.5,
-                0.7,
-                0.9
-            ],
-            "cannon": 8,
-            "goal": 0.35
-        },
-        {
-            "name": "Речная цитадель",
-            "terrain": "field",
-            "stages": [
-                {
-                    "layout": "tower",
-                    "width": 7,
-                    "wall": "stone",
-                    "barrels": 1
-                },
-                {
-                    "layout": "keep",
-                    "archetype": "citadel",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 3,
-                    "budget": 360,
-                    "gap": 18,
-                    "chests": 2,
-                    "loot": 9
-                }
-            ],
-            "water": "river",
-            "stars": [
-                0.5,
-                0.7,
-                0.9
-            ],
-            "cannon": 9,
-            "goal": 0.35
-        },
-        {
-            "name": "Белый замок",
-            "terrain": "field",
-            "stages": [
-                {
-                    "layout": "fort",
-                    "width": 16,
-                    "wall": "stone",
-                    "iron": 0.5,
-                    "glass": 1,
-                    "barrels": 2,
-                    "budget": 280
-                },
-                {
-                    "layout": "keep",
-                    "archetype": "spires",
-                    "width": 18,
-                    "wall": "stone",
-                    "iron": 0.6,
-                    "glass": 1,
-                    "barrels": 3,
-                    "budget": 380,
-                    "rise": 1,
-                    "chests": 2,
-                    "loot": 9
-                }
-            ],
-            "trees": 0.8,
-            "stars": [
-                0.5,
-                0.7,
-                0.9
-            ],
-            "cannon": 9,
-            "goal": 0.35
-        },
-        {
-            "name": "Деревня",
-            "terrain": "mounds",
             "stages": [
                 {
                     "layout": "house",
                     "width": 8,
                     "wall": "planks",
-                    "barrels": 1,
-                    "shift": -4
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 1.5,
+                    "y": -3
                 },
                 {
-                    "layout": "house",
-                    "width": 10,
-                    "wall": "adobe",
-                    "barrels": 1,
-                    "rise": 2,
-                    "shift": 4
-                },
-                {
-                    "layout": "house",
-                    "width": 12,
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "stone",
-                    "barrels": 2,
-                    "rise": 3,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
                     "chests": 2,
-                    "loot": 10
-                }
-            ],
-            "trees": 1.6,
-            "stars": [
-                0.5,
-                0.7,
-                0.9
-            ],
-            "cannon": 9,
-            "goal": 0.35
-        },
-        {
-            "name": "Ворота ущелья",
-            "terrain": "valley",
-            "stages": [
-                {
-                    "layout": "fort",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 2,
-                    "crates": 1,
-                    "budget": 300,
+                    "loot": 9,
                     "rise": 2
                 },
                 {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48,
+                    "rise": 3
+                },
+                {
                     "layout": "keep",
-                    "archetype": "fortress",
-                    "width": 16,
-                    "wall": "granite",
-                    "barrels": 3,
+                    "width": 15,
+                    "wall": "stone",
+                    "archetype": "row",
                     "budget": 360,
-                    "rise": 4,
-                    "chests": 2,
-                    "loot": 10
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 0
                 }
             ],
-            "rocks": 1.8,
+            "cannon": 13,
             "stars": [
-                0.5,
-                0.72,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 9,
-            "goal": 0.4
+            "goal": 0.35
         },
         {
-            "name": "Скальное гнездо",
-            "terrain": "cliff",
+            "name": "Речная цитадель",
+            "terrain": "field",
+            "water": "river",
             "stages": [
                 {
                     "layout": "tower",
                     "width": 7,
                     "wall": "stone",
-                    "barrels": 1
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 9
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34
                 },
                 {
                     "layout": "keep",
-                    "archetype": "spires",
-                    "width": 14,
-                    "wall": "stone",
-                    "barrels": 2,
-                    "budget": 340,
-                    "rise": 10,
-                    "chests": 2,
-                    "loot": 10
+                    "width": 16,
+                    "wall": "sandstone",
+                    "archetype": "row",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
                 }
             ],
-            "rocks": 1.4,
+            "cannon": 15,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 8,
+            "goal": 0.35
+        },
+        {
+            "name": "Белый замок",
+            "terrain": "field",
+            "trees": 0.8,
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 9
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 1.5,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -17,
+                    "y": -36
+                },
+                {
+                    "layout": "keep",
+                    "width": 17,
+                    "wall": "sandstone",
+                    "archetype": "row",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": 0
+                }
+            ],
+            "cannon": 12,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Деревня",
+            "terrain": "mounds",
+            "trees": 1.6,
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 2,
+                    "loot": 10,
+                    "rise": 3
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -40,
+                    "rise": 2
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48,
+                    "rise": 2
+                },
+                {
+                    "layout": "keep",
+                    "width": 14,
+                    "wall": "stone",
+                    "archetype": "ziggurat",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0,
+                    "rise": 0
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Ворота ущелья",
+            "terrain": "valley",
+            "rocks": 1.8,
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 10
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.5,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 9,
+                    "wall": "sandstone",
+                    "barrels": 1,
+                    "shift": -17,
+                    "y": -34
+                },
+                {
+                    "layout": "keep",
+                    "width": 15,
+                    "wall": "stone",
+                    "archetype": "citadel",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": 0
+                }
+            ],
+            "cannon": 10,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
+            "goal": 0.4
+        },
+        {
+            "name": "Скальное гнездо",
+            "terrain": "cliff",
+            "rocks": 1.4,
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 10,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -36,
+                    "rise": 1
+                },
+                {
+                    "layout": "keep",
+                    "width": 16,
+                    "wall": "stone",
+                    "archetype": "spires",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 7
+                }
+            ],
+            "cannon": 12,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
             "name": "Крепость на острове",
             "terrain": "field",
+            "water": "moat",
+            "trees": 1.2,
             "stages": [
                 {
-                    "layout": "fort",
-                    "width": 16,
-                    "wall": "sandstone",
-                    "barrels": 2,
-                    "budget": 260
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 2.5,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 2,
+                    "loot": 10
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48
                 },
                 {
                     "layout": "keep",
-                    "archetype": "citadel",
-                    "width": 16,
+                    "width": 17,
                     "wall": "stone",
-                    "barrels": 3,
+                    "archetype": "ziggurat",
                     "budget": 360,
-                    "rise": 1,
-                    "chests": 2,
-                    "loot": 10
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
                 }
             ],
-            "water": "moat",
-            "trees": 1.2,
+            "cannon": 15,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 9,
             "goal": 0.35
         },
         {
@@ -979,172 +1440,297 @@
             "terrain": "terraces",
             "stages": [
                 {
-                    "layout": "fort",
-                    "width": 16,
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "granite",
-                    "barrels": 2,
-                    "budget": 280
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 11,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.0,
+                    "y": -3
                 },
                 {
                     "layout": "tower",
-                    "width": 8,
+                    "width": 6,
                     "wall": "granite",
                     "barrels": 1,
+                    "shift": 17,
+                    "y": -34,
                     "rise": 3
                 },
                 {
                     "layout": "keep",
-                    "archetype": "row",
-                    "width": 18,
+                    "width": 14,
                     "wall": "granite",
-                    "barrels": 3,
-                    "budget": 380,
-                    "rise": 6,
-                    "chests": 2,
-                    "loot": 11
+                    "archetype": "citadel",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
+            "cannon": 14,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
             "goal": 0.35
         },
         {
             "name": "Пороховой склад",
             "terrain": "field",
+            "trees": 1.0,
             "stages": [
                 {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": -2,
+                    "chests": 2,
+                    "loot": 11
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.5,
+                    "y": -3
+                },
+                {
                     "layout": "fort",
-                    "width": 18,
-                    "wall": "stone",
-                    "barrels": 6,
-                    "crates": 3,
-                    "budget": 300
+                    "width": 14,
+                    "wall": "granite",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": -17,
+                    "y": -36
                 },
                 {
                     "layout": "keep",
-                    "archetype": "fortress",
-                    "width": 16,
-                    "wall": "stone",
-                    "barrels": 5,
-                    "crates": 2,
+                    "width": 15,
+                    "wall": "granite",
+                    "archetype": "citadel",
                     "budget": 360,
-                    "rise": 1,
-                    "chests": 2,
-                    "loot": 11
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": 0
                 }
             ],
-            "trees": 1.0,
+            "cannon": 18,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 9,
             "goal": 0.35
         },
         {
             "name": "Лесная крепость",
             "terrain": "hills",
+            "trees": 2.0,
             "stages": [
                 {
-                    "layout": "house",
-                    "width": 10,
+                    "layout": "tower",
+                    "width": 6,
                     "wall": "stone",
-                    "barrels": 2
-                },
-                {
-                    "layout": "fort",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 2,
-                    "budget": 300,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8,
                     "rise": 1
                 },
                 {
-                    "layout": "keep",
-                    "width": 18,
-                    "archetype": "citadel",
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "granite",
-                    "barrels": 2,
-                    "budget": 380,
-                    "rise": 3,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
                     "chests": 2,
-                    "loot": 11
+                    "loot": 11,
+                    "rise": 0
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44,
+                    "rise": 1
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "granite",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 3
+                },
+                {
+                    "layout": "keep",
+                    "width": 16,
+                    "wall": "granite",
+                    "archetype": "fortress",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 1
                 }
             ],
-            "trees": 2.0,
+            "cannon": 21,
             "stars": [
-                0.55,
-                0.75,
-                0.92
+                0.5,
+                0.8,
+                1.0
             ],
-            "cannon": 10,
             "goal": 0.4,
             "wall": true
         },
         {
             "name": "Северная твердыня",
             "terrain": "valley",
+            "rocks": 1.6,
             "stages": [
                 {
-                    "layout": "fort",
-                    "width": 18,
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 2.5,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "granite",
-                    "barrels": 2,
-                    "crates": 1,
-                    "budget": 300,
-                    "rise": 2
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 11
+                },
+                {
+                    "layout": "house",
+                    "width": 9,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "granite",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50
                 },
                 {
                     "layout": "keep",
-                    "archetype": "ziggurat",
-                    "width": 18,
+                    "width": 17,
                     "wall": "granite",
-                    "barrels": 3,
-                    "budget": 380,
-                    "rise": 4,
-                    "chests": 3,
-                    "loot": 11
+                    "archetype": "fortress",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
                 }
             ],
-            "rocks": 1.6,
+            "cannon": 21,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
             "goal": 0.35
         },
         {
             "name": "Остров",
             "terrain": "field",
-            "stages": [
-                {
-                    "layout": "keep",
-                    "archetype": "ziggurat",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 3,
-                    "crates": 1,
-                    "budget": 400,
-                    "rise": 2,
-                    "chests": 3,
-                    "loot": 12
-                }
-            ],
             "water": "moat",
             "trees": 1.0,
-            "stars": [
-                0.5,
-                0.7,
-                0.9
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 12
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.0,
+                    "y": -3
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "granite",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -36
+                },
+                {
+                    "layout": "keep",
+                    "width": 14,
+                    "wall": "stone",
+                    "archetype": "spires",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
             ],
-            "cannon": 9,
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1152,196 +1738,494 @@
             "terrain": "terraces",
             "stages": [
                 {
-                    "layout": "fort",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 2,
-                    "budget": 300
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 1.5,
+                    "y": -3
                 },
                 {
-                    "layout": "fort",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 2,
-                    "crates": 1,
-                    "budget": 300,
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 12,
                     "rise": 3
                 },
                 {
-                    "layout": "keep",
-                    "archetype": "spires",
-                    "width": 20,
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "granite",
-                    "barrels": 3,
-                    "crates": 1,
-                    "budget": 400,
-                    "rise": 7,
-                    "chests": 3,
-                    "loot": 12
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40,
+                    "rise": 0
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48,
+                    "rise": 1
+                },
+                {
+                    "layout": "keep",
+                    "width": 15,
+                    "wall": "granite",
+                    "archetype": "fortress",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
+            "cannon": 19,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 11,
             "goal": 0.35
         },
         {
             "name": "Скала дракона",
             "terrain": "cliff",
+            "rocks": 1.8,
             "stages": [
                 {
                     "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 12,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
                     "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 9,
                     "wall": "granite",
-                    "barrels": 1
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34,
+                    "rise": 0
                 },
                 {
                     "layout": "keep",
-                    "archetype": "fortress",
-                    "width": 18,
-                    "wall": "granite",
-                    "barrels": 3,
-                    "crates": 2,
-                    "budget": 380,
-                    "rise": 12,
-                    "chests": 3,
-                    "loot": 12
+                    "width": 16,
+                    "wall": "stone",
+                    "archetype": "row",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 7
                 }
             ],
-            "rocks": 1.8,
+            "cannon": 12,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
             "goal": 0.35
         },
         {
             "name": "Замок у реки",
             "terrain": "hills",
+            "water": "river",
+            "trees": 1.4,
             "stages": [
                 {
                     "layout": "house",
-                    "width": 10,
-                    "wall": "stone",
-                    "barrels": 2
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 2.5,
+                    "y": -3
                 },
                 {
-                    "layout": "fort",
-                    "width": 18,
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "stone",
-                    "barrels": 2,
-                    "budget": 300,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 12,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44,
                     "rise": 1
                 },
                 {
-                    "layout": "keep",
-                    "archetype": "row",
-                    "width": 18,
+                    "layout": "house",
+                    "width": 10,
                     "wall": "granite",
-                    "barrels": 3,
-                    "budget": 380,
-                    "gap": 18,
-                    "chests": 3,
-                    "loot": 12
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 0
+                },
+                {
+                    "layout": "keep",
+                    "width": 17,
+                    "wall": "stone",
+                    "archetype": "row",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 1
                 }
             ],
-            "water": "river",
-            "trees": 1.4,
+            "cannon": 14,
             "stars": [
-                0.5,
-                0.72,
-                0.9
+                0.45,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
             "goal": 0.4
         },
         {
             "name": "Последний рубеж",
             "terrain": "valley",
+            "rocks": 1.5,
             "stages": [
                 {
                     "layout": "tower",
-                    "width": 8,
+                    "width": 7,
                     "wall": "granite",
-                    "barrels": 2
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 13
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 0.0,
+                    "y": -3
                 },
                 {
                     "layout": "fort",
-                    "width": 20,
+                    "width": 14,
                     "wall": "granite",
-                    "barrels": 2,
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -32
+                },
+                {
+                    "layout": "keep",
+                    "width": 14,
+                    "wall": "stone",
+                    "archetype": "fortress",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Монастырь на холме",
+            "terrain": "cliff",
+            "rocks": 1.4,
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
                     "crates": 2,
-                    "budget": 320,
+                    "dynamite": 1,
+                    "shift": 1.5,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 13,
+                    "rise": 1
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "granite",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 2
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "granite",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
                     "rise": 2
                 },
                 {
                     "layout": "keep",
-                    "archetype": "citadel",
-                    "width": 20,
-                    "wall": "granite",
-                    "barrels": 4,
-                    "crates": 2,
-                    "budget": 420,
-                    "rise": 5,
-                    "chests": 3,
-                    "loot": 13
+                    "width": 15,
+                    "wall": "stone",
+                    "archetype": "fortress",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 5
                 }
             ],
-            "rocks": 1.5,
+            "cannon": 22,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 11,
+            "goal": 0.35
+        },
+        {
+            "name": "Вороний замок",
+            "terrain": "field",
+            "water": "river",
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 13
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -36
+                },
+                {
+                    "layout": "keep",
+                    "width": 16,
+                    "wall": "stone",
+                    "archetype": "spires",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
+            ],
+            "cannon": 12,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Осадный лагерь",
+            "terrain": "hills",
+            "trees": 2.0,
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": 2.5,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "stone",
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 13,
+                    "rise": 1
+                },
+                {
+                    "layout": "fort",
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40,
+                    "rise": 0
+                },
+                {
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48,
+                    "rise": 3
+                },
+                {
+                    "layout": "keep",
+                    "width": 17,
+                    "wall": "stone",
+                    "archetype": "citadel",
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 1
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
             "name": "Королевская цитадель",
             "terrain": "cliff",
+            "water": "moat",
+            "rocks": 1.4,
             "stages": [
                 {
-                    "layout": "fort",
-                    "width": 18,
+                    "layout": "house",
+                    "width": 8,
+                    "wall": "planks",
+                    "barrels": 4,
+                    "crates": 2,
+                    "dynamite": 1,
+                    "shift": -14.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 6,
                     "wall": "granite",
-                    "barrels": 2,
-                    "budget": 300
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8,
+                    "rise": 1
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 14,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 9,
+                    "wall": "granite",
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -46,
+                    "rise": 2
                 },
                 {
                     "layout": "fort",
-                    "width": 20,
-                    "wall": "granite",
-                    "barrels": 3,
-                    "crates": 2,
-                    "budget": 320,
+                    "width": 14,
+                    "wall": "stone",
+                    "budget": 260,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -54,
                     "rise": 2
                 },
                 {
                     "layout": "keep",
+                    "width": 14,
+                    "wall": "stone",
                     "archetype": "spires",
-                    "width": 20,
-                    "wall": "granite",
-                    "barrels": 4,
-                    "crates": 2,
-                    "budget": 420,
-                    "rise": 9,
-                    "chests": 3,
-                    "loot": 13
+                    "budget": 360,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 5
                 }
             ],
-            "water": "moat",
-            "rocks": 1.4,
+            "cannon": 16,
             "stars": [
-                0.55,
-                0.75,
-                0.92
+                0.5,
+                0.8,
+                1.0
             ],
-            "cannon": 11,
             "goal": 0.4,
             "wall": true
         },
@@ -1351,27 +2235,104 @@
             "trees": 1.2,
             "stages": [
                 {
-                    "layout": "house",
-                    "width": 10,
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 14
+                },
+                {
+                    "layout": "hangar",
+                    "width": 13,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "brick",
-                    "barrels": 1
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
                 },
                 {
                     "layout": "factory",
-                    "width": 12,
+                    "width": 15,
                     "wall": "brick",
-                    "iron": 0.3,
-                    "barrels": 2,
-                    "chests": 1,
-                    "loot": 13
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
                 }
             ],
+            "cannon": 15,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
+            "goal": 0.35
+        },
+        {
+            "name": "Лесопилка",
+            "terrain": "terraces",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 14,
+                    "rise": 2
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -3.0,
+                    "y": -3
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -32,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 0
+                }
+            ],
+            "cannon": 13,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1379,31 +2340,109 @@
             "terrain": "terraces",
             "stages": [
                 {
-                    "layout": "house",
-                    "width": 10,
-                    "wall": "brick",
-                    "barrels": 2
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -30.5,
+                    "y": -3
                 },
                 {
-                    "layout": "keep",
-                    "archetype": "row",
-                    "width": 16,
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 14,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
                     "wall": "brick",
-                    "glass": 1,
-                    "iron": 0.4,
-                    "barrels": 2,
-                    "budget": 360,
-                    "rise": 2,
-                    "chests": 2,
-                    "loot": 13
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 3
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 0
                 }
             ],
+            "cannon": 20,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
+            "goal": 0.35
+        },
+        {
+            "name": "Угольная шахта",
+            "terrain": "field",
+            "water": "lakes",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 15
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -2.0,
+                    "y": -3
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -36
+                },
+                {
+                    "layout": "factory",
+                    "width": 14,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
+            ],
+            "cannon": 12,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1414,33 +2453,275 @@
                 {
                     "layout": "hangar",
                     "width": 12,
-                    "gas": 1,
-                    "barrels": 1
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 15,
+                    "rise": 0
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48,
+                    "rise": 3
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 12,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
+            "goal": 0.4
+        },
+        {
+            "name": "Паровая мельница",
+            "terrain": "field",
+            "water": "moat",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 15
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -3.0,
+                    "y": -3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
+            ],
+            "cannon": 12,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Литейный цех",
+            "terrain": "field",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -30.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 15
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
+                }
+            ],
+            "cannon": 17,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Пристань",
+            "terrain": "field",
+            "water": "river",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 16
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -2.0,
+                    "y": -3
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -32
                 },
                 {
                     "layout": "factory",
                     "width": 14,
                     "wall": "brick",
-                    "iron": 0.4,
-                    "barrels": 2
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Пивоварня",
+            "terrain": "hills",
+            "trees": 2.0,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
                 },
                 {
                     "layout": "watertower",
-                    "width": 6,
-                    "rise": 2,
-                    "barrels": 2,
-                    "chests": 1,
-                    "loot": 14
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 16,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 3
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 2
                 }
             ],
+            "cannon": 13,
             "stars": [
-                0.55,
+                0.4,
                 0.75,
-                0.92
+                1.0
             ],
-            "cannon": 11,
-            "goal": 0.4,
-            "wall": true
+            "goal": 0.35
         },
         {
             "name": "Железнодорожный мост",
@@ -1449,59 +2730,66 @@
             "trees": 1.2,
             "stages": [
                 {
-                    "layout": "bridge",
-                    "width": 18,
-                    "barrels": 1
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
                 },
                 {
-                    "layout": "factory",
-                    "width": 14,
-                    "wall": "brick",
-                    "barrels": 2,
-                    "crates": 1,
-                    "gap": 18,
-                    "chests": 1,
-                    "loot": 14
-                }
-            ],
-            "stars": [
-                0.5,
-                0.7,
-                0.9
-            ],
-            "cannon": 11,
-            "goal": 0.35
-        },
-        {
-            "name": "Литейный цех",
-            "terrain": "field",
-            "stages": [
-                {
-                    "layout": "fort",
-                    "width": 16,
-                    "wall": "brick",
-                    "iron": 0.6,
-                    "barrels": 2,
-                    "budget": 300
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 16
                 },
                 {
-                    "layout": "factory",
-                    "width": 18,
-                    "wall": "brick",
-                    "iron": 0.6,
-                    "barrels": 2,
+                    "layout": "hangar",
+                    "width": 12,
                     "gas": 2,
-                    "chests": 2,
-                    "loot": 14
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -25,
+                    "y": -48
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -48
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -56
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
                 }
             ],
+            "cannon": 17,
             "stars": [
                 0.5,
-                0.7,
-                0.9
+                0.8,
+                1.0
             ],
-            "cannon": 11,
-            "goal": 0.35
+            "goal": 0.4,
+            "wall": true
         },
         {
             "name": "Пакгаузы",
@@ -1512,24 +2800,161 @@
                     "layout": "hangar",
                     "width": 12,
                     "gas": 2,
-                    "barrels": 1
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -30.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 16
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Ткацкая фабрика",
+            "terrain": "terraces",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 17,
+                    "rise": 2
                 },
                 {
                     "layout": "hangar",
-                    "width": 16,
-                    "rise": 1,
+                    "width": 12,
                     "gas": 2,
-                    "crates": 1,
-                    "chests": 2,
-                    "loot": 14
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -2.0,
+                    "y": -3
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34,
+                    "rise": 0
+                },
+                {
+                    "layout": "factory",
+                    "width": 14,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 1
                 }
             ],
+            "cannon": 12,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 10,
+            "goal": 0.35
+        },
+        {
+            "name": "Сахарный завод",
+            "terrain": "valley",
+            "rocks": 1.3,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 17
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1537,30 +2962,270 @@
             "terrain": "terraces",
             "stages": [
                 {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 17,
+                    "rise": 1
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -3.0,
+                    "y": -3
+                },
+                {
                     "layout": "house",
                     "width": 10,
                     "wall": "brick",
-                    "barrels": 3,
-                    "dynamite": 2
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -32,
+                    "rise": 0
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0,
+                    "rise": 1
+                }
+            ],
+            "cannon": 11,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Газовый завод",
+            "terrain": "mounds",
+            "trees": 1.6,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -30.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 17,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 2
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 13,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
+            "goal": 0.4
+        },
+        {
+            "name": "Механический цех",
+            "terrain": "field",
+            "water": "moat",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 18
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -2.0,
+                    "y": -3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -36
                 },
                 {
                     "layout": "factory",
                     "width": 14,
                     "wall": "brick",
-                    "barrels": 3,
-                    "crates": 2,
-                    "dynamite": 3,
-                    "rise": 2,
-                    "chests": 2,
-                    "loot": 15
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
                 }
             ],
-            "stars": [
-                0.5,
-                0.7,
-                0.9
-            ],
             "cannon": 11,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Элеватор",
+            "terrain": "cliff",
+            "rocks": 1.4,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 18,
+                    "rise": 1
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -40,
+                    "rise": 1
+                },
+                {
+                    "layout": "hangar",
+                    "width": 13,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -48,
+                    "rise": 2
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 7
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Рабочий квартал",
+            "terrain": "field",
+            "water": "river",
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -14,
+                    "y": -2,
+                    "chests": 3,
+                    "loot": 18
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -3.0,
+                    "y": -3
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 17,
+                    "y": -34
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 14,
+                    "y": 0
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1570,32 +3235,245 @@
             "stages": [
                 {
                     "layout": "hangar",
-                    "width": 14,
+                    "width": 12,
                     "gas": 2,
-                    "barrels": 1
-                },
-                {
-                    "layout": "hangar",
-                    "width": 20,
-                    "gas": 2,
-                    "barrels": 1,
-                    "rise": 1
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -30.5,
+                    "y": -3
                 },
                 {
                     "layout": "watertower",
                     "width": 7,
-                    "rise": 3,
-                    "chests": 2,
-                    "loot": 15
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 18,
+                    "rise": 0
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 0
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Сортировочная станция",
+            "terrain": "field",
+            "trees": 1.2,
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 19
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "factory",
+                    "width": 14,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 16,
             "stars": [
                 0.5,
-                0.72,
-                0.9
+                0.8,
+                1.0
             ],
-            "cannon": 12,
-            "goal": 0.4
+            "goal": 0.4,
+            "wall": true
+        },
+        {
+            "name": "Канатная фабрика",
+            "terrain": "hills",
+            "trees": 1.4,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 19,
+                    "rise": 2
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 3
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 0
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Котельная",
+            "terrain": "terraces",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": 30.0,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 19,
+                    "rise": 0
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44,
+                    "rise": 0
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 2
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "brick",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 15,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
         },
         {
             "name": "Фабричный квартал",
@@ -1603,39 +3481,180 @@
             "rocks": 1.2,
             "stages": [
                 {
-                    "layout": "factory",
-                    "width": 14,
+                    "layout": "tower",
+                    "width": 7,
                     "wall": "brick",
-                    "iron": 0.4,
-                    "barrels": 2
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8
                 },
                 {
-                    "layout": "factory",
-                    "width": 16,
-                    "wall": "brick",
-                    "iron": 0.5,
-                    "barrels": 2,
-                    "gas": 1
-                },
-                {
-                    "layout": "factory",
-                    "width": 18,
-                    "wall": "brick",
-                    "iron": 0.7,
-                    "barrels": 2,
-                    "gas": 2,
-                    "rise": 3,
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
                     "chests": 3,
-                    "loot": 15
+                    "loot": 19
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 15,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 15,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
                 }
             ],
+            "cannon": 21,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 12,
             "goal": 0.35
+        },
+        {
+            "name": "Верфь",
+            "terrain": "field",
+            "water": "lakes",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": 29.0,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 20
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -42
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50
+                },
+                {
+                    "layout": "factory",
+                    "width": 14,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
+                }
+            ],
+            "cannon": 15,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Таможня",
+            "terrain": "mounds",
+            "trees": 1.6,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -29.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 20,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44,
+                    "rise": 0
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 1
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 17,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
+            "goal": 0.4
         },
         {
             "name": "Стальной мост",
@@ -1643,33 +3662,320 @@
             "water": "river",
             "stages": [
                 {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 20
+                },
+                {
                     "layout": "hangar",
                     "width": 12,
-                    "gas": 1,
-                    "barrels": 1
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -25,
+                    "y": -44
                 },
                 {
-                    "layout": "bridge",
-                    "width": 20,
-                    "barrels": 2
-                },
-                {
-                    "layout": "office",
-                    "width": 8,
-                    "floors": 3,
-                    "gap": 18,
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
                     "barrels": 1,
-                    "chests": 2,
-                    "loot": 15
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
                 }
             ],
+            "cannon": 17,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Кирпичный посёлок",
+            "terrain": "cliff",
+            "rocks": 1.4,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -30.5,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 20,
+                    "rise": 2
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 3
+                },
+                {
+                    "layout": "factory",
+                    "width": 17,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 6
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Арсенал",
+            "terrain": "field",
+            "water": "river",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": 29.0,
+                    "y": -3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 21
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44
+                },
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "factory",
+                    "width": 14,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Паровозное депо",
+            "terrain": "hills",
+            "trees": 2.0,
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8,
+                    "rise": 1
+                },
+                {
+                    "layout": "watertower",
+                    "width": 7,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 21,
+                    "rise": 3
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 13,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44,
+                    "rise": 0
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 0
+                },
+                {
+                    "layout": "factory",
+                    "width": 15,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 20,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Сталелитейный комбинат",
+            "terrain": "field",
+            "trees": 1.2,
+            "stages": [
+                {
+                    "layout": "tower",
+                    "width": 7,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 21
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 2,
+                    "barrels": 2,
+                    "dynamite": 2,
+                    "shift": -25,
+                    "y": -46
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "brick",
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -46
+                },
+                {
+                    "layout": "factory",
+                    "width": 12,
+                    "wall": "brick",
+                    "iron": 0.3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -54
+                },
+                {
+                    "layout": "factory",
+                    "width": 16,
+                    "wall": "concrete",
+                    "iron": 0.5,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 17,
             "stars": [
                 0.5,
-                0.7,
-                0.9
+                0.8,
+                1.0
             ],
-            "cannon": 12,
-            "goal": 0.35
+            "goal": 0.4,
+            "wall": true
         },
         {
             "name": "Контора",
@@ -1677,27 +3983,126 @@
             "trees": 1.1,
             "stages": [
                 {
-                    "layout": "office",
-                    "width": 10,
-                    "floors": 2,
-                    "barrels": 1
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
                 },
                 {
                     "layout": "office",
-                    "width": 12,
-                    "floors": 3,
+                    "width": 8,
+                    "floors": 4,
                     "barrels": 1,
-                    "gas": 1,
-                    "chests": 2,
-                    "loot": 16
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 21
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 13,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 6,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
                 }
             ],
+            "cannon": 15,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 11,
+            "goal": 0.35
+        },
+        {
+            "name": "Спальный район",
+            "terrain": "terraces",
+            "stages": [
+                {
+                    "layout": "office",
+                    "width": 10,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8,
+                    "rise": 1
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 22,
+                    "rise": 0
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 3
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 6,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1707,25 +4112,114 @@
                 {
                     "layout": "hangar",
                     "width": 12,
-                    "gas": 2
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
                 },
                 {
                     "layout": "office",
-                    "width": 16,
+                    "width": 8,
                     "floors": 4,
-                    "rise": 2,
                     "barrels": 1,
-                    "gas": 1,
+                    "shift": 13,
+                    "y": -4,
                     "chests": 3,
-                    "loot": 16
+                    "loot": 22,
+                    "rise": 0
+                },
+                {
+                    "layout": "office",
+                    "width": 11,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 0
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 2
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 6,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
                 }
             ],
+            "cannon": 14,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 12,
+            "goal": 0.35
+        },
+        {
+            "name": "Торговый центр",
+            "terrain": "field",
+            "water": "lakes",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 22
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 6,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
+                }
+            ],
+            "cannon": 13,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1734,36 +4228,120 @@
             "water": "lakes",
             "stages": [
                 {
-                    "layout": "factory",
-                    "width": 16,
-                    "wall": "concrete",
-                    "iron": 0.6,
-                    "barrels": 2,
-                    "gas": 1
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 22
                 },
                 {
                     "layout": "hangar",
-                    "width": 18,
-                    "gas": 2,
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
                     "barrels": 1,
-                    "rise": 1
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 13,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 7,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 17,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
+            "goal": 0.4
+        },
+        {
+            "name": "Логистический центр",
+            "terrain": "field",
+            "water": "moat",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 23
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -42
                 },
                 {
                     "layout": "watertower",
-                    "width": 7,
-                    "rise": 2,
-                    "chests": 2,
-                    "loot": 16
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 7,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
                 }
             ],
+            "cannon": 15,
             "stars": [
-                0.55,
+                0.4,
                 0.75,
-                0.92
+                1.0
             ],
-            "cannon": 12,
-            "goal": 0.4,
-            "wall": true
+            "goal": 0.35
         },
         {
             "name": "Стеклянная башня",
@@ -1771,27 +4349,182 @@
             "trees": 1.1,
             "stages": [
                 {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
                     "layout": "office",
-                    "width": 10,
-                    "floors": 3,
-                    "barrels": 1
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 23
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 11,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
                 },
                 {
                     "layout": "skyscraper",
-                    "width": 8,
+                    "width": 12,
                     "floors": 7,
-                    "budget": 560,
-                    "gas": 1,
-                    "chests": 3,
-                    "loot": 16
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
                 }
             ],
+            "cannon": 16,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 12,
+            "goal": 0.35
+        },
+        {
+            "name": "Отель",
+            "terrain": "field",
+            "water": "river",
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 23
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 12,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 7,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Технопарк",
+            "terrain": "hills",
+            "trees": 2.0,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 23,
+                    "rise": 3
+                },
+                {
+                    "layout": "office",
+                    "width": 13,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 1
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 8,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 15,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1800,28 +4533,198 @@
             "stages": [
                 {
                     "layout": "office",
-                    "width": 12,
-                    "floors": 3,
-                    "shift": -3,
+                    "width": 10,
+                    "floors": 4,
                     "barrels": 1,
-                    "gas": 1
+                    "shift": -23,
+                    "y": -8,
+                    "rise": 1
                 },
                 {
                     "layout": "office",
-                    "width": 16,
-                    "floors": 5,
-                    "rise": 2,
-                    "gas": 2,
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
                     "chests": 3,
-                    "loot": 17
+                    "loot": 24,
+                    "rise": 3
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -48
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -48,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -56,
+                    "rise": 1
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 8,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 2
                 }
             ],
+            "cannon": 15,
             "stars": [
                 0.5,
-                0.7,
-                0.9
+                0.8,
+                1.0
             ],
-            "cannon": 13,
+            "goal": 0.4,
+            "wall": true
+        },
+        {
+            "name": "Аэропорт",
+            "terrain": "hills",
+            "trees": 1.4,
+            "stages": [
+                {
+                    "layout": "office",
+                    "width": 11,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8,
+                    "rise": 2
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 24,
+                    "rise": 2
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 1
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 8,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 1
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Банк",
+            "terrain": "terraces",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 24,
+                    "rise": 2
+                },
+                {
+                    "layout": "office",
+                    "width": 12,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -42,
+                    "rise": 2
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 3
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 8,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0,
+                    "rise": 0
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1830,27 +4733,120 @@
             "rocks": 1.2,
             "stages": [
                 {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
                     "layout": "office",
-                    "width": 10,
-                    "floors": 3,
-                    "barrels": 2
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 24
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
                 },
                 {
                     "layout": "skyscraper",
                     "width": 12,
                     "floors": 9,
                     "budget": 600,
-                    "gas": 2,
-                    "chests": 3,
-                    "loot": 17
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
                 }
             ],
+            "cannon": 15,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 13,
+            "goal": 0.35
+        },
+        {
+            "name": "Биржа",
+            "terrain": "field",
+            "water": "lakes",
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 25
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 10,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 9,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 17,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1860,32 +4856,298 @@
             "stages": [
                 {
                     "layout": "hangar",
-                    "width": 16,
+                    "width": 12,
                     "gas": 3,
-                    "barrels": 2
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 25
+                },
+                {
+                    "layout": "office",
+                    "width": 11,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42
                 },
                 {
                     "layout": "watertower",
                     "width": 6,
-                    "rise": 1,
-                    "dynamite": 1
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 9,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
+            "goal": 0.4
+        },
+        {
+            "name": "Дата-центр",
+            "terrain": "field",
+            "water": "moat",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
                 },
                 {
                     "layout": "office",
-                    "width": 12,
+                    "width": 8,
                     "floors": 4,
-                    "gas": 2,
-                    "dynamite": 1,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
                     "chests": 3,
-                    "loot": 17
+                    "loot": 25
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 9,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
                 }
             ],
+            "cannon": 14,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 13,
+            "goal": 0.35
+        },
+        {
+            "name": "Энергостанция",
+            "terrain": "cliff",
+            "rocks": 1.4,
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8,
+                    "rise": 2
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 25,
+                    "rise": 1
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 13,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44,
+                    "rise": 1
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 3
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 10,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 4
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Мэрия",
+            "terrain": "field",
+            "water": "river",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 26
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -42
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 10,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Набережная",
+            "terrain": "hills",
+            "trees": 2.0,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 26,
+                    "rise": 2
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44,
+                    "rise": 3
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 3
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 10,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 1
+                }
+            ],
+            "cannon": 14,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1893,36 +5155,500 @@
             "terrain": "terraces",
             "stages": [
                 {
-                    "layout": "office",
-                    "width": 12,
-                    "floors": 3,
-                    "barrels": 2
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8,
+                    "rise": 0
                 },
                 {
                     "layout": "office",
-                    "width": 16,
-                    "floors": 5,
-                    "rise": 2,
-                    "gas": 2
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 26,
+                    "rise": 0
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 2
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 10,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 3
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.5,
+                0.8,
+                1.0
+            ],
+            "goal": 0.4,
+            "wall": true
+        },
+        {
+            "name": "Медиахолдинг",
+            "terrain": "hills",
+            "trees": 1.4,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 26,
+                    "rise": 2
+                },
+                {
+                    "layout": "office",
+                    "width": 13,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 0
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 2
                 },
                 {
                     "layout": "skyscraper",
                     "width": 12,
-                    "floors": 10,
-                    "budget": 620,
-                    "rise": 4,
-                    "gas": 2,
-                    "chests": 3,
-                    "loot": 17
+                    "floors": 11,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 1
                 }
             ],
+            "cannon": 15,
             "stars": [
-                0.5,
-                0.72,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 14,
+            "goal": 0.35
+        },
+        {
+            "name": "Пентхаус",
+            "terrain": "terraces",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 27,
+                    "rise": 2
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44,
+                    "rise": 1
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 1
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 11,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0,
+                    "rise": 2
+                }
+            ],
+            "cannon": 15,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Башни-близнецы",
+            "terrain": "valley",
+            "rocks": 1.3,
+            "stages": [
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 27
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 11,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Финансовый квартал",
+            "terrain": "field",
+            "water": "lakes",
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 27
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -42
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 11,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
+                }
+            ],
+            "cannon": 15,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Сити",
+            "terrain": "mounds",
+            "trees": 1.6,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 27,
+                    "rise": 3
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -44,
+                    "rise": 1
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 0
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 12,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 1
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.45,
+                0.75,
+                1.0
+            ],
             "goal": 0.4
+        },
+        {
+            "name": "Штаб-квартира",
+            "terrain": "field",
+            "water": "moat",
+            "stages": [
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 28
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44
+                },
+                {
+                    "layout": "office",
+                    "width": 10,
+                    "floors": 2,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 12,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0
+                }
+            ],
+            "cannon": 18,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
+        },
+        {
+            "name": "Деловой остров",
+            "terrain": "cliff",
+            "rocks": 1.4,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -28.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": -4,
+                    "chests": 3,
+                    "loot": 28,
+                    "rise": 2
+                },
+                {
+                    "layout": "office",
+                    "width": 11,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": -22,
+                    "y": -42,
+                    "rise": 3
+                },
+                {
+                    "layout": "office",
+                    "width": 11,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -50,
+                    "rise": 3
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 12,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": 0,
+                    "rise": 5
+                }
+            ],
+            "cannon": 16,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
+            "goal": 0.35
         },
         {
             "name": "Мегаполис",
@@ -1930,40 +5656,123 @@
             "trees": 0.8,
             "stages": [
                 {
-                    "layout": "office",
+                    "layout": "hangar",
                     "width": 12,
-                    "floors": 4,
-                    "shift": -4,
-                    "gas": 2,
-                    "barrels": 1
-                },
-                {
-                    "layout": "skyscraper",
-                    "width": 8,
-                    "floors": 8,
-                    "budget": 560,
-                    "shift": 4,
-                    "rise": 2,
-                    "gas": 2
-                },
-                {
-                    "layout": "skyscraper",
-                    "width": 12,
-                    "floors": 11,
-                    "budget": 640,
-                    "rise": 4,
-                    "gas": 2,
+                    "gas": 3,
                     "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -1.0,
+                    "y": -3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -13,
+                    "y": -4,
                     "chests": 3,
-                    "loot": 18
+                    "loot": 28
+                },
+                {
+                    "layout": "watertower",
+                    "width": 6,
+                    "barrels": 1,
+                    "shift": 22,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 10,
+                    "floors": 12,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 13,
+                    "y": 0
                 }
             ],
+            "cannon": 16,
             "stars": [
-                0.5,
-                0.7,
-                0.9
+                0.4,
+                0.75,
+                1.0
             ],
-            "cannon": 14,
+            "goal": 0.35
+        },
+        {
+            "name": "Гавань",
+            "terrain": "hills",
+            "trees": 2.0,
+            "stages": [
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -8,
+                    "rise": 3
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
+                    "floors": 4,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 28,
+                    "rise": 0
+                },
+                {
+                    "layout": "hangar",
+                    "width": 12,
+                    "gas": 3,
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -44
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -44,
+                    "rise": 3
+                },
+                {
+                    "layout": "house",
+                    "width": 10,
+                    "wall": "concrete",
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -52,
+                    "rise": 1
+                },
+                {
+                    "layout": "skyscraper",
+                    "width": 12,
+                    "floors": 13,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 0
+                }
+            ],
+            "cannon": 20,
+            "stars": [
+                0.4,
+                0.75,
+                1.0
+            ],
             "goal": 0.35
         },
         {
@@ -1972,37 +5781,67 @@
             "rocks": 1.3,
             "stages": [
                 {
-                    "layout": "office",
+                    "layout": "hangar",
                     "width": 14,
+                    "barrels": 1,
+                    "shift": -23,
+                    "y": -8,
+                    "rise": 1
+                },
+                {
+                    "layout": "office",
+                    "width": 8,
                     "floors": 4,
-                    "barrels": 2,
-                    "dynamite": 2
+                    "barrels": 1,
+                    "shift": 23,
+                    "y": -10,
+                    "chests": 3,
+                    "loot": 29,
+                    "rise": 1
                 },
                 {
                     "layout": "hangar",
-                    "width": 16,
+                    "width": 12,
                     "gas": 3,
-                    "dynamite": 1,
-                    "rise": 2
+                    "dynamite": 2,
+                    "barrels": 1,
+                    "shift": -25,
+                    "y": -46
+                },
+                {
+                    "layout": "hangar",
+                    "width": 14,
+                    "barrels": 1,
+                    "shift": 25,
+                    "y": -46,
+                    "rise": 3
+                },
+                {
+                    "layout": "office",
+                    "width": 10,
+                    "floors": 3,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": -54,
+                    "rise": 0
                 },
                 {
                     "layout": "skyscraper",
-                    "width": 12,
-                    "floors": 12,
-                    "budget": 680,
-                    "rise": 6,
-                    "gas": 2,
-                    "dynamite": 2,
-                    "chests": 3,
-                    "loot": 18
+                    "width": 10,
+                    "floors": 13,
+                    "budget": 600,
+                    "barrels": 1,
+                    "shift": 0,
+                    "y": 0,
+                    "rise": 5
                 }
             ],
+            "cannon": 19,
             "stars": [
-                0.55,
-                0.75,
-                0.92
+                0.5,
+                0.8,
+                1.0
             ],
-            "cannon": 15,
             "goal": 0.4,
             "wall": true
         }
