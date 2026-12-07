@@ -83,7 +83,7 @@ public:
     int   chainCuts = 10;      // Pieces the chain cuts through at most @SERIALIZABLE @EDITOR_PROPERTY
     float chainDamage = 2.5f;  // Damage of the chain to a piece it can not cut @SERIALIZABLE @EDITOR_PROPERTY
 
-    int   clusterCount = 0;        // Bomblets it splits into on a tap, or by itself when it starts to fall @SERIALIZABLE @EDITOR_PROPERTY
+    int   clusterCount = 0;        // Bomblets it splits into on a tap; left alone it lands whole @SERIALIZABLE @EDITOR_PROPERTY
     float clusterSpread = 380.0f;  // Speed the bomblets fly apart with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> cluster;  // Prototype of a bomblet @SERIALIZABLE @EDITOR_PROPERTY
 

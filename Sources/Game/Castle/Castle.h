@@ -161,6 +161,7 @@ public:
     int   splinterTeeth = 6;   // Splinters on the broken end of a wooden piece @SERIALIZABLE @EDITOR_PROPERTY
 
     float displacedDistance = 75.0f; // A piece moved further than this from its place counts as destroyed @SERIALIZABLE @EDITOR_PROPERTY
+    bool  protectAhead = false;      // The barriers past the one in play take no damage until their turn; off - every hit counts @SERIALIZABLE @EDITOR_PROPERTY
 
     int   maxFragments = 240;   // Pieces split off broken ones alive at once @SERIALIZABLE @EDITOR_PROPERTY
     float fragmentPush = 70.0f; // Speed the halves of a split piece part with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
@@ -173,6 +174,18 @@ public:
 
     float chainDelay = 0.09f;       // Seconds between an explosion and the explosions it sets off @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> explosionEffect; // Played where a barrel explodes @SERIALIZABLE @EDITOR_PROPERTY
+
+    AssetRef<ActorAsset> demolishEffect; // Blasts that blow a fallen barrier up; the barrel explosion when empty @SERIALIZABLE @EDITOR_PROPERTY
+    float demolishSpacing = 240.0f;  // Width of a fallen barrier one blast of its demolition takes, world units @SERIALIZABLE @EDITOR_PROPERTY
+    int   demolishMaxBlasts = 7;     // @SERIALIZABLE @EDITOR_PROPERTY
+    float demolishInterval = 0.15f;  // Seconds between the blasts @SERIALIZABLE @EDITOR_PROPERTY
+    float demolishSpeed = 650.0f;    // Speed a blast throws the pieces next to it with, up and away from the barriers ahead, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    float demolishSpin = 5.0f;       // Spin of the thrown pieces at most, radians a second @SERIALIZABLE @EDITOR_PROPERTY
+    float demolishRumble = 300.0f;   // Rumble of a blast for the camera, see TakeRumble @SERIALIZABLE @EDITOR_PROPERTY
+    float vanishDelay = 0.7f;        // Seconds after its blast a thrown piece starts to vanish @SERIALIZABLE @EDITOR_PROPERTY
+    float vanishSpread = 0.6f;       // Random seconds added to that @SERIALIZABLE @EDITOR_PROPERTY
+    float vanishTime = 0.5f;         // Seconds a piece shrinks to nothing in @SERIALIZABLE @EDITOR_PROPERTY
+    int   vanishEffectsPerFrame = 2; // Puffs of the vanished pieces played in one frame at most @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> fireEffect; // Looping flame shown on burning pieces @SERIALIZABLE @EDITOR_PROPERTY
     int   maxFires = 10;          // Flames shown at once @SERIALIZABLE @EDITOR_PROPERTY
@@ -253,7 +266,8 @@ public:
     // separated by ',': layout (house, tower, palisade, wall, fort, keep, office, skyscraper, factory,
     // watertower, hangar, bridge), archetype, width, height, floors, wall (stone, sandstone, adobe, granite,
     // planks, brick, concrete, sheet), roof (battlements, overhang, cone, pyramid, gable, flat, sawtooth),
-    // glass, iron, steel, barrels, crates, dynamite, gas, chests, loot, gap, budget, span, rise, shift; the
+    // glass, iron, steel, barrels, crates, dynamite, gas, chests, loot, gap, budget, span, rise, shift, y (the front
+    // of the barrier along the line of fire, units; without it a barrier stands its gap before the next one); the
     // ground of the level: terrain, water, trees, rocks @SCRIPTABLE
     void BuildLevel(int newSeed, const String& plan);
 
@@ -311,6 +325,11 @@ public:
 
     // Sets off every powder barrel and crate left @SCRIPTABLE
     void DetonateExplosives();
+
+    // Blows up what is left of the barrier: blasts go off over it one by one and throw its pieces up and away
+    // from the barriers ahead, which they fly through without touching; the pieces shrink to nothing a moment
+    // later. Returns the seconds until the last of them is gone @SCRIPTABLE
+    float DemolishStage(int stage);
 
     // Returns the number of pieces the castle was built of @SCRIPTABLE
     int GetPiecesCount() const;
@@ -481,6 +500,8 @@ private:
         int      outline = -1;   // Shape of a shard in mOutlines
         int      skinFirst = 0;  // Its vertices that follow the segments it is joined to, in mSkin
         int      skinCount = 0;
+        int      demolition = -1; // Blast of the demolition of its barrier it goes with, in mDemolitions
+        float    vanish = -1.0f;  // Time it starts to shrink at
         Vec3F    hitPoint;       // Where it was hit last, world space
         Vec3F    hitVelocity;    // How fast the thing that hit it moved into it
         bool     hit = false;
@@ -581,6 +602,16 @@ private:
         bool operator==(const Blast& other) const { return false; }
     };
 
+    // A blast of the demolition of a fallen barrier: it throws the pieces that go with it
+    struct Demolition
+    {
+        Vec3F position;
+        float time = 0.0f;
+        bool  done = false;
+
+        bool operator==(const Demolition& other) const { return false; }
+    };
+
     // A vertex of a segment of a metal member pulled to the segment it is joined to, so the member bends smoothly
     struct SkinVertex
     {
@@ -651,6 +682,7 @@ private:
     Vector<Debris> mDebris; // Pool of chips: bodies made once, switched on and off
     Vector<Flag>   mFlags;
     Vector<Blast>  mBlasts; // Explosions set off and waiting for their moment
+    Vector<Demolition> mDemolitions; // Blasts of the fallen barrier, done ones too: its pieces refer to them
     Vector<int>    mBurning;
     Vector<FireView> mFires;
     Vector<int>    mFlowing;  // Plastic joints yielding now
@@ -790,6 +822,8 @@ private:
     int  TakeDebris();
     void UpdateDebris(float dt);
     void UpdateBlasts(float dt);
+    void UpdateDemolition();
+    void ReleaseJoints(int demolition);
     void StartBurning(int index);
     void UpdateFires(float dt);
     void UpdateFireViews();
@@ -947,6 +981,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(charShade);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6).NAME(splinterTeeth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(75.0f).NAME(displacedDistance);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(protectAhead);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240).NAME(maxFragments);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(70.0f).NAME(fragmentPush);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(fragmentDamage);
@@ -956,6 +991,17 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3).NAME(breakEffectsPerFrame);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.09f).NAME(chainDelay);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(explosionEffect);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(demolishEffect);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240.0f).NAME(demolishSpacing);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7).NAME(demolishMaxBlasts);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.15f).NAME(demolishInterval);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(650.0f).NAME(demolishSpeed);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5.0f).NAME(demolishSpin);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(demolishRumble);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(vanishDelay);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(vanishSpread);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.5f).NAME(vanishTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2).NAME(vanishEffectsPerFrame);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fireEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(10).NAME(maxFires);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(fireSpreadTime);
@@ -1023,6 +1069,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mDebris);
     FIELD().PRIVATE().NAME(mFlags);
     FIELD().PRIVATE().NAME(mBlasts);
+    FIELD().PRIVATE().NAME(mDemolitions);
     FIELD().PRIVATE().NAME(mBurning);
     FIELD().PRIVATE().NAME(mFires);
     FIELD().PRIVATE().NAME(mFlowing);
@@ -1108,6 +1155,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFocusStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, ClearStagesBefore, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, DetonateExplosives);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, DemolishStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetPiecesCount);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetAwakeBodies);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetArchetype);
@@ -1210,6 +1258,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(int, TakeDebris);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateDebris, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateBlasts, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateDemolition);
+    FUNCTION().PRIVATE().SIGNATURE(void, ReleaseJoints, int);
     FUNCTION().PRIVATE().SIGNATURE(void, StartBurning, int);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFires, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFireViews);

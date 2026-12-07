@@ -1,0 +1,110 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/bar top/transform/scaleY",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 4290251011196402392,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 3458744993753800373,
+                                        "value": 1.0,
+                                        "position": 0.3,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/bar bottom/transform/scaleY",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 8072259002022683454,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 4017102826702917073,
+                                        "value": 1.0,
+                                        "position": 0.3,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/vignette/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 4784595894549688277,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 7057516304677562661,
+                                        "value": 0.85,
+                                        "position": 0.3,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/caption/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 404065318801104010,
+                                        "value": 0.0,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 8338187127948194499,
+                                        "value": 1.0,
+                                        "position": 0.3,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "mDuration": 0.3
+        }
+    }
+}

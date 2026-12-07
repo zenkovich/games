@@ -15,6 +15,7 @@ namespace PhysicsLayers
     const uint64_t Piece = 2;
     const uint64_t Projectile = 4;
     const uint64_t Debris = 8;
+    const uint64_t Wreck = 16; // Pieces of a fallen barrier being blown up: they fly through the barriers ahead
     const uint64_t All = UINT64_MAX;
 }
 

@@ -2,6 +2,7 @@
 #include "Weapon.h"
 
 #include "Effects/EffectPool.h"
+#include "Render/SceneLighting.h"
 #include "o2/Scene/Components/AnimationComponent.h"
 
 #include <cmath>
@@ -136,6 +137,9 @@ void Weapon::UpdateWeapon(float dt, const Vec3F& eye)
 
     mSpinAngle = std::fmod(mSpinAngle + spinSpeed*mSpin*dt, Math::PI()*2.0f);
     part->transform->SetRotation(Quat::FromAxisAngle(spinAxis.Normalized(), mSpinAngle));
+
+    // The turning disc or barrels cast a turning shadow
+    SceneLighting::MarkShadowsDirty();
 }
 // --- META ---
 

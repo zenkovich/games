@@ -1,0 +1,72 @@
+{
+    "animation": {
+        "Type": "o2::AnimationClip",
+        "Value": {
+            "mTracks": [
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "transform/scaleX",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 508032790479588307,
+                                        "value": 0.6,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 3393765845498421565,
+                                        "value": 1.08,
+                                        "position": 0.18,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 2077467685827735565,
+                                        "value": 1.0,
+                                        "position": 0.3,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "transform/scaleY",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 1129674667464333666,
+                                        "value": 0.6,
+                                        "position": 0.0,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 7485453801891024663,
+                                        "value": 1.08,
+                                        "position": 0.18,
+                                        "supportsType": "Smooth"
+                                    },
+                                    {
+                                        "uid": 1707116518136620384,
+                                        "value": 1.0,
+                                        "position": 0.3,
+                                        "supportsType": "Smooth"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "mDuration": 0.3
+        }
+    }
+}
