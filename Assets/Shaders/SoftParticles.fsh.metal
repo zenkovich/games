@@ -10,22 +10,31 @@ struct ParticleVaryings
 struct ParticleParams
 {
     float4 u_soft[2]; // [0] xyz - camera position, w - brightness; [1] x - near fade
-    float4 u_grade[5];
+    float4 u_grade[6];
 };
 
-static float3 grade(constant ParticleParams& p, float3 color)
+static float3 grade(constant ParticleParams& p, float3 color, float2 pixel)
 {
     color *= p.u_grade[0].x;
-    float3 x = clamp(color, 0.0, 1.0);
-    float3 s = x*x*(3.0 - 2.0*x);
-    float3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
-    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), p.u_grade[0].y);
+
+    // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
+    float3 lin = pow(max(color, float3(0.0)), float3(2.2))*0.6;
+    float3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
+    float3 x = mix(clamp(color, 0.0, 1.0), pow(film, float3(1.0/2.2)), p.u_grade[0].y);
+
+    // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, float3(0.299, 0.587, 0.114));
-    x = mix(float3(luma), x, p.u_grade[0].w);
+    float chroma = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));
+    x = mix(float3(luma), x, p.u_grade[0].w*(1.0 + p.u_grade[4].w*(1.0 - clamp(chroma*2.5, 0.0, 1.0))));
     x = (x - 0.5)*p.u_grade[2].w + 0.5 + p.u_grade[1].w;
     x *= mix(p.u_grade[1].rgb, p.u_grade[2].rgb, smoothstep(0.05, 0.85, luma));
     x = mix(x, x*p.u_grade[3].rgb, p.u_grade[3].w);
-    return clamp(x*(1.0 - p.u_grade[0].z) + p.u_grade[4].rgb*p.u_grade[0].z, 0.0, 1.0);
+    x = x*(1.0 - p.u_grade[0].z) + p.u_grade[4].rgb*p.u_grade[0].z;
+
+    // The lens darkens the corners a little
+    float2 uv = pixel*p.u_grade[5].xy - 0.5;
+    x *= 1.0 - p.u_grade[5].z*smoothstep(0.3, 1.0, dot(uv, uv)*2.0);
+    return clamp(x, 0.0, 1.0);
 }
 
 fragment float4 fragmentShader(ParticleVaryings input [[stage_in]],
@@ -36,5 +45,5 @@ fragment float4 fragmentShader(ParticleVaryings input [[stage_in]],
     float4 color = u_texture.sample(textureSampler, input.texCoords)*input.color;
     float own = length(input.world - p.u_soft[0].xyz);
     float fade = clamp((own - p.u_soft[1].x*0.5)/max(p.u_soft[1].x*0.5, 1.0), 0.0, 1.0);
-    return float4(grade(p, color.rgb*p.u_soft[0].w), color.a*fade);
+    return float4(grade(p, color.rgb*p.u_soft[0].w, input.position.xy), color.a*fade);
 }

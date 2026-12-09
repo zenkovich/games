@@ -972,20 +972,35 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
         bool fronts = enclosure.size() >= 5;
         float start = fronts ? -faceOffset(enclosure[0]) :
                       flanks.size() >= 2 ? Math::Max(built[flanks[0]].max.y, built[flanks[1]].max.y) : lineBack;
-        float end = siteBack + (ring.empty() ? 1.5f : lineGap*0.6f);
+        float back = siteBack + (ring.empty() ? 1.5f : lineGap*0.6f);
+        float end = back;
 
         // Where the ground rises behind the line - a hill fort, the terraces of a mountain - the walls close the low
-        // ground and end at the foot of the slope: the raised ground is closed by its own ring or by the mountain
+        // ground and end at the foot of the slope. The wall across the back stands behind what stands highest, on its
+        // ground: never between the battery and the last structures
+        int raised = -1;
+        float raisedLeft = 1e9f, raisedRight = -1e9f;
         for (int i = 0; i < count; i++)
         {
             Role role = plans[i].role;
-            if (role == Role::Enclosure || role == Role::InnerEnclosure || role == Role::Front || rise(i) <= lineRise + 4.5f)
+            if (role == Role::Enclosure || role == Role::Front || rise(i) <= lineRise + 4.5f)
                 continue;
+
+            raisedLeft = Math::Min(raisedLeft, built[i].min.x);
+            raisedRight = Math::Max(raisedRight, built[i].max.x);
+            if (role == Role::InnerEnclosure)
+                continue;
+
+            if (raised < 0 || rise(i) > rise(raised))
+                raised = i;
 
             // Its yard, the apron before it and the slope down (Castle::LandPlateaus), in units
             float foot = built[i].min.y - 3.0f - 5.0f - Math::Max(10.0f, (rise(i) - lineRise)*climbGap) - 1.0f;
             end = Math::Min(end, Math::Max(foot, start + 6.0f));
         }
+
+        if (raised >= 0 && enclosure.size() >= 3)
+            plans[enclosure[2]].rise = rise(raised);
 
         for (int k = 0; k < (int)enclosure.size() && k < 5; k++)
         {
@@ -993,8 +1008,9 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
             StagePlan plan = plans[i];
             plan.span = 0;
             float outward = k == 3 ? lineLeft - joint - (sideX - 0.5f) : (sideXRight + 0.5f) - lineRight - joint;
+            float across = raised >= 0 ? Math::Min(raisedRight - raisedLeft + 8.0f, sideXRight - sideX) : sideXRight - sideX;
             plan.width = k < 2 ? Math::Max(6, (int)std::ceil(end - start) + 1) :
-                         k == 2 ? Math::Max(6, (int)(sideXRight - sideX) - 2) : Math::Max(2, (int)std::ceil(outward) + 1);
+                         k == 2 ? Math::Max(6, (int)across - 2) : Math::Max(2, (int)std::ceil(outward) + 1);
             built[i] = BuildPart(seed, i, plan, k == 1 ? enclosure[0] : (k == 4 ? enclosure[3] : -1));
             if (k == 0)
             {
@@ -1009,7 +1025,10 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
             else if (k == 2)
             {
                 Turn(built[i], 2);
-                put(i, (sideX + sideXRight)*0.5f, end - 0.5f);
+                if (raised >= 0)
+                    put(i, (raisedLeft + raisedRight)*0.5f, back - 0.5f);
+                else
+                    put(i, (sideX + sideXRight)*0.5f, end - 0.5f);
             }
             else if (k == 3)
                 put(i, lineLeft - joint - built[i].Width()*0.5f, -faceOffset(i));

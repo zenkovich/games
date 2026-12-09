@@ -406,3 +406,31 @@ TEST(UiFactory, MakesAnEnabledNamedCopyUnderTheParent)
 	EXPECT_FALSE(templ->IsEnabled());
 	EXPECT_EQ(list->GetChildren().Count(), 1);
 }
+
+// A tap hurries a flight of the camera to its end within the hurry time; a second tap skips the rest
+TEST(ViewDirector, TapsHurryAndSkipTheFlights)
+{
+	SceneCleanGuard sceneGuard;
+	SlowMotionGuard slowGuard;
+
+	Rig rig = MakeRig();
+	rig.director->PlayFlyIn(4.0f, 1.25f, 30.0f, 110.0f);
+	TickFrames(30, 1.0f/60.0f);
+	rig.director->Hurry();
+	EXPECT_TRUE(rig.director->IsHurried());
+	int frames = 0;
+	for (; frames < 240 && rig.director->IsShowPlaying(); frames++)
+		TickFrame(1.0f/60.0f);
+
+	EXPECT_LT(frames, 60) << "hurried: the rest in about the hurry time";
+
+	rig.director->PlayShow(3.0f, 30.0f, 0.3f, 12.0f, 0.3f);
+	TickFrames(10, 1.0f/60.0f);
+	rig.director->Hurry();
+	rig.director->Hurry();
+	EXPECT_FALSE(rig.director->IsShowPlaying()) << "the second tap skips it";
+	EXPECT_NEAR(SlowMotion::GetScale(), 1.0f, 1e-4f) << "the speed of the game is back";
+
+	rig.director->Hurry();
+	EXPECT_FALSE(rig.director->IsHurried()) << "nothing to hurry";
+}

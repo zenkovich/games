@@ -5,6 +5,8 @@
 #include "Effects/EffectPool.h"
 #include "Physics/PhysicsUtils.h"
 #include "Render/SceneLighting.h"
+#include "TerrainShape.h"
+#include "Effects/SoundBank.h"
 #include "o2/Integration.h"
 #include "Render/Scenery.h"
 #include "o2/Render/Render.h"
@@ -30,9 +32,11 @@ namespace
     const int kChunkVertices = 8000; // Vertices of the pieces drawn by one mesh, about
     const int kBoxVertices = 48;
     const int kBoxTriangles = 60;
-    const int kMaxTeeth = 6;
+    const int kMaxTeeth = 12;
     const int kFragmentVertices = kBoxVertices + kMaxTeeth*12; // A slot of the mesh of fragments: a box and its splinters
     const int kFragmentTriangles = kBoxTriangles + kMaxTeeth*4;
+    const int kCardVertices = 4*8;   // A slot of the splinter mesh: up to four cards, both faces
+    const int kCardTriangles = 4*4;
 
     float Smooth(float t)
     {
@@ -156,14 +160,12 @@ namespace
         }
     }
 
+    // An empty slot's triangles fold into its first vertex, and the piece shaders still read the palette by its normal:
+    // the length encodes piece 0, a zero normal would read before the palette (a GPU address fault on iPhones)
     void CollapseVertices(Vertex* out, int count)
     {
         for (int i = 0; i < count; i++)
-        {
-            out[i].x = 0.0f;
-            out[i].y = 0.0f;
-            out[i].z = -100000.0f;
-        }
+            out[i] = Vertex(0.0f, 0.0f, -100000.0f, Color32Bit(0), 0.0f, 0.0f);
     }
 
     UInt Darken(UInt abgr, float brightness)
@@ -495,12 +497,15 @@ void Castle::OnUpdate(float dt)
     ProcessJoints();
     UpdatePlastic(dt);
     UpdateBlasts(dt);
+    UpdateDebrisNoise(dt);
     UpdateCollapse();
     UpdateVanishing();
     UpdateStanding();
     UpdateFires(dt);
     UpdateVents(dt);
     UpdateShards();
+    UpdateHardFlash();
+    UpdateStageFlash();
     SyncPieces();
     UpdateDebris(dt);
     UpdateFlags(dt);
@@ -548,11 +553,17 @@ void Castle::OnDraw()
     }
 
     // Of the kit only the cliffs and the boulders by the field cast shadows: they come first. Patches out of the view
-    // are not sent to draw
+    // are not sent to draw. It is painted by the props material, into the shadow map by the one cutting the leaves out
+    const Ref<Material>& propsMaterial = shadows ? SceneLighting::GetPropsShadowMaterial() : SceneLighting::GetPropsMaterial();
     for (int i = 0; i < mDecorMeshes.Count(); i++)
     {
         if ((!shadows || i < mDecorCasters) && (i >= mDecorBounds.Count() || SceneLighting::IsVisible(mDecorBounds[i])))
+        {
+            if (mDecorMeshes[i]->GetMaterial() != propsMaterial)
+                mDecorMeshes[i]->SetMaterial(propsMaterial);
+
             mDecorMeshes[i]->Draw();
+        }
     }
 
     if (mWaterMesh && !shadows)
@@ -589,6 +600,16 @@ void Castle::OnDraw()
                 chunk.mesh->SetMaterial(pieceMaterial);
 
             chunk.mesh->Draw();
+        }
+
+        // The splinters with the cut-out material, in the view only: no shadows of the cards
+        const Ref<Material>& splinterMaterial = SceneLighting::GetSplinterMaterial();
+        if (!shadows && splinterMaterial && mSplinterMesh && mSplinterMesh->polyCount > 0)
+        {
+            if (mSplinterMesh->GetMaterial() != splinterMaterial)
+                mSplinterMesh->SetMaterial(splinterMaterial);
+
+            mSplinterMesh->Draw();
         }
 
         o2Render.SetVertexDataBuffer(nullptr);
@@ -864,6 +885,9 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     mTornJoints = 0;
     mTornTies = 0;
     mProtectedHits = 0;
+    mHardHits = 0;
+    mHardPart = -1;
+    mHardGlow = 0.0f;
     mRubbleCount = 0;
     mFocusStage = 0;
     ProtectStages();
@@ -1183,6 +1207,10 @@ float Castle::CollapseStage(int stage)
         return 0.0f;
 
     mStages[stage].taken = true;
+    Vec3F middle = mOrigin + (mStages[stage].min + mStages[stage].max)*0.5f;
+    SoundBank::PlayAt("collapse", middle, 0.9f);
+    SoundBank::PlayAt("rubble", middle, 0.8f);
+    SoundBank::Haptic("collapse");
     for (auto& part : mParts)
     {
         if (part.stage == stage)
@@ -1613,6 +1641,87 @@ int Castle::GetStagePartsCount(int stage) const
 float Castle::GetStageWeight(int stage) const
 {
     return stage >= 0 && stage < mStages.Count() ? mStages[stage].total : 0.0f;
+}
+
+int Castle::TakeHardHits()
+{
+    int hits = mHardHits;
+    mHardHits = 0;
+    return hits;
+}
+
+bool Castle::IsHard(const Piece& piece) const
+{
+    return piece.alive && piece.decor && piece.fixed && !piece.rubble;
+}
+
+void Castle::FlashHardWall(int part)
+{
+    if (mHardPart >= 0 && mHardPart != part)
+    {
+        mHardGlow = 0.0f;
+        for (int i = 0; i < mPieces.Count(); i++)
+        {
+            if (mPieces[i].part == mHardPart && mPieces[i].decor)
+                WritePaletteLook(i);
+        }
+    }
+
+    mHardPart = part;
+    mHardFlashEnd = mTime + Math::Max(hardWallFlash, 0.1f);
+}
+
+void Castle::FlashStage(int stage)
+{
+    if (mFlashStage >= 0 && mFlashStage != stage)
+    {
+        int old = mFlashStage;
+        mFlashStage = -1;
+        for (int i = 0; i < mPieces.Count(); i++)
+        {
+            if (mPieces[i].stage == old)
+                WritePaletteLook(i);
+        }
+    }
+
+    mFlashStage = stage;
+    mFlashStart = mTime;
+}
+
+void Castle::UpdateStageFlash()
+{
+    if (mFlashStage < 0)
+        return;
+
+    // Two soft blinks over 1.3 seconds
+    const float length = 1.3f;
+    float t = mTime - mFlashStart;
+    mStageGlow = t < length ? std::pow(std::abs(std::sin(t/length*2.0f*3.14159265f)), 1.5f) : 0.0f;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        if (mPieces[i].stage == mFlashStage && mPieces[i].alive)
+            WritePaletteLook(i);
+    }
+
+    if (t >= length)
+        mFlashStage = -1;
+}
+
+void Castle::UpdateHardFlash()
+{
+    if (mHardPart < 0)
+        return;
+
+    float left = (mHardFlashEnd - mTime)/Math::Max(hardWallFlash, 0.1f);
+    mHardGlow = left > 0.0f ? Math::Clamp01(left)*(0.75f + 0.25f*std::sin(mTime*14.0f)) : 0.0f;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        if (mPieces[i].part == mHardPart && mPieces[i].decor)
+            WritePaletteLook(i);
+    }
+
+    if (left <= 0.0f)
+        mHardPart = -1;
 }
 
 int Castle::TakeProtectedHits()
@@ -2110,6 +2219,25 @@ void Castle::BuildFragmentChunk()
 
     mFragmentChunk = mChunks.Count();
     mChunks.Add(chunk);
+
+    // The splinter cards of the fragments, slot for slot with them: their own texture, cut out by its alpha
+    mSplinterMesh = nullptr;
+    if (splinterTexture && splinterCards > 0)
+    {
+        mSplinterMesh = mmake<Mesh>(splinterTexture->GetTextureSource().texture, (UInt)(maxFragments*kCardVertices),
+                                    (UInt)(maxFragments*kCardTriangles));
+        mSplinterMesh->vertexCount = 0;
+        mSplinterMesh->polyCount = 0;
+        mSplinterMesh->SetPersistent(true);
+        VertexIndex* cardIndexes = mSplinterMesh->GetIndexes();
+        for (int slot = 0; slot < maxFragments; slot++)
+        {
+            for (int i = 0; i < kCardTriangles*3; i++)
+                cardIndexes[(size_t)slot*kCardTriangles*3 + i] = (UInt)(slot*kCardVertices);
+        }
+
+        CollapseVertices(mSplinterMesh->GetVertices<Vertex>(), maxFragments*kCardVertices);
+    }
 }
 
 void Castle::BuildJoints()
@@ -2355,6 +2483,40 @@ void Castle::WriteLocal(Vertex* out, const Piece& piece, int index)
     }
 }
 
+void Castle::WriteSplinterSlot(int slot, int piece, const std::vector<PieceVertex>& vertices, const std::vector<UInt>& indexes)
+{
+    if (!mSplinterMesh || slot < 0 || slot >= maxFragments)
+        return;
+
+    int count = Math::Min((int)vertices.size(), kCardVertices);
+    Vertex* out = mSplinterMesh->GetVertices<Vertex>() + (size_t)slot*kCardVertices;
+    if (count > 0)
+    {
+        WriteLooks(out, vertices.data(), count);
+        float encode = 1.0f + (float)piece;
+        for (int i = 0; i < count; i++)
+        {
+            out[i].x = vertices[(size_t)i].position.x;
+            out[i].y = vertices[(size_t)i].position.y;
+            out[i].z = vertices[(size_t)i].position.z;
+            Vec3F normal = vertices[(size_t)i].normal;
+            out[i].nx = normal.x*encode;
+            out[i].ny = normal.y*encode;
+            out[i].nz = normal.z*encode;
+        }
+    }
+
+    VertexIndex* slotIndexes = mSplinterMesh->GetIndexes() + (size_t)slot*kCardTriangles*3;
+    UInt base = (UInt)(slot*kCardVertices);
+    int indexCount = Math::Min((int)indexes.size(), kCardTriangles*3);
+    for (int i = 0; i < kCardTriangles*3; i++)
+        slotIndexes[i] = i < indexCount && count > 0 ? (UInt)Math::Min((int)indexes[(size_t)i], count - 1) + base : base;
+
+    mSplinterMesh->vertexCount = (UInt)(mFragmentSlotsUsed*kCardVertices);
+    mSplinterMesh->polyCount = (UInt)(mFragmentSlotsUsed*kCardTriangles);
+    mSplinterMesh->OnChanged();
+}
+
 void Castle::EnsurePalette(int pieces)
 {
     if (!mPalette)
@@ -2393,8 +2555,8 @@ void Castle::WritePaletteLook(int index)
     float* look = mPalette->GetElement(index*4 + 3);
     look[0] = piece.shade;
     look[1] = (float)(255 - piece.burnLevel)/255.0f;
-    look[2] = 0.0f;
-    look[3] = 0.0f;
+    look[2] = piece.decor && piece.part == mHardPart ? mHardGlow : 0.0f;
+    look[3] = !piece.decor && piece.stage == mFlashStage ? mStageGlow : 0.0f;
     mPaletteDirty = true;
 }
 
@@ -2542,6 +2704,38 @@ void Castle::ProcessHits()
                 mProtectedHits++;
         }
 
+        // A shot into a wall framing the site makes it glow and is told about: the structures are what to break
+        for (int side = 0; side < 2; side++)
+        {
+            int piece = side == 0 ? pieceA : pieceB;
+            if (piece < 0 || !IsHard(mPieces[piece]))
+                continue;
+
+            if (b3Shape_GetFilter(side == 0 ? hit.shapeIdB : hit.shapeIdA).categoryBits & PhysicsLayers::Projectile)
+            {
+                mHardHits++;
+                FlashHardWall(mPieces[piece].part);
+            }
+        }
+
+        // A shot into a piece knocks by the piece's material, louder the harder it hits
+        for (int side = 0; side < 2; side++)
+        {
+            int piece = side == 0 ? pieceA : pieceB;
+            if (piece < 0 || !(b3Shape_GetFilter(side == 0 ? hit.shapeIdB : hit.shapeIdA).categoryBits & PhysicsLayers::Projectile))
+                continue;
+
+            const Piece& struck = mPieces[piece];
+            float loudness = Math::Clamp01(hit.approachSpeed*PhysicsUtils::Scale()/1500.0f);
+            if (loudness < 0.15f)
+                continue;
+
+            SoundBank::PlayAt(struck.material == M::Iron ? "metal" : (IsWood(struck.material) ? "wood_hit" : "stone_hit"),
+                              struck.position, 0.4f + 0.6f*loudness);
+            if (loudness > 0.45f)
+                SoundBank::Haptic("hit", loudness);
+        }
+
         // A static body has no mass and acts as an immovable one
         float massA = b3Body_GetMass(bodyA);
         float massB = b3Body_GetMass(bodyB);
@@ -2549,7 +2743,22 @@ void Castle::ProcessHits()
         float impact = hit.approachSpeed*reduced;
         if (hit.approachSpeed > dustSpeed && (pieceA < 0) != (pieceB < 0) &&
             b3Body_GetType(pieceA < 0 ? bodyA : bodyB) == b3_staticBody)
-            RaiseDust(pieceA < 0 ? pieceB : pieceA, PhysicsUtils::PointToWorld(hit.point), hit.approachSpeed);
+        {
+            // A piece falling on the ground: a thud by its material and size, and a little of the debris noise
+            int fallen = pieceA < 0 ? pieceB : pieceA;
+            Vec3F point = PhysicsUtils::PointToWorld(hit.point);
+            RaiseDust(fallen, point, hit.approachSpeed);
+            const Piece& landed = mPieces[fallen];
+            if (landed.reach > unit*0.45f)
+            {
+                float size = Math::Clamp01(landed.reach/150.0f);
+                float speed = Math::Clamp01(hit.approachSpeed/(dustSpeed*3.0f));
+                bool wood = IsWood(landed.material);
+                SoundBank::PlayAt(wood ? "thud_wood" : "thud_stone", point, (0.35f + 0.65f*speed)*(0.5f + 0.5f*size),
+                                  1.15f - 0.3f*size);
+                AddDebrisNoise(point, 0.35f*size*speed, wood);
+            }
+        }
 
         if (hit.approachSpeed > rumbleSpeed)
         {
@@ -2687,7 +2896,38 @@ void Castle::YieldJoint(int index)
 void Castle::DamagePiece(int index, float amount)
 {
     Piece& piece = mPieces[index];
-    if (!piece.alive || IsInert(piece))
+    if (!piece.alive)
+        return;
+
+    // A framing wall wears down under a battering, then its piece breaks as any other: every hit chips it, a third of
+    // the way it darkens as cracked - its glow, the hint that the structures are what to break, stays
+    if (IsHard(piece))
+    {
+        piece.damage += amount/Math::Max(hardWallToughness, 1.0f);
+        if (piece.damage >= piece.strength)
+        {
+            BreakPiece(index);
+            return;
+        }
+
+        if (mEffectsThisFrame < breakEffectsPerFrame && amount > 0.0f && !Integration::IsHeadless())
+        {
+            mEffectsThisFrame++;
+            Vec3F at = piece.hit ? piece.hitPoint : piece.position;
+            EffectPool::Play(MaterialOf(piece.material).breakEffect, at);
+            SpawnDebris(piece, piece.hit ? piece.hitVelocity*-0.25f + Vec3F(0.0f, 0.0f, 220.0f) : Vec3F(0.0f, 0.0f, 260.0f), 2, 0.45f);
+        }
+
+        if (!piece.cracked && piece.damage > piece.strength*0.33f)
+        {
+            piece.cracked = true;
+            PaintPiece(piece, Math::Min(piece.shade, 0.68f));
+        }
+
+        return;
+    }
+
+    if (IsInert(piece))
         return;
 
     piece.damage += amount;
@@ -2734,12 +2974,20 @@ void Castle::BreakPiece(int index)
     Vec3F spin = FromPhysics(b3Body_GetAngularVelocity(piece.body));
     mStats.breaks++;
 
-    // Many pieces broken at once share a few puffs of dust
+    // Many pieces broken at once share a few puffs of dust; the sound of the break by the material, bigger lower
     if (mEffectsThisFrame < breakEffectsPerFrame)
     {
         mEffectsThisFrame++;
         EffectPool::Play(material.breakEffect, piece.position);
+        const char* cue = piece.kind == Kind::Glass ? "glass" : (piece.material == M::Iron ? "metal" :
+                          (IsWood(piece.material) ? "wood_break" : "stone_break"));
+        float size = Math::Clamp01(piece.reach/120.0f);
+        SoundBank::PlayAt(cue, piece.position, 0.5f + 0.5f*size, 1.15f - 0.3f*size);
     }
+
+    float breakSize = Math::Clamp01(piece.reach/120.0f);
+    AddDebrisNoise(piece.position, breakSize, IsWood(piece.material));
+    SoundBank::Haptic("break", 0.35f + 0.5f*breakSize);
 
     // What leaned on the piece has to notice it is gone; its joints go with the body
     b3Body_SetAwake(piece.body, true);
@@ -2901,12 +3149,24 @@ int Castle::SpawnFragment(const Piece& parent, const Vec3F& half, const Vec3F& p
     piece.sourceVertex = (int)mVertices.size();
     CastleGeometry::Look look = LookOfPiece(piece.material, piece.tile);
     CastleGeometry::AddBox(mVertices, indexes, half*-1.0f, half, piece.color, look);
-    if (IsWood(piece.material) && cutAxis >= 0 && splinterTeeth > 0)
+    bool splintered = IsWood(piece.material) && cutAxis >= 0;
+    if (splintered && splinterTeeth > 0)
         CastleGeometry::AddSplinters(mVertices, indexes, half, cutAxis, cutSide, Math::Min(splinterTeeth, kMaxTeeth),
                                      CastleGeometry::Shade(piece.color, 1.1f), look);
 
+    // The torn fibers over the jagged end: cards of the splinter texture
+    std::vector<PieceVertex> cardVertices;
+    std::vector<UInt> cardIndexes;
+    if (splintered && mSplinterMesh)
+        CastleGeometry::AddSplinterCards(cardVertices, cardIndexes, half, cutAxis, cutSide, Math::Min(splinterCards, 4),
+                                         CastleGeometry::Shade(piece.color, 1.15f));
+
     piece.vertexCount = (int)mVertices.size() - piece.sourceVertex;
-    return PlaceFragment(piece, indexes);
+    int placed = PlaceFragment(piece, indexes);
+    if (placed >= 0 && !cardVertices.empty())
+        WriteSplinterSlot(mPieces[placed].slot, placed, cardVertices, cardIndexes);
+
+    return placed;
 }
 
 // Gives a piece split off a broken one a slot of the mesh of fragments and puts it in the list of pieces
@@ -2936,6 +3196,7 @@ int Castle::PlaceFragment(Piece& piece, const std::vector<UInt>& indexes)
         slotIndexes[i] = i < indexCount ? indexes[(size_t)i] - (UInt)piece.sourceVertex + slotBase : slotBase;
 
     mFragmentSlotsUsed = Math::Max(mFragmentSlotsUsed, slot + 1);
+    WriteSplinterSlot(slot, -1, {}, {});
     chunk.mesh->vertexCount = (UInt)(mFragmentSlotsUsed*kFragmentVertices);
     chunk.mesh->polyCount = (UInt)(mFragmentSlotsUsed*kFragmentTriangles);
     chunk.mesh->OnChanged();
@@ -2953,17 +3214,26 @@ int Castle::PlaceFragment(Piece& piece, const std::vector<UInt>& indexes)
 
 void Castle::Explode(const Vec3F& center, float radius, float damage, float impulse)
 {
+    // A big blast booms and shakes the hand that holds the phone; a small one pops
+    bool big = radius >= 260.0f;
+    SoundBank::PlayAt(big ? "explosion" : "blast", center, 1.0f, big ? 1.0f - Math::Clamp01((radius - 260.0f)/1500.0f)*0.3f : 1.0f);
+    SoundBank::Haptic(big ? "explosion" : "medium", big ? Math::Clamp(radius/1200.0f, 0.55f, 1.0f) : 0.8f);
+
     Vector<int> damaged;
     Vector<float> amounts;
     for (int i = 0; i < mPieces.Count(); i++)
     {
         Piece& piece = mPieces[i];
-        if (!piece.alive || IsInert(piece))
+        bool hard = IsHard(piece);
+        if (!piece.alive || (IsInert(piece) && !hard))
             continue;
 
         float distance = Math::Max(0.0f, (piece.position - center).Length() - piece.reach);
         if (distance >= radius)
             continue;
+
+        if (hard)
+            FlashHardWall(piece.part);
 
         damaged.Add(i);
         amounts.Add(damage*(1.0f - distance/radius));
@@ -3292,6 +3562,39 @@ void Castle::RaiseDust(int piece, const Vec3F& point, float speed)
     EffectPool::Play(impactDust, point);
 }
 
+void Castle::AddDebrisNoise(const Vec3F& point, float size, bool wood)
+{
+    float total = mDebrisWood + mDebrisStone;
+    mDebrisSpot = total > 0.0f ? Math::Lerp(mDebrisSpot, point, size/(total + size)) : point;
+    (wood ? mDebrisWood : mDebrisStone) += size;
+}
+
+void Castle::UpdateDebrisNoise(float dt)
+{
+    float total = mDebrisWood + mDebrisStone;
+    if (total > 0.9f && mTime - mLastRustle > 0.4f)
+    {
+        mLastRustle = mTime;
+        bool wood = mDebrisWood > mDebrisStone;
+        SoundBank::PlayAt(wood ? "wood_rustle" : "stone_rustle", mDebrisSpot, Math::Clamp(0.35f + total*0.12f, 0.35f, 1.0f));
+        if (mDebrisWood > 0.6f && mDebrisStone > 0.6f)
+            SoundBank::PlayAt(wood ? "stone_rustle" : "wood_rustle", mDebrisSpot, 0.5f);
+    }
+
+    if (total > 4.0f && mTime - mLastCrumble > 1.1f)
+    {
+        mLastCrumble = mTime;
+        float strength = Math::Clamp01(total/10.0f);
+        SoundBank::PlayAt("crumble", mDebrisSpot, 0.55f + 0.45f*strength);
+        SoundBank::Haptic("crumble", 0.5f + 0.5f*strength);
+    }
+
+    // The noise of the breaks fades over a third of a second or so
+    float keep = std::exp(-dt*3.0f);
+    mDebrisWood *= keep;
+    mDebrisStone *= keep;
+}
+
 void Castle::IgniteAround(float x, float y, float z, float radius)
 {
     Ignite(Vec3F(x, y, z), radius);
@@ -3446,8 +3749,9 @@ int Castle::TakeDebris()
 
     mDebris.Add(debris);
 
-    // One mesh draws the whole pool; the triangles of every chip are the same
-    if (!mDebrisMesh)
+    // One mesh draws the whole pool; the triangles of every chip are the same. It is made again when the pool outgrows
+    // it: a higher quality raises maxDebris during the battle
+    if (!mDebrisMesh || mDebrisMesh->GetMaxVertexCount() < (UInt)(mDebris.Count()*kBoxVertices))
     {
         TextureRef textureRef;
         if (texture)
@@ -3640,6 +3944,11 @@ bool Castle::IsPieceAlive(int index) const
     return index >= 0 && index < mPieces.Count() && mPieces[index].alive;
 }
 
+bool Castle::IsPieceHard(int index) const
+{
+    return index >= 0 && index < mPieces.Count() && IsHard(mPieces[index]);
+}
+
 Vec3F Castle::GetPiecePosition(int index) const
 {
     return IsPieceAlive(index) ? mPieces[index].position : Vec3F();
@@ -3768,6 +4077,7 @@ void Castle::MeasureLand()
             plateau = &mPlateaus.back();
         }
 
+        plateau->line = plateau->line || role == Role::Outer || role == Role::Gate || role == Role::Flank;
         plateau->x0 = Math::Min(plateau->x0, part.min.x);
         plateau->x1 = Math::Max(plateau->x1, part.max.x);
         plateau->y0 = Math::Min(plateau->y0, part.min.y);
@@ -3782,15 +4092,14 @@ void Castle::MeasureLand()
         mLineBack = mSiteY0;
     }
 
-    // The yard round the structures of a raised ground is raised with them; before them an apron: the battery comes up
-    // onto it for the structures deeper in, at its firing distance with the foot of them in sight
+    // The yard round the structures of a raised ground is raised with them; its edge keeps near the structures before
+    // the battery (TerrainShape::Rise.frontReach), which sees their foot from the long slope up to it
     const float yard = 150.0f;
-    const float apron = 250.0f;
     for (auto& p : mPlateaus)
     {
         p.x0 -= yard;
         p.x1 += yard;
-        p.y0 -= yard + apron;
+        p.y0 -= yard;
         p.y1 += yard;
         if (mTerrain == 9)
         {
@@ -3812,25 +4121,37 @@ float Castle::LandPlateaus(float x, float y) const
         float side = 0.0f, front = 0.0f, back = 0.0f;
         switch (mTerrain)
         {
-            case 6: side = front = back = Math::Max(700.0f, b*2.6f); break;
-            case 7: side = Math::Max(200.0f, b*0.5f); front = Math::Max(500.0f, b*1.2f); back = Math::Max(600.0f, b*2.0f); break;
+            case 6: side = back = Math::Max(700.0f, b*2.6f); front = Math::Max(1900.0f, b*5.0f); break;
+            case 7: side = Math::Max(200.0f, b*0.5f); front = Math::Max(1700.0f, b*4.2f); back = Math::Max(600.0f, b*2.0f); break;
             case 8: side = front = back = Math::Max(150.0f, b*0.35f); break;
-            case 9: side = 600.0f; front = 260.0f; back = 260.0f; break;
+            case 9: side = 600.0f; front = Math::Max(420.0f, b*0.9f); back = 420.0f; break;
             case 11: side = back = Math::Max(700.0f, b*2.5f); front = Math::Max(250.0f, b*0.7f); break;
             default: side = front = back = Math::Max(500.0f, b*1.6f); break;
         }
 
-        float dx = Math::Max(Math::Max(p.x0 - x, x - p.x1), 0.0f)/side;
-        float dy = y < p.y0 ? (p.y0 - y)/front : (y > p.y1 ? (y - p.y1)/back : 0.0f);
-        height = Math::Max(height, b*(1.0f - Smooth(std::sqrt(dx*dx + dy*dy))));
+        // A rounded top whose edge bends and wanders out in lobes, slopes steep and gentle by turns: a hill, not a box
+        TerrainShape::Rise rise;
+        rise.min = Vec2F(p.x0, p.y0);
+        rise.max = Vec2F(p.x1, p.y1);
+        rise.height = b;
+        rise.side = side;
+        rise.front = front;
+        rise.back = back;
+        rise.roundness = mTerrain == 12 && !p.line ? 0.9f : (mTerrain == 6 || mTerrain == 7 ? 0.65f : (mTerrain == 9 ? 0.6f : 0.5f));
+        rise.terraces = mTerrain == 9 ? 0.5f : (mTerrain == 12 ? 0.35f : 0.0f);
+        rise.frontReach = 0.15f;
+        rise.seed = seed + (int)b;
+        height = Math::Max(height, TerrainShape::RiseHeight(rise, x, y));
 
         // The road climbs to a crag up a ramp, wide enough for the battery to stand on it before every structure
         if (mTerrain == 8 && y < p.y0)
         {
             float ramp = Math::Max(1200.0f, b*3.6f);
             float road = 520.0f;
-            float across = 1.0f - Smooth((Math::Abs(x - (mLineX0 + mLineX1)*0.5f) - road)/240.0f);
-            height = Math::Max(height, b*(1.0f - Smooth((p.y0 - y)/ramp))*across);
+            Vec2F bent = TerrainShape::Warp(x, y, 1400.0f, 150.0f, seed + 61);
+            float across = 1.0f - Smooth((Math::Abs(bent.x - (mLineX0 + mLineX1)*0.5f) - road)/240.0f);
+            // Steepest at the top and easing out below, never bulging: the line of fire from anywhere on it clears its top
+            height = Math::Max(height, b*std::pow(1.0f - Math::Clamp01((p.y0 - y)/ramp), 1.35f)*across);
         }
     }
 
@@ -3839,14 +4160,19 @@ float Castle::LandPlateaus(float x, float y) const
 
 // Half width of a pass or of the hollow of a mountain at the depth: the outer line with the walls from its ends
 // closes it from slope to slope, it opens wider before the line towards the battery
-float Castle::LandEdge(float y) const
+float Castle::LandEdge(float y, float side) const
 {
     float middle = (mLineX0 + mLineX1)*0.5f;
     float site = Math::Max(mSiteX1 - middle, middle - mSiteX0) + (mTerrain == 9 ? 150.0f : 40.0f);
-    if (y < mLineY)
-        return site + Smooth((mLineY - y)/3000.0f)*1600.0f;
 
-    return site;
+    // Each slope wanders out its own way, but where the outer line closes the way from slope to slope
+    float wander = ((0.5f + 0.5f*TerrainShape::Fbm(y/1300.0f, side*7.3f, seed + 51, 2))*450.0f +
+                    (0.5f + 0.5f*TerrainShape::Fbm(y/550.0f, side*7.3f, seed + 53, 2))*260.0f)*Smooth(Math::Abs(y - mLineY)/700.0f);
+    if (y < mLineY)
+        return site + wander + Smooth((mLineY - y)/3000.0f)*1600.0f;
+
+    // Behind the line the feet of the slopes keep off the walls along the site: their flat ground would straighten them
+    return site + wander + 320.0f*Smooth((y - mLineY)/600.0f);
 }
 
 float Castle::LandformHeight(float x, float y) const
@@ -3856,27 +4182,33 @@ float Castle::LandformHeight(float x, float y) const
 
     float height = LandPlateaus(x, y);
     float middle = (mLineX0 + mLineX1)*0.5f;
-    float rugged = 0.8f + 0.4f*ValueNoise(x/1300.0f, y/1300.0f, seed + 11);
+    float rugged = 0.5f + 0.85f*TerrainShape::Ridged(x/2600.0f, y/2600.0f, seed + 11, 3);
 
-    // A pass and a mountain's hollow: steep slopes on both sides from the ground at their feet
+    // A pass and a mountain's hollow: steep slopes on both sides from the ground at their feet, ledges on their walls;
+    // the line of their feet bends and the slopes rise in spurs and ravines
     if (mTerrain == 9 || mTerrain == 10)
     {
-        float edge = LandEdge(y);
-        float off = Math::Abs(x - middle) - edge;
+        Vec2F bent = TerrainShape::Warp(x, y, 2400.0f, 520.0f, seed + 71);
+        float side = bent.x > middle ? 1.0f : -1.0f;
+        float edge = LandEdge(bent.y, side);
+        float off = Math::Abs(bent.x - middle) - edge;
         if (off > 0.0f)
         {
-            float foot = LandPlateaus(middle + (x > middle ? edge : -edge), y);
+            float foot = LandPlateaus(middle + side*edge, y);
             float rise = mTerrain == 10 ? 1300.0f*Smooth(off/380.0f) + off*0.15f : 1300.0f*Smooth(off/2000.0f);
-            height = Math::Max(height, foot + rise*rugged);
+            float ledges = 60.0f*Smooth(TerrainShape::Fbm(x/400.0f, y/700.0f, seed + 17, 2) + 0.3f)*Smooth(off/300.0f);
+            height = Math::Max(height, foot + rise*rugged + ledges);
         }
     }
 
-    // The mountain the site stands against rises behind it
+    // The mountain the site stands against rises behind it, from a foot that winds along, in spurs and saddles
     if (mTerrain == 8 || mTerrain == 9 || mTerrain == 10)
     {
-        float behind = y - mSiteY1 - 400.0f;
+        Vec2F bent = TerrainShape::Warp(x, y, 1800.0f, 350.0f, seed + 75);
+        float behind = bent.y - mSiteY1 - 400.0f - (0.5f + 0.5f*TerrainShape::Fbm(bent.x/1100.0f, 3.7f, seed + 57, 3))*900.0f;
+        float spurs = 0.55f + 0.9f*TerrainShape::Ridged(x/2200.0f, y/2200.0f, seed + 59, 2);
         if (behind > 0.0f)
-            height = Math::Max(height, mSiteTop + Math::Min(behind*0.55f, 3200.0f)*Smooth(behind/600.0f)*rugged);
+            height = Math::Max(height, mSiteTop + Math::Min(behind*0.55f*spurs, 3200.0f)*Smooth(behind/600.0f)*rugged);
     }
 
     return height;
@@ -3910,12 +4242,27 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         float dy = Math::Max(Math::Max(y0 - y, y - y1), 0.0f);
         float distance = std::sqrt(dx*dx + dy*dy);
 
-        // On a landform the raised grounds carry the structures with their own slopes
-        if (mTerrain < 6)
-            height = Math::Max(height, stage.base*(1.0f - Smooth(distance/Math::Max(slope, 1.0f))));
-        yard = Math::Max(yard, 1.0f - Math::Clamp01((distance - yardMargin + padMargin)/220.0f));
+        // On a landform the raised grounds carry the structures with their own slopes. Elsewhere the ground of a raised
+        // structure reaches out in lobes, hardly towards the battery, down slopes of their own steepness and gullies
+        if (mTerrain < 6 && stage.base > 1.0f)
+        {
+            TerrainShape::Rise rise;
+            rise.min = Vec2F(x0, y0);
+            rise.max = Vec2F(x1, y1);
+            rise.height = stage.base;
+            rise.side = rise.front = rise.back = slope;
+            rise.roundness = mTerrain == 4 ? 0.95f : (steep ? 0.4f : 0.7f);
+            rise.frontReach = 0.15f;
+            rise.terraces = mTerrain == 1 ? 0.7f : 0.0f;
+            rise.seed = seed + i*7;
+            height = Math::Max(height, TerrainShape::RiseHeight(rise, x, y));
+        }
+        // The trodden ground round a structure ends raggedly, not along a rectangle
+        float ragged = (ValueNoise(x/420.0f, y/420.0f, seed + 87) - 0.5f)*220.0f +
+            (ValueNoise(x/150.0f, y/150.0f, seed + 89) - 0.5f)*70.0f;
+        yard = Math::Max(yard, 1.0f - Math::Clamp01((distance + ragged - yardMargin + padMargin)/220.0f));
         if (i < maxPads)
-            footprint[i] = 1.0f - Smooth(distance/60.0f);
+            footprint[i] = 1.0f - Smooth(distance/120.0f);
 
         if (stage.across)
             clear = Math::Max(clear, 1.0f - Smooth((dy - slope)/900.0f));
@@ -3929,15 +4276,53 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
     if (mTerrain >= 6)
         height = Math::Max(height, LandformHeight(x, y));
 
+    // The plain is never quite flat: a gentle swell over it, never below its level - no puddles of a river's water
+    // ... calmer on the battery's way before the site: no hump between it and the foot of what it shoots at
+    float corridor = 0.0f;
+    if (fieldX0 <= fieldX1)
+    {
+        float aside = Math::Max(Math::Max(fieldX0 - 400.0f - x, x - fieldX1 - 400.0f), 0.0f);
+        if (y < fieldY0 + 60.0f)
+            corridor = (1.0f - Smooth(aside/500.0f))*Smooth((fieldY0 + 60.0f - y)/200.0f);
+    }
+
+    height += 70.0f*(0.5f + 0.5f*TerrainShape::Fbm(x/2600.0f, y/2600.0f, seed + 79, 2))*
+        (0.5f + 0.5f*TerrainShape::Fbm(x/1100.0f, y/1100.0f, seed + 83, 2))*(1.0f - 0.8f*corridor);
+
+    for (int i = 0; i < mParts.Count() && i < maxPads; i++)
+        height = Math::Lerp(height, mParts[i].base, footprint[i]);
+
+    // No ground is flat: soft bumps and hollows everywhere, the yards of the stages too - gentler there, around their
+    // level - but the structures themselves stand level
+    // In the yards of the site the bumps are low: the shots at the stages deeper in fly low over them
+    float yards = 0.0f;
+    {
+        float ox = Math::Max(Math::Max(fieldX0 - 200.0f - x, x - fieldX1 - 200.0f), 0.0f);
+        float oy = Math::Max(Math::Max(fieldY0 - y, y - fieldY1 - 200.0f), 0.0f);
+        yards = fieldX0 <= fieldX1 ? 1.0f - Smooth(std::sqrt(ox*ox + oy*oy)/400.0f) : 0.0f;
+    }
+
+    float bumps = (26.0f*TerrainShape::Fbm(x/430.0f, y/430.0f, seed + 301, 2) +
+                   16.0f*TerrainShape::Fbm(x/980.0f, y/980.0f, seed + 307, 2))*(1.0f - 0.85f*corridor)*(1.0f - 0.7f*yards);
+    height += bumps;
+    for (auto& stage : mStages)
+    {
+        float dx = stage.across ? 0.0f : Math::Max(Math::Max(stage.min.x - padMargin - x, x - stage.max.x - padMargin), 0.0f);
+        float dy = Math::Max(Math::Max(stage.min.y - padMargin - y, y - stage.max.y - padMargin), 0.0f);
+        float near = 1.0f - Smooth((Math::Abs(height - stage.base) - 40.0f)/90.0f);
+        height = Math::Lerp(height, stage.base + bumps*0.55f, (1.0f - Smooth(std::sqrt(dx*dx + dy*dy)/160.0f))*near);
+    }
+
     for (int i = 0; i < mParts.Count() && i < maxPads; i++)
         height = Math::Lerp(height, mParts[i].base, footprint[i]);
 
     // The way of the battery to the castle and around the barriers stays free of hills
     if (fieldX0 <= fieldX1)
     {
-        float dx = Math::Max(Math::Max(fieldX0 - 900.0f - x, x - fieldX1 - 900.0f), 0.0f);
-        float dy = Math::Max(Math::Max(fieldY0 - 4200.0f - y, y - fieldY1 - 900.0f), 0.0f);
-        clear = Math::Max(clear, 1.0f - Smooth(Math::Max(dx, dy)/1400.0f));
+        Vec2F bent = TerrainShape::Warp(x, y, 2200.0f, 450.0f, seed + 81);
+        float dx = Math::Max(Math::Max(fieldX0 - 900.0f - bent.x, bent.x - fieldX1 - 900.0f), 0.0f);
+        float dy = Math::Max(Math::Max(fieldY0 - 4200.0f - bent.y, bent.y - fieldY1 - 900.0f), 0.0f);
+        clear = Math::Max(clear, 1.0f - Smooth(std::sqrt(dx*dx + dy*dy)/1400.0f));
     }
 
     // A valley runs between steep hills close to the field
@@ -3945,9 +4330,16 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
     float amount = hillHeight*scale*(1.0f - clear);
     if (amount > 1.0f)
     {
+        // Rolling hills of bent noise with rounded tops, crests along them in a valley
         float size = Math::Max(hillSize, 100.0f)*(mTerrain == 5 ? 0.7f : 1.0f);
-        float hills = ValueNoise(x/size, y/size, seed)*0.7f + ValueNoise(x/(size*0.4f), y/(size*0.4f), seed + 7)*0.3f;
-        height += amount*Smooth(hills*1.3f - (mTerrain == 5 ? 0.05f : 0.25f));
+        Vec2F bent = TerrainShape::Warp(x, y, size*1.2f, size*0.35f, seed + 5);
+        float hills = 0.5f + 0.5f*TerrainShape::Fbm(bent.x/size, bent.y/size, seed, 4);
+        float threshold = mTerrain == 5 ? 0.15f : 0.3f;
+        float rise = Smooth((hills - threshold)/(0.95f - threshold));
+        if (mTerrain == 5 || mTerrain == 3)
+            rise *= 0.7f + 0.5f*TerrainShape::Ridged(bent.x/(size*0.6f), bent.y/(size*0.6f), seed + 9, 3);
+
+        height += amount*rise;
     }
 
     // A moat runs round the whole site; a river crosses the field before it
@@ -3965,7 +4357,7 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         float dx = Math::Max(Math::Max(sx0 - yardMargin - x, x - sx1 - yardMargin), 0.0f);
         float dy = Math::Max(Math::Max(fieldY0 - yardMargin - y, y - fieldY1 - yardMargin), 0.0f);
         float distance = std::sqrt(dx*dx + dy*dy);
-        float middle = 90.0f + moatWidth*0.5f;
+        float middle = 90.0f + moatWidth*0.5f + (ValueNoise(x/700.0f, y/700.0f, seed + 71) - 0.5f)*moatWidth*0.4f;
         wet = 1.0f - Smooth((Math::Abs(distance - middle) - moatWidth*0.3f)/(moatWidth*0.25f));
     }
     else if (mWater == 2 && !mParts.IsEmpty())
@@ -3973,17 +4365,23 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         // Under the bridge when there is one, straight along it; the road crosses by a ford, beside the bridge then
         float middle = fieldY0 - yardMargin - moatWidth*0.7f;
         float fordX = 0.0f;
+        float crossing = 0.0f;
         for (auto& part : mParts)
         {
             if (part.name == "Bridge")
             {
                 middle = (part.min.y + part.max.y)*0.5f;
                 fordX = part.max.x + moatWidth*1.2f;
+                crossing = (part.min.x + part.max.x)*0.5f;
             }
         }
 
-        middle += std::sin(x/1700.0f + (float)seed)*120.0f*Smooth(Math::Abs(x)/1600.0f);
-        wet = 1.0f - Smooth((Math::Abs(y - middle) - moatWidth*0.35f)/(moatWidth*0.3f));
+        // It meanders away from the crossing, wider and narrower by turns
+        float bends = std::sin(x/1700.0f + (float)seed)*170.0f + std::sin(x/730.0f + (float)seed*1.7f)*70.0f +
+            (ValueNoise(x/1200.0f, 5.3f, seed + 61) - 0.5f)*240.0f;
+        middle += bends*Smooth(Math::Abs(x - crossing)/1100.0f);
+        float width = moatWidth*(0.85f + 0.35f*ValueNoise(x/1300.0f, 9.1f, seed + 67));
+        wet = 1.0f - Smooth((Math::Abs(y - middle) - width*0.35f)/(width*0.3f));
         ford = (1.0f - Smooth((Math::Abs(x - fordX) - moatWidth*0.4f)/(moatWidth*0.35f)))*wet;
     }
     else if (mWater == 3 && fieldX0 <= fieldX1)
@@ -3993,7 +4391,9 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
         float radii[2] = { 1500.0f, 1100.0f };
         for (int i = 0; i < 2; i++)
         {
-            float distance = (Vec2F(x, y) - lakes[i]).Length()/radii[i];
+            // Bays and points along the shore
+            float shore = 0.82f + 0.36f*ValueNoise(x/650.0f, y/650.0f, seed + 73 + i);
+            float distance = (Vec2F(x, y) - lakes[i]).Length()/radii[i]*shore;
             wet = Math::Max(wet, 1.0f - Smooth((distance - 0.75f)/0.35f));
         }
     }
@@ -4054,6 +4454,11 @@ void Castle::BuildTerrain()
             yards[row*mTerrainColumns + column] = yard;
         }
     }
+
+    ErodeTerrain();
+    BakeGroundFields();
+    BakeGroundPaint();
+    DumpTerrain(yards);
 
     int triangles = (mTerrainColumns - 1)*(mTerrainRows - 1)*2;
     mTerrainMesh = mmake<Mesh>(TextureRef(), (UInt)count, (UInt)triangles);
@@ -4190,15 +4595,460 @@ void Castle::BuildTerrain()
     Vec2F gatePoint(mOrigin.x + (gate.min.x + gate.max.x)*0.5f, mOrigin.y + gate.min.y);
     Vec2F heartPoint(mOrigin.x + (heart.min.x + heart.max.x)*0.5f, mOrigin.y + heart.min.y);
     SceneLighting::SetRoad(gatePoint - Vec2F(0.0f, 9000.0f), gatePoint, heartPoint, 190.0f);
+
+    // A castle walled with wood has a cobbled road, one walled with stone or brick a paved one
+    int wood = 0, built = 0;
+    for (auto& piece : mBlueprint.pieces)
+    {
+        if (!piece.decor && piece.stage == 0)
+        {
+            built++;
+            wood += IsWood(piece.material) ? 1 : 0;
+        }
+    }
+
+    SceneLighting::SetRoadPaved(built > 0 && wood*10 < built*4);
     SceneLighting::ClearScorches();
 
     BuildDecor();
     BuildWater();
 }
 
+// Rain wears the slopes down into gullies and fans; the ground of the structures and the water keep their shapes
+void Castle::ErodeTerrain()
+{
+    int count = mTerrainColumns*mTerrainRows;
+    float erosion = terrainErosion;
+    if (erosion <= 0.0f || count < 36)
+        return;
+
+    std::vector<float> heights(mHeights.Data(), mHeights.Data() + count);
+    std::vector<float> keep((size_t)count, 0.0f);
+    for (int row = 0; row < mTerrainRows; row++)
+    {
+        for (int column = 0; column < mTerrainColumns; column++)
+        {
+            int index = row*mTerrainColumns + column;
+            float x = mTerrainCorner.x + terrainCell*(float)column - mOrigin.x;
+            float y = mTerrainCorner.y + terrainCell*(float)row - mOrigin.y;
+            float nearest = 1e9f;
+            for (auto& part : mParts)
+            {
+                float dx = part.across ? 0.0f : Math::Max(Math::Max(part.min.x - x, x - part.max.x), 0.0f);
+                float dy = Math::Max(Math::Max(part.min.y - y, y - part.max.y), 0.0f);
+                nearest = Math::Min(nearest, std::sqrt(dx*dx + dy*dy));
+            }
+
+            float kept = 1.0f - Smooth((nearest - 300.0f)/450.0f);
+
+            // ... and the field the battery crosses towards the site
+            float fx = Math::Max(Math::Max(mSiteX0 - 700.0f - x, x - mSiteX1 - 700.0f), 0.0f);
+            float fy = Math::Max(Math::Max(mSiteY0 - 7000.0f - y, y - mSiteY1), 0.0f);
+            kept = Math::Max(kept, 1.0f - Smooth((std::sqrt(fx*fx + fy*fy) - 100.0f)/600.0f));
+            if (mWater > 0)
+                kept = Math::Max(kept, 1.0f - Smooth((heights[(size_t)index] - mOrigin.z - waterLevel - 30.0f)/120.0f));
+
+            keep[(size_t)index] = kept;
+        }
+    }
+
+    TerrainShape::Erode(heights, mTerrainColumns, mTerrainRows, terrainCell, keep, (int)((float)count*erosion),
+                        seed + 977);
+    for (int i = 0; i < count; i++)
+        mHeights[i] = heights[(size_t)i];
+}
+
+// The fields the ground shader paints the level by, one texel a point of the grid: r - the kind of grass, lush near
+// the water and dry up the hills and on the steep slopes; g - broad brighter and darker patches; b - the distance to the
+// water's edge (0.5 at it, 1200 units a whole); a - bare soil showing in the grass
+void Castle::BakeGroundFields()
+{
+    int columns = mTerrainColumns, rows = mTerrainRows, count = columns*rows;
+    if (count < 4 || mHeights.Count() != count || Integration::IsHeadless() || !Render::IsSingletonInitialzed())
+    {
+        SceneLighting::SetGroundFields(TextureRef(), Vec2F(), Vec2F());
+        return;
+    }
+
+    // The distance to the water's edge by a chamfer pass over the grid, in cells: from the land to the water and back
+    float water = mOrigin.z + waterLevel;
+    std::vector<float> away((size_t)count, 1e6f), under((size_t)count, 1e6f);
+    bool anyWater = false;
+    for (int i = 0; i < count; i++)
+    {
+        bool wet = mWater > 0 && mHeights[i] < water;
+        (wet ? away : under)[(size_t)i] = 0.0f;
+        anyWater = anyWater || wet;
+    }
+
+    auto chamfer = [&](std::vector<float>& d)
+    {
+        const float diagonal = 1.4142f;
+        for (int r = 0; r < rows; r++)
+        {
+            for (int c = 0; c < columns; c++)
+            {
+                float& v = d[(size_t)(r*columns + c)];
+                if (c > 0) v = Math::Min(v, d[(size_t)(r*columns + c - 1)] + 1.0f);
+                if (r > 0) v = Math::Min(v, d[(size_t)((r - 1)*columns + c)] + 1.0f);
+                if (r > 0 && c > 0) v = Math::Min(v, d[(size_t)((r - 1)*columns + c - 1)] + diagonal);
+                if (r > 0 && c + 1 < columns) v = Math::Min(v, d[(size_t)((r - 1)*columns + c + 1)] + diagonal);
+            }
+        }
+
+        for (int r = rows - 1; r >= 0; r--)
+        {
+            for (int c = columns - 1; c >= 0; c--)
+            {
+                float& v = d[(size_t)(r*columns + c)];
+                if (c + 1 < columns) v = Math::Min(v, d[(size_t)(r*columns + c + 1)] + 1.0f);
+                if (r + 1 < rows) v = Math::Min(v, d[(size_t)((r + 1)*columns + c)] + 1.0f);
+                if (r + 1 < rows && c + 1 < columns) v = Math::Min(v, d[(size_t)((r + 1)*columns + c + 1)] + diagonal);
+                if (r + 1 < rows && c > 0) v = Math::Min(v, d[(size_t)((r + 1)*columns + c - 1)] + diagonal);
+            }
+        }
+    };
+
+    if (anyWater)
+    {
+        chamfer(away);
+        chamfer(under);
+    }
+
+    float bias = (Hash(seed, 7, 501) - 0.5f)*0.3f;
+    std::vector<uint8_t> data((size_t)count*4);
+    for (int r = 0; r < rows; r++)
+    {
+        for (int c = 0; c < columns; c++)
+        {
+            int i = r*columns + c;
+            float x = mTerrainCorner.x + terrainCell*(float)c;
+            float y = mTerrainCorner.y + terrainCell*(float)r;
+            float height = mHeights[i] - mOrigin.z;
+            float dx = mHeights[r*columns + Math::Min(c + 1, columns - 1)] - mHeights[r*columns + Math::Max(c - 1, 0)];
+            float dy = mHeights[Math::Min(r + 1, rows - 1)*columns + c] - mHeights[Math::Max(r - 1, 0)*columns + c];
+            float steep = 1.0f - Vec3F(dx, dy, terrainCell*2.0f).Normalized().z;
+            float edge = anyWater ? (away[(size_t)i] > 0.0f ? away[(size_t)i] : -under[(size_t)i])*terrainCell : 1e4f;
+
+            Vec2F bent = TerrainShape::Warp(x, y, 2200.0f, 500.0f, seed + 205);
+            float kind = 0.5f + 0.8f*TerrainShape::Fbm(bent.x/2600.0f, bent.y/2600.0f, seed + 201, 3) +
+                         0.15f*TerrainShape::Fbm(x/800.0f, y/800.0f, seed + 203, 2) + bias;
+            kind += 0.25f*Smooth(height/900.0f) + 0.8f*steep - 0.45f*(1.0f - Smooth(edge/900.0f));
+            float broad = 0.5f + 0.4f*TerrainShape::Fbm(x/2600.0f, y/2600.0f, seed + 211, 2);
+            float bare = Smooth((TerrainShape::Fbm(x/650.0f, y/650.0f, seed + 221, 2) - 0.35f)/0.3f)*(0.3f + 0.7f*Math::Clamp01(kind))*0.8f;
+
+            uint8_t* texel = data.data() + (size_t)i*4;
+            texel[0] = (uint8_t)(Math::Clamp01(kind)*255.0f + 0.5f);
+            texel[1] = (uint8_t)(Math::Clamp01(broad)*255.0f + 0.5f);
+            texel[2] = (uint8_t)(Math::Clamp01(0.5f + edge/1200.0f)*255.0f + 0.5f);
+            texel[3] = (uint8_t)(Math::Clamp01(bare)*255.0f + 0.5f);
+        }
+    }
+
+    auto texture = mmake<Texture>();
+    texture->Create(Vec2I(columns, rows), (Byte*)data.data(), TextureFormat::R8G8B8A8);
+
+    // Texel centers on the points of the grid
+    SceneLighting::SetGroundFields(TextureRef(texture), mTerrainCorner - Vec2F(terrainCell, terrainCell)*0.5f,
+                                   Vec2F(terrainCell*(float)columns, terrainCell*(float)rows));
+}
+
+// The ground of the site and of the way to it painted in fine texels for the ground shader: r - the road, bending over
+// the field and straight into the gate, on through the yards to the heart; g - the paths trodden from it to the doors of
+// the buildings, in curves; b - the worn ground round the buildings, at the gate, in patches of the yards; a - the lush
+// grass along the walls where nobody walks. Soft at the edges: the shader breaks them up with noise
+void Castle::BakeGroundPaint()
+{
+    SceneLighting::SetGroundPaint(TextureRef(), Vec2F(), Vec2F());
+    mGroundWays.clear();
+    mGroundWayWidths.clear();
+    if (mStages.IsEmpty() || mParts.IsEmpty() || Integration::IsHeadless() || !Render::IsSingletonInitialzed())
+        return;
+
+    using Role = CastleArchitect::Role;
+    const float approach = 8000.0f;
+    Vec2F low = Vec2F(mOrigin.x + mSiteX0 - 1600.0f, mOrigin.y + mSiteY0 - approach);
+    Vec2F high = Vec2F(mOrigin.x + mSiteX1 + 1600.0f, mOrigin.y + mSiteY1 + 900.0f);
+    float texel = Math::Max(10.0f, Math::Max((high.x - low.x)/1024.0f, (high.y - low.y)/1536.0f));
+    int width = (int)std::ceil((high.x - low.x)/texel) + 1;
+    int height = (int)std::ceil((high.y - low.y)/texel) + 1;
+    std::vector<float> layers[4];
+    for (auto& layer : layers)
+        layer.assign((size_t)width*height, 0.0f);
+
+    enum { Road, Path, Worn, Lush };
+
+    // A soft round dab: full inside the core of the radius, fading to its edge
+    auto dab = [&](int layer, const Vec2F& at, float radius, float strength)
+    {
+        float reach = radius/texel;
+        int cx = (int)((at.x - low.x)/texel), cy = (int)((at.y - low.y)/texel);
+        int r = (int)std::ceil(reach) + 1;
+        for (int y = Math::Max(cy - r, 0); y <= Math::Min(cy + r, height - 1); y++)
+        {
+            for (int x = Math::Max(cx - r, 0); x <= Math::Min(cx + r, width - 1); x++)
+            {
+                float d = Vec2F((float)(x - cx), (float)(y - cy)).Length()/Math::Max(reach, 0.5f);
+                float v = strength*(1.0f - Smooth((d - 0.45f)/0.55f));
+                float& cell = layers[layer][(size_t)(y*width + x)];
+                cell = Math::Max(cell, v);
+            }
+        }
+    };
+
+    // A stroke along the points: dabs closer than a texel and a half, the width breathing along it
+    auto stroke = [&](int layer, const std::vector<Vec2F>& points, float wide, float strength, int noiseSeed)
+    {
+        float along = 0.0f;
+        for (size_t i = 0; i + 1 < points.size(); i++)
+        {
+            Vec2F a = points[i], b = points[i + 1];
+            float length = (b - a).Length();
+            int steps = Math::Max(1, (int)(length/(texel*1.5f)));
+            for (int k = 0; k < steps; k++)
+            {
+                Vec2F at = Math::Lerp(a, b, (float)k/(float)steps);
+                float breathe = 0.82f + 0.36f*(0.5f + 0.5f*TerrainShape::Fbm(along/700.0f, 3.3f, noiseSeed, 2));
+                dab(layer, at, wide*0.5f*breathe, strength);
+                along += length/(float)steps;
+            }
+        }
+    };
+
+    // A smooth curve through the points, each span cut into pieces of about the step
+    auto curve = [&](const std::vector<Vec2F>& keys, float step)
+    {
+        std::vector<Vec2F> points;
+        for (size_t i = 0; i + 1 < keys.size(); i++)
+        {
+            Vec2F p0 = keys[i > 0 ? i - 1 : 0], p1 = keys[i], p2 = keys[i + 1], p3 = keys[Math::Min(i + 2, keys.size() - 1)];
+            int pieces = Math::Max(2, (int)((p2 - p1).Length()/step));
+            for (int k = 0; k < pieces; k++)
+            {
+                float t = (float)k/(float)pieces, t2 = t*t, t3 = t2*t;
+                points.push_back((p1*2.0f + (p2 - p0)*t + (p0*2.0f - p1*5.0f + p2*4.0f - p3)*t2 + (p3 - p0 + p1*3.0f - p2*3.0f)*t3)*0.5f);
+            }
+        }
+
+        points.push_back(keys.back());
+        return points;
+    };
+
+    const Stage& first = mStages[0];
+    const Stage& heart = mStages.Last();
+    Vec2F gate(mOrigin.x + (first.min.x + first.max.x)*0.5f, mOrigin.y + first.min.y);
+    Vec2F heartDoor(mOrigin.x + (heart.min.x + heart.max.x)*0.5f, mOrigin.y + heart.min.y);
+
+    // The road bends over the field and comes straight into the gate for its last stretch
+    std::vector<Vec2F> keys;
+    float meander = 220.0f + 200.0f*Hash(seed, 3, 77);
+    for (float back = approach; back > 600.0f; back -= 650.0f)
+    {
+        float fade = Smooth((back - 550.0f)/2000.0f);
+        keys.push_back(gate + Vec2F(TerrainShape::Fbm(back/2400.0f, 1.7f, seed + 401, 2)*meander*2.0f*fade, -back));
+    }
+
+    keys.push_back(gate - Vec2F(0.0f, 320.0f));
+    keys.push_back(gate);
+    std::vector<Vec2F> outside = curve(keys, 40.0f);
+    stroke(Road, outside, 180.0f, 1.0f, seed + 411);
+    mGroundWays.push_back(outside);
+    mGroundWayWidths.push_back(180.0f);
+
+    // ... and on through the yards to the heart, wandering a little between the structures the architect keeps it from
+    std::vector<Vec2F> inner = { gate - Vec2F(0.0f, 120.0f), gate };
+    int spans = Math::Max(2, (int)((heartDoor.y - gate.y)/550.0f));
+    for (int k = 1; k <= spans; k++)
+    {
+        float t = (float)k/(float)spans;
+        Vec2F at = Math::Lerp(gate, heartDoor, t);
+        at.x += TerrainShape::Fbm(t*2.7f, 5.3f, seed + 405, 2)*60.0f*std::sin(t*Math::PI());
+        inner.push_back(at);
+    }
+
+    std::vector<Vec2F> yardRoad = curve(inner, 30.0f);
+    stroke(Road, yardRoad, 140.0f, 0.85f, seed + 413);
+    mGroundWays.push_back(yardRoad);
+    mGroundWayWidths.push_back(140.0f);
+
+    // The road is trodden wider than it is laid
+    stroke(Path, outside, 300.0f, 0.55f, seed + 415);
+    stroke(Path, yardRoad, 260.0f, 0.6f, seed + 417);
+
+    auto nearestOnRoad = [&](const Vec2F& from)
+    {
+        Vec2F best = yardRoad.front();
+        for (auto& point : yardRoad)
+        {
+            if ((point - from).SqrLength() < (best - from).SqrLength())
+                best = point;
+        }
+
+        return best;
+    };
+
+    // Paths from the road to the doors of the buildings, in curves; worn ground round them
+    float roadX = gate.x;
+    for (int i = 0; i < mParts.Count(); i++)
+    {
+        const Stage& part = mParts[i];
+        Role role = i < mBlueprint.parts.Count() ? (Role)mBlueprint.parts[i].role : Role::Free;
+        if (role == Role::Enclosure || role == Role::InnerEnclosure || part.across)
+            continue;
+
+        Vec2F center(mOrigin.x + (part.min.x + part.max.x)*0.5f, mOrigin.y + (part.min.y + part.max.y)*0.5f);
+        Vec2F half((part.max.x - part.min.x)*0.5f, (part.max.y - part.min.y)*0.5f);
+        bool building = role == Role::Row || role == Role::Aside || role == Role::Main || role == Role::Watch ||
+                        role == Role::Free || role == Role::Inner;
+
+        // The worn ring round it: wider by the doors, broken by the grass
+        for (int k = 0; k < 18; k++)
+        {
+            float angle = (float)k/18.0f*Math::PI()*2.0f + Hash(i, k, seed + 421)*0.3f;
+            Vec2F edge = center + Vec2F(std::cos(angle)*(half.x + 30.0f), std::sin(angle)*(half.y + 30.0f));
+            dab(Worn, edge, 90.0f + 90.0f*Hash(i, k, seed + 423), 0.55f + 0.35f*Hash(k, i, seed + 425));
+        }
+
+        if (!building)
+            continue;
+
+        bool beside = Math::Abs(center.x - roadX) > half.x + 40.0f;
+        Vec2F door = beside ? Vec2F(center.x + (roadX > center.x ? half.x : -half.x) + 30.0f*(roadX > center.x ? 1.0f : -1.0f), center.y)
+                            : Vec2F(center.x, center.y - half.y - 30.0f);
+        Vec2F to = nearestOnRoad(door);
+        if ((to - door).Length() < 60.0f)
+            continue;
+
+        Vec2F middle = (door + to)*0.5f + Vec2F(-(to - door).y, (to - door).x).Normalized()*((Hash(i, 5, seed + 427) - 0.5f)*0.5f*(to - door).Length());
+        std::vector<Vec2F> path = curve({ door, middle, to }, 25.0f);
+        float pathWidth = 70.0f + 40.0f*Hash(i, 7, seed + 429);
+        stroke(Path, path, pathWidth, 0.9f, seed + 431 + i);
+        mGroundWays.push_back(path);
+        mGroundWayWidths.push_back(pathWidth);
+        dab(Worn, door, 110.0f, 0.8f);
+    }
+
+    // The gate is trodden wide on both sides; patches of the yards and the field are worn bare
+    dab(Worn, gate, 260.0f, 0.75f);
+    dab(Worn, gate + Vec2F(0.0f, 220.0f), 220.0f, 0.6f);
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            float wx = low.x + (float)x*texel, wy = low.y + (float)y*texel;
+            float lx = wx - mOrigin.x, ly = wy - mOrigin.y;
+            bool inside = lx > mSiteX0 && lx < mSiteX1 && ly > mSiteY0 && ly < mSiteY1;
+            size_t index = (size_t)(y*width + x);
+            float patches = TerrainShape::Fbm(wx/330.0f, wy/330.0f, seed + 433, 3);
+            if (inside)
+                layers[Worn][index] = Math::Max(layers[Worn][index], Smooth((patches - 0.25f)/0.35f)*0.7f);
+
+            float lush = TerrainShape::Fbm(wx/520.0f, wy/520.0f, seed + 437, 2);
+            layers[Lush][index] = Smooth((lush - 0.1f)/0.5f);
+        }
+    }
+
+    std::vector<uint8_t> data((size_t)width*height*4);
+    for (size_t i = 0; i < (size_t)width*height; i++)
+    {
+        for (int k = 0; k < 4; k++)
+            data[i*4 + k] = (uint8_t)(Math::Clamp01(layers[k][i])*255.0f + 0.5f);
+    }
+
+    auto texture = mmake<Texture>();
+    texture->Create(Vec2I(width, height), (Byte*)data.data(), TextureFormat::R8G8B8A8);
+    SceneLighting::SetGroundPaint(TextureRef(texture), low - Vec2F(texel, texel)*0.5f,
+                                  Vec2F(texel*(float)width, texel*(float)height));
+}
+
+// The ground of the level into the folder of CC_TERRAIN_DUMP for Work/castle/terrain/render.py: a check of its shapes
+void Castle::DumpTerrain(const Vector<float>& yards) const
+{
+    const char* folder = getenv("CC_TERRAIN_DUMP");
+    if (!folder || !*folder)
+        return;
+
+    static int dumps = 0;
+    String path = String(folder) + "/terrain_" + String(++dumps) + ".bin";
+    FILE* file = fopen(path.Data(), "wb");
+    if (!file)
+        return;
+
+    int header[4] = { mTerrainColumns, mTerrainRows, mParts.Count(), mTerrain };
+    float place[7] = { terrainCell, mTerrainCorner.x, mTerrainCorner.y, mOrigin.x, mOrigin.y, mOrigin.z, waterLevel };
+    fwrite(header, sizeof(header), 1, file);
+    fwrite(place, sizeof(place), 1, file);
+    fwrite(mHeights.Data(), sizeof(float), (size_t)mHeights.Count(), file);
+    fwrite(yards.Data(), sizeof(float), (size_t)yards.Count(), file);
+    for (auto& part : mParts)
+    {
+        float rect[5] = { part.min.x, part.min.y, part.max.x, part.max.y, part.base };
+        fwrite(rect, sizeof(rect), 1, file);
+    }
+
+    fclose(file);
+    o2Debug.Log(String("Castle: the ground dumped to ") + path);
+}
+
 // The kit around the barriers: cliff blocks along the slopes of the raised ground, woods and boulders away
 // from the field, bushes along its edges. All of them are baked into a few meshes by the palette of the kit;
 // the cliffs and the boulders by the field get static bodies
+void BakeTextured(const Mesh3DAsset& model, const Vec3F& position, float yaw, const Vec3F& scale, float shade,
+                  std::vector<Vertex>& vertices, std::vector<VertexIndex>& indexes, UInt limit,
+                  const std::function<void()>& flush)
+{
+    const auto& points = model.vertices;
+    const auto& normals = model.normals;
+    const auto& uvs = model.uvs;
+    const auto& indices = model.indices;
+    if (points.IsEmpty() || indices.IsEmpty() || (UInt)points.Count() > limit)
+        return;
+
+    if (vertices.size() + (size_t)points.Count() > limit)
+        flush();
+
+    float c = std::cos(yaw);
+    float s = std::sin(yaw);
+    UInt color = Color4((int)Math::Clamp(255.0f*shade, 0.0f, 255.0f), (int)Math::Clamp(255.0f*shade, 0.0f, 255.0f),
+                        (int)Math::Clamp(255.0f*shade, 0.0f, 255.0f), 255).ABGR();
+    size_t base = vertices.size();
+    for (int i = 0; i < points.Count(); i++)
+    {
+        Vec3F local(points[i].x*scale.x, points[i].y*scale.y, points[i].z*scale.z);
+        Vec3F at = position + Vec3F(local.x*c - local.y*s, local.x*s + local.y*c, local.z);
+        Vec3F normal = i < normals.Count() ? normals[i] : Vec3F(0.0f, 0.0f, 1.0f);
+        normal = Vec3F(normal.x/scale.x, normal.y/scale.y, normal.z/scale.z).Normalized();
+        Vec2F uv = i < uvs.Count() ? uvs[i] : Vec2F();
+
+        Vertex vertex(at.x, at.y, at.z, color, uv.x, uv.y);
+        vertex.nx = normal.x*c - normal.y*s;
+        vertex.ny = normal.x*s + normal.y*c;
+        vertex.nz = normal.z;
+        vertices.push_back(vertex);
+    }
+
+    for (int k = 0; k < indices.Count(); k++)
+        indexes.push_back((VertexIndex)(base + indices[k]));
+}
+
+namespace
+{
+    // The tile of the props atlas a face of the landscape kit is painted with, by the color of the palette it takes:
+    // the bark, the greens - needles on the conifers, leaves elsewhere, moss on the stones - the stone, the soil
+    SceneLighting::PropsTile DecorTile(const CastleDecor& kind, int color)
+    {
+        using Tile = SceneLighting::PropsTile;
+        bool stony = kind.place == CastleDecor::Place::Rock || kind.place == CastleDecor::Place::Cliff;
+        switch (color)
+        {
+            case 0: return Tile::Bark;
+            case 1: case 2: case 3: case 6: return kind.needles && !stony ? Tile::Needles : Tile::Leaves;
+            case 4: case 5: return kind.place == CastleDecor::Place::Cliff ? Tile::Cliff : Tile::Rock;
+            default: return Tile::Soil;
+        }
+    }
+}
+
 void Castle::BuildDecor()
 {
     if (decor.IsEmpty() || mParts.IsEmpty() || decorPalette.IsEmpty())
@@ -4211,9 +5061,9 @@ void Castle::BuildDecor()
         return (float)((state >> 8) & 0xFFFF)/65535.0f;
     };
 
-    const int places = 4;
+    const int places = 6;
     Vector<int> kinds[places];
-    float weights[places] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    float weights[places] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     for (int i = 0; i < decor.Count(); i++)
     {
         if (!decor[i].model)
@@ -4260,51 +5110,212 @@ void Castle::BuildDecor()
 
     float centerX = (fieldX0 + fieldX1)*0.5f;
 
-    // Cliffs along the slopes of the raised ground: from the foot of the slope up to the edge of the top
-    for (int s = 0; s < mParts.Count() && !kinds[(int)CastleDecor::Place::Cliff].IsEmpty(); s++)
+    // The shots fly over the width of the site and the field before it, up to its back: nothing there that stops them
+    auto inFire = [&](float x, float y)
+    {
+        float lx = x - mOrigin.x, ly = y - mOrigin.y;
+        return lx > mSiteX0 - 350.0f && lx < mSiteX1 + 350.0f && ly < mSiteY1 - 150.0f && ly > mSiteY0 - 7000.0f;
+    };
+
+    // A rock jutting out of a slope: from below its foot up past its brow, its own shape kept - a little wider or
+    // taller, turned down the slope
+    auto outcrop = [&](const Vec2F& at, const Vec2F& down, float bottom, float top, bool caster)
+    {
+        float height = (top - bottom)*(1.0f + 0.25f*random());
+        if (inFire(at.x, at.y))
+            return;
+
+        Instance instance;
+        instance.kind = pick(CastleDecor::Place::Cliff);
+        instance.position = Vec3F(at.x, at.y, bottom);
+        instance.yaw = std::atan2(down.x, -down.y) + (random() - 0.5f)*1.2f;
+        instance.scale = Vec3F(height*(0.9f + 0.5f*random()), height*(0.9f + 0.4f*random()), height);
+        instance.caster = caster;
+        instances.push_back(instance);
+    };
+
+    // Rocks out of the steep slopes of the raised ground, where the slope really is steep - not along the boxes of the
+    // structures - and in groups. Not on the slope before the battery: the shots at the foot of the structures fly over it
+    int outcrops = 0;
+    const int maxOutcrops = 150;
+    for (int s = 0; s < mParts.Count() && !kinds[(int)CastleDecor::Place::Cliff].IsEmpty() && outcrops < maxOutcrops; s++)
     {
         const Stage& stage = mParts[s];
-        if (stage.base < cliffRise)
+        if (stage.base < cliffRise || stage.across)
             continue;
 
-        bool steep = mTerrain == 2;
-        float slope = terrainSlope*(steep ? 0.22f : (mTerrain == 4 ? 0.75f : 1.0f));
-        float x0 = stage.across ? centerX - decorReach*0.8f : stage.min.x - 80.0f;
-        float x1 = stage.across ? centerX + decorReach*0.8f : stage.max.x + 80.0f;
-        float y0 = stage.min.y - 80.0f;
-        float y1 = stage.max.y + 80.0f;
-        float width = Math::Clamp(stage.base*1.6f, 220.0f, 700.0f);
-        float depthOut = Math::Clamp(slope*0.5f, 150.0f, 320.0f);
-        float out = depthOut*0.45f;
-
-        for (int edge = 0; edge < 4; edge++)
+        float reach = TerrainShape::RiseReach() + terrainSlope*2.0f;
+        float step = Math::Clamp(stage.base*1.3f, 320.0f, 520.0f);
+        for (float y = stage.min.y - reach; y <= stage.max.y + reach; y += step)
         {
-            if (stage.across && edge >= 2)
-                continue;
-
-            float from = edge < 2 ? x0 - out : y0 - out;
-            float to = edge < 2 ? x1 + out : y1 + out;
-            for (float t = from; t <= to; t += width*0.7f)
+            for (float x = stage.min.x - reach; x <= stage.max.x + reach; x += step)
             {
-                Vec2F normal = edge == 0 ? Vec2F(0.0f, -1.0f) : edge == 1 ? Vec2F(0.0f, 1.0f) :
-                    edge == 2 ? Vec2F(-1.0f, 0.0f) : Vec2F(1.0f, 0.0f);
-                Vec2F point = edge == 0 ? Vec2F(t, y0 - out) : edge == 1 ? Vec2F(t, y1 + out) :
-                    edge == 2 ? Vec2F(x0 - out, t) : Vec2F(x1 + out, t);
-                point += Vec2F(random() - 0.5f, random() - 0.5f)*(width*0.2f);
-
-                Vec2F foot = point + normal*(depthOut*0.6f);
-                float bottom = GetGroundHeight(foot.x, foot.y) - 25.0f;
-                float top = stage.base + mOrigin.z + 10.0f + random()*20.0f;
-                if (top - bottom < 40.0f)
+                float px = mOrigin.x + x + (random() - 0.5f)*step*0.8f;
+                float py = mOrigin.y + y + (random() - 0.5f)*step*0.8f;
+                bool ahead = py - mOrigin.y < stage.min.y && px - mOrigin.x > stage.min.x - 300.0f && px - mOrigin.x < stage.max.x + 300.0f;
+                if (ahead || TerrainShape::Fbm(px/1400.0f, py/1400.0f, seed + 93, 2) < -0.15f || outcrops >= maxOutcrops)
                     continue;
 
-                Instance instance;
-                instance.kind = pick(CastleDecor::Place::Cliff);
-                instance.position = Vec3F(point.x, point.y, bottom);
-                instance.yaw = std::atan2(normal.x, -normal.y) + (random() - 0.5f)*0.3f;
-                instance.scale = Vec3F(width*(0.9f + 0.35f*random()), depthOut*(0.9f + 0.3f*random()), top - bottom);
-                instance.caster = true;
-                instances.push_back(instance);
+                float yard = 0.0f, clear = 0.0f;
+                TerrainProfile(px - mOrigin.x, py - mOrigin.y, yard, clear);
+                if (yard > 0.2f)
+                    continue;
+
+                float gx = GetGroundHeight(px + 80.0f, py) - GetGroundHeight(px - 80.0f, py);
+                float gy = GetGroundHeight(px, py + 80.0f) - GetGroundHeight(px, py - 80.0f);
+                if (std::sqrt(gx*gx + gy*gy)/160.0f < 0.75f)
+                    continue;
+
+                Vec2F down = Vec2F(-gx, -gy).Normalized();
+                float bottom = GetGroundHeight(px + down.x*120.0f, py + down.y*120.0f) - 20.0f;
+                float top = GetGroundHeight(px - down.x*90.0f, py - down.y*90.0f) + 10.0f + 30.0f*random();
+                if (top - bottom < 50.0f)
+                    continue;
+
+                outcrop(Vec2F(px, py), down, bottom, top, true);
+                outcrops++;
+            }
+        }
+    }
+
+    // The life of the site: by the buildings barrels, crates, sacks, a bench, a cart, tufts of grass, flowers and a bush
+    // at their walls; plants along the walls and the fences, some of the dressing on their inner side; grass and
+    // flowers along the edges of the road and the paths. None of it stops a shot
+    {
+        using Role = CastleArchitect::Role;
+        bool canDress = !kinds[(int)CastleDecor::Place::Dressing].IsEmpty();
+        bool canPlant = !kinds[(int)CastleDecor::Place::Plant].IsEmpty();
+        int dressed = 0, planted = 0;
+        const int maxDressed = 80, maxPlanted = 200;
+        float dry = waterLevel + mOrigin.z + 10.0f;
+
+        auto put = [&](CastleDecor::Place place, const Vec2F& at, float sizeScale)
+        {
+            int kindIndex = pick(place);
+            if (kindIndex < 0)
+                return;
+
+            const CastleDecor& kind = decor[kindIndex];
+            float size = Math::Lerp(kind.sizeMin, kind.sizeMax, random())*sizeScale;
+            Instance instance;
+            instance.kind = kindIndex;
+            instance.position = Vec3F(at.x, at.y, GetGroundHeight(at.x, at.y) - size*0.03f);
+            instance.yaw = random()*Math::PI()*2.0f;
+            instance.scale = Vec3F(size, size, size);
+            instance.caster = place == CastleDecor::Place::Dressing;
+            instances.push_back(instance);
+        };
+
+        auto onWay = [&](const Vec2F& at, float margin)
+        {
+            for (size_t w = 0; w < mGroundWays.size(); w++)
+            {
+                float reach = mGroundWayWidths[w]*0.5f + margin;
+                for (auto& point : mGroundWays[w])
+                {
+                    if ((point - at).SqrLength() < reach*reach)
+                        return true;
+                }
+            }
+
+            return false;
+        };
+
+        Vec2F siteCenter(mOrigin.x + (mSiteX0 + mSiteX1)*0.5f, mOrigin.y + (mSiteY0 + mSiteY1)*0.5f);
+        for (int i = 0; i < mParts.Count() && (canDress || canPlant); i++)
+        {
+            const Stage& part = mParts[i];
+            if (part.across)
+                continue;
+
+            Role role = i < mBlueprint.parts.Count() ? (Role)mBlueprint.parts[i].role : Role::Free;
+            bool framing = role == Role::Enclosure || role == Role::InnerEnclosure;
+            bool line = role == Role::Outer || role == Role::Gate || role == Role::Flank || role == Role::Inner ||
+                        role == Role::InnerFlank;
+            bool building = !framing && !line;
+
+            Vec2F lo(mOrigin.x + part.min.x, mOrigin.y + part.min.y), hi(mOrigin.x + part.max.x, mOrigin.y + part.max.y);
+            Vec2F size = hi - lo;
+            float perimeter = 2.0f*(size.x + size.y);
+            int count = Math::Max(1, (int)(perimeter/(building ? 130.0f : 210.0f)));
+            for (int k = 0; k < count; k++)
+            {
+                // A point along the edge of its footprint and the way out of it there
+                float along = ((float)k + random()*0.8f)/(float)count*perimeter;
+                Vec2F at, out;
+                if (along < size.x) { at = Vec2F(lo.x + along, lo.y); out = Vec2F(0.0f, -1.0f); }
+                else if (along < size.x + size.y) { at = Vec2F(hi.x, lo.y + along - size.x); out = Vec2F(1.0f, 0.0f); }
+                else if (along < size.x*2.0f + size.y) { at = Vec2F(hi.x - (along - size.x - size.y), hi.y); out = Vec2F(0.0f, 1.0f); }
+                else { at = Vec2F(lo.x, hi.y - (along - size.x*2.0f - size.y)); out = Vec2F(-1.0f, 0.0f); }
+
+                // A thin wall has two sides to grow along
+                if (!building && random() < 0.5f)
+                {
+                    at -= out*(out.x != 0.0f ? size.x : size.y);
+                    out = out*-1.0f;
+                }
+
+                Vec2F p = at + out*((building ? 30.0f : 25.0f) + random()*65.0f);
+                if (onWay(p, 25.0f) || GetGroundHeight(p.x, p.y) < dry)
+                    continue;
+
+                bool inward = (siteCenter - at).Dot(out) > 0.0f;
+                bool dress = canDress && dressed < maxDressed && (building ? random() < 0.5f : inward && random() < 0.2f);
+                if (dress)
+                {
+                    put(CastleDecor::Place::Dressing, p, 1.0f);
+                    dressed++;
+                    if (random() < 0.45f)
+                    {
+                        Vec2F next = p + Vec2F(-out.y, out.x)*((random() < 0.5f ? -1.0f : 1.0f)*(55.0f + 30.0f*random()));
+                        if (!onWay(next, 25.0f))
+                        {
+                            put(CastleDecor::Place::Dressing, next, 0.85f);
+                            dressed++;
+                        }
+                    }
+                }
+                else if (canPlant && planted < maxPlanted && random() < 0.85f)
+                {
+                    put(CastleDecor::Place::Plant, p, 1.0f);
+                    planted++;
+                    if (random() < 0.5f)
+                    {
+                        put(CastleDecor::Place::Plant, p + Vec2F(random() - 0.5f, random() - 0.5f)*80.0f, 0.75f);
+                        planted++;
+                    }
+                }
+            }
+        }
+
+        // Grass and flowers along the edges of the road and the paths, thicker near the site
+        for (size_t w = 0; w < mGroundWays.size() && canPlant; w++)
+        {
+            const auto& way = mGroundWays[w];
+            float wayWidth = mGroundWayWidths[w];
+            float walked = 0.0f, next = 60.0f;
+            for (size_t k = 1; k < way.size() && planted < maxPlanted; k++)
+            {
+                Vec2F step = way[k] - way[k - 1];
+                walked += step.Length();
+                if (walked < next)
+                    continue;
+
+                float far = Math::Max(0.0f, mOrigin.y + mSiteY0 - way[k].y);
+                next = walked + 90.0f + far*0.08f + random()*60.0f;
+                Vec2F side = Vec2F(-step.y, step.x).Normalized();
+                for (float sign : { -1.0f, 1.0f })
+                {
+                    if (random() < 0.45f)
+                        continue;
+
+                    Vec2F p = way[k] + side*sign*(wayWidth*0.5f + 10.0f + random()*55.0f);
+                    if (onWay(p, 5.0f) || GetGroundHeight(p.x, p.y) < dry)
+                        continue;
+
+                    put(CastleDecor::Place::Plant, p, 0.8f + 0.4f*random());
+                    planted++;
+                }
             }
         }
     }
@@ -4325,6 +5336,9 @@ void Castle::BuildDecor()
                 float yard = 0.0f, clear = 0.0f;
                 float height = mOrigin.z + TerrainProfile(px - mOrigin.x, py - mOrigin.y, yard, clear);
                 if (clear < clearFrom || clear > clearTo || yard > 0.3f || height < waterLevel + mOrigin.z + 25.0f)
+                    continue;
+
+                if (place != CastleDecor::Place::Bush && inFire(px, py))
                     continue;
 
                 if (clump > 0.0f && ValueNoise(px/1800.0f, py/1800.0f, seed + 11 + (int)place) < clump)
@@ -4350,6 +5364,162 @@ void Castle::BuildDecor()
     scatter(CastleDecor::Place::Bush, treeSpacing*1.6f, density*mTrees, 0.12f, 0.55f, 0.35f);
     scatter(CastleDecor::Place::Rock, rockSpacing, density*mRocks, 0.0f, 0.75f, 0.0f);
 
+    auto fieldDistance = [&](float x, float y)
+    {
+        float dx = Math::Max(Math::Max(fieldX0 - x, x - fieldX1), 0.0f);
+        float dy = Math::Max(Math::Max(fieldY0 - y, y - fieldY1), 0.0f);
+        return std::sqrt(dx*dx + dy*dy);
+    };
+
+    float waterTop = waterLevel + mOrigin.z + 25.0f;
+    float rocky = Math::Clamp(density*mRocks, 0.2f, 4.0f);
+
+    // Outcrops of rock where the land is steep away from the field: a block from the foot of the slope up to its brow,
+    // looking down it. They gather in a few places
+    if (!kinds[(int)CastleDecor::Place::Cliff].IsEmpty())
+    {
+        float step = 520.0f/std::sqrt(rocky);
+        for (float y = fieldY0 - 4500.0f; y <= fieldY1 + decorReach; y += step)
+        {
+            for (float x = centerX - decorReach; x <= centerX + decorReach; x += step)
+            {
+                float px = x + (random() - 0.5f)*step*0.8f;
+                float py = y + (random() - 0.5f)*step*0.8f;
+                if (ValueNoise(px/1600.0f, py/1600.0f, seed + 91) < 0.4f || outcrops >= maxOutcrops + 20)
+                    continue;
+
+                float yard = 0.0f, clear = 0.0f;
+                TerrainProfile(px - mOrigin.x, py - mOrigin.y, yard, clear);
+                if (clear > 0.5f || yard > 0.1f)
+                    continue;
+
+                float gx = GetGroundHeight(px + 80.0f, py) - GetGroundHeight(px - 80.0f, py);
+                float gy = GetGroundHeight(px, py + 80.0f) - GetGroundHeight(px, py - 80.0f);
+                if (std::sqrt(gx*gx + gy*gy)/160.0f < 0.55f)
+                    continue;
+
+                Vec2F down = Vec2F(-gx, -gy).Normalized();
+                float bottom = GetGroundHeight(px + down.x*140.0f, py + down.y*140.0f) - 25.0f;
+                float top = GetGroundHeight(px - down.x*60.0f, py - down.y*60.0f) + 15.0f + 45.0f*random();
+                if (top - bottom < 60.0f || bottom < waterTop)
+                    continue;
+
+                outcrop(Vec2F(px, py), down, bottom, Math::Min(top, bottom + 420.0f), fieldDistance(px, py) < 1500.0f);
+                outcrops++;
+            }
+        }
+    }
+
+    // Boulders lie in groups: a big one with a few smaller round it, on the slopes and at the edges of the field
+    if (!kinds[(int)CastleDecor::Place::Rock].IsEmpty())
+    {
+        float step = 2000.0f/std::sqrt(rocky);
+        for (float y = fieldY0 - 4500.0f; y <= fieldY1 + decorReach; y += step)
+        {
+            for (float x = centerX - decorReach; x <= centerX + decorReach; x += step)
+            {
+                float cx = x + (random() - 0.5f)*step*0.8f;
+                float cy = y + (random() - 0.5f)*step*0.8f;
+                if (ValueNoise(cx/2000.0f, cy/2000.0f, seed + 97) < 0.35f)
+                    continue;
+
+                int count = 2 + (int)(random()*4.0f);
+                for (int k = 0; k < count; k++)
+                {
+                    float angle = random()*Math::PI()*2.0f;
+                    float out = k == 0 ? 0.0f : 120.0f + random()*300.0f;
+                    float px = cx + std::cos(angle)*out;
+                    float py = cy + std::sin(angle)*out;
+                    float yard = 0.0f, clear = 0.0f;
+                    TerrainProfile(px - mOrigin.x, py - mOrigin.y, yard, clear);
+                    float ground = GetGroundHeight(px, py);
+                    if (clear > 0.75f || yard > 0.3f || ground < waterTop || inFire(px, py))
+                        continue;
+
+                    const CastleDecor& kind = decor[pick(CastleDecor::Place::Rock)];
+                    float size = k == 0 ? Math::Lerp(kind.sizeMin, kind.sizeMax, 0.7f + 0.3f*random()) :
+                        Math::Lerp(kind.sizeMin, kind.sizeMax, 0.6f*random())*0.8f;
+
+                    Instance instance;
+                    instance.kind = (int)(&kind - decor.Data());
+                    instance.position = Vec3F(px, py, ground - size*0.12f);
+                    instance.yaw = random()*Math::PI()*2.0f;
+                    instance.scale = Vec3F(size*(0.85f + 0.3f*random()), size*(0.85f + 0.3f*random()),
+                                           size*(0.75f + 0.3f*random()));
+                    instance.caster = clear < 0.6f;
+                    instances.push_back(instance);
+                }
+            }
+        }
+    }
+
+    // A budget of vertices: past it the plants go first, then the farthest rocks, bushes and woods
+    {
+        auto estimate = [&](const Instance& instance)
+        {
+            const CastleDecor& kind = decor[instance.kind];
+            float distance = fieldDistance(instance.position.x, instance.position.y);
+            const Mesh3DAsset* model = kind.model.Get();
+            if (distance > decorLodFar && kind.lod2)
+                model = kind.lod2.Get();
+            else if (distance > decorLodNear && kind.lod1)
+                model = kind.lod1.Get();
+
+            return model ? (kind.textured ? model->vertices.Count() : model->indices.Count()) : 0;
+        };
+
+        auto rank = [&](const Instance& instance)
+        {
+            switch (decor[instance.kind].place)
+            {
+                case CastleDecor::Place::Plant: return 0;
+                case CastleDecor::Place::Rock: return 1;
+                case CastleDecor::Place::Bush: return 2;
+                case CastleDecor::Place::Forest: return 3;
+                default: return 9;
+            }
+        };
+
+        long total = 0;
+        for (auto& instance : instances)
+            total += estimate(instance);
+
+        if (total > decorVertexBudget)
+        {
+            std::vector<size_t> order(instances.size());
+            for (size_t i = 0; i < order.size(); i++)
+                order[i] = i;
+
+            std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b)
+            {
+                if (rank(instances[a]) != rank(instances[b]))
+                    return rank(instances[a]) < rank(instances[b]);
+
+                return fieldDistance(instances[a].position.x, instances[a].position.y) >
+                       fieldDistance(instances[b].position.x, instances[b].position.y);
+            });
+
+            std::vector<bool> dropped(instances.size(), false);
+            for (size_t i : order)
+            {
+                if (total <= decorVertexBudget || rank(instances[i]) > 3)
+                    break;
+
+                dropped[i] = true;
+                total -= estimate(instances[i]);
+            }
+
+            std::vector<Instance> kept;
+            for (size_t i = 0; i < instances.size(); i++)
+            {
+                if (!dropped[i])
+                    kept.push_back(instances[i]);
+            }
+
+            instances.swap(kept);
+        }
+    }
+
     // Baked by patches of the land, the casters first: a patch out of the camera's view is not drawn
     const float patch = 3000.0f;
     auto patchOf = [&](const Instance& instance)
@@ -4365,9 +5535,10 @@ void Castle::BuildDecor()
         return patchOf(a) < patchOf(b);
     });
 
-    // Baking: the vertices of the models moved into the world, colored by the palette
+    // Baking: the vertices of the models moved into the world, colored by the palette or painted by their own tiles
     const UInt meshVertices = 60000;
     std::vector<Vertex> vertices;
+    std::vector<VertexIndex> bakedIndexes;
     float toPhysics = 1.0f/PhysicsUtils::Scale();
     mDecorCasters = 0;
 
@@ -4385,23 +5556,24 @@ void Castle::BuildDecor()
 
         mDecorBounds.Add(bounds);
 
-        auto mesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(vertices.size()/3));
+        auto mesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(bakedIndexes.size()/3));
         Vertex* out = mesh->GetVertices<Vertex>();
         VertexIndex* indexes = mesh->GetIndexes();
         for (size_t i = 0; i < vertices.size(); i++)
-        {
             out[i] = vertices[i];
-            indexes[i] = (VertexIndex)i;
-        }
+
+        for (size_t i = 0; i < bakedIndexes.size(); i++)
+            indexes[i] = bakedIndexes[i];
 
         mesh->vertexCount = (UInt)vertices.size();
-        mesh->polyCount = (UInt)(vertices.size()/3);
+        mesh->polyCount = (UInt)(bakedIndexes.size()/3);
         mesh->SetPersistent(true);
         mDecorMeshes.Add(mesh);
         if (casters)
             mDecorCasters = mDecorMeshes.Count();
 
         vertices.clear();
+        bakedIndexes.clear();
     };
 
     // The facets of the low poly models are shaded smooth and soft
@@ -4425,8 +5597,23 @@ void Castle::BuildDecor()
         }
 
         const CastleDecor& kind = decor[instance.kind];
-        auto model = kind.model;
+
+        // An imported model has lighter ones for the distance
+        const Mesh3DAsset* model = kind.model.Get();
+        float distance = fieldDistance(instance.position.x, instance.position.y);
+        if (distance > decorLodFar && kind.lod2)
+            model = kind.lod2.Get();
+        else if (distance > decorLodNear && kind.lod1)
+            model = kind.lod1.Get();
+
         const auto& points = model->vertices;
+        if (kind.textured)
+        {
+            BakeTextured(*model, instance.position, instance.yaw, instance.scale, 0.9f + 0.2f*random(), vertices,
+                         bakedIndexes, meshVertices, [&]() { flush(castersOpen); });
+            continue;
+        }
+
         auto smoothed = smoothNormals.find(instance.kind);
         if (smoothed == smoothNormals.end())
             smoothed = smoothNormals.emplace(instance.kind, SmoothNormals(points, model->normals, model->indices,
@@ -4453,25 +5640,51 @@ void Castle::BuildDecor()
             return instance.position + Vec3F(scaled.x*c - scaled.y*sn, scaled.x*sn + scaled.y*c, scaled.z);
         };
 
-        for (int k = 0; k < indices.Count(); k++)
+        // Painted with the props atlas: the tile by the color of the palette - bark, the greens as leaves or needles,
+        // the stone as rock or as cliff strata, the soil - laid flat over every triangle along the axis it faces most,
+        // from the corner of the model's box
+        float reach = Math::Max(Math::Max(scale.x, scale.y), scale.z);
+        for (int k = 0; k + 2 < indices.Count(); k += 3)
         {
-            int index = (int)indices[k];
-            if (index < 0 || index >= points.Count())
+            int triangle[3] = { (int)indices[k], (int)indices[k + 1], (int)indices[k + 2] };
+            if (triangle[0] < 0 || triangle[0] >= points.Count() || triangle[1] < 0 || triangle[1] >= points.Count() ||
+                triangle[2] < 0 || triangle[2] >= points.Count())
+            {
                 continue;
+            }
 
-            Vec3F position = place(points[index]);
-            Vec3F normal = index < normals.Count() ? normals[index] : Vec3F(0.0f, 0.0f, 1.0f);
-            normal = Vec3F(normal.x/scale.x, normal.y/scale.y, normal.z/scale.z).Normalized();
-            normal = Vec3F(normal.x*c - normal.y*sn, normal.x*sn + normal.y*c, normal.z);
+            Vec3F corners[3] = { place(points[triangle[0]]), place(points[triangle[1]]), place(points[triangle[2]]) };
+            Vec3F face = (corners[1] - corners[0]).Cross(corners[2] - corners[0]);
+            int axis = Math::Abs(face.z) >= Math::Max(Math::Abs(face.x), Math::Abs(face.y)) ? 2 :
+                (Math::Abs(face.x) >= Math::Abs(face.y) ? 0 : 1);
 
-            float u = index < uvs.Count() ? uvs[index].x : 0.5f;
+            float u = triangle[0] < uvs.Count() ? uvs[triangle[0]].x : 0.5f;
             int color = Math::Clamp((int)(u*(float)decorPalette.Count()), 0, decorPalette.Count() - 1);
+            SceneLighting::PropsTile tile = DecorTile(kind, color);
+            using Tile = SceneLighting::PropsTile;
+            float tileSize = tile == Tile::Cliff ? 260.0f : tile == Tile::Rock ? 150.0f : tile == Tile::Bark ? 70.0f :
+                tile == Tile::Needles ? 170.0f : 150.0f;
 
-            Vertex vertex(position.x, position.y, position.z, CastleGeometry::Shade(decorPalette[color], tint).ABGR(), 0.5f, 0.5f);
-            vertex.nx = normal.x;
-            vertex.ny = normal.y;
-            vertex.nz = normal.z;
-            vertices.push_back(vertex);
+            for (int corner = 0; corner < 3; corner++)
+            {
+                int index = triangle[corner];
+                Vec3F normal = index < normals.Count() ? normals[index] : Vec3F(0.0f, 0.0f, 1.0f);
+                normal = Vec3F(normal.x/scale.x, normal.y/scale.y, normal.z/scale.z).Normalized();
+                normal = Vec3F(normal.x*c - normal.y*sn, normal.x*sn + normal.y*c, normal.z);
+
+                Vec3F local = corners[corner] - instance.position + Vec3F(reach, reach, 0.0f);
+                float across = axis == 0 ? local.y : local.x;
+                float along = axis == 2 ? local.y : reach*2.0f - local.z;
+
+                Vertex vertex(corners[corner].x, corners[corner].y, corners[corner].z,
+                              CastleGeometry::Shade(decorPalette[color], tint).ABGR(),
+                              SceneLighting::PropsU(tile, across/tileSize), along/tileSize);
+                vertex.nx = normal.x;
+                vertex.ny = normal.y;
+                vertex.nz = normal.z;
+                bakedIndexes.push_back((VertexIndex)vertices.size());
+                vertices.push_back(vertex);
+            }
         }
 
         // What stands by the field stops the shots and the pieces: a hull around the model
@@ -4502,6 +5715,18 @@ void Castle::BuildDecor()
     }
 
     flush(castersOpen);
+
+    int counts[places] = { 0, 0, 0, 0, 0, 0 };
+    for (auto& instance : instances)
+        counts[(int)decor[instance.kind].place]++;
+
+    int vertexCount = 0;
+    for (auto& mesh : mDecorMeshes)
+        vertexCount += (int)mesh->vertexCount;
+
+    o2Debug.Log(String("Castle: decor ") + String((int)instances.size()) + " - trees " + String(counts[0]) + ", rocks " +
+                String(counts[1]) + ", cliffs " + String(counts[2]) + ", bushes " + String(counts[3]) + ", dressing " + String(counts[4]) + ", plants " + String(counts[5]) + "; vertices " +
+                String(vertexCount) + ", meshes " + String(mDecorMeshes.Count()) + " (casting " + String(mDecorCasters) + ")");
 }
 
 // Water lies over the whole ground at its level and shows where the ground is dug lower
@@ -4581,7 +5806,7 @@ void Castle::SetQuality(int quality)
     const int effects[3] = { 1, 2, 3 };
     const int fires[3] = { 3, 5, 8 };
     const float fireBudgets[3] = { 1.25f, 1.45f, 1.6f };
-    const int teeth[3] = { 2, 4, 6 };
+    const int teeth[3] = { 3, 6, 8 };
     const int fragments[3] = { 90, 140, 240 };
 
     decorDensity = densities[q];
@@ -4615,6 +5840,8 @@ void Castle::ClearTerrain()
     mTerrainPatches.Clear();
     mTerrainPatchBounds.Clear();
     mHeights.Clear();
+    SceneLighting::SetGroundFields(TextureRef(), Vec2F(), Vec2F());
+    SceneLighting::SetGroundPaint(TextureRef(), Vec2F(), Vec2F());
     mTerrainColumns = 0;
     mTerrainRows = 0;
 
@@ -5692,7 +6919,9 @@ ENUM_META(CastleDecor::Place, CastleDecor__Place)
 {
     ENUM_ENTRY(Bush);
     ENUM_ENTRY(Cliff);
+    ENUM_ENTRY(Dressing);
     ENUM_ENTRY(Forest);
+    ENUM_ENTRY(Plant);
     ENUM_ENTRY(Rock);
 }
 END_ENUM_META;

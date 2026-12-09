@@ -1,0 +1,62 @@
+{
+    "featured": {
+        "id": "royal_pack",
+        "title": "Королевский набор",
+        "image": "UI/Bank/bank_offer.png",
+        "coins": 15000,
+        "weapons": [
+            "catapult",
+            "mortar",
+            "grapeshot"
+        ],
+        "price": "$4.99",
+        "oldPrice": "$14.99",
+        "tag": "-66%",
+        "once": true
+    },
+    "packs": [
+        {
+            "id": "coins_1",
+            "coins": 1000,
+            "price": "$0.99",
+            "image": "UI/Bank/bank_coins_1.png"
+        },
+        {
+            "id": "coins_2",
+            "coins": 5500,
+            "price": "$4.99",
+            "bonus": 10,
+            "image": "UI/Bank/bank_coins_2.png"
+        },
+        {
+            "id": "coins_3",
+            "coins": 12000,
+            "price": "$9.99",
+            "bonus": 20,
+            "image": "UI/Bank/bank_coins_3.png",
+            "tag": "popular"
+        },
+        {
+            "id": "coins_4",
+            "coins": 26000,
+            "price": "$19.99",
+            "bonus": 30,
+            "image": "UI/Bank/bank_coins_4.png"
+        },
+        {
+            "id": "coins_5",
+            "coins": 70000,
+            "price": "$49.99",
+            "bonus": 40,
+            "image": "UI/Bank/bank_coins_5.png"
+        },
+        {
+            "id": "coins_6",
+            "coins": 150000,
+            "price": "$99.99",
+            "bonus": 50,
+            "image": "UI/Bank/bank_coins_6.png",
+            "tag": "best"
+        }
+    ]
+}

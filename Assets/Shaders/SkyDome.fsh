@@ -15,7 +15,7 @@ uniform vec4 u_sky[8]; // [0] xyz - camera, w - radius of the dome; [1] xyz - di
                        //     w - degrees they sink below the horizon; [4] rgb - zenith, w - haze over the hills;
                        // [5] the sky's rect: left, top, right, bottom; [6] rgb - tint of the hour, w - overcast;
                        // [7] rgb - the grey of the cloud deck
-uniform vec4 u_grade[5];
+uniform vec4 u_grade[6];
 
 out vec4 o_color;
 
@@ -59,16 +59,25 @@ float noise1(float x)
 vec3 grade(vec3 color)
 {
     color *= u_grade[0].x;
-    vec3 x = clamp(color, 0.0, 1.0);
-    vec3 s = x*x*(3.0 - 2.0*x);
-    vec3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
-    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), u_grade[0].y);
+
+    // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
+    vec3 lin = pow(max(color, vec3(0.0)), vec3(2.2))*0.6;
+    vec3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
+    vec3 x = mix(clamp(color, 0.0, 1.0), pow(film, vec3(1.0/2.2)), u_grade[0].y);
+
+    // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, vec3(0.299, 0.587, 0.114));
-    x = mix(vec3(luma), x, u_grade[0].w);
+    float chroma = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));
+    x = mix(vec3(luma), x, u_grade[0].w*(1.0 + u_grade[4].w*(1.0 - clamp(chroma*2.5, 0.0, 1.0))));
     x = (x - 0.5)*u_grade[2].w + 0.5 + u_grade[1].w;
     x *= mix(u_grade[1].rgb, u_grade[2].rgb, smoothstep(0.05, 0.85, luma));
     x = mix(x, x*u_grade[3].rgb, u_grade[3].w);
-    return clamp(x*(1.0 - u_grade[0].z) + u_grade[4].rgb*u_grade[0].z, 0.0, 1.0);
+    x = x*(1.0 - u_grade[0].z) + u_grade[4].rgb*u_grade[0].z;
+
+    // The lens darkens the corners a little
+    vec2 uv = gl_FragCoord.xy*u_grade[5].xy - 0.5;
+    x *= 1.0 - u_grade[5].z*smoothstep(0.3, 1.0, dot(uv, uv)*2.0);
+    return clamp(x, 0.0, 1.0);
 }
 
 void main()

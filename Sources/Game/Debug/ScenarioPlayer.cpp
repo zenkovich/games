@@ -5,8 +5,11 @@
 #include "Debug/PerfMeter.h"
 #include "o2/Application/Input.h"
 #include "o2/Render/Render.h"
+#include "o2/Scene/Scene.h"
 #include "o2/Scripts/ScriptEngine.h"
+#include "o2/Utils/Bitmap/Bitmap.h"
 #include "o2/Utils/Debug/Debug.h"
+#include "o2/Utils/FileSystem/FileSystem.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -26,6 +29,43 @@ namespace ScenarioPlayer
         bool   active = false;
         bool   pressed = false;
         Vec2F  cursor;
+        int    tapRelease = 0; // Frames till a tap lets go
+
+        // The cursor at the middle of the actor under the path: its world rect against the one of the outermost actor
+        // above it, which spans the screen (the camera of the HUD)
+        bool WidgetPoint(const std::string& path, Vec2F& point, Vec2F shift = Vec2F())
+        {
+            // The first name of the path is found at any depth, the rest under it
+            size_t slash = path.find('/');
+            String rootName = String(path.substr(0, slash).c_str());
+            Ref<Actor> root;
+            for (auto& top : o2Scene.GetRootActors())
+            {
+                root = top->GetName() == rootName ? top : top->FindChild(rootName);
+                if (root)
+                    break;
+            }
+
+            Ref<Actor> actor = root && slash != std::string::npos ? root->GetChild(String(path.substr(slash + 1).c_str())) : root;
+            if (!actor || !root)
+                return false;
+
+            // The screen is the outermost of the actors above: the HUD itself keeps to the safe area
+            RectF rect = actor->transform->GetWorldRect();
+            Ref<Actor> screenActor = root;
+            while (auto up = screenActor->GetParent().Lock())
+                screenActor = up;
+
+            RectF frame = screenActor->transform->GetWorldRect();
+            if (frame.Width() < 1.0f || frame.Height() < 1.0f)
+                return false;
+
+            Vec2F screen = (Vec2F)o2Render.GetResolution();
+            Vec2F at = rect.Center() + Vec2F(rect.Width()*shift.x, rect.Height()*shift.y);
+            point = Vec2F((at.x - frame.Center().x)/frame.Width()*screen.x,
+                          (at.y - frame.Center().y)/frame.Height()*screen.y);
+            return true;
+        }
     }
 
     // On Android there is no environment to set: the host pushes the scenario into the app's own external files
@@ -87,6 +127,12 @@ namespace ScenarioPlayer
         if (!active)
             return;
 
+        if (tapRelease > 0 && --tapRelease == 0)
+        {
+            o2Input.OnCursorReleased(0);
+            pressed = false;
+        }
+
         if (framesLeft > 0)
         {
             framesLeft--;
@@ -122,6 +168,19 @@ namespace ScenarioPlayer
             }
             else if (command == "wait")
                 words >> waitLeft;
+            else if (command == "enable")
+            {
+                // "enable 0 castle": switches an actor of the scene by its path, to measure what it costs
+                int on = 1;
+                std::string path;
+                words >> on;
+                std::getline(words, path);
+                path.erase(0, path.find_first_not_of(' '));
+                if (auto actor = o2Scene.FindActor(String(path.c_str())))
+                    actor->SetEnabled(on != 0);
+                else
+                    o2Debug.LogError(String("CC_ENABLE no actor ") + String(path.c_str()));
+            }
             else if (command == "frames")
                 words >> framesLeft;
             else if (command == "press" || command == "move")
@@ -150,6 +209,35 @@ namespace ScenarioPlayer
                 lines.insert(lines.begin() + (long)next, "release");
                 framesLeft = 3;
             }
+            else if (command == "tap")
+            {
+                // A finger on the widget under the path, names may have spaces: "hud/menu/list/content/arsenal/row 3/buy"
+                // "tap PATH | X Y": off the middle by the shares of the widget's size (-0.5..0.5)
+                std::string path;
+                std::getline(words, path);
+                path.erase(0, path.find_first_not_of(' '));
+                Vec2F shift;
+                size_t bar = path.find(" | ");
+                if (bar != std::string::npos)
+                {
+                    std::istringstream offsets(path.substr(bar + 3));
+                    offsets >> shift.x >> shift.y;
+                    path = path.substr(0, bar);
+                }
+
+                Vec2F point;
+                if (WidgetPoint(path, point, shift))
+                {
+                    cursor = point;
+                    o2Input.OnCursorPressed(cursor, 0);
+                    pressed = true;
+                    tapRelease = 3;
+                    framesLeft = 5;
+                    o2Debug.Log(String("CC_TAP ") + String(path.c_str()) + " at " + String(point));
+                }
+                else
+                    o2Debug.LogError(String("CC_TAP no widget ") + String(path.c_str()));
+            }
             else if (command == "release")
             {
                 o2Input.OnCursorReleased(0);
@@ -162,6 +250,19 @@ namespace ScenarioPlayer
                 words >> name;
                 o2Debug.Log(String("CC_SNAP ") + String(name.c_str()));
                 waitLeft = 0.6f;
+
+                // Where the host has no screenshot tool of its own (a Mac run with no window to see) the game saves
+                // its next frame into CC_SNAP_DIR
+                const char* folder = getenv("CC_SNAP_DIR");
+                if (folder && *folder)
+                {
+                    String file = String(folder) + "/" + String(name.c_str()) + ".png";
+                    o2FileSystem.FolderCreate(String(folder), true);
+                    o2Render.CaptureNextFrame([file](const Ref<Bitmap>& bitmap) {
+                        if (bitmap)
+                            bitmap->Save(file, Bitmap::ImageType::Png);
+                    });
+                }
             }
             else if (command == "log")
             {

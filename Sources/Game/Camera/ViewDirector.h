@@ -29,7 +29,7 @@ public:
     float bankLimit = 7.0f;        // Degrees of the roll at most @SERIALIZABLE @EDITOR_PROPERTY
     float flyInFov = 9.0f;         // Degrees the view is wider at the start of the fly-in @SERIALIZABLE @EDITOR_PROPERTY
     float travelFov = 5.0f;        // ... in the middle of a travel @SERIALIZABLE @EDITOR_PROPERTY
-    float hurrySeconds = 0.55f;    // A press during the fly-in finishes it in this many seconds @SERIALIZABLE @EDITOR_PROPERTY
+    float hurrySeconds = 0.55f;    // A hurried fly-in, show or travel finishes in this many seconds @SERIALIZABLE @EDITOR_PROPERTY
     float clearance = 140.0f;      // The camera keeps this high above the ground at least, away from its rest @SERIALIZABLE @EDITOR_PROPERTY
     float clearStep = 200.0f;      // Steps the camera rises by to see over what stands between it and the stage @SERIALIZABLE @EDITOR_PROPERTY
     int   clearSteps = 6;          // ... at most @SERIALIZABLE @EDITOR_PROPERTY
@@ -62,6 +62,13 @@ public:
 
     // Ends the show at once and gives the normal speed back @SCRIPTABLE
     void StopShow();
+
+    // The player taps through a fly-in, a show or a travel: the first tap hurries it to its end, the second skips the
+    // rest @SCRIPTABLE
+    void Hurry();
+
+    // Returns true while the fly-in, the show or the travel is hurried @SCRIPTABLE
+    bool IsHurried() const;
 
     // Returns true while a show, a fly-in or a travel plays @SCRIPTABLE
     bool IsShowPlaying() const;
@@ -246,6 +253,8 @@ CLASS_METHODS_META(ViewDirector)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayFlyIn, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayTravel, float, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, StopShow);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, Hurry);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsHurried);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsShowPlaying);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsFlyingIn);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsOrbiting);

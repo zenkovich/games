@@ -13,7 +13,7 @@
     float4 u_extra[3]; \
     float4 u_look[2]; \
     float4 u_scorch[12]; \
-    float4 u_grade[5];
+    float4 u_grade[6];
 
 static float hash(float2 p)
 {
@@ -162,47 +162,45 @@ static float aimMark(constant P& p, float3 position)
     if (r > 1.1)
         return 0.0;
 
-    float3 side = normalize(abs(direction.z) < 0.95 ? cross(direction, float3(0.0, 0.0, 1.0)) : cross(direction, float3(1.0, 0.0, 0.0)));
-    float3 up = cross(side, direction);
-    float time = p.u_misc[0].x;
-    float angle = atan2(dot(across, up), dot(across, side)) + time*p.u_misc[1].y;
-
     float ring = smoothstep(0.83, 0.88, r)*(1.0 - smoothstep(0.96, 1.01, r));
-    float ticks = smoothstep(0.5, 0.55, r)*(1.0 - smoothstep(0.72, 0.77, r))*smoothstep(0.86, 0.94, cos(angle*4.0));
-    float wave = fract(time*p.u_misc[1].z);
-    float pulse = (1.0 - smoothstep(0.0, 0.05, abs(r - wave*0.85)))*(1.0 - wave);
-    float center = 1.0 - smoothstep(0.09, 0.14, r);
-    float fill = (1.0 - smoothstep(0.9, 0.98, r))*0.16;
-
-    return clamp(max(max(ring, ticks), max(max(pulse, center), fill)), 0.0, 1.0)*soak*p.u_aim[2].w;
+    float fill = (1.0 - smoothstep(0.84, 0.9, r))*p.u_misc[1].y;
+    return max(ring, fill)*soak*p.u_aim[2].w;
 }
 
 template<typename P>
-static float3 grade(constant P& p, float3 color)
+static float3 grade(constant P& p, float3 color, float2 pixel)
 {
     color *= p.u_grade[0].x;
-    float3 x = clamp(color, 0.0, 1.0);
-    float3 s = x*x*(3.0 - 2.0*x);
-    float3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
-    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), p.u_grade[0].y);
+
+    // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
+    float3 lin = pow(max(color, float3(0.0)), float3(2.2))*0.6;
+    float3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
+    float3 x = mix(clamp(color, 0.0, 1.0), pow(film, float3(1.0/2.2)), p.u_grade[0].y);
+
+    // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, float3(0.299, 0.587, 0.114));
-    x = mix(float3(luma), x, p.u_grade[0].w);
+    float chroma = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));
+    x = mix(float3(luma), x, p.u_grade[0].w*(1.0 + p.u_grade[4].w*(1.0 - clamp(chroma*2.5, 0.0, 1.0))));
     x = (x - 0.5)*p.u_grade[2].w + 0.5 + p.u_grade[1].w;
     x *= mix(p.u_grade[1].rgb, p.u_grade[2].rgb, smoothstep(0.05, 0.85, luma));
     x = mix(x, x*p.u_grade[3].rgb, p.u_grade[3].w);
-    return clamp(x*(1.0 - p.u_grade[0].z) + p.u_grade[4].rgb*p.u_grade[0].z, 0.0, 1.0);
+    x = x*(1.0 - p.u_grade[0].z) + p.u_grade[4].rgb*p.u_grade[0].z;
+
+    // The lens darkens the corners a little
+    float2 uv = pixel*p.u_grade[5].xy - 0.5;
+    x *= 1.0 - p.u_grade[5].z*smoothstep(0.3, 1.0, dot(uv, uv)*2.0);
+    return clamp(x, 0.0, 1.0);
 }
 
 template<typename P>
-static float3 finish(constant P& p, float3 color, float3 position, float3 normal)
+static float3 finish(constant P& p, float3 color, float3 position, float3 normal, float2 pixel)
 {
     float distance = length(p.u_view[0].xyz - position);
     float fog = clamp((distance - p.u_view[0].w)/max(p.u_view[1].w - p.u_view[0].w, 1.0), 0.0, 1.0)*p.u_misc[1].x;
     fog = max(fog, smoothstep(p.u_look[1].z, p.u_look[1].w, distance));
     float3 haze = mix(p.u_view[1].rgb, p.u_view[1].rgb*float3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7);
     color = mix(color, haze, fog);
-    color = mix(color, p.u_aim[2].rgb, aimMark(p, position));
-    return grade(p, color);
+    return mix(grade(p, color, pixel), p.u_aim[2].rgb, aimMark(p, position));
 }
 
 template<typename P>
@@ -241,5 +239,5 @@ static float3 litSurface(constant P& p, texture2d<float> shadowMap, sampler shad
     }
 
     color += mix(float3(0.75, 0.08, 0.0), float3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
-    return finish(p, color, position, normal);
+    return finish(p, color, position, normal, pixel);
 }

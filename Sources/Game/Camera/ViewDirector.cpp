@@ -135,6 +135,26 @@ void ViewDirector::StopShow()
     SlowMotion::Set(showKey, 1.0f);
 }
 
+void ViewDirector::Hurry()
+{
+    if (mMove == Move::None)
+        return;
+
+    if (!mHurry)
+    {
+        mHurry = true;
+        return;
+    }
+
+    mTime = mLength;
+    EndMove();
+}
+
+bool ViewDirector::IsHurried() const
+{
+    return mMove != Move::None && mHurry;
+}
+
 bool ViewDirector::IsShowPlaying() const
 {
     return mMove != Move::None;
@@ -301,10 +321,7 @@ void ViewDirector::UpdateOrbit(float realDt)
 
 void ViewDirector::UpdateMove(float realDt)
 {
-    // A press during the fly-in hurries it: the pace grows within a few frames, so the view does not jump
-    if (mMove == Move::FlyIn && !mHurry && o2Input.IsCursorPressed() && mTime > 0.1f)
-        mHurry = true;
-
+    // Hurried by a tap (Hurry): the pace grows within a few frames, so the view does not jump
     float pace = mHurry ? Math::Max(1.0f, (mLength - mTime)/Math::Max(hurrySeconds, 0.05f)) : 1.0f;
     mSpeed = Math::Max(mSpeed, Math::Lerp(mSpeed, pace, Math::Min(1.0f, realDt*10.0f)));
     mTime += realDt*mSpeed;
@@ -569,22 +586,9 @@ void ViewDirector::ApplyPose(float realDt)
 
     SeeOver(eye, rotation, realDt);
 
-    // The view leans into its turns, a little and smoothly
-    Vec3F forward = rotation*Vec3F(0.0f, 0.0f, -1.0f);
-    float heading = CameraMath::Heading(forward);
-    float wantedRoll = 0.0f;
-    if (mHasHeading && realDt > 0.0001f && mMove != Move::None)
-    {
-        float rate = WrapAngle(heading - mLastHeading)/realDt;
-        float limit = Math::Deg2rad(bankLimit);
-        wantedRoll = Math::Clamp(rate*bank, -limit, limit);
-    }
-
-    mLastHeading = heading;
-    mHasHeading = true;
-    mRoll = Math::Lerp(mRoll, wantedRoll, Math::Min(1.0f, realDt*12.0f));
-    if (Math::Abs(mRoll) > 0.00001f)
-        rotation = Quat::FromAxisAngle(forward.Normalized(), mRoll)*rotation;
+    // The view stays level: no roll in the turns
+    mRoll = 0.0f;
+    mHasHeading = false;
 
     mFovShift = mMove != Move::None ? fov : Math::Lerp(mFovShift, 0.0f, Math::Min(1.0f, realDt*6.0f));
     if (camera && mBaseFov > 0.0f)

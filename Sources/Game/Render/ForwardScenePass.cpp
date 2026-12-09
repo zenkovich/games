@@ -20,7 +20,7 @@ namespace
     // The lighting every lit material gets each frame: the name and the count of its float4
     const char* const kLightNames[] = { "u_sun", "u_skyLight", "u_shadowVP", "u_shadow", "u_view", "u_aim", "u_misc",
                                         "u_glow", "u_extra", "u_look", "u_scorch", "u_grade" };
-    const int kLightSizes[] = { 2, 2, 4, 3, 2, 3, 2, SceneLighting::maxGlows*3, 3, 2, SceneLighting::maxScorches*2, 5 };
+    const int kLightSizes[] = { 2, 2, 4, 3, 2, 3, 2, SceneLighting::maxGlows*3, 3, 2, SceneLighting::maxScorches*2, 6 };
     const int kLightCount = sizeof(kLightSizes)/sizeof(kLightSizes[0]);
 
     enum Light { Sun, SkyLight, ShadowVP, Shadow, View, Aim, Misc, Glow, Extra, Look, Scorch, Grade };
@@ -92,10 +92,11 @@ ForwardScenePass::ForwardScenePass(const ForwardScenePass& other):
     groundNoise(other.groundNoise), groundNoiseScale(other.groundNoiseScale), cloudShadows(other.cloudShadows),
     cloudSize(other.cloudSize), cloudSpeed(other.cloudSpeed), specular(other.specular),
     scorchDarkness(other.scorchDarkness), aimColor(other.aimColor), aimOpacity(other.aimOpacity),
-    aimSpin(other.aimSpin), aimPulse(other.aimPulse), waterColor(other.waterColor), waveSize(other.waveSize),
+    aimFill(other.aimFill), waterColor(other.waterColor), waveSize(other.waveSize),
     shoreFoam(other.shoreFoam), shadowFlipY(other.shadowFlipY), groundDetail(other.groundDetail),
     groundFlowers(other.groundFlowers), groundTexture(other.groundTexture), groundTile(other.groundTile),
-    grassTint(other.grassTint), skyTexture(other.skyTexture), hillsTexture(other.hillsTexture),
+    grassTint(other.grassTint), propsTexture(other.propsTexture),
+    skyTexture(other.skyTexture), hillsTexture(other.hillsTexture),
     skyHeight(other.skyHeight), skyWraps(other.skyWraps), hillsWraps(other.hillsWraps), hillsRise(other.hillsRise),
     hillsSink(other.hillsSink), hillsHaze(other.hillsHaze), sunGlow(other.sunGlow), zenith(other.zenith),
     skyTint(other.skyTint), overcast(other.overcast), overcastColor(other.overcastColor), skyRadius(other.skyRadius),
@@ -105,8 +106,10 @@ ForwardScenePass::ForwardScenePass(const ForwardScenePass& other):
     midTintStrength(other.midTintStrength), flipFrame(other.flipFrame),
     surfaceVertexShader(other.surfaceVertexShader), surfaceFragmentShader(other.surfaceFragmentShader),
     pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
+    splinterFragmentShader(other.splinterFragmentShader),
     terrainFragmentShader(other.terrainFragmentShader), waterFragmentShader(other.waterFragmentShader),
-    skyVertexShader(other.skyVertexShader), skyFragmentShader(other.skyFragmentShader)
+    propsFragmentShader(other.propsFragmentShader), skyVertexShader(other.skyVertexShader),
+    skyFragmentShader(other.skyFragmentShader)
 {}
 
 ForwardScenePass::~ForwardScenePass()
@@ -119,8 +122,10 @@ ForwardScenePass::~ForwardScenePass()
 
     giveBack(mPiece, SceneLighting::GetPieceMaterial, SceneLighting::SetPieceMaterial);
     giveBack(mPiecePlain, SceneLighting::GetPiecePlainMaterial, SceneLighting::SetPiecePlainMaterial);
+    giveBack(mSplinter, SceneLighting::GetSplinterMaterial, SceneLighting::SetSplinterMaterial);
     giveBack(mTerrain, SceneLighting::GetTerrainMaterial, SceneLighting::SetTerrainMaterial);
     giveBack(mWater, SceneLighting::GetWaterMaterial, SceneLighting::SetWaterMaterial);
+    giveBack(mProps, SceneLighting::GetPropsMaterial, SceneLighting::SetPropsMaterial);
 }
 
 const Vector<float>& ForwardScenePass::GetGrade() const
@@ -187,10 +192,22 @@ bool ForwardScenePass::EnsureMaterials()
     mSurface = MakeLit(surfaceVertex, surfaceFragmentShader, {}, String(), 0, nullptr);
     mPiece = MakeLit(pieceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
     mPiecePlain = MakeLit(surfaceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
-    mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex" }, "u_ground", 5, &mGroundParam);
+    if (splinterFragmentShader)
+        mSplinter = MakeLit(pieceVertex, splinterFragmentShader, {}, "u_burn", 2, nullptr);
+    mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8, &mGroundParam);
     mWater = MakeLit(surfaceVertex, waterFragmentShader, {}, String(), 0, nullptr);
     if (!mSurface.material)
         return false;
+
+    TextureRef propsAtlas = propsTexture ? propsTexture->GetTextureSource().texture : TextureRef();
+    if (propsAtlas)
+    {
+        mProps = MakeLit(surfaceVertex, propsFragmentShader, { "u_propsTex" }, "u_props", 1, &mPropsParam);
+        if (mProps.material)
+            mProps.material->SetSamplerTextureOverride("u_propsTex", propsAtlas);
+
+        SceneLighting::SetPropsAtlas(propsAtlas, SceneLighting::GetTextureRect(propsTexture));
+    }
 
     if (mTerrain.material && groundTexture)
     {
@@ -214,7 +231,7 @@ bool ForwardScenePass::EnsureMaterials()
         hills.samplerUniformName = "u_hillsTex";
         sky->AddTextureSampler(hills);
         mSkyParam = AddVector(sky, "u_sky", 8);
-        mSkyGradeParam = AddVector(sky, "u_grade", 5);
+        mSkyGradeParam = AddVector(sky, "u_grade", 6);
         if (sky->Build())
             mSky = sky;
         else
@@ -226,8 +243,10 @@ bool ForwardScenePass::EnsureMaterials()
 
     SceneLighting::SetPieceMaterial(mPiece.material);
     SceneLighting::SetPiecePlainMaterial(mPiecePlain.material);
+    SceneLighting::SetSplinterMaterial(mSplinter.material);
     SceneLighting::SetTerrainMaterial(mTerrain.material);
     SceneLighting::SetWaterMaterial(mWater.material);
+    SceneLighting::SetPropsMaterial(mProps.material);
 
     mFailed = false;
     return true;
@@ -309,7 +328,7 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
     mValues[Aim].Add(mark.visible ? aimOpacity : 0.0f);
 
     mValues[Misc] = { o2Time.GetApplicationTime(), 0.0f, groundNoise, Math::Max(groundNoiseScale, 1.0f),
-                      fogMax, aimSpin, aimPulse, 0.0f };
+                      fogMax, Math::Clamp01(aimFill), 0.0f, 0.0f };
 
     SceneLighting::Glow glows[SceneLighting::maxGlows];
     int glowsCount = SceneLighting::CollectGlows(glows, SceneLighting::maxGlows);
@@ -348,11 +367,14 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
         mValues[Scorch].Add(0.0f);
     }
 
+    bool scaled = false;
+    Vec2I frame = DrawnSize(scaled);
     mGrade = { exposure, Math::Clamp01(filmic), Math::Clamp01(lift), saturation,
                shadowTint.RF(), shadowTint.GF(), shadowTint.BF(), brightness,
                highlightTint.RF(), highlightTint.GF(), highlightTint.BF(), contrast,
                midTint.RF(), midTint.GF(), midTint.BF(), Math::Clamp01(midTintStrength),
-               liftColor.RF(), liftColor.GF(), liftColor.BF(), 0.0f };
+               liftColor.RF(), liftColor.GF(), liftColor.BF(), vibrance,
+               1.0f/(float)Math::Max(frame.x, 1), 1.0f/(float)Math::Max(frame.y, 1), frame.x > 1 ? vignette : 0.0f, 0.0f };
     mValues[Grade] = mGrade;
 }
 
@@ -381,27 +403,65 @@ void ForwardScenePass::UpdateCastleParams()
     float road = SceneLighting::GetRoad(start, gate, end);
     RectF rect = SceneLighting::GetTextureRect(groundTexture);
     bool textured = groundTexture && mGroundBound && detail > 0.0f;
+
+    // The fields of the level's ground, the blank texture while there are none: every sampler of the shader is bound
+    Vec2F fieldsCorner, fieldsSize;
+    const TextureRef& fields = SceneLighting::GetGroundFields(fieldsCorner, fieldsSize);
+    bool hasFields = fields && fieldsSize.x > 1.0f && fieldsSize.y > 1.0f;
+    TextureRef fieldsBound = hasFields ? fields : mBlank;
+    if (fieldsBound != mFieldsBound)
+    {
+        mTerrain.material->SetSamplerTextureOverride("u_fieldsTex", fieldsBound);
+        mTerrain.material->InvalidateHash();
+        mFieldsBound = fieldsBound;
+    }
+
+    Vec2F paintCorner, paintSize;
+    const TextureRef& paint = SceneLighting::GetGroundPaint(paintCorner, paintSize);
+    bool hasPaint = paint && paintSize.x > 1.0f && paintSize.y > 1.0f;
+    TextureRef paintBound = hasPaint ? paint : mBlank;
+    if (paintBound != mPaintBound)
+    {
+        mTerrain.material->SetSamplerTextureOverride("u_paintTex", paintBound);
+        mTerrain.material->InvalidateHash();
+        mPaintBound = paintBound;
+    }
+
     mGroundParam->SetValue({ detail, groundFlowers, water ? level : -1e6f, textured ? 1.0f : 0.0f,
                              rect.left, rect.top, rect.right, rect.bottom,
                              start.x, start.y, gate.x, gate.y,
                              end.x, end.y, road, Math::Max(groundTile, 10.0f),
-                             grassTint.RF(), grassTint.GF(), grassTint.BF(), SceneLighting::IsGroundDetailed() ? 1.0f : 0.0f });
+                             grassTint.RF(), grassTint.GF(), grassTint.BF(), SceneLighting::IsGroundDetailed() ? 1.0f : 0.0f,
+                             fieldsCorner.x, fieldsCorner.y, hasFields ? 1.0f/fieldsSize.x : 0.0f, hasFields ? 1.0f/fieldsSize.y : 0.0f,
+                             SceneLighting::IsRoadPaved() ? 1.0f : 0.0f, groundSand, 0.0f, 0.0f,
+                             paintCorner.x, paintCorner.y, hasPaint ? 1.0f/paintSize.x : 0.0f, hasPaint ? 1.0f/paintSize.y : 0.0f });
 }
 
-void ForwardScenePass::OpenFrame()
+// The pixels the scene is drawn in: the screen's, or the smaller frame's of a lower quality; scaled - the frame is smaller
+Vec2I ForwardScenePass::DrawnSize(bool& scaled) const
 {
-    mFrameOpen = false;
-
     // The screen's resolution is in points on dense screens: the frame counts the target's pixels
     Vec2I target = o2Render.GetCurrentResolution();
     TextureRef current = o2Render.GetRenderTexture();
     float density = current ? 1.0f : Math::Max(o2Integration.GetGraphicsScale(), 1.0f);
     Vec2I pixels = current ? current->GetSize() : Vec2I((int)((float)target.x*density), (int)((float)target.y*density));
     float scale = Math::Clamp(SceneLighting::GetRenderScale(pixels), 0.25f, 1.0f);
-    if (scale > 0.999f || target.x < 2 || target.y < 2)
+    scaled = scale <= 0.999f && target.x >= 2 && target.y >= 2;
+    if (!scaled)
+        return pixels;
+
+    return Vec2I(Math::Max(2, (int)((float)pixels.x*scale)), Math::Max(2, (int)((float)pixels.y*scale)));
+}
+
+void ForwardScenePass::OpenFrame()
+{
+    mFrameOpen = false;
+
+    bool scaled = false;
+    Vec2I size = DrawnSize(scaled);
+    if (!scaled)
         return;
 
-    Vec2I size(Math::Max(2, (int)((float)pixels.x*scale)), Math::Max(2, (int)((float)pixels.y*scale)));
     if (!mFrame || mFrame->GetSize() != size)
     {
         mFrame = TextureRef(size, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
@@ -543,8 +603,16 @@ void ForwardScenePass::Execute(RenderPassContext& context)
     Apply(mSurface, shadowMap);
     Apply(mPiece, shadowMap);
     Apply(mPiecePlain, shadowMap);
+    if (mSplinter.material)
+        Apply(mSplinter, shadowMap);
     Apply(mTerrain, shadowMap);
     Apply(mWater, shadowMap);
+    Apply(mProps, shadowMap);
+    if (mPropsParam)
+    {
+        RectF rect = SceneLighting::GetTextureRect(propsTexture);
+        mPropsParam->SetValue({ rect.left, rect.top, rect.right, rect.bottom });
+    }
 
     OpenFrame();
     o2Render.Clear(fillColor);

@@ -38,6 +38,15 @@ namespace WeaponMath
     void SplitChainShot(const Vec3F& muzzle, const Vec3F& velocity, float spacing, float spread, float spin,
                         Vec3F& positionA, Vec3F& velocityA, Vec3F& positionB, Vec3F& velocityB);
 
+    // Where a shot really goes off the aimed point: anywhere in a disc as wide as the error, across the way from the
+    // muzzle to the target - on a wall before the battery to the sides and up and down, on the ground nearer and
+    // farther as well. around and away are the two randoms 0..1 it is picked by
+    Vec3F PickMiss(const Vec3F& muzzle, const Vec3F& target, float error, float around, float away);
+
+    // Radius of the aim mark: where the shot may land - the error of the weapon and the scatter of the projectiles of
+    // one shot at the distance - never smaller than the minimum, so the mark stays in sight
+    float MarkRadius(float error, float spreadDegrees, float distance, float minimum);
+
     // Shots a held weapon fires in the time at the spin, carrying the fraction of the next shot over
     int TakeStreamShots(float rate, float spin, float dt, float& carry);
 

@@ -10,6 +10,9 @@
 #include "o2/Scene/Component.h"
 #include "o2/Scene/Components/ParticlesEmitterComponent.h"
 #include "o2/Utils/Math/Color.h"
+
+#include <functional>
+#include <vector>
 #include "o2/Utils/System/Time/Timer.h"
 
 #include "Castle/CastleArchitect.h"
@@ -21,6 +24,13 @@
 #include <vector>
 
 using namespace o2;
+
+// A model painted with its own tiles of the props atlas (an imported one) appended to the vertices and the indexes in
+// the world: placed, turned around Z, scaled, its normals turned with it, its color the shade of white. flush starts a
+// new mesh when the gathered one would grow past the limit
+void BakeTextured(const Mesh3DAsset& model, const Vec3F& position, float yaw, const Vec3F& scale, float shade,
+                  std::vector<Vertex>& vertices, std::vector<VertexIndex>& indexes, UInt limit,
+                  const std::function<void()>& flush);
 
 // Colors of one castle look; the generator picks a theme by seed
 class CastleTheme: public ISerializable
@@ -40,15 +50,19 @@ public:
 class CastleDecor: public ISerializable
 {
 public:
-    enum class Place { Forest, Rock, Cliff, Bush };
+    enum class Place { Forest, Rock, Cliff, Bush, Dressing, Plant };
 
 public:
     AssetRef<Mesh3DAsset> model; // Low-poly model, Z up, one unit high; u of a face picks its color from the palette @SERIALIZABLE
-    Place place = Place::Rock;   // Forests away from the field, boulders on the slopes, cliffs along the raised ground, bushes at the edges @SERIALIZABLE
+    Place place = Place::Rock;   // Forests away from the field, boulders on the slopes, cliffs along the raised ground, bushes at the edges, the yards' dressing, plants by the walls and the ways @SERIALIZABLE
     float sizeMin = 150.0f;      // Height of the smallest, world units; a cliff block takes the height of its ground @SERIALIZABLE
     float sizeMax = 300.0f;      // @SERIALIZABLE
     float weight = 1.0f;         // Chance against the other models of its place @SERIALIZABLE
     bool  collide = false;       // Stands in the way of the shots and the pieces @SERIALIZABLE
+    bool  needles = false;       // Its greens are painted with needles, not leaves: the pines and the firs @SERIALIZABLE
+    bool  textured = false;      // An imported model painted with its own tiles of the props atlas by its u and v @SERIALIZABLE
+    AssetRef<Mesh3DAsset> lod1;  // Lighter model of it farther from the field ... @SERIALIZABLE
+    AssetRef<Mesh3DAsset> lod2;  // ... and the lightest far away @SERIALIZABLE
 
     bool operator==(const CastleDecor& other) const;
 
@@ -160,10 +174,12 @@ public:
     float woodHertz = 25.0f;   // Stiffness of the welds of wood to wood: they give a little and spring back @SERIALIZABLE @EDITOR_PROPERTY
     float woodDamping = 0.9f;  // Damping ratio of those welds, the viscosity of wooden frames @SERIALIZABLE @EDITOR_PROPERTY
     float charShade = 0.7f;    // A burning piece darker than this shows charred wood @SERIALIZABLE @EDITOR_PROPERTY
-    int   splinterTeeth = 6;   // Splinters on the broken end of a wooden piece @SERIALIZABLE @EDITOR_PROPERTY
+    int   splinterTeeth = 12;  // Splinters on the broken end of a wooden piece @SERIALIZABLE @EDITOR_PROPERTY
 
     float displacedDistance = 75.0f; // A piece moved further than this from its place counts as destroyed @SERIALIZABLE @EDITOR_PROPERTY
     bool  protectAhead = false;      // The stages past the one in play stand static and take no damage until their turn; off - every hit counts @SERIALIZABLE @EDITOR_PROPERTY
+    float hardWallToughness = 4.0f; // The walls framing the site give way only to hits this many times what breaks a piece of a stage @SERIALIZABLE @EDITOR_PROPERTY
+    float hardWallFlash = 1.6f;      // Seconds a framing wall glows after a hit, telling it is not what to break @SERIALIZABLE @EDITOR_PROPERTY
 
     int   maxFragments = 240;   // Pieces split off broken ones alive at once @SERIALIZABLE @EDITOR_PROPERTY
     float fragmentPush = 70.0f; // Speed the halves of a split piece part with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
@@ -209,6 +225,8 @@ public:
     Color4 poleColor = Color4(230, 190, 80, 255); // Flag poles @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ImageAsset> texture; // Strip of ten tiles side by side, tinted by the colors @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> splinterTexture; // Torn fibers of a broken end of wood, cut out by its alpha @SERIALIZABLE @EDITOR_PROPERTY
+    int splinterCards = 3;                // Crossed cards of those fibers on such an end @SERIALIZABLE @EDITOR_PROPERTY
     float tileMargin = 0.03f;     // Part of a tile left unused at its edges against bleeding of the neighbours @SERIALIZABLE @EDITOR_PROPERTY
     float brickRim = 5.0f;        // Width of the darker rim of a brick face, world units @SERIALIZABLE @EDITOR_PROPERTY
     float brickRimShade = 0.74f;  // Brightness of that rim @SERIALIZABLE @EDITOR_PROPERTY
@@ -232,6 +250,7 @@ public:
     float  terrainExtent = 12000.0f; // Half width of the ground and its depth past the castle @SERIALIZABLE @EDITOR_PROPERTY
     float  terrainSlope = 650.0f;   // Length of the slope from a raised barrier down to the field @SERIALIZABLE @EDITOR_PROPERTY
     float  yardMargin = 300.0f;     // Flat trodden ground left around a barrier @SERIALIZABLE @EDITOR_PROPERTY
+    float  terrainErosion = 1.2f;   // Drops of rain per point of the ground grid wearing its slopes, 0 - none @SERIALIZABLE @EDITOR_PROPERTY
     float  hillHeight = 520.0f;     // Height of the hills around the field @SERIALIZABLE @EDITOR_PROPERTY
     float  hillSize = 2200.0f;      // Size of a hill @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -240,6 +259,9 @@ public:
     float  decorDensity = 1.0f;     // Share of the trees, bushes and boulders placed @SERIALIZABLE @EDITOR_PROPERTY
     float  treeSpacing = 420.0f;    // Between the trees of a forest, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  rockSpacing = 900.0f;    // Between the boulders @SERIALIZABLE @EDITOR_PROPERTY
+    float  decorLodNear = 1400.0f;  // Farther than this from the field the imported models of the kit are lighter ... @SERIALIZABLE @EDITOR_PROPERTY
+    float  decorLodFar = 2800.0f;   // ... and the lightest past this @SERIALIZABLE @EDITOR_PROPERTY
+    int    decorVertexBudget = 380000; // Vertices of the landscape kit at most: past it the plants and the far rocks and woods go @SERIALIZABLE @EDITOR_PROPERTY
     float  decorReach = 6500.0f;    // How far around the barriers the kit is placed @SERIALIZABLE @EDITOR_PROPERTY
     float  cliffRise = 120.0f;      // Raised ground this high gets cliffs along its slopes @SERIALIZABLE @EDITOR_PROPERTY
     float  waterLevel = -40.0f;     // Water fills the ground lower than this @SERIALIZABLE @EDITOR_PROPERTY
@@ -364,6 +386,9 @@ public:
     // Returns the hits on the stages waiting for their turn since the last call @SCRIPTABLE
     int TakeProtectedHits();
 
+    // Returns the shots into the walls framing the site since the last call @SCRIPTABLE
+    int TakeHardHits();
+
     // Returns the number of the pieces frozen as rubble @SCRIPTABLE
     int GetRubbleCount() const;
 
@@ -462,6 +487,9 @@ public:
     // Sets the flammable pieces around the point on fire
     void Ignite(const Vec3F& center, float radius);
 
+    // Makes the structures of the stage blink golden twice: where to aim next @SCRIPTABLE
+    void FlashStage(int stage);
+
     // Sets the flammable pieces around the point on fire; world units @SCRIPTABLE
     void IgniteAround(float x, float y, float z, float radius);
 
@@ -477,6 +505,9 @@ public:
 
     // Returns true while the piece is in the game
     bool IsPieceAlive(int index) const;
+
+    // Returns true for a piece of the walls framing the site still standing fixed
+    bool IsPieceHard(int index) const;
 
     // Returns the middle of the piece in the world
     Vec3F GetPiecePosition(int index) const;
@@ -754,6 +785,7 @@ private:
     struct Plateau
     {
         float x0 = 0.0f, x1 = 0.0f, y0 = 0.0f, y1 = 0.0f, base = 0.0f;
+        bool  line = false; // The outer line stands on it: the battery comes up onto it
     };
     std::vector<Plateau> mPlateaus;
     float mSiteX0 = 0.0f;
@@ -769,6 +801,7 @@ private:
     std::vector<PieceVertex> mVertices;    // Vertices of all pieces in the spaces of their bodies
     std::vector<int>         mBodyToPiece; // Box3D body index to piece index plus one
     std::vector<int>         mFreeSlots;   // Free slots of the mesh of fragments
+    Ref<Mesh>                mSplinterMesh; // The splinter cards of the fragments, slot for slot with their mesh
     std::vector<RectF>       mTiles;       // Parts of the texture the tiles of the strip take
 
     Ref<Mesh> mDebrisMesh;
@@ -783,6 +816,10 @@ private:
     int       mRubbleTriangles = 0;
     int       mRubbleCount = 0;
     int       mProtectedHits = 0;
+    int       mHardHits = 0;         // Shots into the framing walls since they were taken
+    int       mHardPart = -1;        // The framing wall glowing after a hit ...
+    float     mHardFlashEnd = -1.0f; // ... till this time
+    float     mHardGlow = 0.0f;
     int       mFragmentSlotsUsed = 0;
     int       mActiveDebris = 0;
 
@@ -819,6 +856,14 @@ private:
     UInt64 mLastHitsSignature = 0;
     int    mDebrisThisFrame = 0;
     float  mLastDust = -1.0f;
+    int    mFlashStage = -1;      // The stage blinking now, and since when
+    float  mFlashStart = 0.0f;
+    float  mStageGlow = 0.0f;
+    float  mDebrisWood = 0.0f;    // The breaks of the last moments by their sizes: the rustle and the crumble of the debris
+    float  mDebrisStone = 0.0f;
+    Vec3F  mDebrisSpot;
+    float  mLastRustle = -1.0f;
+    float  mLastCrumble = -1.0f;
     int    mEffectsThisFrame = 0;
 
     float  mStatsTimer = 0.0f;
@@ -871,10 +916,16 @@ private:
     void BuildTerrain();
     void ClearTerrain();
     float TerrainProfile(float x, float y, float& yard, float& clear) const;
+    void ErodeTerrain();
+    void BakeGroundFields();
+    void BakeGroundPaint();
+    std::vector<std::vector<Vec2F>> mGroundWays; // The road and the paths painted on the ground, world points
+    std::vector<float>              mGroundWayWidths;
+    void DumpTerrain(const Vector<float>& yards) const;
     void MeasureLand();
     float LandformHeight(float x, float y) const;
     float LandPlateaus(float x, float y) const;
-    float LandEdge(float y) const;
+    float LandEdge(float y, float side) const;
     void BuildDecor();
     void BuildWater();
 
@@ -905,6 +956,10 @@ private:
     int  SpawnShard(const Piece& parent, const Outline& outline, const Vec3F& position, const b3Quat& rotation,
                     const Vec3F& velocity, const Vec3F& spin);
     int  PlaceFragment(Piece& piece, const std::vector<UInt>& indexes);
+
+    // Writes the splinter cards of the fragment in the slot into their mesh, placed by the piece's palette entry; none
+    // folds the slot
+    void WriteSplinterSlot(int slot, int piece, const std::vector<PieceVertex>& vertices, const std::vector<UInt>& indexes);
     void RemoveQuietly(int index);
     void RetireBody(Piece& piece);
     b3BodyId TakeShardBody(const Vec3F& position, const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin);
@@ -926,6 +981,9 @@ private:
     void MoveToRubbleChunk(Piece& piece);
     void ReleaseJoints(int stage);
     void ProtectStages();
+    bool IsHard(const Piece& piece) const;
+    void FlashHardWall(int part);
+    void UpdateHardFlash();
     void StartBurning(int index);
     void UpdateFires(float dt);
     void UpdateFireViews();
@@ -933,6 +991,15 @@ private:
     void CarryFire(const Piece& parent, int index);
     void UpdateBurnMaterial();
     void RaiseDust(int piece, const Vec3F& point, float speed);
+
+    // Blinks the stage asked by FlashStage
+    void UpdateStageFlash();
+
+    // Counts a break into the noise of the debris near the point
+    void AddDebrisNoise(const Vec3F& point, float size, bool wood);
+
+    // Many breaks at once sound as the rustle of the debris and the crumble of the masonry, not as many one breaks
+    void UpdateDebrisNoise(float dt);
     bool IsBurnShaded() const;
     void UpdateFlags(float dt);
     bool IsInert(const Piece& piece) const;
@@ -982,6 +1049,10 @@ CLASS_FIELDS_META(CastleDecor)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(sizeMax);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(weight);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(collide);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(needles);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(textured);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod1);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod2);
 }
 END_META;
 CLASS_METHODS_META(CastleDecor)
@@ -1081,9 +1152,11 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(25.0f).NAME(woodHertz);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(woodDamping);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(charShade);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6).NAME(splinterTeeth);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(12).NAME(splinterTeeth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(75.0f).NAME(displacedDistance);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(protectAhead);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.0f).NAME(hardWallToughness);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(hardWallFlash);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240).NAME(maxFragments);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(70.0f).NAME(fragmentPush);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(fragmentDamage);
@@ -1121,6 +1194,8 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(themes);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(230, 190, 80, 255)).NAME(poleColor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(texture);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(splinterTexture);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3).NAME(splinterCards);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.03f).NAME(tileMargin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5.0f).NAME(brickRim);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.74f).NAME(brickRimShade);
@@ -1142,6 +1217,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(12000.0f).NAME(terrainExtent);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(650.0f).NAME(terrainSlope);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(yardMargin);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(terrainErosion);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(520.0f).NAME(hillHeight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2200.0f).NAME(hillSize);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(decor);
@@ -1149,6 +1225,9 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(decorDensity);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(420.0f).NAME(treeSpacing);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(900.0f).NAME(rockSpacing);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1400.0f).NAME(decorLodNear);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2800.0f).NAME(decorLodFar);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(380000).NAME(decorVertexBudget);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6500.0f).NAME(decorReach);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(120.0f).NAME(cliffRise);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(-40.0f).NAME(waterLevel);
@@ -1198,6 +1277,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mVertices);
     FIELD().PRIVATE().NAME(mBodyToPiece);
     FIELD().PRIVATE().NAME(mFreeSlots);
+    FIELD().PRIVATE().NAME(mSplinterMesh);
     FIELD().PRIVATE().NAME(mTiles);
     FIELD().PRIVATE().NAME(mDebrisMesh);
     FIELD().PRIVATE().NAME(mClothMesh);
@@ -1210,6 +1290,10 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mRubbleTriangles);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mRubbleCount);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mProtectedHits);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mHardHits);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mHardPart);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mHardFlashEnd);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mHardGlow);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mFragmentSlotsUsed);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mActiveDebris);
     FIELD().PRIVATE().NAME(mAnchor);
@@ -1240,6 +1324,14 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLastHitsSignature);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mDebrisThisFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLastDust);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mFlashStage);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mFlashStart);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStageGlow);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mDebrisWood);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mDebrisStone);
+    FIELD().PRIVATE().NAME(mDebrisSpot);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLastRustle);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLastCrumble);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mEffectsThisFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStatsTimer);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mDrawTime);
@@ -1256,6 +1348,8 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mShardsThisFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLootLeft);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mChestsLeft);
+    FIELD().PRIVATE().NAME(mGroundWays);
+    FIELD().PRIVATE().NAME(mGroundWayWidths);
 }
 END_META;
 CLASS_METHODS_META(Castle)
@@ -1291,6 +1385,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetStagePartsCount, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetStageWeight, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, TakeProtectedHits);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, TakeHardHits);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetRubbleCount);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetMeshesCount);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetPartsCount);
@@ -1322,11 +1417,13 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE(void, Explode, const Vec3F&, float, float, float);
     FUNCTION().PUBLIC().SIGNATURE(void, Push, const Vec3F&, float, float);
     FUNCTION().PUBLIC().SIGNATURE(void, Ignite, const Vec3F&, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, FlashStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, IgniteAround, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetBurningCount);
     FUNCTION().PUBLIC().SIGNATURE(int, GrabAround, b3BodyId, b3BodyId, const Vec3F&, float, int, std::vector<b3JointId>&);
     FUNCTION().PUBLIC().SIGNATURE(int, GetPieceSlots);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsPieceAlive, int);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsPieceHard, int);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, GetPiecePosition, int);
     FUNCTION().PUBLIC().SIGNATURE(int, GetPieceStage, int);
     FUNCTION().PUBLIC().SIGNATURE(b3BodyId, GetPieceBody, int);
@@ -1366,10 +1463,14 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, BuildTerrain);
     FUNCTION().PRIVATE().SIGNATURE(void, ClearTerrain);
     FUNCTION().PRIVATE().SIGNATURE(float, TerrainProfile, float, float, float&, float&);
+    FUNCTION().PRIVATE().SIGNATURE(void, ErodeTerrain);
+    FUNCTION().PRIVATE().SIGNATURE(void, BakeGroundFields);
+    FUNCTION().PRIVATE().SIGNATURE(void, BakeGroundPaint);
+    FUNCTION().PRIVATE().SIGNATURE(void, DumpTerrain, const Vector<float>&);
     FUNCTION().PRIVATE().SIGNATURE(void, MeasureLand);
     FUNCTION().PRIVATE().SIGNATURE(float, LandformHeight, float, float);
     FUNCTION().PRIVATE().SIGNATURE(float, LandPlateaus, float, float);
-    FUNCTION().PRIVATE().SIGNATURE(float, LandEdge, float);
+    FUNCTION().PRIVATE().SIGNATURE(float, LandEdge, float, float);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildDecor);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildWater);
     FUNCTION().PRIVATE().SIGNATURE(void, SyncPieces);
@@ -1397,6 +1498,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(bool, ShatterShard, const Piece&, const b3WorldTransform&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(int, SpawnShard, const Piece&, const Outline&, const Vec3F&, const b3Quat&, const Vec3F&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(int, PlaceFragment, Piece&, const std::vector<UInt>&);
+    FUNCTION().PRIVATE().SIGNATURE(void, WriteSplinterSlot, int, int, const std::vector<PieceVertex>&, const std::vector<UInt>&);
     FUNCTION().PRIVATE().SIGNATURE(void, RemoveQuietly, int);
     FUNCTION().PRIVATE().SIGNATURE(void, RetireBody, Piece&);
     FUNCTION().PRIVATE().SIGNATURE(b3BodyId, TakeShardBody, const Vec3F&, const b3Quat&, const Vec3F&, const Vec3F&);
@@ -1417,6 +1519,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, MoveToRubbleChunk, Piece&);
     FUNCTION().PRIVATE().SIGNATURE(void, ReleaseJoints, int);
     FUNCTION().PRIVATE().SIGNATURE(void, ProtectStages);
+    FUNCTION().PRIVATE().SIGNATURE(bool, IsHard, const Piece&);
+    FUNCTION().PRIVATE().SIGNATURE(void, FlashHardWall, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateHardFlash);
     FUNCTION().PRIVATE().SIGNATURE(void, StartBurning, int);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFires, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFireViews);
@@ -1424,6 +1529,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, CarryFire, const Piece&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateBurnMaterial);
     FUNCTION().PRIVATE().SIGNATURE(void, RaiseDust, int, const Vec3F&, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateStageFlash);
+    FUNCTION().PRIVATE().SIGNATURE(void, AddDebrisNoise, const Vec3F&, float, bool);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateDebrisNoise, float);
     FUNCTION().PRIVATE().SIGNATURE(bool, IsBurnShaded);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFlags, float);
     FUNCTION().PRIVATE().SIGNATURE(bool, IsInert, const Piece&);

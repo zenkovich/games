@@ -37,6 +37,7 @@ public:
     int   trajectoryPoints = 32;    // Points the flight is drawn through @SERIALIZABLE @EDITOR_PROPERTY
     float trajectoryLength = 0.92f; // Share of the flight the line covers @SERIALIZABLE @EDITOR_PROPERTY
     float markDepth = 160.0f;       // How deep along the shot the aim mark is laid on the scene @SERIALIZABLE @EDITOR_PROPERTY
+    float markMinRadius = 30.0f;    // The mark shows where the shot may land, but never smaller than this @SERIALIZABLE @EDITOR_PROPERTY
     float shadowFocus = 450.0f;     // Half of the box around the battery the shadows are kept sharp in @SERIALIZABLE @EDITOR_PROPERTY
 
     String shotShake = String("shot");           // Shake state played on a shot @SERIALIZABLE @EDITOR_PROPERTY
@@ -75,6 +76,9 @@ public:
 
     // Sets the upgrade level of the weapon, 0..4 @SCRIPTABLE
     void SetWeaponUpgrade(int index, int level);
+
+    // Sets how far from the aimed point a shot of the weapon may land, world units @SCRIPTABLE
+    void SetWeaponAimError(int index, float error);
 
     // Returns the shots left for the weapon @SCRIPTABLE
     int GetAmmo(int index);
@@ -146,6 +150,17 @@ public:
     // Returns true during the burst of a held weapon @SCRIPTABLE
     bool IsBursting() const;
 
+    // Returns true when a release would fire: aiming is on, no shot in the air takes the presses, the weapon in hands
+    // is reloaded and has shots @SCRIPTABLE
+    bool CanFire();
+
+    // Returns true when the battery cannot fire whatever the reload: aiming is off, a shot in the air takes the presses
+    // or the weapon in hands has no shots @SCRIPTABLE
+    bool IsFireBlocked();
+
+    // Returns the share of the reload of the weapon in hands still to go, 1..0; 0 when it is ready @SCRIPTABLE
+    float GetReloadShare();
+
     SERIALIZABLE(WeaponController);
     CLONEABLE_REF(WeaponController);
 
@@ -196,8 +211,10 @@ private:
 
     bool  mBursting = false;
     float mBurstTime = 0.0f;
+    Vec3F mBurstMiss;               // Where the stream of a burst goes off the aim
     float mStreamCarry = 0.0f;
     float mStreamShake = 0.0f;
+    float mBurstSound = 0.0f; // Seconds till the roar of a stream sounds again
 
     Corrosion    mCorrosion;
     Vector<Wave> mWaves;
@@ -244,10 +261,14 @@ private:
     void PlayShake(const String& state);
 
     WeaponAim MakeAim() const;
+    WeaponAim MakeMissedAim(const Ref<Weapon>& weapon, const Vec3F& miss);
+    Vec3F PickMiss(const Ref<Weapon>& weapon) const;
+    Vec3F VelocityTo(const Ref<Weapon>& weapon, const Vec3F& target);
     void StartBurst();
     void UpdateBurst(float dt);
     void EndBurst();
-    void LaunchVolley(const Ref<Weapon>& weapon, int count);
+    void LaunchVolley(const Ref<Weapon>& weapon, int count, const Vec3F& aimVelocity);
+    void PlayFireSound(const Ref<Weapon>& weapon);
     void UpdateGround();
     void UpdateWaves(float dt);
     void UpdateChase();
@@ -276,6 +297,7 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(32).NAME(trajectoryPoints);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.92f).NAME(trajectoryLength);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(markDepth);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(30.0f).NAME(markMinRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(450.0f).NAME(shadowFocus);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("shot")).NAME(shotShake);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("explosion")).NAME(explosionShake);
@@ -313,8 +335,10 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PRIVATE().NAME(mTarget);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mBursting);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBurstTime);
+    FIELD().PRIVATE().NAME(mBurstMiss);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStreamCarry);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mStreamShake);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBurstSound);
     FIELD().PRIVATE().NAME(mCorrosion);
     FIELD().PRIVATE().NAME(mWaves);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBlastSlow);
@@ -340,6 +364,7 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SelectWeapon, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetSelectedWeapon);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetWeaponUpgrade, int, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetWeaponAimError, int, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetAmmo, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetTotalAmmo);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetWeaponTitle, int);
@@ -363,6 +388,9 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsFollowingShot);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetCorrodingPieces);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsBursting);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, CanFire);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsFireBlocked);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetReloadShare);
     FUNCTION().PRIVATE().SIGNATURE(void, OnStart);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, CollectWeapons);
@@ -384,10 +412,14 @@ CLASS_METHODS_META(WeaponController)
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateProjectiles);
     FUNCTION().PRIVATE().SIGNATURE(void, PlayShake, const String&);
     FUNCTION().PRIVATE().SIGNATURE(WeaponAim, MakeAim);
+    FUNCTION().PRIVATE().SIGNATURE(WeaponAim, MakeMissedAim, const Ref<Weapon>&, const Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(Vec3F, PickMiss, const Ref<Weapon>&);
+    FUNCTION().PRIVATE().SIGNATURE(Vec3F, VelocityTo, const Ref<Weapon>&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(void, StartBurst);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateBurst, float);
     FUNCTION().PRIVATE().SIGNATURE(void, EndBurst);
-    FUNCTION().PRIVATE().SIGNATURE(void, LaunchVolley, const Ref<Weapon>&, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, LaunchVolley, const Ref<Weapon>&, int, const Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, PlayFireSound, const Ref<Weapon>&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateGround);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateWaves, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateChase);

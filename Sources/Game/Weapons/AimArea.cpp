@@ -47,6 +47,7 @@ void AimArea::InitArea()
     {
         mCursor = cursor.position;
         mPressed = true;
+        mPressCount++;
     };
 
     mArea->onMoved = [this](const Input::Cursor& cursor) { mCursor = cursor.position; };
@@ -57,6 +58,11 @@ void AimArea::InitArea()
         mReleased = true;
         area->ForgetPress();
     };
+}
+
+int AimArea::GetPressCount() const
+{
+    return mPressCount;
 }
 
 bool AimArea::TakePress()

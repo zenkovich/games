@@ -9,7 +9,7 @@ struct SkyVaryings
 struct SkyParams
 {
     float4 u_sky[8];
-    float4 u_grade[5];
+    float4 u_grade[6];
 };
 
 vertex SkyVaryings vertexShader(uint vertexID [[vertex_id]],

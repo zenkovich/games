@@ -2,12 +2,14 @@
 #include "GameApplication.h"
 
 #include "o2/Assets/Assets.h"
+#include "o2/Integration.h"
 #include "o2/Render/Render.h"
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2libs/o2libs.h"
 #include "Debug/PerfMeter.h"
 #include "Debug/ScenarioPlayer.h"
+#include "Platform/SplashCover.h"
 #include "o2/Scripts/ScriptEngine.h"
 
 #ifdef __EMSCRIPTEN__
@@ -29,8 +31,34 @@ GameApplication::GameApplication(RefCounter* refCounter):
 
 void GameApplication::OnStarted()
 {
-	// A portrait phone screen
+	// A portrait phone screen; CC_DEVICE=iphone12 gives the size and the safe area of an iPhone 12 for the checks
 	o2Application.SetWindowSize(Vec2I(450, 975));
+	// CC_DEVICE gives the size and the safe area (left, bottom, right, top, points) of a device for the checks
+	struct DeviceShape { const char* name; int width; int height; BorderF safe; };
+	static const DeviceShape devices[] = {
+		{ "iphone12", 390, 844, BorderF(0.0f, 34.0f, 0.0f, 47.0f) },
+		{ "iphonese", 375, 667, BorderF(0.0f, 0.0f, 0.0f, 20.0f) },
+		{ "promax", 430, 932, BorderF(0.0f, 34.0f, 0.0f, 59.0f) },
+		{ "ipad", 820, 1180, BorderF(0.0f, 20.0f, 0.0f, 24.0f) },
+		{ "android", 412, 915, BorderF(0.0f, 16.0f, 0.0f, 32.0f) },
+		{ "desktop", 1280, 800, BorderF() } };
+	if (const char* device = getenv("CC_DEVICE"))
+	{
+		for (auto& shape : devices)
+		{
+			if (String(device) == shape.name)
+			{
+				// CC_SCALE=3 renders the device at its pixels for close looks at the edges
+				float scale = getenv("CC_SCALE") ? (float)atof(getenv("CC_SCALE")) : 1.0f;
+				scale = scale > 0.0f ? scale : 1.0f;
+				BorderF safe(shape.safe.left*scale, shape.safe.bottom*scale, shape.safe.right*scale, shape.safe.top*scale);
+				o2Application.SetWindowSize(Vec2I((int)(shape.width*scale), (int)(shape.height*scale)));
+				o2Integration.SetSafeAreaOverride(safe);
+				mDeviceSafe = safe;
+				mDeviceSafeSet = true;
+			}
+		}
+	}
 
 #if defined(PLATFORM_MAC)
 	// The Dock and window icon; the working folder is Bin/Mac, as for the built assets
@@ -39,10 +67,36 @@ void GameApplication::OnStarted()
 
 	O2LIBS_START;
 
+	// The splash of the launch stays over the view until the game draws its first screen (WorldLook::HideSplash)
+	SplashCover::Show();
+
 	// The battle scene: the same one the editor opens
 	o2Scene.Load(o2Assets.GetBuiltAssetsPath() + mScenePath);
 
 	ScenarioPlayer::Start();
+}
+
+void GameApplication::UpdateColumn()
+{
+	// Up to 4:5 the screen is the game's; wider, the game takes a 3:5 column
+	const float widest = 0.8f, column = 0.6f;
+	Vec2I content = o2Application.GetContentSize();
+	if (content.x <= 0 || content.y <= 0)
+		return;
+
+	float aspect = (float)content.x/(float)content.y;
+	float side = aspect > widest ? ((float)content.x - (float)content.y*column)*0.5f : 0.0f;
+	if (Math::Abs(side - mColumnSide) < 0.5f)
+		return;
+
+	mColumnSide = side;
+	BorderF base = mDeviceSafeSet ? mDeviceSafe : BorderF();
+	if (side > 0.0f)
+		o2Integration.SetSafeAreaOverride(BorderF(base.left + side, base.bottom, base.right + side, base.top));
+	else if (mDeviceSafeSet)
+		o2Integration.SetSafeAreaOverride(base);
+	else
+		o2Integration.ResetSafeAreaOverride();
 }
 
 const String& GameApplication::GetScenePath() const
@@ -60,6 +114,14 @@ void GameApplication::OnUpdate(float dt)
 {
 	PerfMeter::FrameStart();
 	ScenarioPlayer::Update(dt);
+	UpdateColumn();
+
+	// The splash comes over the view as soon as there is one, and never stays longer than a while
+	mSplashTime += dt;
+	if (mSplashTime < 0.5f)
+		SplashCover::Show();
+	else if (mSplashTime > 10.0f && SplashCover::IsShown())
+		SplashCover::Hide(0.3f);
 
 	o2Application.windowCaption = String("Castle Crush") +
 		"; FPS: " + (String)((int)o2Time.GetFPS());

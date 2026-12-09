@@ -1,6 +1,8 @@
 #include "o2/stdafx.h"
 #include "PerfMeter.h"
 
+#include <cstdlib>
+
 #include "Render/SceneLighting.h"
 #include "o2/Render/Render.h"
 #include "o2/Utils/Debug/Debug.h"
@@ -105,7 +107,8 @@ namespace PerfMeter
     {
         enabled = on;
 #if defined(O2_PROFILER_ENABLED)
-        if (on)
+        // CC_NO_PROF: the frame profiler's scopes stay off, for an outside profiler to see the game as it plays
+        if (on && !getenv("CC_NO_PROF"))
             NanoProfiler::SetEnabled(true);
 #endif
     }

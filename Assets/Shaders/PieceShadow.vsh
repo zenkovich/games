@@ -16,7 +16,7 @@ vec4 element(int i)
 
 void main()
 {
-    int piece = int(length(a_normal) + 0.5) - 1;
+    int piece = max(int(length(a_normal) + 0.5) - 1, 0);
     vec4 x = element(piece*4);
     vec4 y = element(piece*4 + 1);
     vec4 z = element(piece*4 + 2);

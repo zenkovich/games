@@ -1,9 +1,13 @@
 #include "o2/stdafx.h"
 #include "WorldLook.h"
 
+#include <cstdlib>
+
 #include "Render/ForwardScenePass.h"
 #include "Render/SceneLighting.h"
 #include "Render/StableShadowPass.h"
+#include "Platform/Device.h"
+#include "Platform/SplashCover.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
 #include "o2/Scene/Actor.h"
 #include "o2/Scene/Components/LightComponent.h"
@@ -27,8 +31,16 @@ namespace
     {
         Vector<LookPreset> result;
 
-        // A clear summer day, a little faded like an old film
+        // A clear summer day: a warm sun, blue shade, the greens kept from going acid
         LookPreset noon = MakePreset("noon");
+        noon.sunColor = Color4(255, 240, 214, 255);
+        noon.sunIntensity = 1.0f;
+        noon.skyLight = Color4(198, 216, 248, 255);
+        noon.ambient = 0.46f;
+        noon.saturation = 0.86f;
+        noon.contrast = 1.08f;
+        noon.grassTint = Color4(228, 238, 206, 255);
+        noon.foliage = Color4(80, 128, 60, 255);
         result.Add(noon);
 
         // Low golden sun from the left, warm haze, long soft shadows
@@ -227,6 +239,31 @@ void WorldLook::SetRenderScaleOverride(float scale)
     SceneLighting::SetRenderScaleOverride(scale);
 }
 
+void WorldLook::HideSplash(float seconds)
+{
+    SplashCover::Hide(seconds);
+}
+
+bool WorldLook::IsFreshRun() const
+{
+    return getenv("CC_FRESH") != nullptr;
+}
+
+String WorldLook::GetSystemLanguage() const
+{
+    return Device::GetLanguage();
+}
+
+int WorldLook::GetThermalState() const
+{
+    return Device::GetThermalState();
+}
+
+void WorldLook::SetFrameRate(int fps)
+{
+    Device::SetFrameRate(fps);
+}
+
 void WorldLook::SetEra(int newEra)
 {
     era = Math::Clamp(newEra, 0, 2);
@@ -316,6 +353,8 @@ void WorldLook::Push()
     scene->exposure = look.exposure;
     scene->filmic = look.filmic;
     scene->saturation = look.saturation;
+    scene->vibrance = look.vibrance;
+    scene->vignette = look.vignette;
     scene->contrast = look.contrast;
     scene->brightness = look.brightness;
     scene->shadowTint = look.shadowTint;

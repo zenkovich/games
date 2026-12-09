@@ -62,7 +62,16 @@ namespace
                       (int)Math::Clamp((float)color.b*scale, 0.0f, 255.0f), 255);
     }
 
-    // Smooth shaded triangles gathered in the world, made into meshes small enough for the batches
+    using Tile = SceneLighting::PropsTile;
+
+    // Whole repeats of a tile round a closed loop of the length, so its two ends meet
+    float Repeats(float length, float tileSize)
+    {
+        return Math::Max(1.0f, std::round(length/Math::Max(tileSize, 1.0f)));
+    }
+
+    // Smooth shaded triangles gathered in the world, made into meshes small enough for the batches. They are painted
+    // with the tile of the props atlas set last, in repeats of its world size
     struct Builder
     {
         std::vector<Vertex> vertices;
@@ -70,14 +79,41 @@ namespace
         Vector<Ref<Mesh>> meshes;
         Vector<AABB> bounds;
 
-        UInt Add(const Vec3F& position, const Vec3F& normal, const Color4& color)
+        Tile  tile = Tile::Plain;
+        float tileSize = 100.0f; // World units one repeat of the tile covers
+        bool  turned = false;    // The grain runs the other way: the staves of a barrel
+        bool  plainCaps = false; // The ends of the cylinders are left plain: cut logs
+
+        void Paint(Tile newTile, float size, bool across = false)
         {
-            Vertex vertex(position.x, position.y, position.z, color.ABGR(), 0.5f, 0.5f);
+            tile = newTile;
+            tileSize = size;
+            turned = across;
+            plainCaps = false;
+        }
+
+        // across and along are in repeats of the tile
+        UInt Add(const Vec3F& position, const Vec3F& normal, const Color4& color, float across = 0.0f, float along = 0.0f)
+        {
+            if (turned)
+                std::swap(across, along);
+
+            // The plain tile is the palette of the flat colours of the imported models: its first cell is the plain grey
+            if (tile == Tile::Plain)
+                across = along = 0.5f/16.0f;
+
+            Vertex vertex(position.x, position.y, position.z, color.ABGR(), SceneLighting::PropsU(tile, across), along);
             vertex.nx = normal.x;
             vertex.ny = normal.y;
             vertex.nz = normal.z;
             vertices.push_back(vertex);
             return (UInt)vertices.size() - 1;
+        }
+
+        // An imported model painted with its own tiles: placed, turned around Z, scaled, of the shade of white
+        void Model(const Mesh3DAsset& model, const Vec3F& at, float yaw, const Vec3F& scale, float shade)
+        {
+            BakeTextured(model, at, yaw, scale, shade, vertices, indexes, 0x7FFFFFFF, []() {});
         }
 
         void Triangle(UInt a, UInt b, UInt c)
@@ -207,6 +243,8 @@ namespace
                    const Color4& bottom, const Color4& top, float bumps, float seed)
     {
         UInt first = (UInt)b.vertices.size();
+        float around = Repeats(2.0f*kPi*Math::Max(radii.x, radii.y)*f.scale, b.tileSize);
+        float down = kPi*radii.z*f.scale/Math::Max(b.tileSize, 1.0f);
         for (int i = 0; i <= rings; i++)
         {
             float theta = kPi*(float)i/(float)rings;
@@ -220,7 +258,8 @@ namespace
                 float bump = 1.0f + bumps*(Hash((float)i, pole ? 0.0f : (float)(j % segments), seed) - 0.5f)*2.0f;
                 Vec3F local = center + Vec3F(direction.x*radii.x, direction.y*radii.y, direction.z*radii.z)*bump;
                 Vec3F normal = Vec3F(direction.x/radii.x, direction.y/radii.y, direction.z/radii.z).Normalized();
-                b.Add(f.Point(local), f.Normal(normal), Mix(bottom, top, z*0.5f + 0.5f));
+                b.Add(f.Point(local), f.Normal(normal), Mix(bottom, top, z*0.5f + 0.5f), around*(float)j/(float)segments,
+                      down*(float)i/(float)rings);
             }
         }
 
@@ -242,19 +281,23 @@ namespace
     {
         UInt first = (UInt)b.vertices.size();
         float slope = radius/Math::Max(height, 0.01f);
+        float around = Repeats(2.0f*kPi*radius*f.scale, b.tileSize);
+        float slant = std::sqrt(radius*radius + height*height)*f.scale/Math::Max(b.tileSize, 1.0f);
         for (int j = 0; j <= segments; j++)
         {
             float phi = 2.0f*kPi*(float)j/(float)segments;
             float wobble = 1.0f + 0.12f*(Hash((float)(j % segments), 3.0f, seed) - 0.5f);
             Vec3F normal = Vec3F(std::cos(phi), std::sin(phi), slope).Normalized();
-            b.Add(f.Point(base + Vec3F(std::cos(phi)*radius*wobble, std::sin(phi)*radius*wobble, 0.0f)), f.Normal(normal), bottom);
+            Vec3F rim = base + Vec3F(std::cos(phi)*radius*wobble, std::sin(phi)*radius*wobble, 0.0f);
+            b.Add(f.Point(rim), f.Normal(normal), bottom, around*(float)j/(float)segments, slant);
         }
 
         for (int j = 0; j < segments; j++)
         {
             float phi = 2.0f*kPi*((float)j + 0.5f)/(float)segments;
             Vec3F normal = Vec3F(std::cos(phi), std::sin(phi), slope).Normalized();
-            UInt top = b.Add(f.Point(base + Vec3F(0.0f, 0.0f, height)), f.Normal(normal), tip);
+            float u = around*((float)j + 0.5f)/(float)segments;
+            UInt top = b.Add(f.Point(base + Vec3F(0.0f, 0.0f, height)), f.Normal(normal), tip, u, 0.0f);
             b.Triangle(first + (UInt)j, first + (UInt)j + 1, top);
         }
 
@@ -279,12 +322,15 @@ namespace
         Vec3F other = axis.Cross(side);
 
         UInt first = (UInt)b.vertices.size();
+        float around = Repeats(2.0f*kPi*radius*f.scale, b.tileSize);
+        float along = length*f.scale/Math::Max(b.tileSize, 1.0f);
         for (int j = 0; j <= segments; j++)
         {
             float phi = 2.0f*kPi*(float)j/(float)segments;
             Vec3F radial = side*std::cos(phi) + other*std::sin(phi);
-            b.Add(f.Point(from + radial*radius), f.Normal(radial), Shade(color, 0.85f));
-            b.Add(f.Point(to + radial*radius), f.Normal(radial), color);
+            float u = around*(float)j/(float)segments;
+            b.Add(f.Point(from + radial*radius), f.Normal(radial), Shade(color, 0.85f), u, 0.0f);
+            b.Add(f.Point(to + radial*radius), f.Normal(radial), color, u, along);
         }
 
         for (int j = 0; j < segments; j++)
@@ -297,21 +343,29 @@ namespace
         if (!closed)
             return;
 
+        Tile sideTile = b.tile;
+        if (b.plainCaps)
+            b.tile = Tile::Plain;
+
+        float reach = radius*f.scale/Math::Max(b.tileSize, 1.0f);
         for (int end = 0; end < 2; end++)
         {
             Vec3F center = end == 0 ? from : to;
             Vec3F normal = end == 0 ? axis*-1.0f : axis;
-            UInt middle = b.Add(f.Point(center), f.Normal(normal), ends);
+            UInt middle = b.Add(f.Point(center), f.Normal(normal), ends, reach, reach);
             UInt ring = (UInt)b.vertices.size();
             for (int j = 0; j <= segments; j++)
             {
                 float phi = 2.0f*kPi*(float)j/(float)segments;
-                b.Add(f.Point(center + (side*std::cos(phi) + other*std::sin(phi))*radius), f.Normal(normal), Shade(ends, 0.9f));
+                b.Add(f.Point(center + (side*std::cos(phi) + other*std::sin(phi))*radius), f.Normal(normal), Shade(ends, 0.9f),
+                      reach*(1.0f + std::cos(phi)), reach*(1.0f + std::sin(phi)));
             }
 
             for (int j = 0; j < segments; j++)
                 b.Triangle(middle, ring + (UInt)j, ring + (UInt)j + 1);
         }
+
+        b.tile = sideTile;
     }
 
     // A box turned by the rotation around its middle; the planks, the posts, the crates are boxes
@@ -321,19 +375,26 @@ namespace
         static const Vec3F normals[6] = { Vec3F(-1, 0, 0), Vec3F(1, 0, 0), Vec3F(0, -1, 0), Vec3F(0, 1, 0), Vec3F(0, 0, -1), Vec3F(0, 0, 1) };
 
         Vec3F corners[8];
+        Vec3F locals[8];
         for (int i = 0; i < 8; i++)
         {
-            Vec3F local((i & 4) ? half.x : -half.x, (i & 2) ? half.y : -half.y, (i & 1) ? half.z : -half.z);
-            corners[i] = f.Point(center + turn*local);
+            locals[i] = Vec3F((i & 4) ? half.x : -half.x, (i & 2) ? half.y : -half.y, (i & 1) ? half.z : -half.z);
+            corners[i] = f.Point(center + turn*locals[i]);
         }
 
+        float toTile = f.scale/Math::Max(b.tileSize, 1.0f);
         for (int face = 0; face < 6; face++)
         {
             Vec3F normal = f.Normal(turn*normals[face]);
             Color4 shade = Shade(color, face == 5 ? 1.06f : (face == 4 ? 0.7f : 0.94f));
             UInt first = (UInt)b.vertices.size();
             for (int k = 0; k < 4; k++)
-                b.Add(corners[faces[face][k]], normal, shade);
+            {
+                const Vec3F& local = locals[faces[face][k]];
+                float across = face < 2 ? local.y + half.y : local.x + half.x;
+                float along = face < 4 ? half.z - local.z : local.y + half.y;
+                b.Add(corners[faces[face][k]], normal, shade, across*toTile, along*toTile);
+            }
 
             b.Triangle(first, first + 1, first + 2);
             b.Triangle(first, first + 2, first + 3);
@@ -353,9 +414,10 @@ namespace
             Vec3F root = out*random.Range(0.0f, 0.12f);
             Vec3F top = root + out*lean*height + Vec3F(0.0f, 0.0f, height);
             Vec3F normal = (Vec3F(0.0f, 0.0f, 1.0f) + out*0.35f).Normalized();
-            UInt a = b.Add(f.Point(root - across*0.045f), f.Normal(normal), base);
-            UInt c = b.Add(f.Point(root + across*0.045f), f.Normal(normal), base);
-            UInt t = b.Add(f.Point(top), f.Normal(normal), tip);
+            float column = (float)((k*5) % 16)*0.25f;
+            UInt a = b.Add(f.Point(root - across*0.045f), f.Normal(normal), base, column, 0.97f);
+            UInt c = b.Add(f.Point(root + across*0.045f), f.Normal(normal), base, column + 0.08f, 0.97f);
+            UInt t = b.Add(f.Point(top), f.Normal(normal), tip, column + 0.04f, 0.03f);
             b.Triangle(a, c, t);
         }
     }
@@ -390,7 +452,9 @@ namespace
     void RoundTree(Builder& b, const Frame& f, Random& random, const Color4& leaves)
     {
         Color4 bark(104, 78, 56, 255);
+        b.Paint(Tile::Bark, 70.0f);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.52f), 0.055f, 7, bark, bark, false);
+        b.Paint(Tile::Leaves, 140.0f);
         int blobs = 3 + (int)(random.Next()*2.0f);
         for (int k = 0; k < blobs; k++)
         {
@@ -407,7 +471,9 @@ namespace
     void Pine(Builder& b, const Frame& f, Random& random, const Color4& needles)
     {
         Color4 bark(96, 72, 54, 255);
+        b.Paint(Tile::Bark, 60.0f);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.3f), 0.045f, 6, bark, bark, false);
+        b.Paint(Tile::Needles, 150.0f);
         float radii[3] = { 0.3f, 0.24f, 0.17f };
         float bases[3] = { 0.16f, 0.38f, 0.58f };
         float heights[3] = { 0.42f, 0.36f, 0.34f };
@@ -422,13 +488,16 @@ namespace
     void Poplar(Builder& b, const Frame& f, Random& random, const Color4& leaves)
     {
         Color4 bark(150, 138, 120, 255);
+        b.Paint(Tile::Bark, 60.0f);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.4f), 0.04f, 6, bark, bark, false);
+        b.Paint(Tile::Leaves, 90.0f);
         Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.66f), Vec3F(0.17f, 0.17f, 0.4f), 7, 10, Shade(leaves, 0.65f), Shade(leaves, 1.2f),
                   0.08f, random.Range(0.0f, 50.0f));
     }
 
     void Bush(Builder& b, const Frame& f, Random& random, const Color4& leaves)
     {
+        b.Paint(Tile::Leaves, 70.0f);
         int blobs = 2 + (int)(random.Next()*2.0f);
         for (int k = 0; k < blobs; k++)
         {
@@ -444,6 +513,7 @@ namespace
     void Rock(Builder& b, const Frame& f, Random& random)
     {
         Color4 stone = Mix(Color4(150, 144, 134, 255), Color4(170, 160, 142, 255), random.Next());
+        b.Paint(Tile::Rock, 130.0f);
         Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.12f), Vec3F(random.Range(0.5f, 0.7f), random.Range(0.4f, 0.55f), random.Range(0.3f, 0.45f)),
                   6, 10, Shade(stone, 0.6f), Shade(stone, 1.12f), 0.16f, random.Range(0.0f, 50.0f));
     }
@@ -451,6 +521,7 @@ namespace
     void Haystack(Builder& b, const Frame& f, Random& random)
     {
         Color4 straw(214, 178, 96, 255);
+        b.Paint(Tile::Straw, 100.0f);
         Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.18f), Vec3F(0.5f, 0.5f, 0.55f), 7, 12, Shade(straw, 0.68f), Shade(straw, 1.12f),
                   0.05f, random.Range(0.0f, 50.0f));
         Cone(b, f, Vec3F(0.0f, 0.0f, 0.62f), 0.16f, 0.2f, 8, Shade(straw, 0.95f), Shade(straw, 1.1f), random.Range(0.0f, 50.0f));
@@ -460,6 +531,8 @@ namespace
     {
         Color4 bark(112, 82, 58, 255);
         Color4 cut(206, 170, 120, 255);
+        b.Paint(Tile::Bark, 50.0f);
+        b.plainCaps = true;
         int rows[3] = { 4, 3, 2 };
         for (int row = 0; row < 3; row++)
         {
@@ -476,7 +549,9 @@ namespace
     {
         Color4 wood(146, 102, 64, 255);
         Color4 band(70, 64, 60, 255);
+        b.Paint(Tile::Planks, 45.0f, true);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.0f), Vec3F(0.0f, 0.0f, 0.6f), 0.24f, 10, wood, Shade(wood, 0.8f), true);
+        b.Paint(Tile::Metal, 40.0f);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.12f), Vec3F(0.0f, 0.0f, 0.17f), 0.25f, 10, band, band, false);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.43f), Vec3F(0.0f, 0.0f, 0.48f), 0.25f, 10, band, band, false);
     }
@@ -484,6 +559,7 @@ namespace
     void Crate(Builder& b, const Frame& f, float size)
     {
         Color4 planks(170, 128, 82, 255);
+        b.Paint(Tile::Planks, 60.0f);
         Box(b, f, Vec3F(0.0f, 0.0f, size*0.5f), Vec3F(size, size, size)*0.5f, Quat(), planks);
     }
 
@@ -491,6 +567,7 @@ namespace
     {
         Color4 wood(138, 98, 62, 255);
         Color4 dark(92, 66, 46, 255);
+        b.Paint(Tile::Planks, 70.0f);
         Box(b, f, Vec3F(0.0f, 0.0f, 0.42f), Vec3F(0.55f, 0.32f, 0.05f), Quat(), wood);
         Box(b, f, Vec3F(0.0f, 0.31f, 0.56f), Vec3F(0.55f, 0.025f, 0.12f), Quat(), wood);
         Box(b, f, Vec3F(0.0f, -0.31f, 0.56f), Vec3F(0.55f, 0.025f, 0.12f), Quat(), wood);
@@ -500,6 +577,7 @@ namespace
         for (int side = -1; side <= 1; side += 2)
             Cylinder(b, f, Vec3F(0.0f, 0.34f*(float)side, 0.3f), Vec3F(0.0f, 0.4f*(float)side, 0.3f), 0.3f, 12, dark, wood, true);
 
+        b.Paint(Tile::Straw, 80.0f);
         if (random.Next() < 0.6f)
             Ellipsoid(b, f, Vec3F(0.0f, 0.0f, 0.58f), Vec3F(0.5f, 0.28f, 0.22f), 5, 10, Color4(170, 140, 74, 255),
                       Color4(226, 196, 112, 255), 0.1f, random.Range(0.0f, 50.0f));
@@ -510,12 +588,16 @@ namespace
         Color4 stone(158, 152, 142, 255);
         Color4 wood(128, 92, 60, 255);
         Color4 roof(150, 76, 58, 255);
+        b.Paint(Tile::Masonry, 80.0f);
+        b.plainCaps = true;
         Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.05f), Vec3F(0.0f, 0.0f, 0.42f), 0.42f, 14, stone, Color4(44, 52, 58, 255), true);
+        b.Paint(Tile::Planks, 60.0f);
         Box(b, f, Vec3F(0.0f, 0.38f, 0.75f), Vec3F(0.04f, 0.04f, 0.5f), Quat(), wood);
         Box(b, f, Vec3F(0.0f, -0.38f, 0.75f), Vec3F(0.04f, 0.04f, 0.5f), Quat(), wood);
         Cylinder(b, f, Vec3F(0.0f, -0.36f, 0.95f), Vec3F(0.0f, 0.36f, 0.95f), 0.04f, 6, wood, wood, false);
         Quat left = Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), 0.6f);
         Quat right = Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -0.6f);
+        b.Paint(Tile::Roof, 70.0f);
         Box(b, f, Vec3F(-0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), left, roof);
         Box(b, f, Vec3F(0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), right, roof);
     }
@@ -524,6 +606,7 @@ namespace
     {
         Color4 wood(128, 92, 60, 255);
         Color4 board(176, 136, 88, 255);
+        b.Paint(Tile::Planks, 50.0f);
         Box(b, f, Vec3F(0.0f, 0.0f, 0.6f), Vec3F(0.04f, 0.04f, 0.62f), Quat(), wood);
         Box(b, f, Vec3F(0.22f, 0.0f, 1.0f), Vec3F(0.26f, 0.025f, 0.07f), Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), 0.2f), board);
         Box(b, f, Vec3F(-0.2f, 0.0f, 0.8f), Vec3F(0.24f, 0.025f, 0.065f), Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), -0.35f), board);
@@ -540,6 +623,7 @@ namespace
     void Fence(Builder& b, const Frame& f, float length)
     {
         Color4 wood(132, 98, 66, 255);
+        b.Paint(Tile::Planks, 70.0f);
         Box(b, f, Vec3F(0.0f, 0.0f, 0.42f), Vec3F(0.045f, 0.045f, 0.45f), Quat(), Shade(wood, 0.9f));
         Box(b, f, Vec3F(length, 0.0f, 0.42f), Vec3F(0.045f, 0.045f, 0.45f), Quat(), Shade(wood, 0.9f));
         Box(b, f, Vec3F(length*0.5f, 0.0f, 0.33f), Vec3F(length*0.5f + 0.04f, 0.025f, 0.035f), Quat(), wood);
@@ -556,11 +640,26 @@ namespace
         if (flip)
             normal = normal*-1.0f;
 
+        Vec3F e1 = (p1 - p0).Normalized();
+        Vec3F e2 = (p3 - p0) - e1*(p3 - p0).Dot(e1);
+        e2 = e2.SqrLength() > 1e-12f ? e2.Normalized() : normal.Cross(e1);
+        const Vec3F* points[4] = { &p0, &p1, &p2, &p3 };
+        float across[4], along[4];
+        float leastAcross = 1e9f, leastAlong = 1e9f;
+        for (int k = 0; k < 4; k++)
+        {
+            across[k] = (*points[k] - p0).Dot(e1)*f.scale/Math::Max(b.tileSize, 1.0f);
+            along[k] = (*points[k] - p0).Dot(e2)*f.scale/Math::Max(b.tileSize, 1.0f);
+            leastAcross = Math::Min(leastAcross, across[k]);
+            leastAlong = Math::Min(leastAlong, along[k]);
+        }
+
         UInt first = (UInt)b.vertices.size();
-        b.Add(f.Point(p0), f.Normal(normal), color);
-        b.Add(f.Point(p1), f.Normal(normal), color);
-        b.Add(f.Point(p2), f.Normal(normal), farColor);
-        b.Add(f.Point(p3), f.Normal(normal), farColor);
+        for (int k = 0; k < 4; k++)
+        {
+            b.Add(f.Point(*points[k]), f.Normal(normal), k < 2 ? color : farColor, across[k] - leastAcross,
+                  along[k] - leastAlong);
+        }
         if (flip)
         {
             b.Triangle(first, first + 2, first + 1);
@@ -596,6 +695,10 @@ namespace
         float  windowWidth = 0.9f; // None when zero
         bool   timbered = false;   // Dark posts and beams over the walls
         bool   chimney = true;
+        Tile   wallTile = Tile::Plaster;
+        float  wallSize = 4.5f;    // Meters one repeat of the tile covers
+        Tile   roofTile = Tile::Roof;
+        float  roofSize = 2.3f;
     };
 
     // A gable roof along X over the walls of the half sizes standing up to the height: two slopes reaching out over
@@ -610,6 +713,7 @@ namespace
         float endX = halfX + over*0.75f;
         Color4 gable = Shade(look.walls, 0.96f);
 
+        b.Paint(look.wallTile, look.wallSize*f.scale);
         for (int end = -1; end <= 1; end += 2)
         {
             float x = halfX*(float)end;
@@ -618,6 +722,7 @@ namespace
                  normal, gable, gable);
         }
 
+        b.Paint(look.roofTile, look.roofSize*f.scale);
         for (int side = -1; side <= 1; side += 2)
         {
             float s = (float)side;
@@ -643,9 +748,12 @@ namespace
     void House(Builder& b, const Frame& f, Random& random, float halfX, float halfY, float foot, const HouseLook& look)
     {
         float top = look.floorHeight*(float)look.floors;
+        b.Paint(look.wallTile, look.wallSize*f.scale);
         Box(b, f, Vec3F(0.0f, 0.0f, (top - foot)*0.5f), Vec3F(halfX, halfY, (top + foot)*0.5f), Quat(), look.walls);
+        b.Paint(Tile::Masonry, 1.6f*f.scale);
         Box(b, f, Vec3F(0.0f, 0.0f, (0.4f - foot)*0.5f), Vec3F(halfX + 0.07f, halfY + 0.07f, (0.4f + foot)*0.5f), Quat(), look.plinth);
 
+        b.Paint(Tile::Planks, 1.2f*f.scale);
         if (look.timbered)
         {
             for (int corner = 0; corner < 4; corner++)
@@ -667,9 +775,12 @@ namespace
         }
 
         float doorX = random.Range(-0.35f, 0.35f)*halfX;
+        b.Paint(Tile::Plain, 1.0f*f.scale);
         Box(b, f, Vec3F(doorX, halfY + 0.03f, look.doorHeight*0.5f + 0.02f), Vec3F(look.doorWidth*0.5f + 0.12f, 0.05f, look.doorHeight*0.5f + 0.08f),
             Quat(), look.trim);
+        b.Paint(Tile::Planks, 1.0f*f.scale, true);
         Box(b, f, Vec3F(doorX, halfY + 0.06f, look.doorHeight*0.5f), Vec3F(look.doorWidth*0.5f, 0.06f, look.doorHeight*0.5f), Quat(), look.door);
+        b.Paint(Tile::Plain, 1.0f*f.scale);
 
         if (look.windowWidth > 0.0f)
         {
@@ -700,6 +811,7 @@ namespace
         {
             float x = halfX*0.55f*(random.Next() < 0.5f ? -1.0f : 1.0f);
             float ridge = top + halfY*look.rise;
+            b.Paint(Tile::Masonry, 1.2f*f.scale);
             Box(b, f, Vec3F(x, -halfY*0.3f, (top + ridge + 0.7f)*0.5f), Vec3F(0.32f, 0.32f, (ridge + 0.7f - top)*0.5f), Quat(), look.stack);
             Box(b, f, Vec3F(x, -halfY*0.3f, ridge + 0.72f), Vec3F(0.4f, 0.4f, 0.08f), Quat(), Shade(look.stack, 0.85f));
         }
@@ -712,7 +824,9 @@ namespace
         Color4 cap(126, 88, 62, 255);
         Color4 wood(132, 96, 64, 255);
         Color4 cloth(238, 230, 212, 255);
+        b.Paint(Tile::Plaster, 4.0f*f.scale);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.8f), Vec3F(0.0f, 0.0f, 6.6f), 2.1f, 16, tower, tower, false);
+        b.Paint(Tile::Planks, 1.3f*f.scale);
         Cone(b, f, Vec3F(0.0f, 0.0f, 6.5f), 2.45f, 2.6f, 16, Shade(cap, 0.85f), Shade(cap, 1.1f), random.Range(0.0f, 50.0f));
         Box(b, f, Vec3F(0.0f, 2.02f, 1.0f), Vec3F(0.5f, 0.12f, 1.0f), Quat(), wood);
         Box(b, f, Vec3F(0.0f, 2.0f, 3.9f), Vec3F(0.32f, 0.14f, 0.42f), Quat(), Color4(70, 76, 84, 255));
@@ -726,7 +840,9 @@ namespace
             float angle = turn + (float)k*kPi*0.5f;
             Vec3F along(std::cos(angle), 0.0f, std::sin(angle));
             Vec3F side(-along.z, 0.0f, along.x);
+            b.Paint(Tile::Planks, 1.0f*f.scale);
             Sheet(b, f, hub + side*0.09f, hub + along*6.2f + side*0.09f, hub + along*6.2f - side*0.09f, hub - side*0.09f, facing, wood);
+            b.Paint(Tile::Cloth, 1.5f*f.scale);
             Sheet(b, f, hub + along*1.3f + side*0.15f + facing*0.04f, hub + along*6.0f + side*0.15f + facing*0.04f,
                   hub + along*6.0f + side*1.15f + facing*0.04f, hub + along*1.3f + side*1.15f + facing*0.04f, facing, cloth);
         }
@@ -736,6 +852,7 @@ namespace
     void Silo(Builder& b, const Frame& f, const Color4& color)
     {
         Color4 band = Shade(color, 0.78f);
+        b.Paint(Tile::Metal, 3.0f*f.scale);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, -0.8f), Vec3F(0.0f, 0.0f, 8.0f), 1.7f, 16, color, color, false);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, 2.6f), Vec3F(0.0f, 0.0f, 2.8f), 1.73f, 16, band, band, false);
         Cylinder(b, f, Vec3F(0.0f, 0.0f, 5.6f), Vec3F(0.0f, 0.0f, 5.8f), 1.73f, 16, band, band, false);
@@ -759,10 +876,14 @@ namespace
             cottage.roofThick = 0.38f;
             cottage.windowWidth = 0.7f;
             cottage.timbered = true;
+            cottage.roofTile = Tile::Straw;
+            cottage.roofSize = 2.0f;
             looks[0] = cottage;
             looks[0].floors = random.Next() < 0.5f ? 2 : 1;
             looks[1] = cottage;
             looks[1].roof = Color4(140, 96, 70, 255);
+            looks[1].roofTile = Tile::Roof;
+            looks[1].roofSize = 2.3f;
             looks[1].roofThick = 0.2f;
             looks[1].timbered = false;
             looks[1].walls = Color4(222, 208, 180, 255);
@@ -771,6 +892,10 @@ namespace
 
             HouseLook barn = cottage;
             barn.walls = Color4(150, 110, 74, 255);
+            barn.wallTile = Tile::Planks;
+            barn.wallSize = 2.0f;
+            barn.roofTile = Tile::Planks;
+            barn.roofSize = 2.2f;
             barn.roof = Color4(124, 88, 64, 255);
             barn.roofThick = 0.2f;
             barn.timbered = false;
@@ -792,6 +917,8 @@ namespace
             brick.door = Color4(64, 92, 76, 255);
             brick.glass = Color4(72, 86, 100, 255);
             brick.stack = Color4(158, 88, 70, 255);
+            brick.wallTile = Tile::Masonry;
+            brick.wallSize = 1.6f;
             brick.rise = 0.8f;
             brick.windowWidth = 0.95f;
             looks[0] = brick;
@@ -802,6 +929,8 @@ namespace
 
             HouseLook barn = brick;
             barn.walls = Color4(172, 74, 62, 255);
+            barn.wallTile = Tile::Planks;
+            barn.wallSize = 2.0f;
             barn.roof = Color4(104, 106, 114, 255);
             barn.chimney = false;
             barn.floorHeight = 3.6f;
@@ -814,6 +943,8 @@ namespace
 
             HouseLook shed = brick;
             shed.walls = Color4(156, 132, 102, 255);
+            shed.wallTile = Tile::Planks;
+            shed.wallSize = 2.0f;
             shed.roof = Color4(146, 146, 148, 255);
             shed.chimney = false;
             shed.rise = 0.5f;
@@ -832,6 +963,7 @@ namespace
             home.stack = Color4(200, 196, 190, 255);
             home.rise = 0.6f;
             home.windowWidth = 1.5f;
+            home.wallSize = 6.0f;
             looks[0] = home;
             looks[0].floors = 2;
             looks[1] = home;
@@ -841,6 +973,10 @@ namespace
 
             HouseLook barn = home;
             barn.walls = Color4(178, 188, 196, 255);
+            barn.wallTile = Tile::Metal;
+            barn.wallSize = 5.0f;
+            barn.roofTile = Tile::Metal;
+            barn.roofSize = 5.0f;
             barn.roof = Color4(148, 158, 168, 255);
             barn.trim = Color4(156, 166, 176, 255);
             barn.door = Color4(150, 160, 170, 255);
@@ -857,6 +993,11 @@ namespace
             looks[3].chimney = false;
         }
     }
+}
+
+bool SceneryModel::operator==(const SceneryModel& other) const
+{
+    return model == other.model && role == other.role;
 }
 
 Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& normals, const Vector<UInt>& indices, float crease)
@@ -971,7 +1112,8 @@ void Scenery::Rebuild()
 
     o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", houses " + String(mHouses) + " at " + String((int)mHamlet.x) + "," +
                    String((int)mHamlet.y) + ", meshes " + String(mMeshes.Count()) + " (casting " +
-                   String(mCasters) + "), vertices " + String((int)vertices) + ", triangles " + String((int)triangles));
+                   String(mCasters) + "), vertices " + String((int)vertices) + ", triangles " + String((int)triangles) +
+                   ", of the models " + mModelVertices);
 }
 
 // Rings around the ground of the level, each a rectangle a little bigger than the last that rounds into a circle far
@@ -1188,8 +1330,104 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
     Color4 leavesAlt = look.foliageAlt;
     Color4 needles = Mix(Color4(66, 118, 78, 255), look.foliage, 0.15f);
 
+    // The imported models by their roles; a role without them keeps the props made here
+    auto pickModel = [&](const char* role) -> const SceneryModel*
+    {
+        float total = 0.0f;
+        for (auto& item : models)
+        {
+            if (item.role == role && item.model)
+                total += Math::Max(item.weight, 0.01f);
+        }
+
+        if (total <= 0.0f)
+            return nullptr;
+
+        float roll = random.Next()*total;
+        const SceneryModel* last = nullptr;
+        for (auto& item : models)
+        {
+            if (item.role != role || !item.model)
+                continue;
+
+            last = &item;
+            roll -= Math::Max(item.weight, 0.01f);
+            if (roll <= 0.0f)
+                return &item;
+        }
+
+        return last;
+    };
+
+    std::map<std::string, int> roleVertices;
+    auto countModel = [&](const char* role, const Mesh3DAsset* asset) { roleVertices[role] += asset->vertices.Count(); };
+
+    // Stands the model of the role on the ground: of its height, turned any way, a little thicker or thinner; the
+    // lighter one far from the field
+    auto placeModel = [&](Builder& b, const char* role, float x, float y, float sink, float sizeScale, float yaw = -1.0f)
+    {
+        const SceneryModel* item = pickModel(role);
+        if (!item)
+            return false;
+
+        float size = Math::Lerp(item->sizeMin, item->sizeMax, random.Next())*sizeScale;
+        float wide = size*random.Range(0.9f, 1.1f);
+        float distance = zone.Distance(x, y);
+        const Mesh3DAsset* asset = distance > lodFar && item->lod2 ? item->lod2.Get() :
+            distance > lodNear && item->lod1 ? item->lod1.Get() : item->model.Get();
+        countModel(role, asset);
+        b.Model(*asset, groundAt(x, y, sink*size), yaw < 0.0f ? random.Range(0.0f, 2.0f*kPi) : yaw,
+                Vec3F(wide, wide*random.Range(0.92f, 1.08f), size), random.Range(0.9f, 1.08f));
+        return true;
+    };
+
+    // A model of the role placed at the point as it is given: turned, of the scale of the world along each axis
+    auto placeScaled = [&](Builder& b, const char* role, const Vec3F& at, float yaw, float height, float length)
+    {
+        const SceneryModel* item = pickModel(role);
+        if (!item)
+            return false;
+
+        float size = height > 0.0f ? height : Math::Lerp(item->sizeMin, item->sizeMax, random.Next());
+        countModel(role, item->model.Get());
+        b.Model(*item->model.Get(), at, yaw, Vec3F(length > 0.0f ? length : size, size, size), random.Range(0.92f, 1.06f));
+        return true;
+    };
+
+    // A span of the imported fence along the yaw, its middle at the point; the model is 2.43 times as long as high
+    auto fence = [&](const Vec3F& middle, float yaw, float length)
+    {
+        const SceneryModel* item = pickModel("fence");
+        if (!item)
+            return false;
+
+        float height = Math::Lerp(item->sizeMin, item->sizeMax, random.Next());
+        countModel("fence", item->model.Get());
+        props.Model(*item->model.Get(), middle, yaw, Vec3F(length/2.43f, height, height), random.Range(0.92f, 1.06f));
+        return true;
+    };
+
+    auto bush = [&](Builder& b, float x, float y, float size, const Color4& tone)
+    {
+        if (!placeModel(b, "bush", x, y, 0.04f, size/110.0f))
+            Bush(b, Frame(groundAt(x, y, 8.0f), random.Range(0.0f, 2.0f*kPi), size), random, tone);
+    };
+
+    auto rock = [&](Builder& b, float x, float y, float size)
+    {
+        if (!placeModel(b, "rock", x, y, 0.12f, size/120.0f))
+            Rock(b, Frame(groundAt(x, y, 20.0f), random.Range(0.0f, 2.0f*kPi), size), random);
+    };
+
     auto tree = [&](Builder& b, float x, float y, float sizeScale)
     {
+        if (placeModel(b, random.Next() < 0.5f ? "tree" : "pine", x, y, 0.01f, sizeScale))
+        {
+            b.Close(false);
+            mProps++;
+            return;
+        }
+
         float roll = random.Next();
         float size = random.Range(380.0f, 560.0f)*sizeScale;
         Frame frame(groundAt(x, y, 6.0f), random.Range(0.0f, 2.0f*kPi), size);
@@ -1256,8 +1494,12 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 }
 
                 Builder& b = nearField(p.x, p.y) ? casters : props;
-                House(b, Frame(Vec3F(p.x, p.y, high - 3.0f), yaw, meter), random, plan.halfX, plan.halfY, (high - low)/meter + 0.4f,
-                      looks[plan.look]);
+                const char* roles[4] = { "house", "cottage", "barn", "shed" };
+                if (era > 1 || !placeScaled(b, roles[plan.look], Vec3F(p.x, p.y, low - 8.0f), yaw, 0.0f, 0.0f))
+                {
+                    House(b, Frame(Vec3F(p.x, p.y, high - 3.0f), yaw, meter), random, plan.halfX, plan.halfY,
+                          (high - low)/meter + 0.4f, looks[plan.look]);
+                }
 
                 // A tree in the garden behind it, a wood pile or barrels by its side
                 Vec2F behind = p - toMiddle*(radius + 160.0f);
@@ -1269,7 +1511,7 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 {
                     if (era == 0 || random.Next() < 0.5f)
                         WoodPile(b, Frame(groundAt(aside.x, aside.y, 4.0f), yaw, 110.0f));
-                    else
+                    else if (!placeModel(b, "barrel", aside.x, aside.y, 0.0f, 1.0f, yaw))
                         Barrel(b, Frame(groundAt(aside.x, aside.y, 2.0f), yaw, 110.0f));
                 }
 
@@ -1284,6 +1526,14 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 }
                 break;
             }
+        }
+
+        // A market stall in the middle of the hamlet
+        if (isFree(hamlet.x, hamlet.y, 140.0f, 0.3f, false))
+        {
+            Builder& b = nearField(hamlet.x, hamlet.y) ? casters : props;
+            if (placeModel(b, "stall", hamlet.x, hamlet.y, 0.02f, 1.0f, turn))
+                taken.push_back(Vec3F(hamlet.x, hamlet.y, 140.0f));
         }
 
         // The mill of the middle ages stands on its own a little way off, later a silo stands by the barn
@@ -1304,7 +1554,10 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 float yaw = std::atan2(-toZone.x, toZone.y);
                 Builder& b = nearField(spot.x, spot.y) ? casters : props;
                 if (era == 0)
-                    Windmill(b, Frame(groundAt(spot.x, spot.y, 3.0f), yaw, meter), random);
+                {
+                    if (!placeScaled(b, "mill", groundAt(spot.x, spot.y, 8.0f), yaw, 0.0f, 0.0f))
+                        Windmill(b, Frame(groundAt(spot.x, spot.y, 3.0f), yaw, meter), random);
+                }
                 else
                     Silo(b, Frame(groundAt(spot.x, spot.y, 3.0f), yaw, meter), era == 1 ? Color4(198, 186, 166, 255) : Color4(206, 212, 218, 255));
 
@@ -1361,8 +1614,7 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
             if (!isFree(x, y, 60.0f, 0.75f, false))
                 continue;
 
-            Bush(props, Frame(groundAt(x, y, 8.0f), random.Range(0.0f, 2.0f*kPi), random.Range(90.0f, 150.0f)), random,
-                 random.Next() < 0.5f ? leaves : leavesAlt);
+            bush(props, x, y, random.Range(90.0f, 150.0f), random.Next() < 0.5f ? leaves : leavesAlt);
             props.Close(false);
             mProps++;
         }
@@ -1381,11 +1633,11 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
 
             tree(casters, x, y, random.Range(0.9f, 1.15f));
             float angle = random.Range(0.0f, 2.0f*kPi);
-            Vec3F foot = groundAt(x + std::cos(angle)*160.0f, y + std::sin(angle)*160.0f, 10.0f);
+            float footX = x + std::cos(angle)*160.0f, footY = y + std::sin(angle)*160.0f;
             if (random.Next() < 0.5f)
-                Bush(casters, Frame(foot, angle, random.Range(80.0f, 120.0f)), random, leavesAlt);
+                bush(casters, footX, footY, random.Range(80.0f, 120.0f), leavesAlt);
             else
-                Rock(casters, Frame(foot, angle, random.Range(70.0f, 120.0f)), random);
+                rock(casters, footX, footY, random.Range(70.0f, 120.0f));
 
             casters.Close(false);
             break;
@@ -1393,7 +1645,7 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
     }
 
     // Boulders and bushes scattered over the slopes and the edges of the field
-    int scattered = (int)(26.0f*share + 0.5f);
+    int scattered = (int)(34.0f*share + 0.5f);
     for (int k = 0; k < scattered; k++)
     {
         for (int attempt = 0; attempt < 12; attempt++)
@@ -1404,11 +1656,10 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 continue;
 
             Builder& b = nearField(x, y) ? casters : props;
-            if (random.Next() < 0.55f)
-                Rock(b, Frame(groundAt(x, y, 20.0f), random.Range(0.0f, 2.0f*kPi), random.Range(70.0f, 200.0f)), random);
+            if (random.Next() < 0.65f)
+                rock(b, x, y, random.Range(70.0f, 200.0f));
             else
-                Bush(b, Frame(groundAt(x, y, 8.0f), random.Range(0.0f, 2.0f*kPi), random.Range(80.0f, 150.0f)), random,
-                     random.Next() < 0.5f ? leaves : leavesAlt);
+                bush(b, x, y, random.Range(80.0f, 150.0f), random.Next() < 0.5f ? leaves : leavesAlt);
 
             b.Close(false);
             mProps++;
@@ -1449,14 +1700,36 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 Haystack(casters, Frame(groundAt(p.x, p.y, 12.0f), random.Range(0.0f, 2.0f*kPi), random.Range(170.0f, 230.0f)), random);
         }
 
-        Cart(casters, Frame(placeAt(250.0f, 120.0f, 2.0f), yaw + random.Range(-0.8f, 0.8f), 150.0f), random);
+        Vec2F cartAt = at(250.0f, 120.0f);
+        if (!placeModel(casters, "cart", cartAt.x, cartAt.y, 0.0f, 1.0f, yaw + random.Range(-0.8f, 0.8f)))
+            Cart(casters, Frame(placeAt(250.0f, 120.0f, 2.0f), yaw + random.Range(-0.8f, 0.8f), 150.0f), random);
         WoodPile(casters, Frame(placeAt(-120.0f, 380.0f, 4.0f), yaw + kPi*0.5f, 120.0f));
-        Well(casters, Frame(placeAt(380.0f, -260.0f, 4.0f), yaw, 130.0f));
+        if (!placeScaled(casters, "well", placeAt(380.0f, -260.0f, 6.0f), yaw, 0.0f, 0.0f))
+            Well(casters, Frame(placeAt(380.0f, -260.0f, 4.0f), yaw, 130.0f));
         for (int k = 0; k < 3; k++)
-            Barrel(casters, Frame(placeAt(40.0f + (float)k*38.0f, 470.0f + (float)(k % 2)*40.0f, 2.0f), random.Range(0.0f, 6.0f), 110.0f));
+        {
+            Vec2F p = at(40.0f + (float)k*48.0f, 470.0f + (float)(k % 2)*50.0f);
+            if (!placeModel(casters, "barrel", p.x, p.y, 0.0f, 1.0f))
+                Barrel(casters, Frame(placeAt(40.0f + (float)k*38.0f, 470.0f + (float)(k % 2)*40.0f, 2.0f), random.Range(0.0f, 6.0f), 110.0f));
+        }
 
-        Crate(casters, Frame(placeAt(-40.0f, 520.0f, 2.0f), yaw + 0.3f, 100.0f), 0.55f);
-        Crate(casters, Frame(placeAt(-40.0f, 520.0f, -52.0f), yaw + 0.8f, 100.0f), 0.42f);
+        Vec2F crateAt = at(-40.0f, 520.0f);
+        if (!placeModel(casters, "crate", crateAt.x, crateAt.y, 0.0f, 1.0f, yaw + 0.3f))
+        {
+            Crate(casters, Frame(placeAt(-40.0f, 520.0f, 2.0f), yaw + 0.3f, 100.0f), 0.55f);
+            Crate(casters, Frame(placeAt(-40.0f, 520.0f, -52.0f), yaw + 0.8f, 100.0f), 0.42f);
+        }
+
+        // The rest of the yard: crates of the harvest, a bucket, sacks, a bench, a scarecrow of a dummy
+        const char* yard[] = { "farmcrate", "farmcrate", "bucket", "bag", "bag", "bench", "dummy" };
+        Vec2F spots[] = { Vec2F(-130.0f, 500.0f), Vec2F(-150.0f, 420.0f), Vec2F(330.0f, -200.0f), Vec2F(110.0f, 560.0f),
+                          Vec2F(150.0f, 540.0f), Vec2F(250.0f, 330.0f), Vec2F(-420.0f, 0.0f) };
+        for (int k = 0; k < 7; k++)
+        {
+            Vec2F p = at(spots[k].x, spots[k].y);
+            if (isFree(p.x, p.y, 0.0f, 0.4f, false))
+                placeModel(casters, yard[k], p.x, p.y, 0.0f, 1.0f, yaw + random.Range(-0.6f, 0.6f));
+        }
         casters.Close(false);
         mProps += 9;
 
@@ -1480,15 +1753,30 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 if (!isFree(p.x, p.y, -100.0f, 0.4f, false))
                     continue;
 
-                Fence(props, Frame(groundAt(p.x, p.y, 4.0f), direction, 100.0f), step.Length()/100.0f);
+                if (!fence(groundAt(p.x + step.x*0.5f, p.y + step.y*0.5f, 4.0f), direction, step.Length()))
+                    Fence(props, Frame(groundAt(p.x, p.y, 4.0f), direction, 100.0f), step.Length()/100.0f);
             }
         }
 
-        // A crop field: rows of wheat or of greens on dark soil
-        bool wheat = random.Next() < 0.6f;
+        // A crop field: rows of the imported wheat; made rows of wheat or of greens on dark soil without it
+        bool planted = pickModel("wheat") != nullptr;
+        bool wheat = planted || random.Next() < 0.6f;
+        for (int row = 0; row < 12 && planted; row++)
+        {
+            float c = -480.0f + (float)row*85.0f;
+            for (float a = 500.0f; a <= 1350.0f; a += 48.0f)
+            {
+                Vec2F p = at(a + random.Range(-10.0f, 10.0f), c + random.Range(-10.0f, 10.0f));
+                if (isFree(p.x, p.y, -150.0f, 0.2f, false))
+                    placeModel(props, "wheat", p.x, p.y, 0.02f, 1.0f);
+            }
+
+            props.Close(false);
+        }
+
         Color4 crop = wheat ? Color4(214, 182, 92, 255) : Color4(92, 140, 70, 255);
         Color4 soil(104, 82, 62, 255);
-        for (int row = 0; row < 12; row++)
+        for (int row = 0; row < 12 && !planted; row++)
         {
             float c = -480.0f + (float)row*85.0f;
             Vec2F a = at(500.0f, c);
@@ -1504,7 +1792,9 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 Vec3F from = groundAt(p0.x, p0.y, -14.0f);
                 Vec3F to = groundAt(p1.x, p1.y, -14.0f);
                 Frame frame(Vec3F(), 0.0f, 1.0f);
+                props.Paint(Tile::Soil, 120.0f);
                 Cylinder(props, frame, from - Vec3F(0.0f, 0.0f, 4.0f), to - Vec3F(0.0f, 0.0f, 4.0f), 34.0f, 6, soil, soil, false);
+                props.Paint(Tile::Crops, 90.0f);
                 Cylinder(props, frame, from + Vec3F(0.0f, 0.0f, wheat ? 14.0f : 6.0f), to + Vec3F(0.0f, 0.0f, wheat ? 14.0f : 6.0f),
                          wheat ? 22.0f : 26.0f, 6, Shade(crop, 0.85f + 0.1f*(float)(row % 2)), crop, false);
             }
@@ -1531,7 +1821,9 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 if ((int)(t/175.0f + (float)side) % 9 == 0 || !isFree(p.x, p.y, -roadWidth, 0.3f, false))
                     continue;
 
-                Fence(props, Frame(groundAt(p.x, p.y, 4.0f), yaw, 100.0f), 1.75f);
+                Vec2F middle = p + direction*87.5f;
+                if (!fence(groundAt(middle.x, middle.y, 4.0f), yaw, 175.0f))
+                    Fence(props, Frame(groundAt(p.x, p.y, 4.0f), yaw, 100.0f), 1.75f);
             }
 
             props.Close(false);
@@ -1547,8 +1839,33 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         }
     }
 
-    // Tufts of grass and flowers over the field and around it: thick near the battery, thinner far away
-    int tufts = quality == 0 ? 0 : (int)((quality == 1 ? 450.0f : 900.0f)*share);
+    // Grass, flowers and plants over the field and around it, pebbles here and there: thick near the battery, thinner
+    // far away. Without the imported models, tufts of grass and flowers made here
+    // ... in clumps of a few, as grass grows
+    bool planted = pickModel("grass") != nullptr;
+    int clumps = quality == 0 ? 0 : (int)((quality == 1 ? 130.0f : 220.0f)*share);
+    for (int k = 0; k < clumps && planted; k++)
+    {
+        float near = random.Next();
+        float cx = random.Range(zone.x0 - 1800.0f, zone.x1 + 1800.0f);
+        float cy = Math::Lerp(front - fieldBack - 800.0f, back + 1500.0f, near*near*near);
+        float roll = random.Next();
+        const char* role = roll < 0.66f ? "grass" : roll < 0.8f ? "flowers" : roll < 0.93f ? "plant" : "pebble";
+        int count = 1 + (int)(random.Next()*(role[0] == 'g' ? 3.0f : 1.6f));
+        for (int i = 0; i < count; i++)
+        {
+            float angle = random.Next()*kPi*2.0f;
+            float out = i == 0 ? 0.0f : random.Range(35.0f, 95.0f);
+            float x = cx + std::cos(angle)*out, y = cy + std::sin(angle)*out;
+            if (!isFree(x, y, 30.0f, 0.8f, true))
+                continue;
+
+            placeModel(small, role, x, y, 0.02f, 1.0f);
+            small.Close(false);
+        }
+    }
+
+    int tufts = planted || quality == 0 ? 0 : (int)((quality == 1 ? 450.0f : 900.0f)*share);
     Color4 grassBase = Mix(Color4(70, 112, 50, 255), look.foliage, 0.2f);
     Color4 grassTip = Mix(Color4(150, 176, 84, 255), look.foliageAlt, 0.25f);
     Color4 petalsColors[4] = { Color4(250, 248, 236, 255), Color4(250, 214, 96, 255), Color4(236, 140, 170, 255), Color4(150, 170, 240, 255) };
@@ -1561,7 +1878,9 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
             continue;
 
         Frame frame(groundAt(x, y, 2.0f), random.Range(0.0f, 2.0f*kPi), random.Range(55.0f, 95.0f));
+        small.Paint(Tile::Grass, 1.0f);
         Tuft(small, frame, random, grassBase, grassTip, 7);
+        small.Paint(Tile::Plain, 1.0f);
         if (random.Next() < 0.4f)
             Flowers(small, frame, random, petalsColors[(int)(random.Next()*3.99f)], grassBase);
 
@@ -1571,6 +1890,10 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
     casters.Close(true);
     props.Close(true);
     small.Close(true);
+
+    mModelVertices = "";
+    for (auto& item : roleVertices)
+        mModelVertices += String(item.first.c_str()) + " " + String(item.second) + " ";
 
     for (auto* builder : { &casters, &props, &small })
     {
@@ -1612,13 +1935,22 @@ void Scenery::OnDraw()
         mHorizon->Draw();
     }
 
+    // The props are painted by their own material, into the shadow map by the one that cuts their leaves out
+    const Ref<Material>& material = shadows ? SceneLighting::GetPropsShadowMaterial() : SceneLighting::GetPropsMaterial();
     for (int i = 0; i < mMeshes.Count(); i++)
     {
         if ((!shadows || i < mCasters) && SceneLighting::IsVisible(mMeshBounds[i]))
+        {
+            if (mMeshes[i]->GetMaterial() != material)
+                mMeshes[i]->SetMaterial(material);
+
             mMeshes[i]->Draw();
+        }
     }
 }
 // --- META ---
+
+DECLARE_CLASS(SceneryModel, SceneryModel);
 
 DECLARE_CLASS(Scenery, Scenery);
 // --- END META ---

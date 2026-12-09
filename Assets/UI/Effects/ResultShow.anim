@@ -62,7 +62,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/ribbon/transform/scaleX",
+                        "path": "childWidget/window/childWidget/ribbon/transform/scaleX",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -99,7 +99,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/ribbon/transform/scaleY",
+                        "path": "childWidget/window/childWidget/ribbon/transform/scaleY",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -136,7 +136,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/ribbon/transparency",
+                        "path": "childWidget/window/childWidget/ribbon/transparency",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -167,7 +167,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/panel/transform/scaleX",
+                        "path": "childWidget/window/childWidget/panel/transform/scaleX",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -204,7 +204,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/panel/transform/scaleY",
+                        "path": "childWidget/window/childWidget/panel/transform/scaleY",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -241,7 +241,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/panel/transparency",
+                        "path": "childWidget/window/childWidget/panel/transparency",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -272,7 +272,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/buttons/transform/scaleX",
+                        "path": "childWidget/window/childWidget/buttons/transform/scaleX",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -309,7 +309,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/buttons/transform/scaleY",
+                        "path": "childWidget/window/childWidget/buttons/transform/scaleY",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -346,7 +346,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/buttons/transparency",
+                        "path": "childWidget/window/childWidget/buttons/transparency",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -377,7 +377,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/offers/transform/scaleX",
+                        "path": "childWidget/window/childWidget/offers/transform/scaleX",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -414,7 +414,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/offers/transform/scaleY",
+                        "path": "childWidget/window/childWidget/offers/transform/scaleY",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {
@@ -451,7 +451,7 @@
                 {
                     "Type": "o2::AnimationTrack<float>",
                     "Value": {
-                        "path": "childWidget/offers/transparency",
+                        "path": "childWidget/window/childWidget/offers/transparency",
                         "curve": {
                             "Type": "o2::Curve",
                             "Value": {

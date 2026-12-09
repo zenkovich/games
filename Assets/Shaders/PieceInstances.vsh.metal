@@ -16,7 +16,7 @@ vertex SurfaceVaryings vertexShader(uint vertexID [[vertex_id]],
     O2VertexIn input = vertices[vertexID];
     float3 encodedNormal = float3(input.normal);
     float encoded = length(encodedNormal);
-    int piece = int(encoded + 0.5) - 1;
+    int piece = max(int(encoded + 0.5) - 1, 0);
     float4 x = u_data[piece*4];
     float4 y = u_data[piece*4 + 1];
     float4 z = u_data[piece*4 + 2];
@@ -29,7 +29,8 @@ vertex SurfaceVaryings vertexShader(uint vertexID [[vertex_id]],
 
     SurfaceVaryings output;
     output.position = uniforms.mvpMatrix*float4(world, 1.0);
-    output.color = float4(min(color.rgb*look.x, float3(1.0)), look.y);
+    float3 shaded = mix(min(color.rgb*look.x, float3(1.0)), float3(1.0, 0.36, 0.22), look.z*0.7);
+    output.color = float4(mix(shaded, float3(1.0, 0.9, 0.5), look.w*0.65), look.y);
     output.texCoords = input.texCoord0;
     output.normal = float3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal));
     output.world = world;

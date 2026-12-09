@@ -18,7 +18,8 @@ StableShadowPass::StableShadowPass()
 StableShadowPass::StableShadowPass(const StableShadowPass& other):
     ShadowMapPass(other), sizeStep(other.sizeStep), casterReach(other.casterReach),
     redrawEveryFrame(other.redrawEveryFrame), dirtyInterval(other.dirtyInterval), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
-    fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader)
+    fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
+    propsVertexShader(other.propsVertexShader), propsFragmentShader(other.propsFragmentShader)
 {
     mLightViewProj.Resize(16);
 }
@@ -158,6 +159,18 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
         mPieceAxisParam->SetValue({ mDirection.x, mDirection.y, mDirection.z, mDepthNear });
         mPieceScaleParam->SetValue(mDepthScale);
         mPieceMaterial->InvalidateHash();
+    }
+
+    EnsurePropsMaterial();
+    if (mPropsMaterial)
+    {
+        RectF rect;
+        TextureRef atlas = SceneLighting::GetPropsAtlas(rect);
+        mPropsAxisParam->SetValue({ mDirection.x, mDirection.y, mDirection.z, mDepthNear });
+        mPropsScaleParam->SetValue(mDepthScale);
+        mPropsAtlasParam->SetValue({ rect.left, rect.top, rect.right, rect.bottom });
+        mPropsMaterial->SetSamplerTextureOverride("u_propsTex", atlas);
+        mPropsMaterial->InvalidateHash();
     }
 
     RenderPassContext casters = context;
@@ -305,6 +318,44 @@ void StableShadowPass::EnsurePieceMaterial()
     mPieceMaterial = material;
     SceneLighting::SetPieceShadowMaterial(material);
     mPieceFailed = false;
+}
+
+// The props into the map with the leaves cut out of their cards: made once the lighting pass has given the atlas
+void StableShadowPass::EnsurePropsMaterial()
+{
+    RectF rect;
+    if (mPropsMaterial || mPropsFailed || !SceneLighting::GetPropsAtlas(rect))
+        return;
+
+    mPropsFailed = true;
+    auto vertex = SceneLighting::CompileShader(propsVertexShader, Shader::Type::Vertex);
+    auto fragment = vertex ? SceneLighting::CompileShader(propsFragmentShader, Shader::Type::Fragment) : nullptr;
+    if (!fragment)
+        return;
+
+    auto material = mmake<Material>();
+    material->SetVertexShader(vertex);
+    material->SetFragmentShader(fragment);
+    material->SetColorAttachmentFormats({ TextureFormat::R16G16B16A16F });
+
+    TextureSampler atlas;
+    atlas.samplerUniformName = "u_propsTex";
+    material->AddTextureSampler(atlas);
+    mPropsAtlasParam = mmake<ShaderParamFloatVector>("u_props", Vector<float>({ 0.0f, 0.0f, 1.0f, 1.0f }));
+    mPropsAxisParam = mmake<ShaderParamFloatVector>("u_shadowAxis", Vector<float>({ 0.0f, 0.0f, -1.0f, 0.0f }));
+    mPropsScaleParam = mmake<ShaderParamFloat>("u_shadowScale", 1.0f);
+    material->AddParam(mPropsAtlasParam);
+    material->AddParam(mPropsAxisParam);
+    material->AddParam(mPropsScaleParam);
+    if (!material->Build())
+    {
+        o2Debug.LogError("StableShadowPass: the depth shaders of the props are not linked, their leaves cast square shadows");
+        return;
+    }
+
+    mPropsMaterial = material;
+    SceneLighting::SetPropsShadowMaterial(material);
+    mPropsFailed = false;
 }
 // --- META ---
 

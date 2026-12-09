@@ -571,10 +571,76 @@ TEST(CastleSite, LandformsCarryTheSite)
         }
 
         EXPECT_NEAR(castle.GetStageBase(2), main*50.0f, 1.0f);
-        float field = castle.GetGroundHeight(0.0f, castle.GetStageFront(0) - 1900.0f);
-        EXPECT_LT(field, 60.0f) << "the battery's field before the site";
+        if (t != "hilltop")
+        {
+            float field = castle.GetGroundHeight(0.0f, castle.GetStageFront(0) - 1900.0f);
+            EXPECT_LT(field, 60.0f) << "the battery's field before the site";
+        }
+
+        // From the battery's stands before the site the foot of the first stage is in sight: no edge of the raised
+        // ground between - a hill comes up to the battery in a long slope that never bulges over the line
+        float x = castle.GetStageCenterX(0), front = castle.GetStageFront(0);
+        float target = castle.GetStageBase(0) + castle.GetStageHeight(0)*0.25f;
+        for (float back : { 1400.0f, 1900.0f, 2400.0f })
+        {
+            float y = front - back, z = castle.GetGroundHeight(x, y) + 100.0f;
+            for (int k = 1; k < 12; k++)
+            {
+                float share = (float)k/12.0f;
+                EXPECT_LT(castle.GetGroundHeight(x, y + back*share), z + (target - z)*share + 20.0f) << "from " << back << " at " << share;
+            }
+        }
         if (t == "pass")
             EXPECT_GT(castle.GetGroundHeight(castle.GetStageCenterX(0) + castle.GetStageWidth(0)*0.5f + 1400.0f,
                                              castle.GetStageFront(0) + 100.0f), 700.0f) << "no slope beside the line";
     }
+}
+
+// The walls framing the site stand a blast that breaks a piece of a stage's wall; a long battering breaks theirs
+TEST(CastleSite, FramingWallsGiveWayOnlyToABattering)
+{
+    String plan = "stage=0,layout=wall,role=outer,width=12,wall=stone";
+    for (int i = 0; i < 5; i++)
+        plan += "|stage=0,layout=wall,role=enclosure,wall=stone,height=0.55";
+
+    CastleFixture fixture(plan);
+    Castle& castle = *fixture.castle;
+    int hard = -1;
+    std::vector<int> plain;
+    for (int i = 0; i < castle.GetPiecesCount(); i++)
+    {
+        if (castle.IsPieceHard(i))
+            hard = hard < 0 ? i : hard;
+        else if (castle.IsPieceAlive(i) && castle.GetPieceStage(i) == 0)
+            plain.push_back(i);
+    }
+
+    ASSERT_GE(hard, 0);
+    ASSERT_GE(plain.size(), 6u);
+
+    // The smallest blast that breaks a piece of the stage's own wall, halving the range on fresh pieces
+    float low = 0.0f, high = 400.0f;
+    size_t next = 0;
+    for (int step = 0; step < 6 && next < plain.size(); step++, next += plain.size()/7 + 1)
+    {
+        float tryDamage = (low + high)*0.5f;
+        Vec3F at = castle.GetPiecePosition(plain[next]);
+        castle.ExplodeAt(at.x, at.y, at.z, 1.0f, tryDamage, 0.0f);
+        (castle.IsPieceAlive(plain[next]) ? low : high) = tryDamage;
+    }
+
+    float damage = high;
+
+    Vec3F at = castle.GetPiecePosition(hard);
+    castle.ExplodeAt(at.x, at.y, at.z, 1.0f, damage, 0.0f);
+    fixture.Step(5);
+    EXPECT_TRUE(castle.IsPieceHard(hard)) << "one blast of " << damage;
+    EXPECT_EQ(castle.TakeHardHits(), 0) << "only shots tell the player";
+
+    int blasts = 1;
+    for (; blasts < 40 && castle.IsPieceHard(hard); blasts++)
+        castle.ExplodeAt(at.x, at.y, at.z, 1.0f, damage, 0.0f);
+
+    EXPECT_FALSE(castle.IsPieceAlive(hard)) << "a battering breaks it";
+    EXPECT_GE(blasts, 2) << "blasts of " << damage;
 }

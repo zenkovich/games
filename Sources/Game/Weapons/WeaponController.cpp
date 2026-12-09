@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include "Debug/PerfMeter.h"
 #include "WeaponController.h"
+#include "Effects/SoundBank.h"
 
 #include "Camera/CameraMath.h"
 #include "Camera/SlowMotion.h"
@@ -28,6 +29,7 @@ void WeaponController::OnStart()
 void WeaponController::OnUpdate(float dt)
 {
     PerfMeter::Scope perfScope("weapons");
+    SoundBank::SetListener(mMuzzle);
     // Not in OnStart: showing and hiding actors while the scene starts its entities is not safe
     if (!mShown)
     {
@@ -205,6 +207,12 @@ void WeaponController::SetWeaponUpgrade(int index, int level)
 {
     if (auto weapon = GetWeapon(index))
         weapon->upgrade = Math::Clamp(level, 0, 4);
+}
+
+void WeaponController::SetWeaponAimError(int index, float error)
+{
+    if (auto weapon = GetWeapon(index))
+        weapon->aimError = Math::Max(error, 0.0f);
 }
 
 int WeaponController::GetAmmo(int index)
@@ -392,6 +400,29 @@ int WeaponController::GetCorrodingPieces() const
 bool WeaponController::IsBursting() const
 {
     return mBursting;
+}
+
+bool WeaponController::CanFire()
+{
+    return mReload <= 0.0f && !IsFireBlocked();
+}
+
+bool WeaponController::IsFireBlocked()
+{
+    auto weapon = GetWeapon(mSelected);
+    if (!inputEnabled || !weapon || GetControlled())
+        return true;
+
+    return !mEndless && weapon->GetAmmoLeft() <= 0;
+}
+
+float WeaponController::GetReloadShare()
+{
+    auto weapon = GetWeapon(mSelected);
+    if (!weapon || mReload <= 0.0f)
+        return 0.0f;
+
+    return Math::Clamp01(mReload/Math::Max(weapon->reloadTime, 0.01f));
 }
 
 // The last shot fired that obeys the finger now
@@ -593,7 +624,9 @@ void WeaponController::UpdateAim()
     mVelocity = weapon->straight ? SolveStraight(muzzle, target, weapon->muzzleSpeed, flightTime) :
         SolveVelocity(muzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
 
-    ShowTrajectory(flightTime, weapon->markRadius, weapon->straight);
+    // The mark is as wide as the shot may miss by
+    float markRadius = WeaponMath::MarkRadius(weapon->aimError, weapon->spread, (mTarget - mMuzzle).Length(), markMinRadius);
+    ShowTrajectory(flightTime, markRadius, weapon->straight);
 }
 
 Vec3F WeaponController::SolveStraight(const Vec3F& from, const Vec3F& to, float speed, float& flightTime)
@@ -655,13 +688,41 @@ WeaponAim WeaponController::MakeAim() const
     return aim;
 }
 
+WeaponAim WeaponController::MakeMissedAim(const Ref<Weapon>& weapon, const Vec3F& miss)
+{
+    WeaponAim aim = MakeAim();
+    if (miss.SqrLength() > 0.0f)
+    {
+        aim.target = mTarget + miss;
+        aim.velocity = VelocityTo(weapon, aim.target);
+    }
+
+    return aim;
+}
+
+Vec3F WeaponController::PickMiss(const Ref<Weapon>& weapon) const
+{
+    if (!weapon || weapon->aimError <= 0.0f)
+        return Vec3F();
+
+    return WeaponMath::PickMiss(mMuzzle, mTarget, weapon->aimError, Math::Random(0.0f, 1.0f), Math::Random(0.0f, 1.0f));
+}
+
+Vec3F WeaponController::VelocityTo(const Ref<Weapon>& weapon, const Vec3F& target)
+{
+    float flightTime = 0.0f;
+    return weapon->straight ? SolveStraight(mMuzzle, target, weapon->muzzleSpeed, flightTime) :
+        SolveVelocity(mMuzzle, target, weapon->muzzleSpeed, weapon->highArc, flightTime);
+}
+
 void WeaponController::Fire()
 {
     auto weapon = GetWeapon(mSelected);
     if (!weapon || mReload > 0.0f)
         return;
 
-    WeaponAim aim = MakeAim();
+    Vec3F miss = PickMiss(weapon);
+    WeaponAim aim = MakeMissedAim(weapon, miss);
     if (!weapon->projectile)
     {
         if (!weapon->TakeShot(mEndless))
@@ -669,6 +730,7 @@ void WeaponController::Fire()
 
         mReload = weapon->reloadTime;
         mShotsFired++;
+        PlayFireSound(weapon);
         weapon->Discharge(aim);
 
         Vec3F forward = mVelocity.Normalized();
@@ -684,8 +746,9 @@ void WeaponController::Fire()
 
     mReload = weapon->reloadTime;
     mShotsFired++;
+    PlayFireSound(weapon);
     weapon->ShowLoaded(false);
-    LaunchVolley(weapon, Math::Max(1, weapon->shots));
+    LaunchVolley(weapon, Math::Max(1, weapon->shots), aim.velocity);
     PlayShake(shotShake);
 
     if (debugLog)
@@ -697,12 +760,38 @@ void WeaponController::Fire()
     }
 }
 
+// The sound of a shot by the kind of the weapon, and a knock in the hand: the guns kick, the machines only jolt
+void WeaponController::PlayFireSound(const Ref<Weapon>& weapon)
+{
+    const String& title = weapon->title;
+    struct Voice { const char* title; const char* cue; const char* haptic; float strength; };
+    static const Voice voices[] = {
+        { "Cannon", "fire_cannon", "shot_heavy", 0.85f }, { "Mortar", "fire_mortar", "shot_heavy", 0.9f },
+        { "Grapeshot", "fire_grapeshot", "shot_heavy", 0.85f }, { "Chainshot", "fire_chainshot", "shot_heavy", 0.85f },
+        { "Nuke", "fire_nuke", "shot_heavy", 1.0f }, { "Ballista", "fire_ballista", "shot", 0.7f },
+        { "Catapult", "fire_catapult", "shot", 0.8f }, { "Harpoon", "fire_harpoon", "shot", 0.7f },
+        { "Rocket", "fire_rocket", "shot", 0.75f }, { "Cluster", "fire_cluster", "shot_heavy", 0.75f },
+        { "Mine", "fire_mine", "shot", 0.55f }, { "Fire", "fire_firepot", "shot", 0.7f }, { "Acid", "fire_acid", "shot", 0.5f },
+        { "Saw", "fire_saw", "shot", 0.6f }, { "Gatling", "fire_gatling", "tick", 1.0f },
+        { "Flamethrower", "fire_flame", "tick", 0.8f }, { "Tesla", "fire_tesla", "shot", 0.8f } };
+
+    const Voice* voice = &voices[0];
+    for (auto& candidate : voices)
+    {
+        if (title == candidate.title)
+            voice = &candidate;
+    }
+
+    SoundBank::Play(voice->cue);
+    SoundBank::Haptic(voice->haptic, voice->strength);
+}
+
 // The projectiles of one shot leave the muzzle along the aim, scattered by the spread of the weapon; the
 // balls of a chain shot leave in pairs joined by their chain
-void WeaponController::LaunchVolley(const Ref<Weapon>& weapon, int count)
+void WeaponController::LaunchVolley(const Ref<Weapon>& weapon, int count, const Vec3F& aimVelocity)
 {
-    float speed = mVelocity.Length();
-    Vec3F forward = mVelocity.Normalized();
+    float speed = aimVelocity.Length();
+    Vec3F forward = aimVelocity.Normalized();
     Vec3F side = forward.Cross(Vec3F(0.0f, 0.0f, 1.0f)).Normalized();
     Vec3F up = side.Cross(forward);
 
@@ -717,7 +806,7 @@ void WeaponController::LaunchVolley(const Ref<Weapon>& weapon, int count)
 
     for (int i = 0; i < count; i++)
     {
-        Vec3F velocity = mVelocity;
+        Vec3F velocity = aimVelocity;
         Vec3F position = mMuzzle;
 
         if (count > 1 || weapon->spread > 0.0f)
@@ -767,8 +856,10 @@ void WeaponController::StartBurst()
 
     mBursting = true;
     mBurstTime = 0.0f;
+    mBurstMiss = PickMiss(weapon);
     mStreamCarry = 0.7f;
     mStreamShake = 0.0f;
+    mBurstSound = 0.0f;
     mShotsFired++;
 }
 
@@ -787,10 +878,27 @@ void WeaponController::UpdateBurst(float dt)
         float spin = Math::Max(0.25f, weapon->GetSpin());
         int count = WeaponMath::TakeStreamShots(weapon->fireRate, spin, dt, mStreamCarry);
         if (count > 0)
-            LaunchVolley(weapon, count);
+        {
+            Vec3F velocity = mBurstMiss.SqrLength() > 0.0f ? VelocityTo(weapon, mTarget + mBurstMiss) : mVelocity;
+            LaunchVolley(weapon, count, velocity);
+            PlayFireSound(weapon);
+        }
     }
     else
-        weapon->Stream(MakeAim(), dt);
+    {
+        weapon->Stream(MakeMissedAim(weapon, mBurstMiss), dt);
+
+        // The roar of the flame overlaps itself, the hand feels it pulse
+        mBurstSound -= dt;
+        if (mBurstSound <= 0.0f)
+        {
+            mBurstSound = 0.15f;
+            if (std::fmod(mBurstTime, 0.9f) < 0.15f)
+                SoundBank::Play("fire_flame");
+
+            SoundBank::Haptic("tick", 0.6f);
+        }
+    }
 
     mStreamShake -= dt;
     if (mStreamShake <= 0.0f)
@@ -864,6 +972,7 @@ Ref<Projectile> WeaponController::LaunchShot(const ActorAsset* source, const Vec
 // A cluster shot gives way to its bomblets flying apart around its course
 void WeaponController::SplitCluster(const Ref<Projectile>& shot)
 {
+    SoundBank::PlayAt("split", shot->GetActor()->transform->GetWorldPosition());
     const ActorAsset* bomblet = shot->cluster ? shot->cluster.Get() : nullptr;
     Vec3F position = shot->GetPosition();
     Vec3F velocity = shot->GetVelocity();

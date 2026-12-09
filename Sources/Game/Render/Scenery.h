@@ -11,6 +11,23 @@ using namespace o2;
 // than the crease, degrees. Turns the facets of a low poly model into soft rounded shading
 Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& normals, const Vector<UInt>& indices, float crease);
 
+// An imported model of the scenery, painted with its own tiles of the props atlas: what it is for and its sizes
+class SceneryModel: public ISerializable
+{
+public:
+    AssetRef<Mesh3DAsset> model; // One unit high, Z up @SERIALIZABLE
+    AssetRef<Mesh3DAsset> lod1;  // Lighter, for the distance ... @SERIALIZABLE
+    AssetRef<Mesh3DAsset> lod2;  // ... and the lightest far away @SERIALIZABLE
+    String role;                 // tree, pine, bush, rock, pebble, grass, flowers, plant, barrel, crate, farmcrate, cart, stall, bucket, bag, bench, dummy, anvil @SERIALIZABLE
+    float  sizeMin = 100.0f;     // Height, world units @SERIALIZABLE
+    float  sizeMax = 100.0f;     // @SERIALIZABLE
+    float  weight = 1.0f;        // Chance against the other models of its role @SERIALIZABLE
+
+    bool operator==(const SceneryModel& other) const;
+
+    SERIALIZABLE(SceneryModel);
+};
+
 // The land around the castle: the far ground that goes on in rolling hills out to the horizon, where the haze takes
 // it, and the props that fill the world - groves and lone trees, bushes, rocks, tufts of grass and flowers, farmsteads
 // with haystacks, a cart, wood piles, barrels and crates, a well, fenced paddocks and crop fields, fences and a signpost
@@ -26,6 +43,10 @@ public:
     float density = 1.0f;            // Share of the props placed @SERIALIZABLE @EDITOR_PROPERTY
     float fieldMargin = 450.0f;      // The line of fire is kept free this far to the sides of the stages @SERIALIZABLE @EDITOR_PROPERTY
     float fieldBack = 5200.0f;       // ... and this far before the first one, where the battery stands @SERIALIZABLE @EDITOR_PROPERTY
+    float lodNear = 1400.0f;         // Farther than this from the field the models are the lighter ones ... @SERIALIZABLE @EDITOR_PROPERTY
+    float lodFar = 2800.0f;          // ... and the lightest past this @SERIALIZABLE @EDITOR_PROPERTY
+
+    Vector<SceneryModel> models;     // The imported models: trees, bushes, rocks, plants, the things of the farms @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Makes the land and the props anew for the castle as it stands now @SCRIPTABLE
@@ -51,6 +72,7 @@ private:
     int         mHouses = 0;
     Vec2F       mHamlet;
     String      mSignature;         // Of the level the land was made for
+    String      mModelVertices;     // The vertices of the imported models by their roles, for the log
 
 private:
     void OnUpdate(float dt) override;
@@ -63,6 +85,27 @@ private:
     REF_COUNTERABLE_IMPL(Component);
 };
 // --- META ---
+
+CLASS_BASES_META(SceneryModel)
+{
+    BASE_CLASS(ISerializable);
+}
+END_META;
+CLASS_FIELDS_META(SceneryModel)
+{
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(model);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod1);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod2);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(role);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(100.0f).NAME(sizeMin);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(100.0f).NAME(sizeMax);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(weight);
+}
+END_META;
+CLASS_METHODS_META(SceneryModel)
+{
+}
+END_META;
 
 CLASS_BASES_META(Scenery)
 {
@@ -78,6 +121,9 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(density);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(450.0f).NAME(fieldMargin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5200.0f).NAME(fieldBack);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1400.0f).NAME(lodNear);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2800.0f).NAME(lodFar);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(models);
     FIELD().PRIVATE().NAME(mMeshes);
     FIELD().PRIVATE().NAME(mMeshBounds);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mCasters);
@@ -88,6 +134,7 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mHouses);
     FIELD().PRIVATE().NAME(mHamlet);
     FIELD().PRIVATE().NAME(mSignature);
+    FIELD().PRIVATE().NAME(mModelVertices);
 }
 END_META;
 CLASS_METHODS_META(Scenery)

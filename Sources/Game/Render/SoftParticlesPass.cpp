@@ -83,7 +83,7 @@ bool SoftParticlesPass::EnsureSoft()
         params = mmake<ShaderParamFloatVector>("u_soft", values);
         material->AddParam(params);
 
-        values.Resize(20);
+        values.Resize(24);
         for (int i = 0; i < values.Count(); i++)
             values[i] = i == 0 || i == 3 || (i >= 4 && i < 7) || (i >= 8 && i < 11) || i == 11 ? 1.0f : 0.0f;
 
@@ -182,7 +182,7 @@ void SoftParticlesPass::Execute(RenderPassContext& context)
 
     // The grading of the scene the particles are drawn into
     auto scene = context.pipeline ? context.pipeline->GetPass<ForwardScenePass>() : nullptr;
-    if (soft && scene && scene->GetGrade().Count() == 20)
+    if (soft && scene && scene->GetGrade().Count() == 24)
     {
         mSoftBlendGrade->SetValue(scene->GetGrade());
         mSoftAddGrade->SetValue(scene->GetGrade());

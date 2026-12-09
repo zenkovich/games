@@ -1,26 +1,33 @@
 #version 300 es
 precision highp float;
 
-// The ground lit: the colors of its vertices tell grass, trodden dirt and rock apart, and each is painted
-// with its tile of the ground atlas in world space - two scales of the grass blended by a big noise so it never
-// repeats, lush and dry patches, mottled dirt, rock along the slopes, sand and wet soil at the water, a cobbled road
-// from the field to the gate and on to the heart of the castle. The web has no mip-maps: every tile keeps its smaller
-// levels below it and the level is picked by the pixel's footprint
+// The ground lit. The colors of its vertices tell grass, trodden soil and rock apart; the fields the level baked for its
+// ground (Castle::BakeGroundFields) tell which grass grows where, how bright the land is in broad patches, where bare
+// soil shows and how far the point is from the water's edge. Each material is a tile of the ground atlas in world space,
+// its height in the alpha: the materials meet by their heights - the stones of the road over the soil, the blades of the
+// grass over the sand - not in flat fades. Lush, meadow and dry grass, each turned its own way so the tiles never line
+// up; cobbles or paving on the road with gravelled edges; dry sand along the water, wet and dark at its very edge. The
+// web has no mip-maps: every tile keeps its smaller levels below it and the level is picked by the pixel's footprint
 in vec4 v_color;
 in vec2 v_texCoords;
 in vec3 v_normal;
 in vec3 v_worldPos;
 
 uniform sampler2D u_groundTex;
-uniform vec4 u_ground[5]; // [0] x - strength of the details, y - flowers, z - water level, w - the atlas is there;
+uniform sampler2D u_fieldsTex;
+uniform sampler2D u_paintTex;
+uniform vec4 u_ground[8]; // [0] x - strength of the details, y - flowers, z - water level, w - the atlas is there;
                           // [1] the atlas in its texture: left, top, right, bottom;
                           // [2] xy - start of the road, zw - the gate; [3] xy - end of the road, z - its width,
-                          //     w - world units of a grass tile; [4] rgb - tint of the grass
+                          //     w - world units of a grass tile; [4] rgb - tint of the grass, w - levels blended;
+                          // [5] the fields: xy - their corner in the world, zw - one over their size, 0 - none;
+                          // [6] x - paving instead of cobbles, y - width of the sand along the water;
+                          // [7] the painted ground of the site: xy - its corner in the world, zw - one over its size
 
 out vec4 o_color;
 
 const float kTile = 512.0;
-const vec2 kAtlas = vec2(2048.0, 1024.0);
+const vec2 kAtlas = vec2(2048.0, 2048.0);
 
 #include "ForwardLight.fsh"
 
@@ -36,30 +43,50 @@ vec2 spots(vec2 p, float chance, float size)
     return vec2(id < chance ? cover : 0.0, id);
 }
 
-// One level of a tile: the texels are kept half a texel inside, so no neighbour bleeds in
-vec3 level(float tile, vec2 uv, float lod)
+// One level of a tile, four tiles a row and two rows: the texels are kept half a texel inside, so no neighbour bleeds in
+vec4 level(float tile, vec2 uv, float lod)
 {
     float size = kTile*exp2(-lod);
-    float top = 2.0*kTile*(1.0 - exp2(-lod));
-    vec2 pixel = vec2(tile*kTile, top) + fract(uv)*(size - 1.0) + 0.5;
+    float column = mod(tile, 4.0);
+    float row = floor(tile/4.0);
+    float top = row*2.0*kTile + 2.0*kTile*(1.0 - exp2(-lod));
+    vec2 pixel = vec2(column*kTile, top) + fract(uv)*(size - 1.0) + 0.5;
     vec2 share = pixel/kAtlas;
     vec4 rect = u_ground[1];
-    return texture(u_groundTex, vec2(mix(rect.x, rect.z, share.x), mix(rect.y, rect.w, share.y))).rgb;
+    return texture(u_groundTex, vec2(mix(rect.x, rect.z, share.x), mix(rect.y, rect.w, share.y)));
 }
 
 // The tile at the world scale: two neighbouring levels blended by the size of the pixel in texels
-vec3 painted(float tile, vec2 uv, vec2 footprint)
+vec4 painted(float tile, vec2 uv, vec2 footprint)
 {
     float lod = clamp(log2(max(max(footprint.x, footprint.y)*kTile, 1e-4)) - 0.3, 0.0, 6.0);
     float low = floor(lod);
     if (u_ground[4].w < 0.5)
         return level(tile, uv, floor(lod + 0.5));
 
-    vec3 a = level(tile, uv, low);
+    vec4 a = level(tile, uv, low);
     if (lod - low < 0.02)
         return a;
 
     return mix(a, level(tile, uv, low + 1.0), lod - low);
+}
+
+// Two materials meeting by their heights: b takes over where it stands higher than a by the share t; the smaller the
+// depth, the crisper the meeting - single blades of grass over the soil
+vec4 byHeight(vec4 a, vec4 b, float t, float depth)
+{
+    if (t <= 0.001)
+        return a;
+
+    if (t >= 0.999)
+        return b;
+
+    float ha = a.a + (1.0 - t)*1.4;
+    float hb = b.a + t*1.4;
+    float top = max(ha, hb) - depth;
+    float wa = max(ha - top, 0.0);
+    float wb = max(hb - top, 0.0);
+    return (a*wa + b*wb)/max(wa + wb, 1e-4);
 }
 
 float segmentDistance(vec2 p, vec2 a, vec2 b)
@@ -83,6 +110,19 @@ void main()
     }
 
     float footprint = length(fwidth(p));
+    bool detailed = u_ground[4].w > 0.5;
+
+    // r - the kind of grass, lush to dry; g - broad brightness; b - the distance to the water's edge; a - bare soil
+    vec4 fields = vec4(0.3, 0.5, 1.0, 0.0);
+    if (u_ground[5].z > 0.0)
+        fields = texture(u_fieldsTex, clamp((p - u_ground[5].xy)*u_ground[5].zw, 0.0, 1.0));
+
+    // The ground painted over the site: r - the road, g - the trodden paths, b - the worn ground, a - the lush grass
+    vec4 paint = vec4(0.0);
+    vec2 paintUV = (p - u_ground[7].xy)*u_ground[7].zw;
+    bool onPaint = u_ground[7].z > 0.0 && paintUV.x > 0.0 && paintUV.y > 0.0 && paintUV.x < 1.0 && paintUV.y < 1.0;
+    if (onPaint)
+        paint = texture(u_paintTex, paintUV);
 
     float top = max(color.r, max(color.g, color.b));
     float bottom = min(color.r, min(color.g, color.b));
@@ -91,6 +131,10 @@ void main()
     float dirt = clamp(1.0 - green - rock, 0.0, 1.0);
     rock = max(rock, smoothstep(0.82, 0.62, normal.z));
 
+    // The trodden yards of the vertices are only a hint where the ground is painted: the paths and the wear tell more
+    if (onPaint)
+        dirt *= 0.3;
+
     // Ragged, painterly edges between the grass and the trodden ground instead of the cells of the mesh
     float ragged = noise(p/260.0)*0.65 + noise(p/90.0)*0.35;
     float edge = smoothstep(0.0, 0.3, dirt)*(1.0 - smoothstep(0.7, 1.0, dirt));
@@ -98,20 +142,42 @@ void main()
     dirt = trodden*(1.0 - rock);
     green = clamp(1.0 - dirt - rock, 0.0, 1.0);
 
-    float broad = noise(p/2600.0)*0.6 + noise(p/1100.0 + 17.0)*0.4;
+    float broad = fields.g;
     float middle = noise(p/420.0)*0.6 + noise(p/160.0)*0.4;
-    float dry = smoothstep(0.58, 0.78, noise(p/1900.0 + 41.0)*0.7 + noise(p/600.0 + 9.0)*0.3);
-    float fineFade = 1.0 - smoothstep(4.0, 14.0, footprint);
+    float grain = noise(p/37.0)*0.6 + noise(p/13.0)*0.4;
 
-    // The road: cobbles from the far field to the gate and on to the heart, with ragged edges
-    float roadWidth = u_ground[3].z;
+    // The road: painted over the site, beyond it from the far field to the gate; ragged edges either way
     float road = 0.0;
-    if (roadWidth > 0.0)
+    float verge = 0.0;
+    if (onPaint)
     {
+        road = smoothstep(0.42, 0.78, paint.r + (grain - 0.5)*0.4 + (middle - 0.5)*0.15)*(1.0 - rock);
+        verge = smoothstep(0.08, 0.5, paint.r + (grain - 0.5)*0.35)*(1.0 - rock);
+    }
+    else if (u_ground[3].z > 0.0)
+    {
+        float roadWidth = u_ground[3].z;
         float wobble = (noise(p/240.0) - 0.5)*roadWidth*0.45 + (noise(p/57.0) - 0.5)*roadWidth*0.18;
         float distance = min(segmentDistance(p, u_ground[2].xy, u_ground[2].zw), segmentDistance(p, u_ground[2].zw, u_ground[3].xy));
-        road = 1.0 - smoothstep(roadWidth*0.38, roadWidth*0.5 + footprint, distance + wobble);
-        road *= 1.0 - rock;
+        verge = (1.0 - smoothstep(roadWidth*0.3, roadWidth*0.62 + footprint, distance + wobble))*(1.0 - rock);
+        road = smoothstep(0.3, 0.75, verge);
+    }
+
+    // The paths and the worn ground: soil with blades of grass left at their edges, wide transitions
+    float path = onPaint ? smoothstep(0.12, 0.85, paint.g + (grain - 0.5)*0.55) : 0.0;
+    float worn = onPaint ? smoothstep(0.12, 0.9, paint.b + (grain - 0.5)*0.6 + (middle - 0.5)*0.3)*0.75 : 0.0;
+
+    // The water's edge: dry sand a strip wide along it, wet and dark sand at the very edge
+    float water = u_ground[0].z;
+    float shore = 0.0;
+    float wet = 0.0;
+    if (water > -1e5)
+    {
+        float away = (fields.b - 0.5)*1200.0 + (noise(p/70.0) - 0.5)*40.0;
+        float above = v_worldPos.z - water;
+        float width = max(u_ground[6].y, 1.0);
+        shore = (1.0 - smoothstep(width*0.55, width, away))*(1.0 - smoothstep(60.0, 120.0, above));
+        wet = 1.0 - smoothstep(4.0, 34.0, min(away, above*3.0));
     }
 
     vec3 albedo;
@@ -121,74 +187,139 @@ void main()
         vec2 uv = p/scale;
         vec2 fp = vec2(length(dFdx(uv)), length(dFdy(uv)));
 
-        // Grass at two scales, the second turned: the big noise blends them, so the tiles never line up
-        vec3 grass = vec3(0.0);
-        if (green > 0.01)
+        // Lush, meadow and dry grass by the kind the level grows there, each turned its own way, meeting by height;
+        // the lush grass where it is painted so
+        vec4 grass = vec4(0.0);
+        float bare = fields.a*green;
+        float kind = mix(fields.r, 0.05, paint.a*0.55);
+        if (green > 0.01 || bare > 0.01 || shore > 0.01 || path > 0.01 || worn > 0.01 || verge > 0.01)
         {
-            vec2 turned = mat2(0.8, -0.6, 0.6, 0.8)*p/(scale*2.37) + vec2(0.37, 0.71);
-            vec3 near = painted(0.0, uv, fp);
-            vec3 far = u_ground[4].w > 0.5 ? painted(0.0, turned, fp/2.37) : near;
-            grass = mix(near, far, smoothstep(0.3, 0.7, noise(p/1500.0 + 3.0)))*vec3(0.76, 0.93, 1.75);
-            grass = mix(vec3(dot(grass, vec3(0.3, 0.59, 0.11))), grass, 0.82)*u_ground[4].rgb;
+            vec2 meadowUV = mat2(0.8, -0.6, 0.6, 0.8)*uv*0.78 + vec2(0.37, 0.71);
+            vec2 dryUV = mat2(0.92, 0.39, -0.39, 0.92)*uv*0.87 + vec2(0.11, 0.53);
+            if (kind < 0.5)
+            {
+                float t = smoothstep(0.1, 0.4, kind);
+                vec4 lush = t < 0.999 ? painted(0.0, uv, fp) : vec4(0.0);
+                vec4 meadow = t > 0.001 ? painted(1.0, meadowUV, fp*0.78) : vec4(0.0);
+                grass = byHeight(lush, meadow, t, 0.25);
+            }
+            else
+            {
+                float t = smoothstep(0.6, 0.9, kind);
+                vec4 meadow = t < 0.999 ? painted(1.0, meadowUV, fp*0.78) : vec4(0.0);
+                vec4 dry = t > 0.001 ? painted(2.0, dryUV, fp*0.87) : vec4(0.0);
+                grass = byHeight(meadow, dry, t, 0.25);
+            }
 
-            // Lush and pale patches, dry yellowish areas
-            grass *= mix(vec3(0.84, 0.92, 0.9), vec3(1.1, 1.08, 0.96), broad);
-            grass *= 0.92 + middle*0.16;
-            grass = mix(grass, grass*vec3(1.2, 1.06, 0.7) + vec3(0.03, 0.02, 0.0), dry*0.6);
+            // The cicadas' way: another grass at a scale prime to the first, in patches of a third period - the
+            // three never line up, so no repeat shows
+            if (detailed)
+            {
+                vec2 cicadaUV = mat2(0.6, 0.8, -0.8, 0.6)*uv*0.613 + vec2(0.29, 0.83);
+                float cicada = smoothstep(0.52, 0.78, noise(p/1310.0 + 7.1)*0.7 + noise(p/470.0 + 3.3)*0.3);
+                if (cicada > 0.01)
+                    grass = byHeight(grass, painted(kind < 0.5 ? 2.0 : 0.0, cicadaUV, fp*0.613), cicada*0.6, 0.25);
+            }
 
-            vec2 flower = spots(p/46.0, 0.05*u_ground[0].y, 0.11);
+            grass.rgb *= vec3(0.76, 0.93, 1.75);
+            grass.rgb = mix(vec3(dot(grass.rgb, vec3(0.3, 0.59, 0.11))), grass.rgb, 0.82)*u_ground[4].rgb;
+            grass.rgb *= mix(vec3(0.86, 0.93, 0.92), vec3(1.1, 1.07, 0.96), broad)*(0.93 + middle*0.14);
+            grass.rgb *= 1.0 - paint.a*0.12;
+
+            vec2 flower = spots(p/46.0, 0.05*u_ground[0].y*(1.0 - smoothstep(0.55, 0.9, kind))*(1.0 + paint.a), 0.11);
             float flowerFade = 1.0 - smoothstep(2.5, 6.0, footprint);
             vec3 petals = mix(vec3(1.0, 0.95, 0.66), vec3(1.0, 0.8, 0.88), step(0.025, flower.y));
-            grass = mix(grass, petals, flower.x*flowerFade);
+            grass.rgb = mix(grass.rgb, petals, flower.x*flowerFade*(1.0 - max(path, worn)));
         }
 
-        vec3 soil = vec3(0.0);
-        if (dirt > 0.01 || road > 0.01)
+        // The soil at two scales prime to each other: its spots never repeat
+        vec4 soil = vec4(0.0);
+        if (dirt > 0.01 || road > 0.01 || bare > 0.01 || path > 0.01 || worn > 0.01 || verge > 0.01)
         {
-            soil = painted(1.0, uv*1.4 + vec2(0.13, 0.57), fp*1.4);
-            soil = mix(vec3(dot(soil, vec3(0.3, 0.59, 0.11))), soil, 0.6)*vec3(0.9, 0.93, 0.95)*(0.92 + middle*0.16);
+            soil = painted(3.0, uv*1.4 + vec2(0.13, 0.57), fp*1.4);
+            if (detailed)
+                soil = mix(soil, painted(3.0, mat2(0.28, 0.96, -0.96, 0.28)*uv*0.83 + vec2(0.61, 0.17), fp*0.83),
+                           smoothstep(0.35, 0.65, noise(p/610.0 + 1.9)));
+            soil.rgb = mix(vec3(dot(soil.rgb, vec3(0.3, 0.59, 0.11))), soil.rgb, 0.6)*vec3(0.9, 0.93, 0.95)*(0.9 + middle*0.12 + broad*0.08);
         }
 
-        vec3 stone = vec3(0.0);
+        // The rock seen from the sides it faces: two projections fixed to the world blended by the normal, so it never
+        // swims over the slope; a second scale prime to the first, in patches, breaks its repeats
+        float rockScale = scale*1.25;
+        vec2 sideX = vec2(p.y, v_worldPos.z)/rockScale;
+        vec2 sideY = vec2(p.x, v_worldPos.z)/rockScale + vec2(0.37, 0.61);
+        vec2 fpX = vec2(length(dFdx(sideX)), length(dFdy(sideX)));
+        vec2 fpY = vec2(length(dFdx(sideY)), length(dFdy(sideY)));
+        vec4 stone = vec4(0.0);
         if (rock > 0.01)
         {
-            // The rock runs along the slope: across it horizontally, along the height upwards
-            vec2 along = abs(normal.x) + abs(normal.y) > 0.001 ? normalize(vec2(-normal.y, normal.x)) : vec2(1.0, 0.0);
-            vec2 rockUV = vec2(dot(p, along), v_worldPos.z)/(scale*1.1);
-            stone = painted(2.0, rockUV, fp*1.1)*(0.9 + broad*0.2);
+            vec2 facing = pow(abs(normal.xy) + 0.001, vec2(4.0));
+            facing /= facing.x + facing.y;
+            vec4 fromX = facing.x > 0.02 ? painted(4.0, sideX, fpX) : vec4(0.0);
+            vec4 fromY = facing.y > 0.02 ? painted(4.0, sideY, fpY) : vec4(0.0);
+            stone = fromX*facing.x + fromY*facing.y;
+            if (detailed)
+            {
+                vec2 wide = (facing.x > facing.y ? sideX : sideY)*0.381 + vec2(0.13, 0.79);
+                float spread = smoothstep(0.4, 0.7, noise(p/760.0 + 2.3));
+                if (spread > 0.01)
+                    stone = byHeight(stone, painted(4.0, wide, (facing.x > facing.y ? fpX : fpY)*0.381), spread*0.7, 0.3);
+            }
+
+            stone.rgb *= (0.86 + broad*0.2)*(0.92 + middle*0.16);
         }
 
-        vec3 cobbles = vec3(0.0);
-        if (road > 0.01)
-            cobbles = painted(3.0, uv*2.2 + vec2(0.51, 0.23), fp*2.2);
+        // Grass over the trodden soil by their heights, bare patches of soil in the grass
+        vec4 ground = byHeight(grass, soil, clamp(dirt/max(dirt + green, 0.001) + bare*0.8, 0.0, 1.0), 0.25);
 
-        albedo = (grass*green + soil*dirt + stone*rock)/max(green + dirt + rock, 0.001);
+        // The paths and the worn ground: the soil comes through between the blades, crisp single blades at the edges
+        float trodden2 = max(path, worn);
+        if (trodden2 > 0.01)
+            ground = byHeight(ground, soil, trodden2, 0.09);
 
-        // The road: cobbles in its middle, trodden soil at its edges
-        albedo = mix(albedo, mix(soil, cobbles, smoothstep(0.35, 0.8, road)), road);
+        ground = byHeight(ground, stone, rock, 0.25);
+
+        // The sand along the water: the blades and the soil sink into it by their heights
+        if (shore > 0.01)
+        {
+            vec4 sand = painted(7.0, uv*1.3 + vec2(0.71, 0.29), fp*1.3);
+            sand.rgb *= 0.95 + middle*0.1;
+            ground = byHeight(ground, sand, shore*(1.0 - rock*0.7), 0.25);
+        }
+
+        // The road: cobbles or paving in its middle, gravel and soil at its wide edges, soil in some of its joints
+        if (verge > 0.01)
+        {
+            float paved = u_ground[6].x;
+            vec4 stones = paved > 0.5 ? painted(6.0, uv*1.6 + vec2(0.51, 0.23), fp*1.6) : painted(5.0, uv*2.2 + vec2(0.51, 0.23), fp*2.2);
+            stones.rgb *= 0.9 + middle*0.14 + (grain - 0.5)*0.08;
+            vec4 gravel = byHeight(soil, painted(7.0, uv*1.8 + vec2(0.2, 0.6), fp*1.8), 0.45, 0.25);
+            vec4 way = byHeight(gravel, stones, road, 0.18);
+            if (detailed)
+                way = byHeight(way, soil, smoothstep(0.6, 0.85, noise(p/180.0 + 5.7))*0.45, 0.12);
+
+            ground = byHeight(ground, way, verge, 0.12);
+        }
+
+        albedo = ground.rgb;
     }
     else
     {
         // No atlas: the painted details of before
         float fine = noise(p/17.0);
+        float fineFade = 1.0 - smoothstep(4.0, 14.0, footprint);
         vec3 grass = color*mix(vec3(0.9, 1.0, 0.94), vec3(1.08, 1.04, 0.84), broad);
         grass *= 1.0 + ((middle - 0.5)*0.22 + (fine - 0.5)*0.14*fineFade)*strength;
         vec3 soil = color*(1.0 + ((middle - 0.5)*0.26 + (fine - 0.5)*0.12*fineFade)*strength);
         float layers = sin(v_worldPos.z/26.0 + noise(p/90.0)*5.0);
         vec3 stoneBands = color*(1.0 + (layers*0.07 + (middle - 0.5)*0.16)*strength);
         albedo = grass*green + soil*dirt + stoneBands*rock;
+        albedo = mix(albedo, vec3(0.62, 0.55, 0.44)*(0.9 + middle*0.2), max(max(path, worn)*0.8, verge));
+        albedo = mix(albedo, vec3(0.86, 0.78, 0.6)*(0.9 + middle*0.2), shore*(1.0 - rock*0.6));
     }
 
-    // Sand and wet soil along the water
-    float water = u_ground[0].z;
-    if (water > -1e5)
-    {
-        float height = v_worldPos.z - water;
-        float shore = 1.0 - smoothstep(4.0, 26.0, height + (noise(p/90.0) - 0.5)*10.0);
-        vec3 sand = vec3(0.86, 0.78, 0.6)*(0.9 + middle*0.2);
-        albedo = mix(albedo, sand, shore*(1.0 - rock*0.6));
-        albedo *= 1.0 - (1.0 - smoothstep(-4.0, 16.0, height))*0.35;
-    }
+    // Wet sand at the very edge goes darker and cooler, as the shallow water's own color under it
+    albedo = mix(albedo, albedo*vec3(0.6, 0.62, 0.64), wet);
 
     o_color = vec4(litSurface(albedo, normal, v_worldPos, 0.0, 0.0, false), 1.0);
 }

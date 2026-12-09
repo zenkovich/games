@@ -37,9 +37,14 @@ namespace
 
     Ref<Material> pieceMaterial;
     Ref<Material> piecePlainMaterial;
+    Ref<Material> splinterMaterial;
     Ref<Material> pieceShadowMaterial;
     Ref<Material> terrainMaterial;
     Ref<Material> waterMaterial;
+    Ref<Material> propsMaterial;
+    Ref<Material> propsShadowMaterial;
+    TextureRef    propsAtlas;
+    RectF         propsAtlasRect;
     Vec3F viewPoint;
 
     bool  water = false;
@@ -60,6 +65,15 @@ namespace
     Vec2F roadGate;
     Vec2F roadEnd;
     float roadWidth = 0.0f;
+    bool  roadPaved = false;
+
+    TextureRef groundFields;
+    Vec2F      groundFieldsCorner;
+    Vec2F      groundFieldsSize;
+
+    TextureRef groundPaint;
+    Vec2F      groundPaintCorner;
+    Vec2F      groundPaintSize;
 }
 
 void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration)
@@ -163,6 +177,16 @@ const Ref<Material>& SceneLighting::GetPiecePlainMaterial()
     return piecePlainMaterial;
 }
 
+void SceneLighting::SetSplinterMaterial(const Ref<Material>& material)
+{
+    splinterMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetSplinterMaterial()
+{
+    return splinterMaterial;
+}
+
 void SceneLighting::SetPieceShadowMaterial(const Ref<Material>& material)
 {
     pieceShadowMaterial = material;
@@ -181,6 +205,38 @@ void SceneLighting::SetTerrainMaterial(const Ref<Material>& material)
 const Ref<Material>& SceneLighting::GetTerrainMaterial()
 {
     return terrainMaterial;
+}
+
+void SceneLighting::SetPropsMaterial(const Ref<Material>& material)
+{
+    propsMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPropsMaterial()
+{
+    return propsMaterial;
+}
+
+void SceneLighting::SetPropsAtlas(const TextureRef& texture, const RectF& rect)
+{
+    propsAtlas = texture;
+    propsAtlasRect = rect;
+}
+
+const TextureRef& SceneLighting::GetPropsAtlas(RectF& rect)
+{
+    rect = propsAtlasRect;
+    return propsAtlas;
+}
+
+void SceneLighting::SetPropsShadowMaterial(const Ref<Material>& material)
+{
+    propsShadowMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPropsShadowMaterial()
+{
+    return propsShadowMaterial;
 }
 
 void SceneLighting::SetWaterMaterial(const Ref<Material>& material)
@@ -260,6 +316,44 @@ float SceneLighting::GetRoad(Vec2F& start, Vec2F& gate, Vec2F& end)
     gate = roadGate;
     end = roadEnd;
     return roadWidth;
+}
+
+void SceneLighting::SetRoadPaved(bool paved)
+{
+    roadPaved = paved;
+}
+
+bool SceneLighting::IsRoadPaved()
+{
+    return roadPaved;
+}
+
+void SceneLighting::SetGroundFields(const TextureRef& texture, const Vec2F& corner, const Vec2F& size)
+{
+    groundFields = texture;
+    groundFieldsCorner = corner;
+    groundFieldsSize = size;
+}
+
+const TextureRef& SceneLighting::GetGroundFields(Vec2F& corner, Vec2F& size)
+{
+    corner = groundFieldsCorner;
+    size = groundFieldsSize;
+    return groundFields;
+}
+
+void SceneLighting::SetGroundPaint(const TextureRef& texture, const Vec2F& corner, const Vec2F& size)
+{
+    groundPaint = texture;
+    groundPaintCorner = corner;
+    groundPaintSize = size;
+}
+
+const TextureRef& SceneLighting::GetGroundPaint(Vec2F& corner, Vec2F& size)
+{
+    corner = groundPaintCorner;
+    size = groundPaintSize;
+    return groundPaint;
 }
 
 void SceneLighting::SetQuality(int level)
@@ -537,3 +631,26 @@ RectF SceneLighting::GetTextureRect(const AssetRef<ImageAsset>& image)
 
     return part;
 }
+// --- META ---
+
+ENUM_META(SceneLighting::PropsTile, SceneLighting__PropsTile)
+{
+    ENUM_ENTRY(Bark);
+    ENUM_ENTRY(Cliff);
+    ENUM_ENTRY(Cloth);
+    ENUM_ENTRY(Crops);
+    ENUM_ENTRY(Grass);
+    ENUM_ENTRY(Leaves);
+    ENUM_ENTRY(Masonry);
+    ENUM_ENTRY(Metal);
+    ENUM_ENTRY(Needles);
+    ENUM_ENTRY(Plain);
+    ENUM_ENTRY(Planks);
+    ENUM_ENTRY(Plaster);
+    ENUM_ENTRY(Rock);
+    ENUM_ENTRY(Roof);
+    ENUM_ENTRY(Soil);
+    ENUM_ENTRY(Straw);
+}
+END_ENUM_META;
+// --- END META ---

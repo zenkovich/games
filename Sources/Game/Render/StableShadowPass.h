@@ -30,6 +30,9 @@ public:
     AssetRef<BinaryAsset> pieceVertexShader;   // The castle pieces placed by the vertex data into the map @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> pieceFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
 
+    AssetRef<BinaryAsset> propsVertexShader;   // The props into the map, their leaves cut out by the atlas @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> propsFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
+
 public:
     StableShadowPass();
 
@@ -69,6 +72,11 @@ protected:
     Ref<ShaderParamFloatVector> mPieceAxisParam;
     Ref<ShaderParamFloat>       mPieceScaleParam;
     bool                        mPieceFailed = false;
+    Ref<Material>               mPropsMaterial;   // The props, their leaves cut out
+    Ref<ShaderParamFloatVector> mPropsAxisParam;
+    Ref<ShaderParamFloat>       mPropsScaleParam;
+    Ref<ShaderParamFloatVector> mPropsAtlasParam;
+    bool                        mPropsFailed = false;
     bool          mMaterialFailed = false;
     bool          mPatched = false;
     float         mStateLogTime = 0.0f;
@@ -86,6 +94,7 @@ protected:
     bool EnsureMaterial();
     bool PatchEngineMaterial();
     void EnsurePieceMaterial();
+    void EnsurePropsMaterial();
     void DrawCasters(RenderPassContext& context, const Camera& camera);
 };
 // --- META ---
@@ -106,12 +115,19 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsVertexShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsFragmentShader);
     FIELD().PROTECTED().NAME(mAxisParam);
     FIELD().PROTECTED().NAME(mScaleParam);
     FIELD().PROTECTED().NAME(mPieceMaterial);
     FIELD().PROTECTED().NAME(mPieceAxisParam);
     FIELD().PROTECTED().NAME(mPieceScaleParam);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPieceFailed);
+    FIELD().PROTECTED().NAME(mPropsMaterial);
+    FIELD().PROTECTED().NAME(mPropsAxisParam);
+    FIELD().PROTECTED().NAME(mPropsScaleParam);
+    FIELD().PROTECTED().NAME(mPropsAtlasParam);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPropsFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mMaterialFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPatched);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mStateLogTime);
@@ -141,6 +157,7 @@ CLASS_METHODS_META(StableShadowPass)
     FUNCTION().PROTECTED().SIGNATURE(bool, EnsureMaterial);
     FUNCTION().PROTECTED().SIGNATURE(bool, PatchEngineMaterial);
     FUNCTION().PROTECTED().SIGNATURE(void, EnsurePieceMaterial);
+    FUNCTION().PROTECTED().SIGNATURE(void, EnsurePropsMaterial);
     FUNCTION().PROTECTED().SIGNATURE(void, DrawCasters, RenderPassContext&, const Camera&);
 }
 END_META;

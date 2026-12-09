@@ -35,8 +35,9 @@ GameFlow = class GameFlow extends o2.Component
         this.settleTime = 1.6;       // Real seconds the decisive hit plays out before the stage is finished off
         this.burstDelay = 0.45;      // Real seconds between the charges at its foot going off and its fall
         this.holdTime = 3.0;         // Real seconds the camera holds still on a fallen stage once its dust has settled
-        this.holdSkip = 0.8;         // A tap on the field ends the hold after this many seconds of it
+        this.holdSkip = 0.25;        // A tap on the field ends the hold after this many seconds of it
         this.moveTime = 1.8;         // Seconds the battery travels to the next stage at least ...
+        this.hurrySeconds = 0.55;    // A tap finishes the travel in this many seconds, as the camera's
         this.moveTimeMax = 3.0;      // ... and at most
         this.moveSpeed = 1500;       // World units a second it travels with between the two
         this.moveRise = 420;         // How high the camera rises over the way ...
@@ -57,6 +58,7 @@ GameFlow = class GameFlow extends o2.Component
         this.lobRange = 2940;        // Farthest the slowest lobbing weapon reaches on flat ground: less uphill
         this.lobAim = 0.35;          // ... at this share of the stage's height, from its muzzle this high over the ground:
         this.muzzleHeight = 100;
+        this.sightMargin = 35;       // The line of fire to the foot of a stage passes this high over the ground at least
         this.steepStand = 80;        // The ground under the battery rises or falls less than this over 150 units
         this.waterGround = -20;      // Ground lower than this is under water: the battery does not stand there
         this.rubbleMargin = 260;     // Rubble this close to the battery and the camera behind it is cleared away
@@ -71,7 +73,8 @@ GameFlow = class GameFlow extends o2.Component
         // The shows of the big moments: the camera flies around the barrier in slow motion
         this.showSeconds = 3.6;      // Real seconds of a show
         this.showSlow = 0.28;        // Speed of the game meanwhile
-        this.showSwing = 70;         // Degrees the camera swings around the barrier
+        this.showSwing = 40;         // Degrees the camera swings around the barrier
+        this.showCloser = -0.08;     // Share of the distance the show comes closer by: below zero it stands back
         this.showGap = 7;            // Seconds of the battle between two shows at least
         this.introSeconds = 3.4;     // Real seconds the camera flies in over the site at the start of a level
         this.introBack = 1.1;        // It starts this many sizes of the site away ...
@@ -87,6 +90,8 @@ GameFlow = class GameFlow extends o2.Component
         // Quality: 0 low, 1 medium, 2 high. In the auto mode it starts high and steps down while the frames are slow
         this.autoWindow = 3.0;       // Seconds of the battle the frame time is averaged over
         this.slowFrame = 1/42;       // Average frame time that steps the quality down
+        this.heatCheck = 2.0;        // Seconds between the looks at how hot the device runs
+        this.hotFrameRate = 30;      // Frames per second of a device in the serious or critical thermal state
         this.qualityNames = ["низкое", "среднее", "высокое"];
 
         this.rumbleShake = 60;       // Weight by speed of the falling pieces that shakes the camera
@@ -98,8 +103,12 @@ GameFlow = class GameFlow extends o2.Component
             pull: "Держи палец — лебёдка тянет. Тап по орудию отпускает",
             split: "Тапни — снаряд разлетится",
             charges: "Заряды прилипли — жми «Взорвать»",
-            orbit: "Два пальца — осмотреть замок"
+            orbit: "Два пальца — осмотреть замок",
+            hard: "Разрушайте основные строения",
+            tapStart: "Нажми, чтобы начать",
+            tapSkip: "Нажми, чтобы продолжить"
         };
+        this.hardHintTime = 3.5;     // Seconds the hint stays after a shot into a framing wall
 
         // Russian names of the layouts, for the levels that give no names to their stages
         this.layoutNames = { Palisade: "Частокол", Wall: "Стена", Fort: "Форт", House: "Дом", Tower: "Башня",
@@ -139,10 +148,19 @@ GameFlow = class GameFlow extends o2.Component
         this._stages = [];           // Names, kinds and the words of the fall of the stages: { name, kind, fall }
         this._taken = [];
         this._share = 0;             // Progress of the stage in play to its goal
+        this._shares = [];           // ... and of every stage, in turn or not
         this._falls = [];            // Stages knocked down to their goal and being finished off: { stage, phase, left }
         this._holdTimer = 0;         // Real seconds left to look at a fallen stage before the battery moves on
         this._holdTime = 0;
-        this._field = null;          // The aim area of the field: a tap there ends the hold
+        this._field = null;          // The aim area of the field: a tap there hurries the flights and ends the hold
+        this._fieldDown = false;     // The press on the field the last frame: a tap is its start
+        this._tapHold = false;       // A tap hurried a flight: the weapons wait till the finger is up ...
+        this._tapGrace = 0;          // ... and a moment more: the taps that skip do not shoot when the battle comes back
+        this._splashGone = false;
+        this._splashFrames = 0;
+        this.tapGrace = 0.5;         // Seconds of that moment
+        this.splashFrames = 6;       // Frames of the game drawn under the splash of the launch before it fades ...
+        this.splashFade = 0.35;      // ... over these seconds
         this._ammoTotal = 0;         // Shots of the level, the ones bought after a defeat too
         this._stars = [0, 0.15, 0.35];
         this._goal = 0.4;
@@ -150,10 +168,14 @@ GameFlow = class GameFlow extends o2.Component
         this._timer = 0;
         this._chargesTimer = 0;
         this._castle = null;
+        this._hardHint = 0;
         this._weapons = null;
         this._hud = null;
         this._director = null;
         this._look = null;
+        this._freshRun = false;     // CC_FRESH: the progress in memory, as on the very first launch
+        this._coachQueue = [];       // Tutorial steps waiting for their turn, and the one shown
+        this._coaching = null;
         this._effects = null;
         this._corner = null;
         this._cornerTime = 0;
@@ -169,6 +191,8 @@ GameFlow = class GameFlow extends o2.Component
         this._lastSelected = -1;
         this._qualityMode = "auto";
         this._quality = 2;
+        this._heatCap = 2;
+        this._heatTimer = 0;
         this._frameSum = 0;
         this._frameCount = 0;
         this._rig = null;
@@ -209,9 +233,20 @@ GameFlow = class GameFlow extends o2.Component
         const director = this.director.Get();
         this._director = director ? director.GetComponent("ViewDirector") : null;
         this._look = director ? director.GetComponent("WorldLook") : null;
+        this._freshRun = !!(this._look && this._look.IsFreshRun());
 
         const effects = this.effects.Get();
         this._effects = effects ? effects.GetComponent("EffectPool") : null;
+
+        // The sounds and the haptics, as the player left them
+        this._sounds = this._actor ? this._actor.GetComponent("SoundBank") : null;
+        const settings = this.LoadProgress();
+        if (this._sounds)
+        {
+            this._sounds.SetMuted(!!settings.muted);
+            this._sounds.SetHapticsOn(settings.haptics !== false);
+            this._sounds.SetMusicOn(settings.music !== false);
+        }
 
         const strip = this.strip.Get();
         const list = this.list.Get();
@@ -222,28 +257,56 @@ GameFlow = class GameFlow extends o2.Component
         this._goal = this._config.stageGoal || this.stageGoal;
         this._shop = this._config.shop || {};
 
+        this.LoadLanguages();
+        GameFlow._language = this.PickLanguage();
         const names = [];
         const icons = [];
         for (let i = 0; i < this._weapons.GetWeaponsCount(); i++)
         {
             const title = String(this._weapons.GetWeaponTitle(i)).toLowerCase();
             this._titles.push(title);
-            names.push(this.names[title] || title);
+            names.push(GameFlow.T(this.names[title] || title));
             icons.push("UI/icon_" + title + ".png");
         }
 
         this._hud.MakeWeapons(names, icons);
         this._hud.Bind(this.Handlers());
         this._hud.BindCheats(this.CheatHandlers());
+        this._hud.Translate();
         this.BuildMenu();
+
+        // A new remote config of the bank comes in a fetch: the bank is rebuilt from it
+        if (typeof o2libs !== "undefined" && o2libs.RemoteConfig && o2libs.RemoteConfig.OnChanged)
+        {
+            o2libs.RemoteConfig.OnChanged(() =>
+            {
+                this._bankKey = null;
+                if (this._hud.IsMenuShown())
+                    this.RefreshMenu();
+            });
+        }
 
         const progress = this.LoadProgress();
         this._level = Math.max(this.startLevel, Math.min(progress.level || 1, (this._config.levels || []).length || 1));
         this._qualityMode = progress.qualityMode !== undefined ? progress.qualityMode : "auto";
         this.ApplyQuality(progress.quality !== undefined ? progress.quality : 2);
         this._hud.SetCoins(progress.coins || 0, true);
+        // The first level waits behind the menu: its intro, fanfare and music come when the menu closes. The very first
+        // launch skips the menu: the first castle and its tutorial at once
+        const first = !progress.started;
+        if (first)
+        {
+            progress.started = true;
+            this.WriteProgress(progress);
+        }
+
+        this._booting = true;
         this.StartLevel();
-        this.OpenMenu("campaign");
+        this._booting = false;
+        if (first)
+            this.CloseMenu();
+        else
+            this.OpenMenu("campaign");
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -252,12 +315,43 @@ GameFlow = class GameFlow extends o2.Component
     Update(dt)
     {
         const realDt = this._director ? this._director.GetRealDelta() : dt;
+        this.UpdateHeat(realDt);
         this._hud.Tick(realDt);
         this.UpdateCheatCorner(realDt);
+
+        // The splash of the launch goes once the first screen of the game has been drawn a few times
+        if (!this._splashGone && this._look && ++this._splashFrames > this.splashFrames)
+        {
+            this._splashGone = true;
+            this._look.HideSplash(this.splashFade);
+        }
+        if (this._castle && this._castle.TakeHardHits() > 0)
+            this._hardHint = this.hardHintTime;
+        else if (this._hardHint > 0)
+            this._hardHint -= realDt;
 
         if (this._cheats || this._paused || this._hud.IsMenuShown())
             return;
 
+        // A tap on the field hurries a flight of the camera, a second one skips it; the finger that tapped does not aim
+        const tap = this.TakeFieldTap();
+        if (tap && this.HurryFlight())
+        {
+            this._tapHold = true;
+            this._tapGrace = this.tapGrace;
+            this.UpdateInput();
+        }
+        else if (this._tapHold && !this._fieldDown)
+        {
+            this._tapGrace -= realDt;
+            if (this._tapGrace <= 0)
+            {
+                this._tapHold = false;
+                this.UpdateInput();
+            }
+        }
+
+        this.SkipAhead();
         this.UpdateView();
         this.UpdateQuality(realDt);
         this.UpdateRumble(dt);
@@ -301,7 +395,7 @@ GameFlow = class GameFlow extends o2.Component
 
         if (this._state == "hold")
         {
-            this.UpdateHold(realDt);
+            this.UpdateHold(realDt, tap);
             return;
         }
 
@@ -315,6 +409,58 @@ GameFlow = class GameFlow extends o2.Component
         this.PlayRules(dt);
     }
 
+    // A tap on the field since the last frame, by the count of its presses: the weapons take the presses themselves
+    TakeFieldTap()
+    {
+        this._fieldDown = !!(this._field && this._field.IsDown());
+        const presses = this._field ? this._field.GetPressCount() : 0;
+        const tapped = this._fieldPresses !== undefined && presses > this._fieldPresses;
+        this._fieldPresses = presses;
+        return tapped;
+    }
+
+    // The player taps through what the camera plays: one tap skips it all - the fly-in over the site, the fall of the
+    // stage, its show, the calm after it and the travel to the next stage, one stage or several - to the next shot.
+    // True if a tap was taken
+    HurryFlight()
+    {
+        const skippable = ["intro", "show", "moving", "hold", "falling"];
+        if (skippable.indexOf(this._state) < 0)
+            return false;
+
+        this._skipAll = true;
+        this.SkipAhead();
+        return true;
+    }
+
+    // While skipping: whatever plays ends at once, until the battle is in hand again
+    SkipAhead()
+    {
+        if (!this._skipAll)
+            return;
+
+        if (this._state == "won" || this._state == "lost" || (this._state == "play" && this._falls.length == 0))
+        {
+            this._skipAll = false;
+            return;
+        }
+
+        if (this._director && this._director.IsShowPlaying())
+            this._director.StopShow();
+
+        for (const fall of this._falls)
+            fall.left = 0;
+
+        if (this._state == "hold")
+        {
+            this._holdTimer = 0;
+            this._holdTime = Math.max(this._holdTime || 0, this.holdSkip);
+        }
+
+        if (this._state == "moving" && this._move && this._move.seconds)
+            this._move.time = this._move.seconds;
+    }
+
     // The battle: an empty weapon hands over, the stage in play knocked down to its goal is taken and the battery moves
     // on; the fall of the last stage wins, the end of the shots before it loses
     PlayRules(dt)
@@ -325,14 +471,9 @@ GameFlow = class GameFlow extends o2.Component
         const selected = this._weapons.GetSelectedWeapon();
         if (this._weapons.GetAmmo(selected) == 0 && !this._weapons.IsAiming() && !this._endless)
         {
-            for (let i = 0; i < count; i++)
-            {
-                if (this._weapons.GetAmmo(i) > 0 && this._weapons.IsWeaponAvailable(i))
-                {
-                    this._weapons.SelectWeapon(i);
-                    break;
-                }
-            }
+            const weakest = this.WeakestWeapon();
+            if (weakest >= 0)
+                this._weapons.SelectWeapon(weakest);
         }
 
         // A shot the camera follows keeps the camera: the shows wait for it
@@ -359,7 +500,7 @@ GameFlow = class GameFlow extends o2.Component
             if (this._timer >= this.winDelay && !controlled)
             {
                 this._timer = -1e9;
-                this.PlayShow("Полный разгром", () => this.Finish(true));
+                this.PlayShow(GameFlow.T("Полный разгром"), () => this.Finish(true));
             }
         }
         else if (empty && armed == 0 && (landed || this._emptyTimer >= this.lostShotWait))
@@ -401,6 +542,7 @@ GameFlow = class GameFlow extends o2.Component
                 continue;
 
             const progress = this._castle.GetStageProgress(k, this._goal);
+            this._shares[k] = progress;
             if (k == this._stage)
                 this._share = progress;
 
@@ -461,17 +603,14 @@ GameFlow = class GameFlow extends o2.Component
         this._state = "hold";
         this._holdTimer = seconds;
         this._holdTime = 0;
-        if (this._field)
-            this._field.TakePress();
-
         this.UpdateInput();
     }
 
-    UpdateHold(realDt)
+    UpdateHold(realDt, tap)
     {
         this._holdTimer -= realDt;
         this._holdTime += realDt;
-        const tapped = this._field && this._field.TakePress() && this._holdTime >= this.holdSkip;
+        const tapped = tap && this._holdTime >= this.holdSkip;
         if (this._holdTimer > 0 && !tapped)
             return;
 
@@ -489,6 +628,9 @@ GameFlow = class GameFlow extends o2.Component
 
         this._taken[index] = true;
         const wait = this._castle.CollapseStage(index);
+        this.DuckMusic(2.2);
+        this.Sound("stage");
+        this.Haptic("success");
 
         const last = this.LeftCount() == 0;
         if (last)
@@ -503,7 +645,7 @@ GameFlow = class GameFlow extends o2.Component
             return;
 
         const info = this._stages[index] || {};
-        const caption = info.fall || ((info.name || "Этап") + " — взято!");
+        const caption = info.fall ? GameFlow.T(info.fall) : GameFlow.T("{0} — взято!", this.StageName(info));
 
         // The first fall of a level is shown in slow motion, then the calm hold; later ones are only held on
         if (this._showTimer > this.showGap && !this._weapons.IsFollowingShot())
@@ -523,6 +665,7 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetProgress(this.LevelShare(), [2, 2, 2]);
         this.ShowStages();
         this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless || this._mode == "test");
+        this._hud.SetWeaponsReady(!this._weapons.IsFireBlocked() || this._weapons.IsBursting(), this._weapons.GetReloadShare());
 
         const playing = this._state == "play";
         const armed = this._weapons.GetArmedCharges();
@@ -530,6 +673,9 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetAction("detonate", armed > 0 && playing);
         this._hud.SetAction("release", this._weapons.IsHookActive() && playing);
         this.UpdateHint(armed, control);
+        if (this._coaching && this._coaching.name == "aim" && this._weapons.GetShotsFired() > 0)
+            this.EndCoach("aim");
+
         this.UpdateInput();
     }
 
@@ -539,22 +685,37 @@ GameFlow = class GameFlow extends o2.Component
         if (!this._hud.SetStages)
             return;
 
-        const stages = this._stages.map((info, i) => ({ name: info.name, kind: info.kind, taken: !!this._taken[i] }));
+        const stages = this._stages.map((info, i) => ({ name: this.StageName(info), kind: info.kind, taken: !!this._taken[i],
+                                                         share: this._shares[i] || 0 }));
         const share = this._taken[this._stage] ? 1 : this._share;
         this._hud.SetStages(stages, Math.min(this._stage, Math.max(0, stages.length - 1)), share);
+    }
+
+    // The Russian names of the stages are the keys of the table: the name is taken in the language at the moment
+    StageName(info)
+    {
+        return info.name ? GameFlow.T(info.name) : GameFlow.T("Этап {0}", info.number || 1);
     }
 
     UpdateHint(armed, control)
     {
         let hint = "";
-        if (control == "pull")
+        if (this._state == "intro")
+            hint = this.hints.tapStart;
+        else if (["show", "moving", "hold", "falling"].indexOf(this._state) >= 0 && !this._skipAll)
+            hint = this.hints.tapSkip;
+        else if (control == "pull")
             hint = this.hints.pull;
         else if (control == "split")
             hint = this.hints.split;
         else if (armed > 0)
             hint = this.hints.charges;
+        else if (this._hardHint > 0 && this._state == "play")
+            hint = this.hints.hard;
         else if (this._state == "play" && this._weapons.GetShotsFired() == 0 && this._mode == "campaign")
             hint = this._level == 1 ? this.hints.start : (this._level == 2 ? this.hints.orbit : "");
+
+        hint = hint && !this._coaching ? GameFlow.T(hint) : "";
 
         if (hint != this._hud.GetHint())
             this._hud.SetHint(hint);
@@ -565,7 +726,8 @@ GameFlow = class GameFlow extends o2.Component
     {
         const orbiting = this._director && this._director.IsOrbiting();
         const showing = this._director && this._director.IsShowPlaying() && this._state != "intro";
-        const free = (this._state == "play" || this._state == "intro") && !this._cheats && !this._paused &&
+        const free = (this._state == "play" || this._state == "intro") && !this._cheats && !this._paused && !this._tapHold &&
+                     !this.IsCoachWaiting() &&
                      !this._hud.IsMenuShown() && !this._hud.IsResultShown() && !orbiting && !showing;
         if (this._director)
         {
@@ -626,6 +788,9 @@ GameFlow = class GameFlow extends o2.Component
             this._hud.SetCoins(progress.coins);
             this._hud.FlyCoins(x, y, coins);
             this._hud.ShowToast("+" + coins);
+            this.Sound("chest");
+            this.Sound("coins", 0.8);
+            this.Haptic("success");
         }
 
         this.WriteProgress(progress);
@@ -636,6 +801,7 @@ GameFlow = class GameFlow extends o2.Component
 
     StartLevel()
     {
+        this.ClearCoach();
         const entry = this.CurrentEntry();
         const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
 
@@ -655,8 +821,12 @@ GameFlow = class GameFlow extends o2.Component
         const count = this._castle.GetStagesCount();
         this._stages = this.StageInfos(entry, count);
         this._taken = [];
+        this._shares = [];
         for (let i = 0; i < count; i++)
+        {
             this._taken.push(false);
+            this._shares.push(0);
+        }
 
         this._stage = 0;
         this._target = 0;
@@ -673,8 +843,8 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.HideResult();
         this._hud.ShowBattle(true);
         this._hud.SetHint("");
-        const name = entry && entry.level.name ? " · " + entry.level.name : "";
-        this._hud.SetLevel(this._mode == "test" ? "Полигон" + name : "Уровень " + this._level + name);
+        this._levelName = entry && entry.level.name ? entry.level.name : "";
+        this.ShowLevelTitle();
         this.ShowStages();
         this._hud.SetCoins(this.LoadProgress().coins || 0, true);
 
@@ -698,9 +868,11 @@ GameFlow = class GameFlow extends o2.Component
     {
         this._state = "play";
         this._timer = 0;
+        this._castle.FlashStage(this._stage);
+        this.BattleTutorials();
         const count = this._stages.length;
-        const title = this._mode == "test" ? "Полигон" : (this._hardLevel ? "Крепкий орешек!" : "Уровень " + this._level);
-        this._hud.ShowBanner(count > 1 ? title + " · этапов: " + count : title);
+        const title = this._mode == "test" ? GameFlow.T("Полигон") : (this._hardLevel ? GameFlow.T("Крепкий орешек!") : GameFlow.T("Уровень {0}", this._level));
+        this._hud.ShowBanner(count > 1 ? title + GameFlow.T(" · этапов: {0}", count) : title);
     }
 
     // Names, kinds and the words of the fall of the stages: from the config, or by the layouts of the castle
@@ -713,13 +885,13 @@ GameFlow = class GameFlow extends o2.Component
             const stage = stages[i] || {};
             if (stage.parts)
             {
-                infos.push({ name: stage.name || "Этап " + (i + 1), kind: stage.kind || "buildings", fall: stage.fall || "" });
+                infos.push({ name: stage.name || "", number: i + 1, kind: stage.kind || "buildings", fall: stage.fall || "" });
                 continue;
             }
 
             const layout = String(this._castle.GetStageName(i)).split("+")[0];
-            const name = this.layoutNames[layout] || "Постройка";
-            infos.push({ name: name, kind: i == count - 1 ? "keep" : "buildings", fall: name + " — взято!" });
+            infos.push({ name: this.layoutNames[layout] || "Постройка", number: i + 1, kind: i == count - 1 ? "keep" : "buildings",
+                         fall: "" });
         }
 
         return infos;
@@ -745,6 +917,7 @@ GameFlow = class GameFlow extends o2.Component
             const has = this._allWeapons || test || this.IsOwned(this._titles[i], progress);
 
             this._weapons.SetWeaponUpgrade(i, level);
+            this._weapons.SetWeaponAimError(i, this.AimError(level));
             this._weapons.SetWeaponAvailable(i, has);
             this._weapons.SetWeaponAmmo(i, has ? this.WeaponShots(i) : 0);
             available.push(has);
@@ -754,7 +927,10 @@ GameFlow = class GameFlow extends o2.Component
                 first = i;
         }
 
-        this._weapons.SelectWeapon(Math.max(first, 0));
+        // The battle starts with the weakest weapon in hand, the strong ones kept for the player to pick; the test
+        // ground with the first one, they are all there
+        const weakest = test ? -1 : this.WeakestWeapon();
+        this._weapons.SelectWeapon(weakest >= 0 ? weakest : Math.max(first, 0));
         this._ammoTotal = this._weapons.GetTotalAmmo();
         this._hud.LayoutWeapons(available);
         this._hud.SetWeaponUpgrades(levels);
@@ -820,7 +996,16 @@ GameFlow = class GameFlow extends o2.Component
                                           (box.front + box.back)*0.5, box.base + box.height*0.4);
         }
 
-        move.time += realDt;
+        // Hurried by a tap the way the camera is: the rest in a moment; a second tap ends it
+        if (move.taps >= 2)
+            move.time = move.seconds;
+        else if (move.taps == 1)
+        {
+            const pace = Math.max(1, (move.seconds - move.time)/this.hurrySeconds);
+            move.pace = Math.max(move.pace || 1, (move.pace || 1) + (pace - (move.pace || 1))*Math.min(1, realDt*10));
+        }
+
+        move.time += realDt*(move.pace || 1);
         const k = Math.min(1, move.time/move.seconds);
         const e = k*k*k*(k*(k*6 - 15) + 10);
         const x = move.from.x + (move.to.x - move.from.x)*e;
@@ -835,6 +1020,8 @@ GameFlow = class GameFlow extends o2.Component
             this._move = null;
             this._state = "play";
             this._timer = 0;
+            // The structures of the new stage blink: where to aim now
+            this._castle.FlashStage(this._stage);
             this._showTimer = this.showGap*0.5;
             this.UpdateInput();
         }
@@ -874,8 +1061,13 @@ GameFlow = class GameFlow extends o2.Component
     // The camera sweeps in over the whole site from high above it and lands behind the battery
     PlayIntro()
     {
-        if (!this._director || this._hud.IsMenuShown())
+        if (!this._director || this._hud.IsMenuShown() || this._booting)
             return;
+
+        this.Music("music_battle");
+        this.DuckMusic(2.5);
+        this.Sound("level_start");
+        this.Haptic("medium");
 
         const c = this._castle;
         let x0 = 1e9, x1 = -1e9, front = 1e9, back = -1e9, base = 1e9, top = -1e9;
@@ -925,7 +1117,7 @@ GameFlow = class GameFlow extends o2.Component
         const box = this.TargetBox(stage !== undefined ? stage : this._stage);
         this._director.SetPivot(box.x, (box.front + box.back)*0.5, box.base + box.height*0.35);
         this.PlayCollapse(this._target);
-        this._director.PlayShow(this.showSeconds, this.showSwing*(Math.random() < 0.5 ? -1 : 1), 0.3, 12, this.showSlow);
+        this._director.PlayShow(this.showSeconds, this.showSwing*(Math.random() < 0.5 ? -1 : 1), this.showCloser, 14, this.showSlow);
         this._hud.SetCinema(true, caption);
         this._afterShow = after || null;
         this._showTimer = 0;
@@ -953,6 +1145,9 @@ GameFlow = class GameFlow extends o2.Component
 
         this._state = win ? "won" : "lost";
         this.UpdateInput();
+        this.DuckMusic(win ? 5 : 3.5);
+        this.Sound(win ? "win" : "lose");
+        this.Haptic(win ? "success" : "error");
         this._hud.SetHint("");
         this._hud.SetAction("detonate", false);
         this._hud.SetAction("release", false);
@@ -970,7 +1165,7 @@ GameFlow = class GameFlow extends o2.Component
             const price = this.OfferPrice();
             const have = progress.coins || 0;
             offer = { shots: this.offerShots, price: price, affordable: have >= price,
-                      note: have >= price ? "У тебя " + have + " монет" : "Не хватает монет: есть " + have };
+                      note: have >= price ? GameFlow.T("У тебя {0} монет", have) : GameFlow.T("Не хватает монет: есть {0}", have) };
         }
 
         this._hud.ShowResult(win, stars, share, coins, this._chestCoins, test, offer);
@@ -1029,14 +1224,15 @@ GameFlow = class GameFlow extends o2.Component
 
         if (!owned && (shop.from || 1) > (progress.level || 1))
         {
-            this._hud.ShowToast("Откроется на уровне " + shop.from);
+            this._hud.ShowToast(GameFlow.T("Откроется на уровне {0}", shop.from));
             return false;
         }
 
         const price = owned ? this.UpgradePrice(title, level) : shop.price;
         if ((progress.coins || 0) < price)
         {
-            this._hud.ShowToast("Мало монет");
+            this._hud.ShowToast(GameFlow.T("Мало монет"));
+            this.Haptic("error");
             return false;
         }
 
@@ -1054,9 +1250,13 @@ GameFlow = class GameFlow extends o2.Component
 
         this.WriteProgress(progress);
         this._weapons.SetWeaponUpgrade(index, this.UpgradeLevel(index));
+        this._weapons.SetWeaponAimError(index, this.AimError(this.UpgradeLevel(index)));
         this._hud.SetWeaponUpgrades(this._titles.map((t, i) => this.UpgradeLevel(i)));
         this._hud.SetCoins(progress.coins, true);
-        this._hud.ShowToast(owned ? "Улучшено!" : "Новое орудие: " + (this.names[title] || title) + "!");
+        this._hud.ShowToast(owned ? GameFlow.T("Улучшено!") : GameFlow.T("Новое орудие: {0}!", GameFlow.T(this.names[title] || title)));
+        this.Sound("confirm");
+        this.Sound("coins", 0.6);
+        this.Haptic("success");
         return true;
     }
 
@@ -1093,7 +1293,7 @@ GameFlow = class GameFlow extends o2.Component
     {
         const title = this._titles[index];
         const shop = this._shop[title] || {};
-        const name = this.names[title] || title;
+        const name = GameFlow.T(this.names[title] || title);
         const maxLevel = this.UpgradeConfig().maxLevel || 4;
         const owned = this.IsOwned(title, progress);
         const level = this.UpgradeLevel(index);
@@ -1103,14 +1303,14 @@ GameFlow = class GameFlow extends o2.Component
         {
             return { index: index, icon: "UI/icon_" + title + ".png", owned: owned, level: level, maxLevel: maxLevel,
                      price: price, affordable: (progress.coins || 0) >= price, locked: false, lockText: "", title: name,
-                     info: owned ? "Сильнее: ур. " + (level + 1) + " из " + maxLevel : "Новое орудие!" };
+                     info: owned ? GameFlow.T("Сильнее: ур. {0} из {1}", level + 1, maxLevel) : GameFlow.T("Новое орудие!") };
         }
 
         return {
             index: index, icon: "UI/icon_" + title + ".png", owned: owned, level: level, maxLevel: maxLevel, price: price,
             affordable: (progress.coins || 0) >= price, locked: locked, title: name,
-            info: owned && level < maxLevel ? "Сильнее удар, больше выстрелов" : this.descriptions[title] || "",
-            lockText: locked ? "Откроется\nна уровне " + shop.from : ""
+            info: owned && level < maxLevel ? GameFlow.T("Сильнее удар, точнее, больше выстрелов") : GameFlow.T(this.descriptions[title] || ""),
+            lockText: locked ? GameFlow.T("Откроется\nна уровне {0}", shop.from) : ""
         };
     }
 
@@ -1154,7 +1354,8 @@ GameFlow = class GameFlow extends o2.Component
         const price = this.OfferPrice();
         if ((progress.coins || 0) < price)
         {
-            this._hud.ShowToast("Мало монет");
+            this._hud.ShowToast(GameFlow.T("Мало монет"));
+            this.Haptic("error");
             return;
         }
 
@@ -1179,12 +1380,13 @@ GameFlow = class GameFlow extends o2.Component
 
         this._hud.HideResult();
         this._hud.SetCoins(progress.coins, true);
-        this._hud.ShowToast("+" + this.offerShots + " выстрела!");
+        this._hud.ShowToast(GameFlow.T("+{0} выстрела!", this.offerShots));
         this._state = "play";
         this._timer = 0;
         this._chargesTimer = 0;
-        if (available.length > 0)
-            this._weapons.SelectWeapon(available[0]);
+        const weakest = this.WeakestWeapon();
+        if (weakest >= 0)
+            this._weapons.SelectWeapon(weakest);
 
         this.UpdateInput();
     }
@@ -1209,12 +1411,14 @@ GameFlow = class GameFlow extends o2.Component
 
     OpenMenu(tab)
     {
+        this.ClearCoach();
         this._tab = tab || this._tab;
         this._paused = false;
         this._hud.ShowPause(false);
         this._hud.HideResult();
         this._hud.ShowBattle(false);
         this._hud.ShowMenu(true);
+        this.Music("music_menu");
         SlowReset(this._director);
         this.SetWorldDrawn(false);
         this.RefreshMenu();
@@ -1223,6 +1427,7 @@ GameFlow = class GameFlow extends o2.Component
 
     CloseMenu()
     {
+        this.ClearCoach();
         this._hud.ShowMenu(false);
         this._hud.ShowBattle(true);
         this.SetWorldDrawn(true);
@@ -1239,6 +1444,7 @@ GameFlow = class GameFlow extends o2.Component
     {
         const levels = this._config.levels || [];
         const eras = this._config.chapters || [{ title: "Средневековье", from: 1 }];
+        const crops = this.LoadPreviewCrops();
         const chapters = [];
         for (let i = 0; i < eras.length; i++)
         {
@@ -1246,20 +1452,20 @@ GameFlow = class GameFlow extends o2.Component
             const last = i + 1 < eras.length ? eras[i + 1].from - 1 : levels.length;
             const cards = [];
             for (let n = first; n <= last; n++)
-                cards.push({ id: n, number: n, name: levels[n - 1].name || ("Замок " + n), preview: "UI/Previews/level_" + Pad(n) + ".png",
-                             hard: !!levels[n - 1].wall });
+                cards.push({ id: n, number: n, name: levels[n - 1].name ? GameFlow.T(levels[n - 1].name) : GameFlow.T("Замок {0}", n), preview: "UI/Previews/level_" + Pad(n) + ".png",
+                             crop: crops["level_" + Pad(n)], hard: !!levels[n - 1].wall });
 
-            chapters.push({ title: "Глава " + (i + 1) + " · " + eras[i].title, sub: "Замки " + first + "–" + last, cards: cards });
+            chapters.push({ title: GameFlow.T("Глава {0} · {1}", i + 1, GameFlow.T(eras[i].title)), sub: GameFlow.T("Замки {0}–{1}", first, last), cards: cards });
         }
 
         this._hud.BuildCards("campaign", chapters);
 
         const tests = this._config.tests || [];
-        const testCards = tests.map((t, i) => ({ id: i, number: i + 1, name: t.name || ("Тест " + (i + 1)),
+        const testCards = tests.map((t, i) => ({ id: i, number: i + 1, name: t.name ? GameFlow.T(t.name) : GameFlow.T("Тест {0}", i + 1),
                                                  preview: "UI/Previews/test_" + Pad(i + 1) + ".png" }));
-        this._hud.BuildCards("tests", [{ title: "Полигон", sub: "Все орудия, бесконечные выстрелы", cards: testCards }]);
+        this._hud.BuildCards("tests", [{ title: GameFlow.T("Полигон"), sub: GameFlow.T("Все орудия, бесконечные выстрелы"), cards: testCards }]);
 
-        this._hud.BuildArsenal("Арсенал", "Покупай новые орудия и улучшай их за монеты",
+        this._hud.BuildArsenal(GameFlow.T("Арсенал"), GameFlow.T("Покупай новые орудия и улучшай их за монеты"),
                                this._titles.map((t) => ({ name: t, icon: "UI/icon_" + t + ".png" })));
     }
 
@@ -1279,10 +1485,12 @@ GameFlow = class GameFlow extends o2.Component
 
         this._hud.ShowCards("campaign", cards);
         this._hud.ShowCards("tests", {});
-        this._hud.SetPlayLevel("Уровень " + current + (levels[current - 1] ? " · " + levels[current - 1].name : ""));
+        this._hud.SetPlayLevel(GameFlow.T("Уровень {0}", current) + (levels[current - 1] ? " · " + GameFlow.T(levels[current - 1].name) : ""));
 
         this._hud.ShowUpgrades(this._titles.map((t, i) => this.ShopRow(i, progress)));
+        this.ShowBank(progress);
         this._hud.ShowTab(this._tab, this._tab == "campaign" ? current : undefined);
+        this.MenuTutorials();
     }
 
     // The menu covers the whole screen: the 3D camera stops drawing under it
@@ -1296,7 +1504,7 @@ GameFlow = class GameFlow extends o2.Component
     {
         if (this._hud.IsMenuShown())
         {
-            this._hud.ShowPause(on, false, this.QualityCaption());
+            this._hud.ShowPause(on, false, this.SettingsCaptions());
             return;
         }
 
@@ -1304,13 +1512,154 @@ GameFlow = class GameFlow extends o2.Component
         if (this._director)
             this._director.SetSlowMotion("pause", on ? 0.001 : 1);
 
-        this._hud.ShowPause(on, true, this.QualityCaption());
+        this._hud.ShowPause(on, true, this.SettingsCaptions());
         this.UpdateInput();
     }
 
     QualityCaption()
     {
-        return "Графика: " + (this._qualityMode == "auto" ? "авто" : this.qualityNames[this._quality]);
+        const T = GameFlow.T;
+        return T("Графика: {0}", T(this._qualityMode == "auto" ? "авто" : this.qualityNames[this._quality]));
+    }
+
+    // The captions of the setting buttons (the graphics, the language) and the states of the toggles (the sound, the
+    // music, the haptics)
+    SettingsCaptions()
+    {
+        const T = GameFlow.T;
+        return { quality: this.QualityCaption(),
+                 language: T("Язык: {0}", this._languageNames[GameFlow._language] || GameFlow._language),
+                 sound: this._sounds ? !this._sounds.IsMuted() : true,
+                 music: this._sounds ? this._sounds.IsMusicOn() : true,
+                 haptics: this._sounds ? this._sounds.IsHapticsOn() : true };
+    }
+
+    ToggleMusic()
+    {
+        if (!this._sounds)
+            return;
+
+        this._sounds.SetMusicOn(!this._sounds.IsMusicOn());
+        const progress = this.LoadProgress();
+        progress.music = this._sounds.IsMusicOn();
+        this.WriteProgress(progress);
+        this._hud.SetSettingsCaptions(this.SettingsCaptions());
+    }
+
+    ToggleSound()
+    {
+        if (!this._sounds)
+            return;
+
+        this._sounds.SetMuted(!this._sounds.IsMuted());
+        const progress = this.LoadProgress();
+        progress.muted = this._sounds.IsMuted();
+        this.WriteProgress(progress);
+        this._hud.SetSettingsCaptions(this.SettingsCaptions());
+    }
+
+    ToggleHaptics()
+    {
+        if (!this._sounds)
+            return;
+
+        this._sounds.SetHapticsOn(!this._sounds.IsHapticsOn());
+        const progress = this.LoadProgress();
+        progress.haptics = this._sounds.IsHapticsOn();
+        this.WriteProgress(progress);
+        this._hud.SetSettingsCaptions(this.SettingsCaptions());
+        this.Haptic("medium");
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Languages
+
+    // A text of the game in the language chosen: the Russian one is the key of the table (Config/Localization.json),
+    // {0}, {1} take the arguments
+    static T(text, ...args)
+    {
+        let s = String(text === undefined || text === null ? "" : text);
+        const table = GameFlow._strings;
+        const language = GameFlow._language;
+        if (table && language && language != "ru")
+        {
+            const row = table[s];
+            if (row)
+                s = row[language] || row.en || s;
+        }
+
+        for (let i = 0; i < args.length; i++)
+            s = s.split("{" + i + "}").join(String(args[i]));
+
+        return s;
+    }
+
+    LoadLanguages()
+    {
+        this._languages = ["ru"];
+        this._languageNames = { ru: "Русский" };
+        try
+        {
+            const asset = new o2.AssetRefDataAsset("Config/Localization.json").Get();
+            const data = asset ? JSON.parse(asset.GetJson()) : null;
+            if (data)
+            {
+                GameFlow._strings = data.strings || {};
+                this._languages = data.languages || this._languages;
+                this._languageNames = data.names || this._languageNames;
+            }
+        }
+        catch (error)
+        {
+            print("GameFlow: the localization is broken: " + error);
+        }
+    }
+
+    // The language the player chose, else the device's when the game has it, else English
+    PickLanguage()
+    {
+        const saved = this.LoadProgress().language;
+        if (saved && this._languages.indexOf(saved) >= 0)
+            return saved;
+
+        const device = this._look ? String(this._look.GetSystemLanguage()) : "en";
+        if (this._languages.indexOf(device) >= 0)
+            return device;
+
+        return this._languages.indexOf("en") >= 0 ? "en" : this._languages[0];
+    }
+
+    ShowLevelTitle()
+    {
+        const name = this._levelName ? " · " + GameFlow.T(this._levelName) : "";
+        this._hud.SetLevel(this._mode == "test" ? GameFlow.T("Полигон") + name : GameFlow.T("Уровень {0}", this._level) + name);
+    }
+
+    ApplyLanguage(language)
+    {
+        GameFlow._language = language;
+        this._hud.Translate();
+        this._hud.SetWeaponNames(this._titles.map((title) => GameFlow.T(this.names[title] || title)));
+        if (this._level)
+        {
+            this.ShowLevelTitle();
+            this.ShowStages();
+        }
+        this.BuildMenu();
+        if (this._hud.IsMenuShown())
+            this.RefreshMenu();
+
+        this._hud.SetSettingsCaptions(this.SettingsCaptions());
+    }
+
+    CycleLanguage()
+    {
+        const at = this._languages.indexOf(GameFlow._language);
+        const next = this._languages[(at + 1) % this._languages.length];
+        const progress = this.LoadProgress();
+        progress.language = next;
+        this.WriteProgress(progress);
+        this.ApplyLanguage(next);
     }
 
     CycleQuality()
@@ -1330,13 +1679,321 @@ GameFlow = class GameFlow extends o2.Component
         }
 
         this.SaveQuality();
-        this._hud.SetQualityCaption(this.QualityCaption());
+        this._hud.SetSettingsCaptions(this.SettingsCaptions());
     }
 
+    // ---------------------------------------------------------------------------------------------------------------
+    // Tutorials: each shown once, kept in the progress; one at a time, the next waits in the queue
+
+    TutorialDone(name)
+    {
+        return !!(this.LoadProgress().tutorials || {})[name];
+    }
+
+    MarkTutorial(name)
+    {
+        const progress = this.LoadProgress();
+        progress.tutorials = progress.tutorials || {};
+        progress.tutorials[name] = true;
+        this.WriteProgress(progress);
+    }
+
+    // step: { name, title, text, icon, target (a widget, widgets or a function giving them) or area ("field"), wait (a
+    // tap anywhere goes on; without it the player uses what is in the hole and EndCoach ends it), free (the game keeps
+    // its input), then (after it) }
+    Coach(step)
+    {
+        if (this.TutorialDone(step.name) || (this._coaching && this._coaching.name == step.name) ||
+            this._coachQueue.some((s) => s.name == step.name))
+            return;
+
+        this._coachQueue.push(step);
+        this.NextCoach();
+    }
+
+    NextCoach()
+    {
+        if (this._coaching || this._coachQueue.length == 0)
+            return;
+
+        const step = this._coachQueue.shift();
+        this._coaching = step;
+        this._hud.ShowCoach(step, () =>
+        {
+            this._coaching = null;
+            this.MarkTutorial(step.name);
+            if (step.then)
+                step.then();
+
+            this.UpdateInput();
+            this.NextCoach();
+        });
+        this.UpdateInput();
+    }
+
+    // Ends the step shown now if it is this one: the player did what it asked
+    EndCoach(name)
+    {
+        if (!this._coaching || this._coaching.name != name)
+            return;
+
+        this._hud.HideCoach();
+        this._coaching = null;
+        this.MarkTutorial(name);
+        this.UpdateInput();
+        this.NextCoach();
+    }
+
+    // Drops the steps waiting and the one shown: a new screen, a new battle
+    ClearCoach()
+    {
+        this._coachQueue = [];
+        if (this._coaching)
+            this._hud.HideCoach();
+
+        this._coaching = null;
+    }
+
+    // The coach takes the input of the game: all its steps but the free ones
+    IsCoachWaiting()
+    {
+        return !!(this._coaching && !this._coaching.free);
+    }
+
+    // The battle teaches what it shows first: the aim on the first castle, the stages, the choice of the weapons and
+    // every weapon new to the player the first time it is in the battle
+    BattleTutorials()
+    {
+        if (this._mode != "campaign")
+            return;
+
+        const T = GameFlow.T;
+        const w = this._hud._w;
+        if (this._level == 1)
+            this.Coach({ name: "aim", text: T("Потяни назад, прицелься и отпусти — ядро полетит в замок"), area: "field",
+                         free: true, wait: false });
+
+        if (this._stages.length >= 2)
+            this.Coach({ name: "stages", title: T("Этапы"), target: () => this._hud.StageMarks(), wait: true,
+                         text: T("Замок берут по этапам. Разрушь подсвеченные строения — и орудие двинется к следующим") });
+
+        const available = [];
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            if (this._weapons.IsWeaponAvailable(i) && this._weapons.GetAmmo(i) > 0)
+                available.push(i);
+        }
+
+        if (available.length >= 2)
+            this.Coach({ name: "select", title: T("Орудия"), target: () => this._hud.WeaponButtons(), wait: false,
+                         text: T("Здесь все твои орудия. Нажми на любое, чтобы выстрелить им") });
+
+        const how = { harpoon: "Держи палец — лебёдка тянет, тап по орудию отпускает", cluster: "Тапни в полёте — снаряд разлетится",
+                      mine: "Мины липнут к стенам: жми «Взорвать»", gatling: "Держи палец — орудие бьёт очередью",
+                      flamethrower: "Держи палец — струя огня" };
+        for (const index of available)
+        {
+            const title = this._titles[index];
+            if (title == "cannon")
+                continue;
+
+            const text = T(this.descriptions[title] || "") + (how[title] ? ". " + T(how[title]) : "");
+            this.Coach({ name: "weapon_" + title, title: T(this.names[title] || title), icon: "UI/icon_" + title + ".png",
+                         text: text, wait: true, then: () => this.SelectWeapon(index) });
+        }
+    }
+
+    // The menu teaches the upgrades once there are coins for one: the tab of the arsenal, then the button
+    MenuTutorials()
+    {
+        const progress = this.LoadProgress();
+        if (this.TutorialDone("upgrade") || (progress.level || 1) < 2)
+            return;
+
+        let row = -1;
+        for (let i = 0; i < this._titles.length && row < 0; i++)
+        {
+            const shop = this.ShopRow(i, progress);
+            if (shop.owned && shop.level < shop.maxLevel && shop.affordable)
+                row = i;
+        }
+
+        if (row < 0)
+            return;
+
+        const T = GameFlow.T;
+        if (this._tab != "arsenal")
+        {
+            this.Coach({ name: "upgrade_tab", target: this._hud._w.tabArsenal, wait: false,
+                         text: T("Монет хватает на улучшение. Открой Арсенал") });
+            return;
+        }
+
+        this.EndCoach("upgrade_tab");
+        this.MarkTutorial("upgrade_tab");
+        this.Coach({ name: "upgrade", target: () => this._hud.ShopButton(row), wait: false,
+                     text: T("Нажми, чтобы улучшить: сильнее удар и больше выстрелов") });
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The bank: its offers come from the remote config "bank" (the live-ops service), Config/Bank.json when there is
+    // none. The purchases are test ones: the offer is given at once, nothing is paid
+
+    BankConfig()
+    {
+        if (typeof o2libs !== "undefined" && o2libs.RemoteConfig)
+        {
+            try
+            {
+                const remote = o2libs.RemoteConfig.Get("bank");
+                if (remote && Array.isArray(remote.packs))
+                    return remote;
+            }
+            catch (error)
+            {
+                print("GameFlow: remote bank config is broken: " + error);
+            }
+        }
+
+        try
+        {
+            const asset = new o2.AssetRefDataAsset("Config/Bank.json").Get();
+            return asset ? JSON.parse(asset.GetJson()) : { packs: [] };
+        }
+        catch (error)
+        {
+            print("GameFlow: bank config is broken: " + error);
+            return { packs: [] };
+        }
+    }
+
+    // 12000 as the language writes it: 12,000 / 12 000 / 12.000
+    FormatNumber(value)
+    {
+        const separator = { en: ",", ru: " ", fr: " " }[GameFlow._language] || ".";
+        return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+    }
+
+    BankOffer(id)
+    {
+        const config = this.BankConfig();
+        if (config.featured && config.featured.id == id)
+            return config.featured;
+
+        return (config.packs || []).find((pack) => pack.id == id) || null;
+    }
+
+    // The bank's list is rebuilt when its offers, their state or the language change
+    ShowBank(progress)
+    {
+        const T = GameFlow.T;
+        const config = this.BankConfig();
+        const bought = progress.bank || {};
+        let featured = config.featured && !(config.featured.once && bought[config.featured.id]) ? config.featured : null;
+        const key = JSON.stringify(config) + "|" + (featured ? 1 : 0) + "|" + GameFlow._language;
+        if (key == this._bankKey)
+            return;
+
+        this._bankKey = key;
+        const tags = { popular: "Популярное", best: "Выгоднее всего" };
+        if (featured)
+        {
+            featured = { id: featured.id, title: T(featured.title || "Особое предложение"), image: featured.image || "UI/Bank/bank_offer.png",
+                         coinsText: this.FormatNumber(featured.coins || 0), price: featured.price, oldPrice: featured.oldPrice,
+                         tag: featured.tag ? T(tags[featured.tag] || featured.tag) : "",
+                         items: (featured.weapons || []).filter((title) => this._shop[title]).map((title) => "UI/icon_" + title + ".png") };
+        }
+
+        const packs = (config.packs || []).map((pack) => ({
+            id: pack.id, image: pack.image, coinsText: this.FormatNumber(pack.coins || 0), price: pack.price,
+            bonus: pack.bonus ? T("+{0}% бонус", pack.bonus) : "", tag: pack.tag ? T(tags[pack.tag] || pack.tag) : "" }));
+        this._hud.BuildBank(T("Банк"), T("Тестовые покупки: без оплаты"), featured, packs);
+    }
+
+    // A test purchase: the coins and the weapons of the offer go to the player at once
+    BuyBank(id)
+    {
+        const offer = this.BankOffer(id);
+        if (!offer)
+            return;
+
+        const progress = this.LoadProgress();
+        const before = progress.coins || 0;
+        progress.coins = before + (offer.coins || 0);
+        progress.owned = progress.owned || {};
+        for (const title of offer.weapons || [])
+        {
+            if (this._shop[title])
+                progress.owned[title] = true;
+        }
+
+        progress.bank = progress.bank || {};
+        progress.bank[id] = true;
+        this.WriteProgress(progress);
+        print("GameFlow: test purchase " + id + ", +" + (offer.coins || 0) + " coins");
+        this.Sound("coins", 0.8);
+        this.Haptic("success");
+        this.RefreshMenu();
+        this._hud.CreditCoins(before, progress.coins);
+    }
+
+    // The music of the screen: the menu's, the battle's
+    Music(name)
+    {
+        if (this._sounds)
+            this._sounds.PlayMusic(name);
+    }
+
+    DuckMusic(seconds)
+    {
+        if (this._sounds)
+            this._sounds.DuckMusic(seconds);
+    }
+
+    // A sound of the game and a knock of the haptics by name
+    Sound(name, volume, pitch)
+    {
+        if (this._sounds)
+            this._sounds.PlayCue(name, volume === undefined ? 1 : volume, pitch === undefined ? 1 : pitch);
+    }
+
+    Haptic(kind)
+    {
+        if (this._sounds)
+            this._sounds.PlayHaptic(kind);
+    }
+
+    // Every button of the interface clicks and ticks under the finger
     Handlers()
     {
+        const handlers = this.ButtonHandlers();
+        const touched = {};
+        for (const name of Object.keys(handlers))
+        {
+            const handler = handlers[name];
+            touched[name] = (...args) =>
+            {
+                this.Sound("tap");
+                this.Haptic("tap");
+                return handler(...args);
+            };
+        }
+
+        return touched;
+    }
+
+    ButtonHandlers()
+    {
         return {
-            weapon: (index) => this.SelectWeapon(index),
+            language: () => this.CycleLanguage(),
+            sound: () => this.ToggleSound(),
+            music: () => this.ToggleMusic(),
+            haptics: () => this.ToggleHaptics(),
+            weapon: (index) =>
+            {
+                this.SelectWeapon(index);
+                this.EndCoach("select");
+            },
             pause: () => this.Pause(true),
             resume: () => this.Pause(false),
             restart: () => { this.Pause(false); this.StartLevel(); },
@@ -1350,6 +2007,7 @@ GameFlow = class GameFlow extends o2.Component
             toMenu: () => this.OpenMenu(this._mode == "test" ? "tests" : "campaign"),
             buy: () => this.BuyShots(),
             tab: (name) => { this._tab = name; this.RefreshMenu(); },
+            bank: (id) => this.BuyBank(id),
             play: () =>
             {
                 const progress = this.LoadProgress();
@@ -1369,7 +2027,7 @@ GameFlow = class GameFlow extends o2.Component
                 const opened = this.LoadProgress().level || 1;
                 if (tab == "campaign" && id > opened)
                 {
-                    this._hud.ShowToast("Сначала пройди уровень " + opened);
+                    this._hud.ShowToast(GameFlow.T("Сначала пройди уровень {0}", opened));
                     return;
                 }
 
@@ -1380,7 +2038,14 @@ GameFlow = class GameFlow extends o2.Component
                 this.StartLevel();
                 this.CloseMenu();
             },
-            upgrade: (index) => { if (this.Buy(index)) this.RefreshMenu(); },
+            upgrade: (index) =>
+            {
+                if (!this.Buy(index))
+                    return;
+
+                this.EndCoach("upgrade");
+                this.RefreshMenu();
+            },
             offer: (row) => this.TakeOffer(row)
         };
     }
@@ -1455,7 +2120,7 @@ GameFlow = class GameFlow extends o2.Component
             ground = c.GetGroundHeight(x, y);
         }
 
-        // The ground between keeps out of the straight line from the muzzle to the foot of the stage: the edge of a
+        // The ground between keeps well out of the straight line from the muzzle to the foot of the stage: the edge of a
         // hill the stage stands on would take the flat shots
         const open = (py, g) =>
         {
@@ -1463,18 +2128,20 @@ GameFlow = class GameFlow extends o2.Component
             for (let k = 1; k < 12; k++)
             {
                 const t = k/12;
-                if (c.GetGroundHeight(x, py + (box.front - py)*t) > z0 + (z1 - z0)*t)
+                if (c.GetGroundHeight(x, py + (box.front - py)*t) > z0 + (z1 - z0)*t - this.sightMargin)
                     return false;
             }
 
             return true;
         };
 
-        // Off the water and the steep slopes, low enough under the stage for the weapons to reach it, in the open
-        const bad = (py, steep, sight) =>
+        // Off the water and the steep slopes, low enough under the stage for the weapons to reach it, in the open. Under
+        // a stage standing higher it may come closer: up on the raised ground the foot of the stage is in sight
+        const bad = (py, steep, sight, closer) =>
         {
             const g = c.GetGroundHeight(x, py);
-            if (box.front - py > reachFrom(g) + 1 || box.front - py < this.fireMin - 1 || (sight && !open(py, g)))
+            const closest = (box.base - g > 60 ? this.fireMin*0.7 : this.fireMin)*closer;
+            if (box.front - py > reachFrom(g) + 1 || box.front - py < closest - 1 || (sight && !open(py, g)))
                 return true;
 
             for (let k = -1; k <= 1; k++)
@@ -1487,14 +2154,15 @@ GameFlow = class GameFlow extends o2.Component
                    Math.abs(c.GetGroundHeight(x + 150, py) - g) > steep || Math.abs(c.GetGroundHeight(x - 150, py) - g) > steep;
         };
 
-        // Nearest good place, back or forward, within the firing distances; on a slope steeper than wanted when there
+        // Nearest good place, back or forward, within the firing distances; a little closer when the flat ground in
+        // front of the stage is short (a stage behind another on one hill); on a slope steeper than wanted when there
         // is none, then with the foot of the stage out of sight, farther back as the last resort
-        const near = (steep, sight) =>
+        const near = (steep, sight, closer) =>
         {
             for (let i = 0; i < 40; i++)
             {
                 const py = y + (i%2 == 1 ? -1 : 1)*Math.ceil(i/2)*100;
-                if (!bad(py, steep, sight))
+                if (!bad(py, steep, sight, closer))
                     return py;
             }
 
@@ -1502,16 +2170,16 @@ GameFlow = class GameFlow extends o2.Component
         };
 
         let placed = null;
-        for (const [steep, sight] of [[1, true], [2, true], [1, false], [2, false]])
+        for (const [steep, sight, closer] of [[1, true, 1], [1, true, 0.88], [2, true, 1], [1, false, 1], [2, false, 1]])
         {
             if (placed === null)
-                placed = near(this.steepStand*steep, sight);
+                placed = near(this.steepStand*steep, sight, closer);
         }
 
         if (placed === null)
         {
             placed = y;
-            for (let i = 0; i < 30 && bad(placed, 1e9, false); i++)
+            for (let i = 0; i < 30 && bad(placed, 1e9, false, 1); i++)
                 placed -= 100;
         }
 
@@ -1564,7 +2232,7 @@ GameFlow = class GameFlow extends o2.Component
     ApplyQuality(quality)
     {
         this._quality = Math.max(0, Math.min(2, quality));
-        this._castle.SetQuality(this._quality);
+        this._castle.SetQuality(Math.min(this._quality, this._heatCap));
         this._frameSum = 0;
         this._frameCount = 0;
     }
@@ -1577,10 +2245,36 @@ GameFlow = class GameFlow extends o2.Component
         this.WriteProgress(progress);
     }
 
+    // A hot device draws less until it cools down: the fair thermal state caps the quality at the medium, the serious
+    // and the critical ones at the low and the frame rate at hotFrameRate. The chosen quality is kept as it is
+    UpdateHeat(realDt)
+    {
+        if (!this._look || !this._castle)
+            return;
+
+        this._heatTimer -= realDt;
+        if (this._heatTimer > 0)
+            return;
+
+        this._heatTimer = this.heatCheck;
+        const state = this._look.GetThermalState();
+        const cap = state >= 2 ? 0 : state == 1 ? 1 : 2;
+        if (cap == this._heatCap)
+            return;
+
+        this._heatCap = cap;
+        this._castle.SetQuality(Math.min(this._quality, cap));
+        this._look.SetFrameRate(state >= 2 ? this.hotFrameRate : 60);
+        this._frameSum = 0;
+        this._frameCount = 0;
+        print("GameFlow: thermal state " + state + ", the quality is capped at " + cap);
+    }
+
     // In the auto mode slow frames of the battle step the quality down; it is kept for the next start
     UpdateQuality(realDt)
     {
-        if (this._qualityMode != "auto" || this._quality <= 0 || this._state != "play")
+        // A hot device draws less for a while: its slow frames say nothing of the quality to keep
+        if (this._qualityMode != "auto" || this._quality <= 0 || this._state != "play" || this._heatCap < 2)
             return;
 
         this._frameSum += Math.min(realDt, 0.25);
@@ -1616,9 +2310,24 @@ GameFlow = class GameFlow extends o2.Component
         }
     }
 
+    // The crops of the castles' previews on their cards (Work/castle/ui/preview_crops.py)
+    LoadPreviewCrops()
+    {
+        try
+        {
+            const asset = new o2.AssetRefDataAsset("Config/Previews.json").Get();
+            return asset ? JSON.parse(asset.GetJson()) : {};
+        }
+        catch (error)
+        {
+            print("GameFlow: previews config is broken: " + error);
+            return {};
+        }
+    }
+
     LoadProgress()
     {
-        if (typeof o2libs === "undefined" || !o2libs.Saves)
+        if (typeof o2libs === "undefined" || !o2libs.Saves || this._freshRun)
             return this._memory || (this._memory = {});
 
         return o2libs.Saves.Get("progress") || {};
@@ -1626,7 +2335,7 @@ GameFlow = class GameFlow extends o2.Component
 
     WriteProgress(progress)
     {
-        if (typeof o2libs === "undefined" || !o2libs.Saves)
+        if (typeof o2libs === "undefined" || !o2libs.Saves || this._freshRun)
         {
             this._memory = progress;
             return;
@@ -1684,6 +2393,55 @@ GameFlow = class GameFlow extends o2.Component
     UpgradeConfig()
     {
         return this._config.upgrades || { maxLevel: 4, priceSteps: [1, 2.2, 4, 7], ammoPerLevel: 0.5 };
+    }
+
+    // The strongest weapon at hand with shots left: the dearest of the shop, the later one of two alike; -1 without any
+    // The cheapest weapon of the shop with shots left: the one in hand by default
+    WeakestWeapon()
+    {
+        let best = -1;
+        let bestPrice = 1e12;
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            if (!this._weapons.IsWeaponAvailable(i) || (this._weapons.GetAmmo(i) <= 0 && !this._endless))
+                continue;
+
+            const price = (this._shop[this._titles[i]] || {}).price || 0;
+            if (price < bestPrice)
+            {
+                best = i;
+                bestPrice = price;
+            }
+        }
+
+        return best;
+    }
+
+    StrongestWeapon()
+    {
+        let best = -1;
+        let bestPrice = -1;
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            if (!this._weapons.IsWeaponAvailable(i) || (this._weapons.GetAmmo(i) <= 0 && !this._endless))
+                continue;
+
+            const price = (this._shop[this._titles[i]] || {}).price || 0;
+            if (price >= bestPrice)
+            {
+                best = i;
+                bestPrice = price;
+            }
+        }
+
+        return best;
+    }
+
+    // How far from the aimed point a shot of a weapon at the upgrade level lands, world units
+    AimError(level)
+    {
+        const errors = this.UpgradeConfig().aimError || [];
+        return errors.length ? errors[Math.min(Math.max(level, 0), errors.length - 1)] : 0;
     }
 
     // Levels past the end of the config repeat its last ones wider, every round a bit harder

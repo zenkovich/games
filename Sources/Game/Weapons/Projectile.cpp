@@ -2,6 +2,7 @@
 #include "Projectile.h"
 
 #include "Effects/EffectPool.h"
+#include "Effects/SoundBank.h"
 #include "Physics/PhysicsUtils.h"
 #include "Render/SceneLighting.h"
 #include "Weapons/ChainLinks.h"
@@ -250,7 +251,10 @@ const Vec3F& Projectile::GetRopeAnchor() const
 
 void Projectile::SetPulling(bool pulling)
 {
+    bool was = mPulling;
     mPulling = pulling && IsHooked();
+    if (mPulling && !was)
+        SoundBank::PlayAt("chain_pull", GetActor()->transform->GetWorldPosition());
 }
 
 bool Projectile::IsPulling() const
@@ -628,11 +632,18 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
         mHit = true;
         EffectPool::Play(hitEffect, point);
 
+        // The ground takes the shot with a thud; the castle sounds its pieces by itself
+        if (castle && otherValid && castle->FindPiece(other) < 0 && explosionRadius <= 0.0f && corrodeRadius <= 0.0f)
+            SoundBank::PlayAt("ground_hit", point, Math::Clamp(mVelocity.Length()/2500.0f, 0.4f, 1.0f));
+
         if (castle && shockRadius > 0.0f)
             castle->Explode(point, shockRadius, shockDamage, shockImpulse);
 
         if (castle && igniteRadius > 0.0f)
+        {
             castle->Ignite(point, igniteRadius);
+            SoundBank::PlayAt("ignite", point);
+        }
 
         // An acid blob bursts on whatever it meets
         if (corrodeRadius > 0.0f)
@@ -640,6 +651,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
             mSplashed = true;
             mSplashPoint = point;
             EffectPool::Play(explosionEffect, point);
+            SoundBank::PlayAt("acid_hit", point);
             SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, 40.0f), corrodeRadius*2.0f, Color4(140, 255, 80, 255), 1.2f, 0.5f);
             Remove();
             return;
@@ -717,6 +729,9 @@ bool Projectile::Cut(int piece, const Vec3F& point)
 
     castle->BreakPiece(piece);
     EffectPool::Play(cutEffect, point);
+    if (spin != 0.0f)
+        SoundBank::PlayAt("saw_cut", point);
+
     return true;
 }
 

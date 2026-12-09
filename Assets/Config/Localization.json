@@ -1,0 +1,2558 @@
+{
+ "languages": [
+  "en",
+  "ru",
+  "es",
+  "pt",
+  "de",
+  "fr",
+  "it"
+ ],
+ "names": {
+  "en": "English",
+  "ru": "Русский",
+  "es": "Español",
+  "pt": "Português",
+  "de": "Deutsch",
+  "fr": "Français",
+  "it": "Italiano"
+ },
+ "strings": {
+  "Полный разгром": {
+   "en": "Total Demolition",
+   "es": "Demolición total",
+   "pt": "Demolição total",
+   "de": "Totalabriss",
+   "fr": "Démolition totale",
+   "it": "Demolizione totale"
+  },
+  "{0} — взято!": {
+   "en": "{0} — captured!",
+   "es": "¡{0} — bajo control!",
+   "pt": "{0} — sob controle!",
+   "de": "{0} — erobert!",
+   "fr": "{0} — à toi !",
+   "it": "{0} — in pugno!"
+  },
+  "Полигон": {
+   "en": "Proving Ground",
+   "es": "Campo de pruebas",
+   "pt": "Campo de testes",
+   "de": "Testgelände",
+   "fr": "Zone d'essai",
+   "it": "Poligono"
+  },
+  "Уровень {0}": {
+   "en": "Level {0}",
+   "es": "Nivel {0}",
+   "pt": "Nível {0}",
+   "de": "Level {0}",
+   "fr": "Niveau {0}",
+   "it": "Livello {0}"
+  },
+  "Крепкий орешек!": {
+   "en": "Tough nut to crack!",
+   "es": "¡Un hueso duro de roer!",
+   "pt": "Osso duro de roer!",
+   "de": "Eine harte Nuss!",
+   "fr": "Dur à cuire !",
+   "it": "Un osso duro!"
+  },
+  " · этапов: {0}": {
+   "en": " · stages: {0}",
+   "es": " · etapas: {0}",
+   "pt": " · etapas: {0}",
+   "de": " · Phasen: {0}",
+   "fr": " · étapes : {0}",
+   "it": " · fasi: {0}"
+  },
+  "Этап {0}": {
+   "en": "Stage {0}",
+   "es": "Etapa {0}",
+   "pt": "Etapa {0}",
+   "de": "Phase {0}",
+   "fr": "Étape {0}",
+   "it": "Fase {0}"
+  },
+  "У тебя {0} монет": {
+   "en": "You have {0} coins",
+   "es": "Tienes {0} monedas",
+   "pt": "Você tem {0} moedas",
+   "de": "Du hast {0} Münzen",
+   "fr": "Tu as {0} pièces",
+   "it": "Hai {0} monete"
+  },
+  "Не хватает монет: есть {0}": {
+   "en": "Not enough coins: you have {0}",
+   "es": "Te faltan monedas: tienes {0}",
+   "pt": "Faltam moedas: você tem {0}",
+   "de": "Zu wenig Münzen: Du hast {0}",
+   "fr": "Pas assez de pièces : tu en as {0}",
+   "it": "Monete insufficienti: ne hai {0}"
+  },
+  "Откроется на уровне {0}": {
+   "en": "Unlocks at level {0}",
+   "es": "Se abre en el nivel {0}",
+   "pt": "Libera no nível {0}",
+   "de": "Ab Level {0} verfügbar",
+   "fr": "Se débloque au niveau {0}",
+   "it": "Si sblocca al livello {0}"
+  },
+  "Мало монет": {
+   "en": "Not enough coins",
+   "es": "Faltan monedas",
+   "pt": "Faltam moedas",
+   "de": "Zu wenig Münzen",
+   "fr": "Pas assez de pièces",
+   "it": "Monete insufficienti"
+  },
+  "Улучшено!": {
+   "en": "Upgraded!",
+   "es": "¡Mejorada!",
+   "pt": "Melhorada!",
+   "de": "Verbessert!",
+   "fr": "Améliorée !",
+   "it": "Potenziata!"
+  },
+  "Новое орудие: {0}!": {
+   "en": "New weapon: {0}!",
+   "es": "¡Arma nueva: {0}!",
+   "pt": "Nova arma: {0}!",
+   "de": "Neue Waffe: {0}!",
+   "fr": "Nouvelle arme : {0} !",
+   "it": "Nuova arma: {0}!"
+  },
+  "Сильнее: ур. {0} из {1}": {
+   "en": "Power: Lv. {0} of {1}",
+   "es": "Potencia: niv. {0} de {1}",
+   "pt": "Poder: nv. {0} de {1}",
+   "de": "Stärke: St. {0} von {1}",
+   "fr": "Puissance : niv. {0} sur {1}",
+   "it": "Potenza: liv. {0} su {1}"
+  },
+  "Новое орудие!": {
+   "en": "New weapon!",
+   "es": "¡Arma nueva!",
+   "pt": "Nova arma!",
+   "de": "Neue Waffe!",
+   "fr": "Nouvelle arme !",
+   "it": "Nuova arma!"
+  },
+  "Сильнее удар, точнее, больше выстрелов": {
+   "en": "Harder hits, better aim, more shots",
+   "es": "Más daño, más puntería, más tiros",
+   "pt": "Mais dano, mais precisão, mais tiros",
+   "de": "Mehr Wucht, Präzision und Schüsse",
+   "fr": "Plus de dégâts, de précision et de tirs",
+   "it": "Più danni, più precisione, più colpi"
+  },
+  "+{0} выстрела!": {
+   "en": "+{0} shots!",
+   "es": "¡+{0} tiros!",
+   "pt": "+{0} tiros!",
+   "de": "+{0} Schüsse!",
+   "fr": "+{0} tirs !",
+   "it": "+{0} colpi!"
+  },
+  "Замок {0}": {
+   "en": "Castle {0}",
+   "es": "Castillo {0}",
+   "pt": "Castelo {0}",
+   "de": "Burg {0}",
+   "fr": "Château {0}",
+   "it": "Castello {0}"
+  },
+  "Глава {0} · {1}": {
+   "en": "Chapter {0} · {1}",
+   "es": "Capítulo {0} · {1}",
+   "pt": "Capítulo {0} · {1}",
+   "de": "Kapitel {0} · {1}",
+   "fr": "Chapitre {0} · {1}",
+   "it": "Capitolo {0} · {1}"
+  },
+  "Замки {0}–{1}": {
+   "en": "Castles {0}–{1}",
+   "es": "Castillos {0}–{1}",
+   "pt": "Castelos {0}–{1}",
+   "de": "Burgen {0}–{1}",
+   "fr": "Châteaux {0}–{1}",
+   "it": "Castelli {0}–{1}"
+  },
+  "Тест {0}": {
+   "en": "Test {0}",
+   "es": "Prueba {0}",
+   "pt": "Teste {0}",
+   "de": "Test {0}",
+   "fr": "Test {0}",
+   "it": "Test {0}"
+  },
+  "Все орудия, бесконечные выстрелы": {
+   "en": "All weapons, unlimited shots",
+   "es": "Todas las armas, tiros ilimitados",
+   "pt": "Todas as armas, tiros ilimitados",
+   "de": "Alle Waffen, endlose Munition",
+   "fr": "Toutes les armes, tirs illimités",
+   "it": "Tutte le armi, colpi illimitati"
+  },
+  "Арсенал": {
+   "en": "Arsenal",
+   "es": "Arsenal",
+   "pt": "Arsenal",
+   "de": "Arsenal",
+   "fr": "Arsenal",
+   "it": "Arsenale"
+  },
+  "Покупай новые орудия и улучшай их за монеты": {
+   "en": "Buy and upgrade weapons with coins",
+   "es": "Compra y mejora armas con monedas",
+   "pt": "Compre e melhore armas com moedas",
+   "de": "Kauf und verbessere Waffen mit Münzen",
+   "fr": "Achète et améliore tes armes avec des pièces",
+   "it": "Compra e potenzia armi con le monete"
+  },
+  "Графика: {0}": {
+   "en": "Graphics: {0}",
+   "es": "Gráficos: {0}",
+   "pt": "Gráficos: {0}",
+   "de": "Grafik: {0}",
+   "fr": "Graphismes : {0}",
+   "it": "Grafica: {0}"
+  },
+  "Язык: {0}": {
+   "en": "Language: {0}",
+   "es": "Idioma: {0}",
+   "pt": "Idioma: {0}",
+   "de": "Sprache: {0}",
+   "fr": "Langue : {0}",
+   "it": "Lingua: {0}"
+  },
+  "Звук: {0}": {
+   "en": "Sound: {0}",
+   "es": "Sonido: {0}",
+   "pt": "Som: {0}",
+   "de": "Ton: {0}",
+   "fr": "Son : {0}",
+   "it": "Audio: {0}"
+  },
+  "Вибрация: {0}": {
+   "en": "Vibration: {0}",
+   "es": "Vibración: {0}",
+   "pt": "Vibração: {0}",
+   "de": "Vibration: {0}",
+   "fr": "Vibration : {0}",
+   "it": "Vibrazione: {0}"
+  },
+  "Сначала пройди уровень {0}": {
+   "en": "Beat level {0} first",
+   "es": "Supera antes el nivel {0}",
+   "pt": "Conclua o nível {0} antes",
+   "de": "Schaff erst Level {0}",
+   "fr": "Finis le niveau {0} avant",
+   "it": "Supera prima il livello {0}"
+  },
+  "выкл": {
+   "en": "off",
+   "es": "no",
+   "pt": "não",
+   "de": "aus",
+   "fr": "non",
+   "it": "off"
+  },
+  "вкл": {
+   "en": "on",
+   "es": "sí",
+   "pt": "sim",
+   "de": "an",
+   "fr": "oui",
+   "it": "on"
+  },
+  "Этап": {
+   "en": "Stage",
+   "es": "Etapa",
+   "pt": "Etapa",
+   "de": "Phase",
+   "fr": "Étape",
+   "it": "Fase"
+  },
+  "Разрушено {0}%": {
+   "en": "{0}% destroyed",
+   "es": "{0}% destruido",
+   "pt": "{0}% destruído",
+   "de": "{0}% zerstört",
+   "fr": "{0} % détruit",
+   "it": "{0}% distrutto"
+  },
+  "из сундуков: +{0}": {
+   "en": "from chests: +{0}",
+   "es": "de cofres: +{0}",
+   "pt": "dos baús: +{0}",
+   "de": "aus Truhen: +{0}",
+   "fr": "des coffres : +{0}",
+   "it": "dai forzieri: +{0}"
+  },
+  "Ещё +{0} выстрела: добей замок!": {
+   "en": "+{0} more shots: finish off the castle!",
+   "es": "¡+{0} tiros extra: derriba el castillo!",
+   "pt": "+{0} tiros extras: derrube o castelo!",
+   "de": "+{0} Extraschüsse: Mach die Burg platt!",
+   "fr": "+{0} tirs en plus : achève le château !",
+   "it": "+{0} colpi extra: abbatti il castello!"
+  },
+  "Монеты:": {
+   "en": "Coins:",
+   "es": "Monedas:",
+   "pt": "Moedas:",
+   "de": "Münzen:",
+   "fr": "Pièces :",
+   "it": "Monete:"
+  },
+  "Заново": {
+   "en": "Retry",
+   "es": "Reintentar",
+   "pt": "Repetir",
+   "de": "Neustart",
+   "fr": "Réessayer",
+   "it": "Riprova"
+  },
+  "К замкам": {
+   "en": "Castles",
+   "es": "Castillos",
+   "pt": "Castelos",
+   "de": "Burgen",
+   "fr": "Châteaux",
+   "it": "Castelli"
+  },
+  "Играть": {
+   "en": "Play",
+   "es": "Jugar",
+   "pt": "Jogar",
+   "de": "Spielen",
+   "fr": "Jouer",
+   "it": "Gioca"
+  },
+  "Уровень": {
+   "en": "Level",
+   "es": "Nivel",
+   "pt": "Nível",
+   "de": "Level",
+   "fr": "Niveau",
+   "it": "Livello"
+  },
+  "ур. {0}": {
+   "en": "Lv. {0}",
+   "es": "Niv. {0}",
+   "pt": "Nv. {0}",
+   "de": "St. {0}",
+   "fr": "Niv. {0}",
+   "it": "Liv. {0}"
+  },
+  "Победа!": {
+   "en": "Victory!",
+   "es": "¡Victoria!",
+   "pt": "Vitória!",
+   "de": "Sieg!",
+   "fr": "Victoire !",
+   "it": "Vittoria!"
+  },
+  "Замок устоял": {
+   "en": "Castle still stands",
+   "es": "El castillo resistió",
+   "pt": "O castelo resistiu",
+   "de": "Die Burg hält stand",
+   "fr": "Le château tient bon",
+   "it": "Il castello ha retto"
+  },
+  "В меню": {
+   "en": "Menu",
+   "es": "Menú",
+   "pt": "Menu",
+   "de": "Menü",
+   "fr": "Menu",
+   "it": "Menu"
+  },
+  "Дальше": {
+   "en": "Next",
+   "es": "Siguiente",
+   "pt": "Próximo",
+   "de": "Weiter",
+   "fr": "Suivant",
+   "it": "Avanti"
+  },
+  "Пауза": {
+   "en": "Pause",
+   "es": "Pausa",
+   "pt": "Pausa",
+   "de": "Pause",
+   "fr": "Pause",
+   "it": "Pausa"
+  },
+  "Настройки": {
+   "en": "Settings",
+   "es": "Ajustes",
+   "pt": "Ajustes",
+   "de": "Optionen",
+   "fr": "Options",
+   "it": "Opzioni"
+  },
+  "Продолжить": {
+   "en": "Resume",
+   "es": "Continuar",
+   "pt": "Continuar",
+   "de": "Fortsetzen",
+   "fr": "Reprendre",
+   "it": "Riprendi"
+  },
+  "Закрыть": {
+   "en": "Close",
+   "es": "Cerrar",
+   "pt": "Fechar",
+   "de": "Schließen",
+   "fr": "Fermer",
+   "it": "Chiudi"
+  },
+  "Отпустить": {
+   "en": "Release",
+   "es": "Soltar",
+   "pt": "Soltar",
+   "de": "Loslassen",
+   "fr": "Lâcher",
+   "it": "Rilascia"
+  },
+  "Взорвать": {
+   "en": "Detonate",
+   "es": "Detonar",
+   "pt": "Detonar",
+   "de": "Zünden",
+   "fr": "Déclencher",
+   "it": "Detona"
+  },
+  "Готово": {
+   "en": "Done",
+   "es": "Listo",
+   "pt": "Pronto",
+   "de": "Fertig",
+   "fr": "OK",
+   "it": "Fatto"
+  },
+  "этап пройден!": {
+   "en": "stage cleared!",
+   "es": "¡etapa superada!",
+   "pt": "etapa concluída!",
+   "de": "Phase geschafft!",
+   "fr": "étape terminée !",
+   "it": "fase superata!"
+  },
+  "Предложение:": {
+   "en": "Offer:",
+   "es": "Oferta:",
+   "pt": "Oferta:",
+   "de": "Angebot:",
+   "fr": "Offre :",
+   "it": "Offerta:"
+  },
+  "Совет арсенала": {
+   "en": "Arsenal Tip",
+   "es": "Consejo del arsenal",
+   "pt": "Dica do arsenal",
+   "de": "Arsenaltipp",
+   "fr": "Astuce d'arsenal",
+   "it": "Dritta d'arsenale"
+  },
+  "Сложный": {
+   "en": "Hard",
+   "es": "Difícil",
+   "pt": "Difícil",
+   "de": "Schwer",
+   "fr": "Difficile",
+   "it": "Difficile"
+  },
+  "МАКС": {
+   "en": "MAX",
+   "es": "MAX",
+   "pt": "MAX",
+   "de": "MAX",
+   "fr": "MAX",
+   "it": "MAX"
+  },
+  "Потяни, прицелься и отпусти": {
+   "en": "Pull, aim, and release",
+   "es": "Arrastra, apunta y suelta",
+   "pt": "Puxe, mire e solte",
+   "de": "Zieh, ziel und lass los",
+   "fr": "Tire, vise et relâche",
+   "it": "Tira, mira e rilascia"
+  },
+  "Держи палец — лебёдка тянет. Тап по орудию отпускает": {
+   "en": "Hold — the winch pulls. Tap the weapon to release",
+   "es": "Mantén pulsado — el cabrestante tira. Toca el arma para soltar",
+   "pt": "Segure — o guincho puxa. Toque na arma para soltar",
+   "de": "Halt gedrückt — die Winde zieht. Tipp auf die Waffe zum Lösen",
+   "fr": "Maintiens — le treuil tire. Touche l'arme pour relâcher",
+   "it": "Tieni premuto — il verricello tira. Tocca l'arma per sganciare"
+  },
+  "Тапни — снаряд разлетится": {
+   "en": "Tap — the projectile splits",
+   "es": "Toca — el proyectil se divide",
+   "pt": "Toque — o projétil se divide",
+   "de": "Tipp — das Geschoss teilt sich",
+   "fr": "Touche — le projectile se divise",
+   "it": "Tocca — il colpo si divide"
+  },
+  "Заряды прилипли — жми «Взорвать»": {
+   "en": "Charges stuck — tap «Detonate»",
+   "es": "Cargas adheridas — toca «Detonar»",
+   "pt": "Cargas grudadas — toque em «Detonar»",
+   "de": "Ladungen haften — tipp auf «Zünden»",
+   "fr": "Charges collées — touche « Déclencher »",
+   "it": "Cariche attaccate — tocca «Detona»"
+  },
+  "Два пальца — осмотреть замок": {
+   "en": "Two fingers — look around the castle",
+   "es": "Dos dedos — explora el castillo",
+   "pt": "Dois dedos — explore o castelo",
+   "de": "Zwei Finger — sieh dir die Burg an",
+   "fr": "Deux doigts — explore le château",
+   "it": "Due dita — esplora il castello"
+  },
+  "Разрушайте основные строения": {
+   "en": "Destroy the main buildings",
+   "es": "Destruye los edificios principales",
+   "pt": "Destrua as construções principais",
+   "de": "Zerstör die Hauptgebäude",
+   "fr": "Détruis les bâtiments principaux",
+   "it": "Distruggi gli edifici principali"
+  },
+  "Пушка": {
+   "en": "Cannon",
+   "es": "Cañón",
+   "pt": "Canhão",
+   "de": "Kanone",
+   "fr": "Canon",
+   "it": "Cannone"
+  },
+  "Баллиста": {
+   "en": "Ballista",
+   "es": "Balista",
+   "pt": "Balista",
+   "de": "Balliste",
+   "fr": "Baliste",
+   "it": "Balista"
+  },
+  "Катапульта": {
+   "en": "Catapult",
+   "es": "Catapulta",
+   "pt": "Catapulta",
+   "de": "Katapult",
+   "fr": "Catapulte",
+   "it": "Catapulta"
+  },
+  "Мортира": {
+   "en": "Mortar",
+   "es": "Mortero",
+   "pt": "Morteiro",
+   "de": "Mörser",
+   "fr": "Mortier",
+   "it": "Mortaio"
+  },
+  "Картечь": {
+   "en": "Grapeshot",
+   "es": "Metralla",
+   "pt": "Metralha",
+   "de": "Kartätsche",
+   "fr": "Mitraille",
+   "it": "Mitraglia"
+  },
+  "Кошка": {
+   "en": "Hook",
+   "es": "Garfio",
+   "pt": "Gancho",
+   "de": "Haken",
+   "fr": "Grappin",
+   "it": "Rampino"
+  },
+  "Ракета": {
+   "en": "Rocket",
+   "es": "Cohete",
+   "pt": "Foguete",
+   "de": "Rakete",
+   "fr": "Roquette",
+   "it": "Razzo"
+  },
+  "Кассетный": {
+   "en": "Cluster",
+   "es": "Racimo",
+   "pt": "Dispersão",
+   "de": "Streubombe",
+   "fr": "Grappe",
+   "it": "Grappolo"
+  },
+  "Мины": {
+   "en": "Mines",
+   "es": "Minas",
+   "pt": "Minas",
+   "de": "Minen",
+   "fr": "Mines",
+   "it": "Mine"
+  },
+  "Огонь": {
+   "en": "Fire",
+   "es": "Fuego",
+   "pt": "Fogo",
+   "de": "Feuer",
+   "fr": "Feu",
+   "it": "Fuoco"
+  },
+  "Огнемёт": {
+   "en": "Flamethrower",
+   "es": "Lanzallamas",
+   "pt": "Lança-chamas",
+   "de": "Flammenwerfer",
+   "fr": "Lance-flammes",
+   "it": "Lanciafiamme"
+  },
+  "Гатлинг": {
+   "en": "Gatling",
+   "es": "Gatling",
+   "pt": "Gatling",
+   "de": "Gatling",
+   "fr": "Gatling",
+   "it": "Gatling"
+  },
+  "Тесла": {
+   "en": "Tesla",
+   "es": "Tesla",
+   "pt": "Tesla",
+   "de": "Tesla",
+   "fr": "Tesla",
+   "it": "Tesla"
+  },
+  "Цепные ядра": {
+   "en": "Chain shot",
+   "es": "Balas encadenadas",
+   "pt": "Balas com corrente",
+   "de": "Kettenkugeln",
+   "fr": "Boulets chaînés",
+   "it": "Palle a catena"
+  },
+  "Кислота": {
+   "en": "Acid",
+   "es": "Ácido",
+   "pt": "Ácido",
+   "de": "Säure",
+   "fr": "Acide",
+   "it": "Acido"
+  },
+  "Пила": {
+   "en": "Saw",
+   "es": "Sierra",
+   "pt": "Serra",
+   "de": "Säge",
+   "fr": "Scie",
+   "it": "Sega"
+  },
+  "Ядерная бомба": {
+   "en": "Nuke",
+   "es": "Bomba nuclear",
+   "pt": "Bomba nuclear",
+   "de": "Atombombe",
+   "fr": "Bombe A",
+   "it": "Atomica"
+  },
+  "Ядро крушит кладку и ломает балки": {
+   "en": "A cannonball smashes masonry and snaps beams",
+   "es": "La bala de cañón rompe muros y vigas",
+   "pt": "A bala de canhão quebra alvenaria e vigas",
+   "de": "Die Kugel zerschlägt Mauerwerk und Balken",
+   "fr": "Le boulet brise les murs et les poutres",
+   "it": "La palla sfonda muri e spezza travi"
+  },
+  "Болт пробивает несколько деталей насквозь": {
+   "en": "A bolt pierces several pieces in one shot",
+   "es": "El virote atraviesa varias piezas de un tiro",
+   "pt": "O virote atravessa várias peças de uma vez",
+   "de": "Der Bolzen durchschlägt mehrere Bauteile",
+   "fr": "Le carreau traverse plusieurs pièces d'un coup",
+   "it": "Il dardo trapassa più pezzi in un colpo"
+  },
+  "Валун по крутой дуге — через стены": {
+   "en": "A high-arcing boulder — right over the walls",
+   "es": "Una roca en arco — por encima de los muros",
+   "pt": "Uma rocha em arco — por cima das muralhas",
+   "de": "Ein Fels im hohen Bogen — über die Mauern",
+   "fr": "Un rocher en cloche — par-dessus les murs",
+   "it": "Un masso a parabola — oltre le mura"
+  },
+  "Бомба навесом, взрыв разносит всё вокруг": {
+   "en": "Lobs a bomb that blasts everything nearby",
+   "es": "Lanza una bomba en arco que arrasa la zona",
+   "pt": "Lança uma bomba em arco que devasta a área",
+   "de": "Eine Bombe im Bogen sprengt alles ringsum",
+   "fr": "Une bombe en cloche qui ravage les environs",
+   "it": "Lancia una bomba a parabola che spazza via tutto intorno"
+  },
+  "Веер картечи сносит мелкие детали": {
+   "en": "A spray of grapeshot sweeps away small pieces",
+   "es": "Una ráfaga de metralla barre las piezas pequeñas",
+   "pt": "Uma rajada de metralha derruba peças pequenas",
+   "de": "Ein Schrotfächer fegt kleine Teile weg",
+   "fr": "Une volée de mitraille balaie les petites pièces",
+   "it": "Una raffica di mitraglia spazza via i pezzi piccoli"
+  },
+  "Кошка цепляется зубьями и вырывает куски": {
+   "en": "The hook latches on and tears chunks out",
+   "es": "El garfio se engancha y arranca trozos",
+   "pt": "O gancho se prende e arranca pedaços",
+   "de": "Der Haken packt zu und reißt Stücke heraus",
+   "fr": "Le grappin s'accroche et arrache des morceaux",
+   "it": "Il rampino si aggancia e strappa via pezzi"
+  },
+  "Быстрая ракета: летит прямо в цель и взрывается": {
+   "en": "Fast rocket: flies right at the target and explodes",
+   "es": "Cohete veloz: va directo al blanco y explota",
+   "pt": "Foguete veloz: vai direto ao alvo e explode",
+   "de": "Schnelle Rakete: fliegt direkt ins Ziel und explodiert",
+   "fr": "Roquette rapide : fonce sur la cible et explose",
+   "it": "Razzo veloce: punta dritto al bersaglio ed esplode"
+  },
+  "Тап в полёте — дождь бомбочек": {
+   "en": "Tap mid-flight — rain down bomblets",
+   "es": "Toca en pleno vuelo — lluvia de bombas",
+   "pt": "Toque em pleno voo — chuva de bombinhas",
+   "de": "Tipp im Flug — schon regnet's Bomben",
+   "fr": "Touche en plein vol — pluie de bombes",
+   "it": "Tocca in volo — piovono bombette"
+  },
+  "Липкие заряды, взрываются по команде": {
+   "en": "Sticky charges explode on command",
+   "es": "Cargas adhesivas que explotan cuando quieras",
+   "pt": "Cargas adesivas explodem sob comando",
+   "de": "Klebeladungen explodieren auf Befehl",
+   "fr": "Des charges collantes explosent sur commande",
+   "it": "Cariche adesive che esplodono a comando"
+  },
+  "Горшок с огнём поджигает дерево": {
+   "en": "A pot of fire sets wood alight",
+   "es": "Una vasija incendiaria prende la madera",
+   "pt": "Um pote em chamas incendeia a madeira",
+   "de": "Ein Feuertopf setzt Holz in Brand",
+   "fr": "Un pot de feu embrase le bois",
+   "it": "Un vaso di fuoco incendia il legno"
+  },
+  "Струя огня поджигает всё деревянное": {
+   "en": "A jet of flame sets all wood on fire",
+   "es": "Un chorro de fuego incendia toda la madera",
+   "pt": "Um jato de fogo incendeia tudo de madeira",
+   "de": "Ein Feuerstrahl setzt alles aus Holz in Brand",
+   "fr": "Un jet de flammes embrase tout ce qui est en bois",
+   "it": "Un getto di fuoco incendia tutto il legno"
+  },
+  "Шквал пуль, пока держишь палец": {
+   "en": "Hold down to unleash a hail of bullets",
+   "es": "Mantén pulsado para lanzar una lluvia de balas",
+   "pt": "Segure para disparar uma chuva de balas",
+   "de": "Halt gedrückt für einen Kugelhagel",
+   "fr": "Maintiens pour lâcher une pluie de balles",
+   "it": "Tieni premuto per una pioggia di proiettili"
+  },
+  "Молния прыгает по металлу": {
+   "en": "Lightning leaps across metal",
+   "es": "Los rayos saltan de metal en metal",
+   "pt": "Os raios pulam de metal em metal",
+   "de": "Blitze springen über Metall",
+   "fr": "La foudre bondit de métal en métal",
+   "it": "I fulmini saltano sul metallo"
+  },
+  "Два ядра на цепи режут постройки": {
+   "en": "Two chained balls slice through buildings",
+   "es": "Dos balas unidas por una cadena cortan edificios",
+   "pt": "Duas balas ligadas por corrente cortam construções",
+   "de": "Zwei Kugeln an einer Kette zerschneiden Gebäude",
+   "fr": "Deux boulets enchaînés tranchent les bâtiments",
+   "it": "Due palle a catena squarciano gli edifici"
+  },
+  "Кислота разъедает детали, металл особенно": {
+   "en": "Acid eats through parts, especially metal",
+   "es": "El ácido corroe las piezas, sobre todo las de metal",
+   "pt": "O ácido corrói peças, principalmente as de metal",
+   "de": "Säure zersetzt Bauteile, vor allem Metall",
+   "fr": "L'acide ronge les pièces, surtout le métal",
+   "it": "L'acido corrode i pezzi, specie quelli in metallo"
+  },
+  "Огромный диск прорезает всё на пути": {
+   "en": "A giant blade cuts through everything in its path",
+   "es": "Un disco gigante corta todo a su paso",
+   "pt": "Um disco gigante corta tudo no caminho",
+   "de": "Eine Riesenscheibe schneidet alles in ihrer Bahn",
+   "fr": "Un disque géant tranche tout sur son passage",
+   "it": "Un disco gigante taglia tutto sul suo cammino"
+  },
+  "Последний довод: стирает квартал": {
+   "en": "Last resort: wipes out a whole block",
+   "es": "Último recurso: borra toda una cuadra",
+   "pt": "Último recurso: apaga um quarteirão inteiro",
+   "de": "Letztes Mittel: radiert einen Häuserblock aus",
+   "fr": "Dernier recours : rase tout un pâté de maisons",
+   "it": "Ultima risorsa: spazza via un intero isolato"
+  },
+  "Частокол": {
+   "en": "Palisade",
+   "es": "Empalizada",
+   "pt": "Paliçada",
+   "de": "Palisade",
+   "fr": "Palissade",
+   "it": "Palizzata"
+  },
+  "Стена": {
+   "en": "Wall",
+   "es": "Muro",
+   "pt": "Muro",
+   "de": "Mauer",
+   "fr": "Mur",
+   "it": "Muro"
+  },
+  "Форт": {
+   "en": "Fort",
+   "es": "Fuerte",
+   "pt": "Forte",
+   "de": "Fort",
+   "fr": "Fort",
+   "it": "Forte"
+  },
+  "Дом": {
+   "en": "House",
+   "es": "Casa",
+   "pt": "Casa",
+   "de": "Haus",
+   "fr": "Maison",
+   "it": "Casa"
+  },
+  "Башня": {
+   "en": "Tower",
+   "es": "Torre",
+   "pt": "Torre",
+   "de": "Turm",
+   "fr": "Tour",
+   "it": "Torre"
+  },
+  "Замок": {
+   "en": "Castle",
+   "es": "Castillo",
+   "pt": "Castelo",
+   "de": "Burg",
+   "fr": "Château",
+   "it": "Castello"
+  },
+  "Цитадель": {
+   "en": "Citadel",
+   "es": "Ciudadela",
+   "pt": "Cidadela",
+   "de": "Zitadelle",
+   "fr": "Citadelle",
+   "it": "Cittadella"
+  },
+  "Офис": {
+   "en": "Office",
+   "es": "Oficina",
+   "pt": "Escritório",
+   "de": "Büro",
+   "fr": "Bureau",
+   "it": "Ufficio"
+  },
+  "Небоскрёб": {
+   "en": "Skyscraper",
+   "es": "Rascacielos",
+   "pt": "Arranha-céu",
+   "de": "Wolkenkratzer",
+   "fr": "Gratte-ciel",
+   "it": "Grattacielo"
+  },
+  "Завод": {
+   "en": "Factory",
+   "es": "Fábrica",
+   "pt": "Fábrica",
+   "de": "Fabrik",
+   "fr": "Usine",
+   "it": "Fabbrica"
+  },
+  "Водокачка": {
+   "en": "Pump House",
+   "es": "Estación de bombeo",
+   "pt": "Casa de bombas",
+   "de": "Pumpwerk",
+   "fr": "Station de pompage",
+   "it": "Stazione di pompaggio"
+  },
+  "Ангар": {
+   "en": "Hangar",
+   "es": "Hangar",
+   "pt": "Hangar",
+   "de": "Hangar",
+   "fr": "Hangar",
+   "it": "Hangar"
+  },
+  "Мост": {
+   "en": "Bridge",
+   "es": "Puente",
+   "pt": "Ponte",
+   "de": "Brücke",
+   "fr": "Pont",
+   "it": "Ponte"
+  },
+  "низкое": {
+   "en": "low",
+   "es": "bajos",
+   "pt": "baixos",
+   "de": "niedrig",
+   "fr": "faibles",
+   "it": "bassa"
+  },
+  "среднее": {
+   "en": "medium",
+   "es": "medios",
+   "pt": "médios",
+   "de": "mittel",
+   "fr": "moyens",
+   "it": "media"
+  },
+  "высокое": {
+   "en": "high",
+   "es": "altos",
+   "pt": "altos",
+   "de": "hoch",
+   "fr": "élevés",
+   "it": "alta"
+  },
+  "авто": {
+   "en": "auto",
+   "es": "auto",
+   "pt": "auto",
+   "de": "auto",
+   "fr": "auto",
+   "it": "auto"
+  },
+  "Постройка": {
+   "en": "Structure",
+   "es": "Estructura",
+   "pt": "Estrutura",
+   "de": "Bauwerk",
+   "fr": "Structure",
+   "it": "Struttura"
+  },
+  "Средневековье": {
+   "en": "Medieval Era",
+   "es": "Edad Media",
+   "pt": "Idade Média",
+   "de": "Mittelalter",
+   "fr": "Moyen Âge",
+   "it": "Medioevo"
+  },
+  "Промышленная эпоха": {
+   "en": "Industrial Age",
+   "es": "Era industrial",
+   "pt": "Era Industrial",
+   "de": "Industriezeitalter",
+   "fr": "Ère industrielle",
+   "it": "Era industriale"
+  },
+  "Современность": {
+   "en": "Modern Era",
+   "es": "Era moderna",
+   "pt": "Era Moderna",
+   "de": "Moderne",
+   "fr": "Époque contemporaine",
+   "it": "Età contemporanea"
+  },
+  "Хижина лесоруба": {
+   "en": "Lumberjack's Hut",
+   "es": "Choza del leñador",
+   "pt": "Cabana do lenhador",
+   "de": "Holzfällerhütte",
+   "fr": "Cabane du bûcheron",
+   "it": "Capanna del boscaiolo"
+  },
+  "Изба": {
+   "en": "Log Cabin",
+   "es": "Cabaña de troncos",
+   "pt": "Cabana de toras",
+   "de": "Blockhütte",
+   "fr": "Cabane en rondins",
+   "it": "Baita"
+  },
+  "Хутор за плетнём": {
+   "en": "Wattle Farmstead",
+   "es": "Granja del cercado",
+   "pt": "Sítio da cerca trançada",
+   "de": "Hof am Flechtzaun",
+   "fr": "Ferme de la claie",
+   "it": "Cascina del graticcio"
+  },
+  "Плетень": {
+   "en": "Wattle Fence",
+   "es": "Cerca de varas",
+   "pt": "Cerca trançada",
+   "de": "Flechtzaun",
+   "fr": "Claie",
+   "it": "Siepe intrecciata"
+  },
+  "Частокол пал!": {
+   "en": "Palisade down!",
+   "es": "¡Cayó la empalizada!",
+   "pt": "A paliçada caiu!",
+   "de": "Palisade gefallen!",
+   "fr": "Palissade à terre !",
+   "it": "Palizzata abbattuta!"
+  },
+  "Сторожевая вышка": {
+   "en": "The Watchtower",
+   "es": "La torre de vigía",
+   "pt": "A torre de vigia",
+   "de": "Der Wachturm",
+   "fr": "La tour de guet",
+   "it": "La torre di vedetta"
+  },
+  "Вышка": {
+   "en": "Watchtower",
+   "es": "Torre de vigía",
+   "pt": "Torre de vigia",
+   "de": "Wachturm",
+   "fr": "Tour de guet",
+   "it": "Torre di vedetta"
+  },
+  "Вышка рухнула!": {
+   "en": "Watchtower down!",
+   "es": "¡Cayó la torre de vigía!",
+   "pt": "A torre de vigia caiu!",
+   "de": "Wachturm eingestürzt!",
+   "fr": "Tour de guet à terre !",
+   "it": "Torre di vedetta crollata!"
+  },
+  "Застава у брода": {
+   "en": "Ford Outpost",
+   "es": "Puesto del vado",
+   "pt": "Posto do vau",
+   "de": "Posten an der Furt",
+   "fr": "Avant-poste du gué",
+   "it": "Avamposto del guado"
+  },
+  "Вышки": {
+   "en": "Watchtowers",
+   "es": "Torres de vigía",
+   "pt": "Torres de vigia",
+   "de": "Wachtürme",
+   "fr": "Tours de guet",
+   "it": "Torri di vedetta"
+  },
+  "Вышки рухнули!": {
+   "en": "Watchtowers down!",
+   "es": "¡Cayeron las torres de vigía!",
+   "pt": "As torres de vigia caíram!",
+   "de": "Wachtürme eingestürzt!",
+   "fr": "Tours de guet à terre !",
+   "it": "Torri di vedetta crollate!"
+  },
+  "Лесной острог": {
+   "en": "Forest Stockade",
+   "es": "Fortín del bosque",
+   "pt": "Fortim da mata",
+   "de": "Waldschanze",
+   "fr": "Fortin de la forêt",
+   "it": "Fortino del bosco"
+  },
+  "Башни": {
+   "en": "Towers",
+   "es": "Torres",
+   "pt": "Torres",
+   "de": "Türme",
+   "fr": "Tours",
+   "it": "Torri"
+  },
+  "Башни рухнули!": {
+   "en": "Towers down!",
+   "es": "¡Cayeron las torres!",
+   "pt": "As torres caíram!",
+   "de": "Türme eingestürzt!",
+   "fr": "Tours à terre !",
+   "it": "Torri crollate!"
+  },
+  "Терем": {
+   "en": "Timber Manor",
+   "es": "Casona de madera",
+   "pt": "Solar de madeira",
+   "de": "Herrenhaus aus Holz",
+   "fr": "Manoir de bois",
+   "it": "Dimora di legno"
+  },
+  "Мельничный двор": {
+   "en": "Mill Yard",
+   "es": "Patio del molino",
+   "pt": "Pátio do moinho",
+   "de": "Mühlenhof",
+   "fr": "Cour du moulin",
+   "it": "Corte del mulino"
+  },
+  "Избы": {
+   "en": "Log Cabins",
+   "es": "Cabañas de troncos",
+   "pt": "Cabanas de toras",
+   "de": "Blockhütten",
+   "fr": "Cabanes en rondins",
+   "it": "Baite"
+  },
+  "Избы разрушены!": {
+   "en": "Log cabins down!",
+   "es": "¡Cayeron las cabañas!",
+   "pt": "As cabanas caíram!",
+   "de": "Blockhütten zerstört!",
+   "fr": "Cabanes détruites !",
+   "it": "Baite distrutte!"
+  },
+  "Охотничий стан": {
+   "en": "Hunter's Camp",
+   "es": "Campamento de caza",
+   "pt": "Acampamento de caça",
+   "de": "Jägerlager",
+   "fr": "Camp de chasse",
+   "it": "Campo dei cacciatori"
+  },
+  "Пограничный острог": {
+   "en": "Frontier Stockade",
+   "es": "Fortín de la frontera",
+   "pt": "Fortim da fronteira",
+   "de": "Grenzschanze",
+   "fr": "Fortin de la frontière",
+   "it": "Fortino di confine"
+  },
+  "Деревня на холмах": {
+   "en": "Hill Village",
+   "es": "Aldea de las colinas",
+   "pt": "Vila das colinas",
+   "de": "Hügeldorf",
+   "fr": "Village des collines",
+   "it": "Borgo delle colline"
+  },
+  "Дома": {
+   "en": "Houses",
+   "es": "Casas",
+   "pt": "Casas",
+   "de": "Häuser",
+   "fr": "Maisons",
+   "it": "Case"
+  },
+  "Дома разрушены!": {
+   "en": "Houses down!",
+   "es": "¡Casas destruidas!",
+   "pt": "Casas destruídas!",
+   "de": "Häuser zerstört!",
+   "fr": "Maisons détruites !",
+   "it": "Case distrutte!"
+  },
+  "Амбары": {
+   "en": "Barns",
+   "es": "Graneros",
+   "pt": "Celeiros",
+   "de": "Scheunen",
+   "fr": "Granges",
+   "it": "Granai"
+  },
+  "Амбары разрушены!": {
+   "en": "Barns down!",
+   "es": "¡Graneros destruidos!",
+   "pt": "Celeiros destruídos!",
+   "de": "Scheunen zerstört!",
+   "fr": "Granges détruites !",
+   "it": "Granai distrutti!"
+  },
+  "Деревянная крепость": {
+   "en": "Timber Fortress",
+   "es": "Fortaleza de madera",
+   "pt": "Fortaleza de madeira",
+   "de": "Holzfestung",
+   "fr": "Forteresse de bois",
+   "it": "Fortezza di legno"
+  },
+  "Глиняная деревня": {
+   "en": "Clay Village",
+   "es": "Aldea de barro",
+   "pt": "Vila de barro",
+   "de": "Lehmdorf",
+   "fr": "Village d'argile",
+   "it": "Borgo d'argilla"
+  },
+  "Сторожевой пост": {
+   "en": "Guard Post",
+   "es": "Puesto de guardia",
+   "pt": "Posto de guarda",
+   "de": "Wachposten",
+   "fr": "Poste de garde",
+   "it": "Posto di guardia"
+  },
+  "Стена пала!": {
+   "en": "Wall down!",
+   "es": "¡Cayó el muro!",
+   "pt": "O muro caiu!",
+   "de": "Mauer gefallen!",
+   "fr": "Mur à terre !",
+   "it": "Muro abbattuto!"
+  },
+  "Каменный хутор": {
+   "en": "Stone Hamlet",
+   "es": "Caserío de piedra",
+   "pt": "Vilarejo de pedra",
+   "de": "Steinweiler",
+   "fr": "Hameau de pierre",
+   "it": "Borgata di pietra"
+  },
+  "Монастырь в долине": {
+   "en": "Valley Monastery",
+   "es": "Monasterio del valle",
+   "pt": "Mosteiro do vale",
+   "de": "Talkloster",
+   "fr": "Monastère de la vallée",
+   "it": "Monastero della valle"
+  },
+  "Кельи": {
+   "en": "Monks' Cells",
+   "es": "Celdas monásticas",
+   "pt": "Celas dos monges",
+   "de": "Mönchszellen",
+   "fr": "Cellules des moines",
+   "it": "Celle dei monaci"
+  },
+  "Кельи разрушены!": {
+   "en": "Monks' cells down!",
+   "es": "¡Celdas destruidas!",
+   "pt": "Celas destruídas!",
+   "de": "Mönchszellen zerstört!",
+   "fr": "Cellules détruites !",
+   "it": "Celle distrutte!"
+  },
+  "Собор": {
+   "en": "Cathedral",
+   "es": "Catedral",
+   "pt": "Catedral",
+   "de": "Dom",
+   "fr": "Cathédrale",
+   "it": "Cattedrale"
+  },
+  "Острог у реки": {
+   "en": "Riverside Stockade",
+   "es": "Fortín del río",
+   "pt": "Fortim do rio",
+   "de": "Flussschanze",
+   "fr": "Fortin de la rive",
+   "it": "Fortino del fiume"
+  },
+  "Усадьба барона": {
+   "en": "Baron's Manor",
+   "es": "Hacienda del barón",
+   "pt": "Solar do barão",
+   "de": "Herrenhof des Barons",
+   "fr": "Manoir du baron",
+   "it": "Tenuta del barone"
+  },
+  "Застава на перевале": {
+   "en": "Pass Outpost",
+   "es": "Puesto del paso",
+   "pt": "Posto da serra",
+   "de": "Posten am Pass",
+   "fr": "Avant-poste du col",
+   "it": "Avamposto del valico"
+  },
+  "Донжон": {
+   "en": "Keep",
+   "es": "Torre del homenaje",
+   "pt": "Torre de menagem",
+   "de": "Bergfried",
+   "fr": "Donjon",
+   "it": "Mastio"
+  },
+  "Лесной замок": {
+   "en": "Forest Castle",
+   "es": "Castillo del bosque",
+   "pt": "Castelo da floresta",
+   "de": "Waldburg",
+   "fr": "Château de la forêt",
+   "it": "Castello del bosco"
+  },
+  "Озёрная крепость": {
+   "en": "Lake Fortress",
+   "es": "Fortaleza del lago",
+   "pt": "Fortaleza do lago",
+   "de": "Seefestung",
+   "fr": "Forteresse du lac",
+   "it": "Fortezza del lago"
+  },
+  "Казармы": {
+   "en": "Barracks",
+   "es": "Cuarteles",
+   "pt": "Quartéis",
+   "de": "Kasernen",
+   "fr": "Casernes",
+   "it": "Caserme"
+  },
+  "Казармы разрушены!": {
+   "en": "Barracks down!",
+   "es": "¡Cuarteles destruidos!",
+   "pt": "Quartéis destruídos!",
+   "de": "Kasernen zerstört!",
+   "fr": "Casernes détruites !",
+   "it": "Caserme distrutte!"
+  },
+  "Крепость на холме": {
+   "en": "Hilltop Fort",
+   "es": "Fortaleza de la cima",
+   "pt": "Forte da colina",
+   "de": "Höhenfestung",
+   "fr": "Fort de la colline",
+   "it": "Forte della collina"
+  },
+  "Гранитный форт": {
+   "en": "Granite Fort",
+   "es": "Fuerte de granito",
+   "pt": "Forte de granito",
+   "de": "Granitfort",
+   "fr": "Fort de granit",
+   "it": "Forte di granito"
+  },
+  "Ворота": {
+   "en": "Gates",
+   "es": "Portones",
+   "pt": "Portões",
+   "de": "Tore",
+   "fr": "Portes",
+   "it": "Portoni"
+  },
+  "Ворота пали!": {
+   "en": "Gates down!",
+   "es": "¡Cayeron los portones!",
+   "pt": "Os portões caíram!",
+   "de": "Tore gefallen!",
+   "fr": "Portes à terre !",
+   "it": "Portoni abbattuti!"
+  },
+  "Монастырь на холме": {
+   "en": "Hill Monastery",
+   "es": "Monasterio de la colina",
+   "pt": "Mosteiro da colina",
+   "de": "Hügelkloster",
+   "fr": "Monastère de la colline",
+   "it": "Monastero della collina"
+  },
+  "Замок у пристани": {
+   "en": "Harbor Castle",
+   "es": "Castillo del puerto",
+   "pt": "Castelo do cais",
+   "de": "Hafenburg",
+   "fr": "Château du port",
+   "it": "Castello del porto"
+  },
+  "Склады": {
+   "en": "Warehouses",
+   "es": "Almacenes",
+   "pt": "Armazéns",
+   "de": "Lagerhäuser",
+   "fr": "Entrepôts",
+   "it": "Magazzini"
+  },
+  "Склады разрушены!": {
+   "en": "Warehouses down!",
+   "es": "¡Almacenes destruidos!",
+   "pt": "Armazéns destruídos!",
+   "de": "Lagerhäuser zerstört!",
+   "fr": "Entrepôts détruits !",
+   "it": "Magazzini distrutti!"
+  },
+  "Двойные ворота": {
+   "en": "Double Gates",
+   "es": "Portones dobles",
+   "pt": "Portões duplos",
+   "de": "Doppeltor",
+   "fr": "Double porte",
+   "it": "Doppio portone"
+  },
+  "Внутренняя стена": {
+   "en": "Inner Wall",
+   "es": "Muro interior",
+   "pt": "Muro interno",
+   "de": "Innenmauer",
+   "fr": "Mur intérieur",
+   "it": "Muro interno"
+  },
+  "Внутренняя стена пала!": {
+   "en": "Inner wall down!",
+   "es": "¡Cayó el muro interior!",
+   "pt": "O muro interno caiu!",
+   "de": "Innenmauer gefallen!",
+   "fr": "Mur intérieur à terre !",
+   "it": "Muro interno abbattuto!"
+  },
+  "Цитадель в скалах": {
+   "en": "Crag Citadel",
+   "es": "Ciudadela del peñasco",
+   "pt": "Cidadela do rochedo",
+   "de": "Klippenzitadelle",
+   "fr": "Citadelle des rochers",
+   "it": "Cittadella delle rupi"
+  },
+  "Замок у брода": {
+   "en": "Ford Castle",
+   "es": "Castillo del vado",
+   "pt": "Castelo do vau",
+   "de": "Burg an der Furt",
+   "fr": "Château du gué",
+   "it": "Castello del guado"
+  },
+  "Сторожевые холмы": {
+   "en": "Watch Hills",
+   "es": "Colinas de vigía",
+   "pt": "Colinas da vigia",
+   "de": "Wachhügel",
+   "fr": "Collines du guet",
+   "it": "Colli di vedetta"
+  },
+  "Рыцарский замок": {
+   "en": "Knights' Castle",
+   "es": "Castillo de los caballeros",
+   "pt": "Castelo dos cavaleiros",
+   "de": "Ritterburg",
+   "fr": "Château des chevaliers",
+   "it": "Castello dei cavalieri"
+  },
+  "Северная крепость": {
+   "en": "Northern Fortress",
+   "es": "Fortaleza del norte",
+   "pt": "Fortaleza do norte",
+   "de": "Nordfestung",
+   "fr": "Forteresse du Nord",
+   "it": "Fortezza del Nord"
+  },
+  "Монастырь-крепость": {
+   "en": "Fortress Monastery",
+   "es": "Monasterio fortificado",
+   "pt": "Mosteiro fortificado",
+   "de": "Wehrkloster",
+   "fr": "Monastère fortifié",
+   "it": "Monastero fortificato"
+  },
+  "Замок на озере": {
+   "en": "Lakeside Castle",
+   "es": "Castillo del lago",
+   "pt": "Castelo do lago",
+   "de": "Burg am See",
+   "fr": "Château du lac",
+   "it": "Castello del lago"
+  },
+  "Крепость на скале": {
+   "en": "Clifftop Fortress",
+   "es": "Fortaleza del risco",
+   "pt": "Fortaleza do penhasco",
+   "de": "Felsenfestung",
+   "fr": "Forteresse de la falaise",
+   "it": "Fortezza della rupe"
+  },
+  "Дозор": {
+   "en": "Lookout",
+   "es": "Atalaya",
+   "pt": "Posto de vigia",
+   "de": "Ausguck",
+   "fr": "Poste de guet",
+   "it": "Vedetta"
+  },
+  "Дозор сметён!": {
+   "en": "Lookout down!",
+   "es": "¡Cayó la atalaya!",
+   "pt": "O posto de vigia caiu!",
+   "de": "Ausguck weggefegt!",
+   "fr": "Poste de guet balayé !",
+   "it": "Vedetta spazzata via!"
+  },
+  "Замок с рвом": {
+   "en": "Moat Castle",
+   "es": "Castillo del foso",
+   "pt": "Castelo do fosso",
+   "de": "Burg am Graben",
+   "fr": "Château des douves",
+   "it": "Castello del fossato"
+  },
+  "Пограничная цитадель": {
+   "en": "Frontier Citadel",
+   "es": "Ciudadela fronteriza",
+   "pt": "Cidadela da fronteira",
+   "de": "Grenzzitadelle",
+   "fr": "Citadelle frontalière",
+   "it": "Cittadella di confine"
+  },
+  "Дозоры": {
+   "en": "Lookouts",
+   "es": "Atalayas",
+   "pt": "Postos de vigia",
+   "de": "Ausgucke",
+   "fr": "Postes de guet",
+   "it": "Vedette"
+  },
+  "Дозоры сметены!": {
+   "en": "Lookouts down!",
+   "es": "¡Cayeron las atalayas!",
+   "pt": "Os postos de vigia caíram!",
+   "de": "Ausgucke weggefegt!",
+   "fr": "Postes de guet balayés !",
+   "it": "Vedette spazzate via!"
+  },
+  "Порубежный замок": {
+   "en": "Border Castle",
+   "es": "Castillo de la frontera",
+   "pt": "Castelo da fronteira",
+   "de": "Grenzburg",
+   "fr": "Château de la frontière",
+   "it": "Castello di confine"
+  },
+  "Горная твердыня": {
+   "en": "Mountain Stronghold",
+   "es": "Bastión de la montaña",
+   "pt": "Bastião da serra",
+   "de": "Bergfestung",
+   "fr": "Bastion des montagnes",
+   "it": "Rocca montana"
+  },
+  "Замок у водопада": {
+   "en": "Falls Castle",
+   "es": "Castillo de la cascada",
+   "pt": "Castelo da cachoeira",
+   "de": "Burg am Wasserfall",
+   "fr": "Château de la cascade",
+   "it": "Castello della cascata"
+  },
+  "Крепость тамплиеров": {
+   "en": "Templar Fortress",
+   "es": "Fortaleza templaria",
+   "pt": "Fortaleza templária",
+   "de": "Templerfestung",
+   "fr": "Forteresse des Templiers",
+   "it": "Fortezza dei templari"
+  },
+  "Чёрная цитадель": {
+   "en": "Black Citadel",
+   "es": "Ciudadela negra",
+   "pt": "Cidadela negra",
+   "de": "Schwarze Zitadelle",
+   "fr": "Citadelle noire",
+   "it": "Cittadella nera"
+  },
+  "Королевский замок": {
+   "en": "Royal Castle",
+   "es": "Castillo real",
+   "pt": "Castelo real",
+   "de": "Königsburg",
+   "fr": "Château royal",
+   "it": "Castello reale"
+  },
+  "Кирпичный завод": {
+   "en": "Brickworks",
+   "es": "Fábrica de ladrillos",
+   "pt": "Olaria",
+   "de": "Ziegelei",
+   "fr": "Briqueterie",
+   "it": "Fornace di mattoni"
+  },
+  "Забор": {
+   "en": "Fence",
+   "es": "Cerca",
+   "pt": "Cerca",
+   "de": "Zaun",
+   "fr": "Clôture",
+   "it": "Recinzione"
+  },
+  "Забор снесён!": {
+   "en": "Fence down!",
+   "es": "¡Cayó la cerca!",
+   "pt": "A cerca caiu!",
+   "de": "Zaun umgerissen!",
+   "fr": "Clôture à terre !",
+   "it": "Recinzione abbattuta!"
+  },
+  "Водокачка рухнула!": {
+   "en": "Pump house down!",
+   "es": "¡Cayó la estación de bombeo!",
+   "pt": "A casa de bombas caiu!",
+   "de": "Pumpwerk eingestürzt!",
+   "fr": "Station de pompage à terre !",
+   "it": "Stazione di pompaggio crollata!"
+  },
+  "Депо": {
+   "en": "The Depot",
+   "es": "El depósito",
+   "pt": "O depósito",
+   "de": "Das Depot",
+   "fr": "Le dépôt",
+   "it": "Il deposito"
+  },
+  "Товарная станция": {
+   "en": "Freight Station",
+   "es": "Estación de carga",
+   "pt": "Estação de carga",
+   "de": "Güterbahnhof",
+   "fr": "Gare de fret",
+   "it": "Scalo merci"
+  },
+  "Мост обрушен!": {
+   "en": "Bridge down!",
+   "es": "¡Cayó el puente!",
+   "pt": "A ponte caiu!",
+   "de": "Brücke eingestürzt!",
+   "fr": "Pont à terre !",
+   "it": "Ponte crollato!"
+  },
+  "Лесопилка": {
+   "en": "Sawmill",
+   "es": "Aserradero",
+   "pt": "Serraria",
+   "de": "Sägewerk",
+   "fr": "Scierie",
+   "it": "Segheria"
+  },
+  "Угольная шахта": {
+   "en": "Coal Mine",
+   "es": "Mina de carbón",
+   "pt": "Mina de carvão",
+   "de": "Kohlebergwerk",
+   "fr": "Mine de charbon",
+   "it": "Miniera di carbone"
+  },
+  "Пороховой склад": {
+   "en": "Powder Magazine",
+   "es": "Polvorín",
+   "pt": "Paiol de pólvora",
+   "de": "Pulverlager",
+   "fr": "Poudrière",
+   "it": "Polveriera"
+  },
+  "Мануфактура": {
+   "en": "Manufactory",
+   "es": "Manufactura",
+   "pt": "Manufatura",
+   "de": "Manufaktur",
+   "fr": "Manufacture",
+   "it": "Manifattura"
+  },
+  "Цеха": {
+   "en": "Workshops",
+   "es": "Talleres",
+   "pt": "Oficinas",
+   "de": "Werkhallen",
+   "fr": "Ateliers",
+   "it": "Officine"
+  },
+  "Цеха разрушены!": {
+   "en": "Workshops down!",
+   "es": "¡Talleres destruidos!",
+   "pt": "Oficinas destruídas!",
+   "de": "Werkhallen zerstört!",
+   "fr": "Ateliers détruits !",
+   "it": "Officine distrutte!"
+  },
+  "Речной порт": {
+   "en": "River Port",
+   "es": "Puerto fluvial",
+   "pt": "Porto fluvial",
+   "de": "Flusshafen",
+   "fr": "Port fluvial",
+   "it": "Porto fluviale"
+  },
+  "Железнодорожный узел": {
+   "en": "Rail Junction",
+   "es": "Nudo ferroviario",
+   "pt": "Entroncamento ferroviário",
+   "de": "Bahnknoten",
+   "fr": "Nœud ferroviaire",
+   "it": "Nodo ferroviario"
+  },
+  "Литейный цех": {
+   "en": "Foundry",
+   "es": "Fundición",
+   "pt": "Fundição",
+   "de": "Gießerei",
+   "fr": "Fonderie",
+   "it": "Fonderia"
+  },
+  "Ткацкая фабрика": {
+   "en": "Textile Mill",
+   "es": "Fábrica textil",
+   "pt": "Fábrica têxtil",
+   "de": "Weberei",
+   "fr": "Filature",
+   "it": "Tessitura"
+  },
+  "Нефтебаза": {
+   "en": "Oil Depot",
+   "es": "Depósito de petróleo",
+   "pt": "Depósito de petróleo",
+   "de": "Öllager",
+   "fr": "Dépôt pétrolier",
+   "it": "Deposito petrolifero"
+  },
+  "Паровозное депо": {
+   "en": "Steam Engine Depot",
+   "es": "Depósito de locomotoras",
+   "pt": "Depósito de locomotivas",
+   "de": "Dampflokdepot",
+   "fr": "Dépôt de locomotives",
+   "it": "Deposito locomotive"
+  },
+  "Сахарный завод": {
+   "en": "Sugar Mill",
+   "es": "Ingenio azucarero",
+   "pt": "Usina de açúcar",
+   "de": "Zuckerfabrik",
+   "fr": "Sucrerie",
+   "it": "Zuccherificio"
+  },
+  "Кирпичная крепость": {
+   "en": "Brick Fortress",
+   "es": "Fortaleza de ladrillo",
+   "pt": "Fortaleza de tijolos",
+   "de": "Ziegelfestung",
+   "fr": "Forteresse de brique",
+   "it": "Fortezza di mattoni"
+  },
+  "Рудник в горах": {
+   "en": "Mountain Mine",
+   "es": "Mina de la montaña",
+   "pt": "Mina da serra",
+   "de": "Bergstollen",
+   "fr": "Mine de la montagne",
+   "it": "Miniera di montagna"
+  },
+  "Мост через реку": {
+   "en": "The River Bridge",
+   "es": "Puente del río",
+   "pt": "Ponte do rio",
+   "de": "Flussbrücke",
+   "fr": "Pont de la rivière",
+   "it": "Ponte sul fiume"
+  },
+  "Пивоварня": {
+   "en": "Brewery",
+   "es": "Cervecería",
+   "pt": "Cervejaria",
+   "de": "Brauerei",
+   "fr": "Brasserie",
+   "it": "Birrificio"
+  },
+  "Сталелитейный комбинат": {
+   "en": "Steelworks",
+   "es": "Acería",
+   "pt": "Siderúrgica",
+   "de": "Stahlwerk",
+   "fr": "Aciérie",
+   "it": "Acciaieria"
+  },
+  "Газовый завод": {
+   "en": "Gasworks",
+   "es": "Planta de gas",
+   "pt": "Usina de gás",
+   "de": "Gaswerk",
+   "fr": "Usine à gaz",
+   "it": "Officina del gas"
+  },
+  "Верфь": {
+   "en": "Shipyard",
+   "es": "Astillero",
+   "pt": "Estaleiro",
+   "de": "Werft",
+   "fr": "Chantier naval",
+   "it": "Cantiere navale"
+  },
+  "Химический завод": {
+   "en": "Chemical Plant",
+   "es": "Planta química",
+   "pt": "Fábrica química",
+   "de": "Chemiewerk",
+   "fr": "Usine chimique",
+   "it": "Impianto chimico"
+  },
+  "Электростанция": {
+   "en": "Power Plant",
+   "es": "Central eléctrica",
+   "pt": "Usina elétrica",
+   "de": "Kraftwerk",
+   "fr": "Centrale électrique",
+   "it": "Centrale elettrica"
+  },
+  "Элеватор": {
+   "en": "Grain Elevator",
+   "es": "Silo de grano",
+   "pt": "Silo de grãos",
+   "de": "Getreidesilo",
+   "fr": "Silo à grains",
+   "it": "Silo granario"
+  },
+  "КПП": {
+   "en": "Checkpoint",
+   "es": "Puesto de control",
+   "pt": "Posto de controle",
+   "de": "Kontrollposten",
+   "fr": "Poste de contrôle",
+   "it": "Posto di controllo"
+  },
+  "КПП снесён!": {
+   "en": "Checkpoint down!",
+   "es": "¡Puesto de control demolido!",
+   "pt": "Posto de controle demolido!",
+   "de": "Kontrollposten zerstört!",
+   "fr": "Poste de contrôle détruit !",
+   "it": "Posto di controllo demolito!"
+  },
+  "Завод на утёсе": {
+   "en": "Clifftop Factory",
+   "es": "Fábrica del risco",
+   "pt": "Fábrica do penhasco",
+   "de": "Fabrik am Fels",
+   "fr": "Usine de la falaise",
+   "it": "Fabbrica sulla rupe"
+  },
+  "Танковый завод": {
+   "en": "Tank Factory",
+   "es": "Fábrica de tanques",
+   "pt": "Fábrica de tanques",
+   "de": "Panzerfabrik",
+   "fr": "Usine de chars",
+   "it": "Fabbrica di carri armati"
+  },
+  "Портовые доки": {
+   "en": "Harbor Docks",
+   "es": "Muelles del puerto",
+   "pt": "Docas do porto",
+   "de": "Hafendocks",
+   "fr": "Docks du port",
+   "it": "Darsene del porto"
+  },
+  "Промзона": {
+   "en": "Industrial Zone",
+   "es": "Zona industrial",
+   "pt": "Zona industrial",
+   "de": "Industriegebiet",
+   "fr": "Zone industrielle",
+   "it": "Zona industriale"
+  },
+  "Блокпост": {
+   "en": "Roadblock",
+   "es": "Retén",
+   "pt": "Bloqueio",
+   "de": "Straßensperre",
+   "fr": "Barrage routier",
+   "it": "Posto di blocco"
+  },
+  "Блокпост прорван!": {
+   "en": "Roadblock breached!",
+   "es": "¡Retén rebasado!",
+   "pt": "Bloqueio rompido!",
+   "de": "Straßensperre durchbrochen!",
+   "fr": "Barrage franchi !",
+   "it": "Blocco sfondato!"
+  },
+  "Штаб": {
+   "en": "Headquarters",
+   "es": "Cuartel general",
+   "pt": "Quartel-general",
+   "de": "Hauptquartier",
+   "fr": "Quartier général",
+   "it": "Quartier generale"
+  },
+  "Бизнес-центр": {
+   "en": "Business Center",
+   "es": "Centro empresarial",
+   "pt": "Centro empresarial",
+   "de": "Geschäftszentrum",
+   "fr": "Centre d'affaires",
+   "it": "Centro direzionale"
+  },
+  "Офисы": {
+   "en": "Offices",
+   "es": "Oficinas",
+   "pt": "Escritórios",
+   "de": "Büros",
+   "fr": "Bureaux",
+   "it": "Uffici"
+  },
+  "Офисы разрушены!": {
+   "en": "Offices down!",
+   "es": "¡Oficinas destruidas!",
+   "pt": "Escritórios destruídos!",
+   "de": "Büros zerstört!",
+   "fr": "Bureaux détruits !",
+   "it": "Uffici distrutti!"
+  },
+  "Военный склад": {
+   "en": "Military Depot",
+   "es": "Depósito militar",
+   "pt": "Depósito militar",
+   "de": "Militärdepot",
+   "fr": "Dépôt militaire",
+   "it": "Deposito militare"
+  },
+  "Бункеры": {
+   "en": "Bunkers",
+   "es": "Búnkeres",
+   "pt": "Bunkers",
+   "de": "Bunker",
+   "fr": "Bunkers",
+   "it": "Bunker"
+  },
+  "Бункеры разбиты!": {
+   "en": "Bunkers down!",
+   "es": "¡Búnkeres destruidos!",
+   "pt": "Bunkers destruídos!",
+   "de": "Bunker zerstört!",
+   "fr": "Bunkers détruits !",
+   "it": "Bunker distrutti!"
+  },
+  "Ангары": {
+   "en": "Hangars",
+   "es": "Hangares",
+   "pt": "Hangares",
+   "de": "Hangars",
+   "fr": "Hangars",
+   "it": "Hangar"
+  },
+  "Ангары разрушены!": {
+   "en": "Hangars down!",
+   "es": "¡Hangares destruidos!",
+   "pt": "Hangares destruídos!",
+   "de": "Hangars zerstört!",
+   "fr": "Hangars détruits !",
+   "it": "Hangar distrutti!"
+  },
+  "Аэродром": {
+   "en": "Airfield",
+   "es": "Aeródromo",
+   "pt": "Aeródromo",
+   "de": "Flugplatz",
+   "fr": "Aérodrome",
+   "it": "Aerodromo"
+  },
+  "Бункер": {
+   "en": "Bunker",
+   "es": "Búnker",
+   "pt": "Bunker",
+   "de": "Bunker",
+   "fr": "Bunker",
+   "it": "Bunker"
+  },
+  "Бункер разбит!": {
+   "en": "Bunker down!",
+   "es": "¡Búnker destruido!",
+   "pt": "Bunker destruído!",
+   "de": "Bunker zerstört!",
+   "fr": "Bunker détruit !",
+   "it": "Bunker distrutto!"
+  },
+  "Телецентр": {
+   "en": "TV Center",
+   "es": "Centro de TV",
+   "pt": "Centro de TV",
+   "de": "Fernsehzentrum",
+   "fr": "Centre TV",
+   "it": "Centro TV"
+  },
+  "Бункер в лесу": {
+   "en": "Forest Bunker",
+   "es": "Búnker del bosque",
+   "pt": "Bunker da floresta",
+   "de": "Waldbunker",
+   "fr": "Bunker de la forêt",
+   "it": "Bunker nel bosco"
+  },
+  "Офисный квартал": {
+   "en": "Office District",
+   "es": "Zona de oficinas",
+   "pt": "Bairro de escritórios",
+   "de": "Büroviertel",
+   "fr": "Quartier des bureaux",
+   "it": "Quartiere degli uffici"
+  },
+  "Бизнес-центры": {
+   "en": "Business Centers",
+   "es": "Centros empresariales",
+   "pt": "Centros empresariais",
+   "de": "Geschäftszentren",
+   "fr": "Centres d'affaires",
+   "it": "Centri direzionali"
+  },
+  "Ракетная база": {
+   "en": "Missile Base",
+   "es": "Base de misiles",
+   "pt": "Base de mísseis",
+   "de": "Raketenbasis",
+   "fr": "Base de missiles",
+   "it": "Base missilistica"
+  },
+  "Портовый терминал": {
+   "en": "Port Terminal",
+   "es": "Terminal portuaria",
+   "pt": "Terminal portuário",
+   "de": "Hafenterminal",
+   "fr": "Terminal portuaire",
+   "it": "Terminal portuale"
+  },
+  "Военная база": {
+   "en": "Military Base",
+   "es": "Base militar",
+   "pt": "Base militar",
+   "de": "Militärbasis",
+   "fr": "Base militaire",
+   "it": "Base militare"
+  },
+  "Дот": {
+   "en": "Pillbox",
+   "es": "Casamata",
+   "pt": "Casamata",
+   "de": "Kampfbunker",
+   "fr": "Casemate",
+   "it": "Casamatta"
+  },
+  "Дот разбит!": {
+   "en": "Pillbox down!",
+   "es": "¡Casamata destruida!",
+   "pt": "Casamata destruída!",
+   "de": "Kampfbunker zerstört!",
+   "fr": "Casemate détruite !",
+   "it": "Casamatta distrutta!"
+  },
+  "Обсерватория": {
+   "en": "Observatory",
+   "es": "Observatorio",
+   "pt": "Observatório",
+   "de": "Observatorium",
+   "fr": "Observatoire",
+   "it": "Osservatorio"
+  },
+  "Технопарк": {
+   "en": "Tech Park",
+   "es": "Parque tecnológico",
+   "pt": "Parque tecnológico",
+   "de": "Technopark",
+   "fr": "Technoparc",
+   "it": "Tecnoparco"
+  },
+  "Банк": {
+   "en": "Bank",
+   "es": "Banco",
+   "pt": "Banco",
+   "de": "Bank",
+   "fr": "Banque",
+   "it": "Banca"
+  },
+  "Штаб у реки": {
+   "en": "Riverside HQ",
+   "es": "Cuartel junto al río",
+   "pt": "Quartel à beira-rio",
+   "de": "Hauptquartier am Fluss",
+   "fr": "QG du fleuve",
+   "it": "QG sul fiume"
+  },
+  "Небоскрёб на холме": {
+   "en": "Hilltop Skyscraper",
+   "es": "Rascacielos de la colina",
+   "pt": "Arranha-céu da colina",
+   "de": "Hochhaus auf dem Hügel",
+   "fr": "Gratte-ciel de la colline",
+   "it": "Grattacielo sulla collina"
+  },
+  "Секретный завод": {
+   "en": "Secret Factory",
+   "es": "Fábrica secreta",
+   "pt": "Fábrica secreta",
+   "de": "Geheimfabrik",
+   "fr": "Usine secrète",
+   "it": "Fabbrica segreta"
+  },
+  "Деловой центр": {
+   "en": "Business District",
+   "es": "Distrito financiero",
+   "pt": "Distrito financeiro",
+   "de": "Geschäftsviertel",
+   "fr": "Quartier d'affaires",
+   "it": "Quartiere finanziario"
+  },
+  "Укрепрайон": {
+   "en": "Fortified Zone",
+   "es": "Zona fortificada",
+   "pt": "Zona fortificada",
+   "de": "Festungszone",
+   "fr": "Zone fortifiée",
+   "it": "Zona fortificata"
+  },
+  "Доты": {
+   "en": "Pillboxes",
+   "es": "Casamatas",
+   "pt": "Casamatas",
+   "de": "Kampfbunker",
+   "fr": "Casemates",
+   "it": "Casematte"
+  },
+  "Доты разбиты!": {
+   "en": "Pillboxes down!",
+   "es": "¡Casamatas destruidas!",
+   "pt": "Casamatas destruídas!",
+   "de": "Kampfbunker zerstört!",
+   "fr": "Casemates détruites !",
+   "it": "Casematte distrutte!"
+  },
+  "Морской порт": {
+   "en": "Seaport",
+   "es": "Puerto marítimo",
+   "pt": "Porto marítimo",
+   "de": "Seehafen",
+   "fr": "Port maritime",
+   "it": "Porto marittimo"
+  },
+  "Корпорация": {
+   "en": "The Corporation",
+   "es": "La corporación",
+   "pt": "A corporação",
+   "de": "Der Konzern",
+   "fr": "Le groupe",
+   "it": "La società"
+  },
+  "Энергоблок": {
+   "en": "Generating Unit",
+   "es": "Unidad generadora",
+   "pt": "Unidade geradora",
+   "de": "Kraftwerksblock",
+   "fr": "Unité de production",
+   "it": "Unità di generazione"
+  },
+  "Городская ратуша": {
+   "en": "City Hall",
+   "es": "Ayuntamiento",
+   "pt": "Prefeitura",
+   "de": "Rathaus",
+   "fr": "Hôtel de ville",
+   "it": "Municipio"
+  },
+  "Командный пункт": {
+   "en": "Command Post",
+   "es": "Puesto de mando",
+   "pt": "Posto de comando",
+   "de": "Gefechtsstand",
+   "fr": "Poste de commandement",
+   "it": "Posto di comando"
+  },
+  "Биржа": {
+   "en": "Stock Exchange",
+   "es": "Bolsa de valores",
+   "pt": "Bolsa de valores",
+   "de": "Börse",
+   "fr": "Bourse",
+   "it": "Borsa valori"
+  },
+  "Горная база": {
+   "en": "Mountain Base",
+   "es": "Base de montaña",
+   "pt": "Base da serra",
+   "de": "Bergbasis",
+   "fr": "Base de montagne",
+   "it": "Base di montagna"
+  },
+  "Медиахолдинг": {
+   "en": "Media Group",
+   "es": "Grupo mediático",
+   "pt": "Grupo de mídia",
+   "de": "Medienkonzern",
+   "fr": "Groupe média",
+   "it": "Gruppo media"
+  },
+  "Космодром": {
+   "en": "Spaceport",
+   "es": "Puerto espacial",
+   "pt": "Porto espacial",
+   "de": "Weltraumbahnhof",
+   "fr": "Cosmodrome",
+   "it": "Cosmodromo"
+  },
+  "Нефтяная корпорация": {
+   "en": "Oil Corporation",
+   "es": "Petrolera",
+   "pt": "Companhia petrolífera",
+   "de": "Ölkonzern",
+   "fr": "Groupe pétrolier",
+   "it": "Compagnia petrolifera"
+  },
+  "Цитадель будущего": {
+   "en": "Citadel of Tomorrow",
+   "es": "Ciudadela del futuro",
+   "pt": "Cidadela do futuro",
+   "de": "Zitadelle der Zukunft",
+   "fr": "Citadelle du futur",
+   "it": "Cittadella del futuro"
+  },
+  "Последний небоскрёб": {
+   "en": "The Last Skyscraper",
+   "es": "El último rascacielos",
+   "pt": "O último arranha-céu",
+   "de": "Der letzte Wolkenkratzer",
+   "fr": "Le dernier gratte-ciel",
+   "it": "L'ultimo grattacielo"
+  },
+  "Доски: забор": {
+   "en": "Planks: Fence",
+   "es": "Tablas: cerca",
+   "pt": "Tábuas: cerca",
+   "de": "Bretter: Zaun",
+   "fr": "Planches : clôture",
+   "it": "Assi: recinzione"
+  },
+  "Брус и доски: дом": {
+   "en": "Beams and Planks: House",
+   "es": "Vigas y tablas: casa",
+   "pt": "Vigas e tábuas: casa",
+   "de": "Balken und Bretter: Haus",
+   "fr": "Poutres et planches : maison",
+   "it": "Travi e assi: casa"
+  },
+  "Саман": {
+   "en": "Adobe",
+   "es": "Adobe",
+   "pt": "Adobe",
+   "de": "Lehmziegel",
+   "fr": "Adobe",
+   "it": "Mattoni crudi"
+  },
+  "Песчаник": {
+   "en": "Sandstone",
+   "es": "Arenisca",
+   "pt": "Arenito",
+   "de": "Sandstein",
+   "fr": "Grès",
+   "it": "Arenaria"
+  },
+  "Камень": {
+   "en": "Stone",
+   "es": "Piedra",
+   "pt": "Pedra",
+   "de": "Stein",
+   "fr": "Pierre",
+   "it": "Pietra"
+  },
+  "Гранит": {
+   "en": "Granite",
+   "es": "Granito",
+   "pt": "Granito",
+   "de": "Granit",
+   "fr": "Granit",
+   "it": "Granito"
+  },
+  "Стекло и железо": {
+   "en": "Glass and Iron",
+   "es": "Vidrio y hierro",
+   "pt": "Vidro e ferro",
+   "de": "Glas und Eisen",
+   "fr": "Verre et fer",
+   "it": "Vetro e ferro"
+  },
+  "Бочки и порох": {
+   "en": "Barrels and Gunpowder",
+   "es": "Barriles y pólvora",
+   "pt": "Barris e pólvora",
+   "de": "Fässer und Schießpulver",
+   "fr": "Tonneaux et poudre",
+   "it": "Barili e polvere da sparo"
+  },
+  "Крыши и флаги": {
+   "en": "Roofs and Flags",
+   "es": "Techos y banderas",
+   "pt": "Telhados e bandeiras",
+   "de": "Dächer und Fahnen",
+   "fr": "Toits et drapeaux",
+   "it": "Tetti e bandiere"
+  },
+  "Длинная стена": {
+   "en": "Long Wall",
+   "es": "Muro largo",
+   "pt": "Muro longo",
+   "de": "Lange Mauer",
+   "fr": "Long mur",
+   "it": "Muro lungo"
+  },
+  "Рельеф: скала": {
+   "en": "Terrain: Cliff",
+   "es": "Terreno: peñasco",
+   "pt": "Terreno: penhasco",
+   "de": "Gelände: Fels",
+   "fr": "Terrain : falaise",
+   "it": "Terreno: rupe"
+  },
+  "Рельеф: холмы": {
+   "en": "Terrain: Hills",
+   "es": "Terreno: colinas",
+   "pt": "Terreno: colinas",
+   "de": "Gelände: Hügel",
+   "fr": "Terrain : collines",
+   "it": "Terreno: colline"
+  },
+  "Стекло: офис": {
+   "en": "Glass: Office",
+   "es": "Vidrio: oficina",
+   "pt": "Vidro: escritório",
+   "de": "Glas: Büro",
+   "fr": "Verre : bureau",
+   "it": "Vetro: ufficio"
+  },
+  "Сталь: водокачка": {
+   "en": "Steel: Pump House",
+   "es": "Acero: estación de bombeo",
+   "pt": "Aço: casa de bombas",
+   "de": "Stahl: Pumpwerk",
+   "fr": "Acier : station de pompage",
+   "it": "Acciaio: stazione di pompaggio"
+  },
+  "Листы: ангар": {
+   "en": "Sheet Metal: Hangar",
+   "es": "Láminas: hangar",
+   "pt": "Chapas: hangar",
+   "de": "Blech: Hangar",
+   "fr": "Tôle : hangar",
+   "it": "Lamiera: hangar"
+  },
+  "Кирпич: фабрика": {
+   "en": "Brick: Factory",
+   "es": "Ladrillo: fábrica",
+   "pt": "Tijolos: fábrica",
+   "de": "Ziegel: Fabrik",
+   "fr": "Brique : usine",
+   "it": "Mattoni: fabbrica"
+  },
+  "Взрывчатка": {
+   "en": "Explosives",
+   "es": "Explosivos",
+   "pt": "Explosivos",
+   "de": "Sprengstoff",
+   "fr": "Explosifs",
+   "it": "Esplosivi"
+  },
+  "Сундуки": {
+   "en": "Chests",
+   "es": "Cofres",
+   "pt": "Baús",
+   "de": "Truhen",
+   "fr": "Coffres",
+   "it": "Forzieri"
+  },
+  "Забор из профлиста": {
+   "en": "Corrugated Metal Fence",
+   "es": "Cerca de lámina acanalada",
+   "pt": "Cerca de chapa ondulada",
+   "de": "Wellblechzaun",
+   "fr": "Clôture en tôle ondulée",
+   "it": "Recinzione in lamiera grecata"
+  },
+  "Замки": {
+   "en": "Castles",
+   "es": "Castillos",
+   "pt": "Castelos",
+   "de": "Burgen",
+   "fr": "Châteaux",
+   "it": "Castelli"
+  },
+  "Новое!": {
+   "en": "New!",
+   "es": "¡Nuevo!",
+   "pt": "Novo!",
+   "de": "Neu!",
+   "fr": "Nouveau !",
+   "it": "Nuovo!"
+  },
+  "Нажми, чтобы начать": {
+   "en": "Tap to start",
+   "es": "Toca para empezar",
+   "pt": "Toque para começar",
+   "de": "Tippe, um zu starten",
+   "fr": "Touchez pour commencer",
+   "it": "Tocca per iniziare"
+  },
+  "Нажми, чтобы продолжить": {
+   "en": "Tap to continue",
+   "es": "Toca para continuar",
+   "pt": "Toque para continuar",
+   "de": "Tippe, um fortzufahren",
+   "fr": "Touchez pour continuer",
+   "it": "Tocca per continuare"
+  },
+  "Потяни назад, прицелься и отпусти — ядро полетит в замок": {
+   "en": "Pull back, aim and let go: the cannonball flies at the castle",
+   "es": "Tira hacia atrás, apunta y suelta: la bala volará al castillo",
+   "pt": "Puxe para trás, mire e solte: a bala voa até o castelo",
+   "de": "Zieh zurück, ziele und lass los: die Kugel fliegt zur Burg",
+   "fr": "Tire en arrière, vise et relâche : le boulet file vers le château",
+   "it": "Tira indietro, mira e lascia: la palla vola verso il castello"
+  },
+  "Этапы": {
+   "en": "Stages",
+   "es": "Etapas",
+   "pt": "Etapas",
+   "de": "Etappen",
+   "fr": "Étapes",
+   "it": "Fasi"
+  },
+  "Замок берут по этапам. Разрушь подсвеченные строения — и орудие двинется к следующим": {
+   "en": "A castle falls stage by stage. Wreck the glowing buildings and your gun moves on to the next ones",
+   "es": "El castillo cae por etapas. Destruye los edificios iluminados y tu cañón avanzará a los siguientes",
+   "pt": "O castelo cai em etapas. Destrua as construções iluminadas e sua arma avança para as próximas",
+   "de": "Die Burg fällt Etappe für Etappe. Zerstöre die leuchtenden Gebäude, dann rückt dein Geschütz weiter",
+   "fr": "Le château tombe étape par étape. Détruis les bâtiments qui brillent et ton canon passe aux suivants",
+   "it": "Il castello cade a fasi. Distruggi gli edifici illuminati e la tua arma avanza ai successivi"
+  },
+  "Орудия": {
+   "en": "Weapons",
+   "es": "Armas",
+   "pt": "Armas",
+   "de": "Waffen",
+   "fr": "Armes",
+   "it": "Armi"
+  },
+  "Здесь все твои орудия. Нажми на любое, чтобы выстрелить им": {
+   "en": "All your weapons are here. Tap any of them to fire it",
+   "es": "Aquí están todas tus armas. Toca una para disparar con ella",
+   "pt": "Aqui estão todas as suas armas. Toque em uma para disparar",
+   "de": "Hier sind alle deine Waffen. Tippe eine an, um damit zu schießen",
+   "fr": "Toutes tes armes sont ici. Touche-en une pour tirer avec",
+   "it": "Qui ci sono tutte le tue armi. Tocca quella con cui sparare"
+  },
+  "Держи палец — лебёдка тянет, тап по орудию отпускает": {
+   "en": "Hold your finger to winch it in, tap the weapon to let go",
+   "es": "Mantén el dedo para tirar del cabrestante, toca el arma para soltar",
+   "pt": "Segure o dedo para puxar o guincho, toque na arma para soltar",
+   "de": "Finger halten zieht die Winde, Tippen auf die Waffe lässt los",
+   "fr": "Garde le doigt appuyé pour tirer le treuil, touche l'arme pour lâcher",
+   "it": "Tieni premuto per tirare l'argano, tocca l'arma per mollare"
+  },
+  "Тапни в полёте — снаряд разлетится": {
+   "en": "Tap in flight and the shell bursts apart",
+   "es": "Toca en pleno vuelo y el proyectil se dispersa",
+   "pt": "Toque durante o voo e o projétil se espalha",
+   "de": "Tippe im Flug, und das Geschoss zerplatzt",
+   "fr": "Touche en plein vol et l'obus éclate",
+   "it": "Tocca in volo e il proiettile si sparpaglia"
+  },
+  "Мины липнут к стенам: жми «Взорвать»": {
+   "en": "Mines stick to the walls: press “Detonate”",
+   "es": "Las minas se pegan a los muros: pulsa «Detonar»",
+   "pt": "As minas grudam nas paredes: aperte “Detonar”",
+   "de": "Minen haften an den Mauern: drück „Zünden“",
+   "fr": "Les mines collent aux murs : appuie sur « Exploser »",
+   "it": "Le mine si attaccano ai muri: premi «Detona»"
+  },
+  "Держи палец — орудие бьёт очередью": {
+   "en": "Hold your finger and it fires in bursts",
+   "es": "Mantén el dedo y dispara en ráfagas",
+   "pt": "Segure o dedo e ela dispara em rajadas",
+   "de": "Finger halten, und sie feuert Salven",
+   "fr": "Garde le doigt appuyé et elle tire en rafale",
+   "it": "Tieni premuto e spara a raffica"
+  },
+  "Держи палец — струя огня": {
+   "en": "Hold your finger for a stream of fire",
+   "es": "Mantén el dedo para lanzar fuego",
+   "pt": "Segure o dedo para lançar fogo",
+   "de": "Finger halten für einen Feuerstrahl",
+   "fr": "Garde le doigt appuyé pour un jet de feu",
+   "it": "Tieni premuto per un getto di fuoco"
+  },
+  "Монет хватает на улучшение. Открой Арсенал": {
+   "en": "You have coins for an upgrade. Open the Arsenal",
+   "es": "Tienes monedas para una mejora. Abre el Arsenal",
+   "pt": "Você tem moedas para uma melhoria. Abra o Arsenal",
+   "de": "Du hast Münzen für eine Verbesserung. Öffne das Arsenal",
+   "fr": "Tu as de quoi faire une amélioration. Ouvre l'Arsenal",
+   "it": "Hai monete per un potenziamento. Apri l'Arsenale"
+  },
+  "Нажми, чтобы улучшить: сильнее удар и больше выстрелов": {
+   "en": "Tap to upgrade: harder hits and more shots",
+   "es": "Toca para mejorar: golpes más fuertes y más disparos",
+   "pt": "Toque para melhorar: golpes mais fortes e mais tiros",
+   "de": "Tippe zum Verbessern: härtere Treffer und mehr Schüsse",
+   "fr": "Touche pour améliorer : des coups plus forts et plus de tirs",
+   "it": "Tocca per potenziare: colpi più forti e più tiri"
+  },
+  "Откроется\nна уровне {0}": {
+   "en": "Opens\nat level {0}",
+   "es": "Se abre\nen el nivel {0}",
+   "pt": "Abre\nno nível {0}",
+   "de": "Ab\nLevel {0}",
+   "fr": "S'ouvre\nau niveau {0}",
+   "it": "Si apre\nal livello {0}"
+  },
+  "Бой": {
+   "en": "Battle",
+   "es": "Batalla",
+   "pt": "Batalha",
+   "de": "Kampf",
+   "fr": "Combat",
+   "it": "Battaglia"
+  },
+  "В бой!": {
+   "en": "To battle!",
+   "es": "¡A la batalla!",
+   "pt": "À batalha!",
+   "de": "In die Schlacht!",
+   "fr": "Au combat !",
+   "it": "In battaglia!"
+  },
+  "Королевский набор": {
+   "en": "Royal Pack",
+   "es": "Paquete real",
+   "pt": "Pacote real",
+   "de": "Königspaket",
+   "fr": "Pack royal",
+   "it": "Pacchetto reale"
+  },
+  "Монеты": {
+   "en": "Coins",
+   "es": "Monedas",
+   "pt": "Moedas",
+   "de": "Münzen",
+   "fr": "Pièces",
+   "it": "Monete"
+  },
+  "Популярное": {
+   "en": "Popular",
+   "es": "Popular",
+   "pt": "Popular",
+   "de": "Beliebt",
+   "fr": "Populaire",
+   "it": "Popolare"
+  },
+  "Выгоднее всего": {
+   "en": "Best value",
+   "es": "Mejor oferta",
+   "pt": "Melhor oferta",
+   "de": "Bester Wert",
+   "fr": "Meilleure offre",
+   "it": "Miglior offerta"
+  },
+  "+{0}% бонус": {
+   "en": "+{0}% bonus",
+   "es": "+{0}% de bonificación",
+   "pt": "+{0}% de bônus",
+   "de": "+{0}% Bonus",
+   "fr": "+{0}% de bonus",
+   "it": "+{0}% di bonus"
+  },
+  "Тестовые покупки: без оплаты": {
+   "en": "Test purchases: no payment",
+   "es": "Compras de prueba: sin pago",
+   "pt": "Compras de teste: sem pagamento",
+   "de": "Testkäufe: ohne Bezahlung",
+   "fr": "Achats de test : sans paiement",
+   "it": "Acquisti di prova: senza pagamento"
+  },
+  "Особое предложение": {
+   "en": "Special offer",
+   "es": "Oferta especial",
+   "pt": "Oferta especial",
+   "de": "Sonderangebot",
+   "fr": "Offre spéciale",
+   "it": "Offerta speciale"
+  }
+ }
+}

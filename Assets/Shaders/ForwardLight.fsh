@@ -13,17 +13,17 @@ uniform vec4 u_shadow[3];   // [0] xyz - direction the light goes, w - depth the
 uniform vec4 u_view[2];     // [0] xyz - camera position, w - fog start; [1] rgb - fog color, w - fog end
 uniform vec4 u_aim[3];      // [0] xyz - aimed point, w - radius; [1] xyz - direction of the shot, w - depth;
                             // [2] rgb - color, w - opacity
-uniform vec4 u_misc[2];     // [0] x - time, z - ground patches, w - their size; [1] x - fog max, y - spin of the mark,
-                            // z - pulses of the mark
+uniform vec4 u_misc[2];     // [0] x - time, z - ground patches, w - their size; [1] x - fog max, y - fill of the mark
 uniform vec4 u_glow[12];    // Four lights, three vectors each: xyz - position, w - reach; rgb - color by strength;
                             // x - the moment it flared, y - how long, a moment below zero flickers
 uniform vec4 u_extra[3];    // [0] x - water level, y - water on, w - ripple size; [2] rgb - deep water
 uniform vec4 u_look[2];     // [0] x - cloud shadows, y - one over their size, zw - their speed;
                             // [1] x - soft shine of the sun, y - shore foam, zw - where the land sinks into the horizon
 uniform vec4 u_scorch[12];  // Six scorches, two vectors each: xyz - the middle, w - radius; x - darkness, y - seed
-uniform vec4 u_grade[5];    // [0] x - exposure, y - filmic curve, z - lift, w - saturation; [1] rgb - tint of the
+uniform vec4 u_grade[6];    // [0] x - exposure, y - filmic curve, z - lift, w - saturation; [1] rgb - tint of the
                             // shadows, w - brightness; [2] rgb - tint of the lights, w - contrast; [3] rgb - tint of the
-                            // middle, w - its strength; [4] rgb - lift color
+                            // middle, w - its strength; [4] rgb - lift color, w - vibrance; [5] xy - one over the size
+                            // of the frame, z - the vignette
 
 float hash(vec2 p)
 {
@@ -153,7 +153,7 @@ float cloudShade(vec3 position)
     return 1.0 - smoothstep(0.48, 0.72, cover)*u_look[0].x;
 }
 
-// The aim mark projected along the shot on whatever is around the aimed point
+// The aim mark projected along the shot on whatever is around the aimed point: a solid ring, a see-through inside
 float aimMark(vec3 position)
 {
     if (u_aim[2].w <= 0.0)
@@ -171,19 +171,9 @@ float aimMark(vec3 position)
     if (r > 1.1)
         return 0.0;
 
-    vec3 side = normalize(abs(direction.z) < 0.95 ? cross(direction, vec3(0.0, 0.0, 1.0)) : cross(direction, vec3(1.0, 0.0, 0.0)));
-    vec3 up = cross(side, direction);
-    float time = u_misc[0].x;
-    float angle = atan(dot(across, up), dot(across, side)) + time*u_misc[1].y;
-
     float ring = smoothstep(0.83, 0.88, r)*(1.0 - smoothstep(0.96, 1.01, r));
-    float ticks = smoothstep(0.5, 0.55, r)*(1.0 - smoothstep(0.72, 0.77, r))*smoothstep(0.86, 0.94, cos(angle*4.0));
-    float wave = fract(time*u_misc[1].z);
-    float pulse = (1.0 - smoothstep(0.0, 0.05, abs(r - wave*0.85)))*(1.0 - wave);
-    float center = 1.0 - smoothstep(0.09, 0.14, r);
-    float fill = (1.0 - smoothstep(0.9, 0.98, r))*0.16;
-
-    return clamp(max(max(ring, ticks), max(max(pulse, center), fill)), 0.0, 1.0)*soak*u_aim[2].w;
+    float fill = (1.0 - smoothstep(0.84, 0.9, r))*u_misc[1].y;
+    return max(ring, fill)*soak*u_aim[2].w;
 }
 
 // The grading of the level: exposure, the filmic curve, saturation, contrast, the tints of the shadows, the lights and
@@ -191,16 +181,25 @@ float aimMark(vec3 position)
 vec3 grade(vec3 color)
 {
     color *= u_grade[0].x;
-    vec3 x = clamp(color, 0.0, 1.0);
-    vec3 s = x*x*(3.0 - 2.0*x);
-    vec3 shoulder = 1.0 - (1.0 - x)*(1.0 - x);
-    x = mix(x, mix(s, shoulder, smoothstep(0.45, 1.0, x)), u_grade[0].y);
+
+    // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
+    vec3 lin = pow(max(color, vec3(0.0)), vec3(2.2))*0.6;
+    vec3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
+    vec3 x = mix(clamp(color, 0.0, 1.0), pow(film, vec3(1.0/2.2)), u_grade[0].y);
+
+    // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, vec3(0.299, 0.587, 0.114));
-    x = mix(vec3(luma), x, u_grade[0].w);
+    float chroma = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));
+    x = mix(vec3(luma), x, u_grade[0].w*(1.0 + u_grade[4].w*(1.0 - clamp(chroma*2.5, 0.0, 1.0))));
     x = (x - 0.5)*u_grade[2].w + 0.5 + u_grade[1].w;
     x *= mix(u_grade[1].rgb, u_grade[2].rgb, smoothstep(0.05, 0.85, luma));
     x = mix(x, x*u_grade[3].rgb, u_grade[3].w);
-    return clamp(x*(1.0 - u_grade[0].z) + u_grade[4].rgb*u_grade[0].z, 0.0, 1.0);
+    x = x*(1.0 - u_grade[0].z) + u_grade[4].rgb*u_grade[0].z;
+
+    // The lens darkens the corners a little
+    vec2 uv = gl_FragCoord.xy*u_grade[5].xy - 0.5;
+    x *= 1.0 - u_grade[5].z*smoothstep(0.3, 1.0, dot(uv, uv)*2.0);
+    return clamp(x, 0.0, 1.0);
 }
 
 // The fog of the distance and the horizon over a lit color, then the grading
@@ -211,8 +210,8 @@ vec3 finish(vec3 color, vec3 position, vec3 normal)
     fog = max(fog, smoothstep(u_look[1].z, u_look[1].w, distance));
     vec3 haze = mix(u_view[1].rgb, u_view[1].rgb*vec3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7);
     color = mix(color, haze, fog);
-    color = mix(color, u_aim[2].rgb, aimMark(position));
-    return grade(color);
+    // Over the graded color: the mark keeps the exact color of the dashed line
+    return mix(grade(color), u_aim[2].rgb, aimMark(position));
 }
 
 // A surface of the world lit: its color, normal and place, the glow of burning coal, the sparkles of the sun on the

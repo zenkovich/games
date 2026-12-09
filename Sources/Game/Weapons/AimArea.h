@@ -29,6 +29,10 @@ public:
     // Returns true while the press is held @SCRIPTABLE
     bool IsDown() const;
 
+    // Returns how many presses have begun on the field: a reader keeps the last count it saw and takes nothing from the
+    // others, a tap shorter than a frame included @SCRIPTABLE
+    int GetPressCount() const;
+
     // Returns the cursor in the frame: -1..1 from left to right and from bottom to top
     Vec2F GetCursor() const;
 
@@ -53,6 +57,7 @@ private:
     Vec2F mCursor; // Last cursor position, camera space
     bool  mPressed = false;
     bool  mReleased = false;
+    int   mPressCount = 0;
 
 private:
     void OnDraw() override;
@@ -76,6 +81,7 @@ CLASS_FIELDS_META(AimArea)
     FIELD().PRIVATE().NAME(mCursor);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPressed);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mReleased);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mPressCount);
 }
 END_META;
 CLASS_METHODS_META(AimArea)
@@ -86,6 +92,7 @@ CLASS_METHODS_META(AimArea)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, TakePress);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, TakeRelease);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsDown);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetPressCount);
     FUNCTION().PUBLIC().SIGNATURE(Vec2F, GetCursor);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetCursorX);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetCursorY);

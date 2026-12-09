@@ -24,7 +24,7 @@ vec4 element(int i)
 void main()
 {
     float encoded = length(a_normal);
-    int piece = int(encoded + 0.5) - 1;
+    int piece = max(int(encoded + 0.5) - 1, 0);
     vec4 x = element(piece*4);
     vec4 y = element(piece*4 + 1);
     vec4 z = element(piece*4 + 2);
@@ -34,7 +34,8 @@ void main()
     vec3 world = vec3(dot(x.xyz, local) + x.w, dot(y.xyz, local) + y.w, dot(z.xyz, local) + z.w);
     vec3 normal = a_normal/encoded;
 
-    v_color = vec4(min(a_color.rgb*look.x, vec3(1.0)), look.y);
+    vec3 shaded = mix(min(a_color.rgb*look.x, vec3(1.0)), vec3(1.0, 0.36, 0.22), look.z*0.7);
+    v_color = vec4(mix(shaded, vec3(1.0, 0.9, 0.5), look.w*0.65), look.y);
     v_texCoords = a_texCoords;
     v_normal = vec3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal));
     v_worldPos = world;

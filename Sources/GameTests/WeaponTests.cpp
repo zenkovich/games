@@ -205,3 +205,49 @@ TEST(WeaponMath, RopeHoldsThePairAtItsLength)
     EXPECT_LT(longest, 2.4f*1.05f);
     EXPECT_GT(shortestLater, 2.4f*0.6f);
 }
+
+// A shot lands within the error of the weapon, across the way to the target, and spreads over the whole disc
+TEST(WeaponMath, MissStaysInTheDiscAcrossTheWay)
+{
+    Vec3F muzzle(0.0f, 0.0f, 50.0f);
+    Vec3F target(300.0f, 2500.0f, 400.0f);
+    Vec3F way = (target - muzzle).Normalized();
+    float error = 130.0f;
+
+    float farthest = 0.0f, sum = 0.0f;
+    bool left = false, right = false, above = false, below = false;
+    const int count = 400;
+    for (int i = 0; i < count; i++)
+    {
+        Vec3F miss = WeaponMath::PickMiss(muzzle, target, error, (float)(i % 20)/20.0f, (float)(i/20 + 0.5f)/20.0f);
+        float distance = miss.Length();
+        EXPECT_LE(distance, error + 0.01f);
+        EXPECT_NEAR(miss.Dot(way), 0.0f, 0.01f);
+        farthest = Math::Max(farthest, distance);
+        sum += distance;
+        left = left || miss.x < -error*0.5f;
+        right = right || miss.x > error*0.5f;
+        above = above || miss.z > error*0.5f;
+        below = below || miss.z < -error*0.5f;
+    }
+
+    EXPECT_GT(farthest, error*0.95f);
+    EXPECT_NEAR(sum/(float)count, error*2.0f/3.0f, error*0.05f);
+    EXPECT_TRUE(left && right && above && below);
+}
+
+// A fully upgraded weapon without an error hits where it is aimed
+TEST(WeaponMath, NoErrorNoMiss)
+{
+    Vec3F miss = WeaponMath::PickMiss(Vec3F(), Vec3F(0.0f, 2000.0f, 0.0f), 0.0f, 0.3f, 0.9f);
+    EXPECT_FLOAT_EQ(miss.Length(), 0.0f);
+}
+
+// The mark is as wide as the miss of the weapon plus the scatter of its projectiles at the distance, never too small
+TEST(WeaponMath, MarkShowsWhereTheShotMayLand)
+{
+    EXPECT_FLOAT_EQ(WeaponMath::MarkRadius(130.0f, 0.0f, 2500.0f, 30.0f), 130.0f);
+    EXPECT_FLOAT_EQ(WeaponMath::MarkRadius(12.0f, 0.0f, 2500.0f, 30.0f), 30.0f);
+    EXPECT_NEAR(WeaponMath::MarkRadius(56.0f, 4.0f, 2000.0f, 30.0f), 56.0f + 2000.0f*std::tan(Math::Deg2rad(4.0f)), 0.01f);
+    EXPECT_GT(WeaponMath::MarkRadius(90.0f, 0.0f, 0.0f, 30.0f), WeaponMath::MarkRadius(30.0f, 0.0f, 0.0f, 30.0f));
+}

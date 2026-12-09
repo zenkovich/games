@@ -11,7 +11,7 @@ vertex ShadowVaryings vertexShader(uint vertexID [[vertex_id]],
                                    constant float4* u_data [[buffer(3)]])
 {
     O2VertexIn input = vertices[vertexID];
-    int piece = int(length(float3(input.normal)) + 0.5) - 1;
+    int piece = max(int(length(float3(input.normal)) + 0.5) - 1, 0);
     float4 x = u_data[piece*4];
     float4 y = u_data[piece*4 + 1];
     float4 z = u_data[piece*4 + 2];

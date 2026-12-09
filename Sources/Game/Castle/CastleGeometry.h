@@ -79,4 +79,9 @@ namespace CastleGeometry
     // wood broke at. Up to teeth of them, four triangles each
     void AddSplinters(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& half, int axis,
                       float side, int teeth, const Color4& color, const Look& look);
+
+    // Adds crossed cards of torn fibers standing out of the end of a box at the side of the axis, both faces of each:
+    // the texture of the splinters, cut out by its alpha, draws them. uv 0..1 of that texture, its fibers up
+    void AddSplinterCards(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& half, int axis,
+                          float side, int cards, const Color4& color);
 }

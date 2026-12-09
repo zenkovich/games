@@ -195,10 +195,19 @@ add_library(GameLib STATIC)
 
 set(GameLib_SOURCES_DIRS "Sources/Game/*.h" "Sources/Game/*.cpp")
 if (APPLE)
+    enable_language(OBJCXX)
     list(APPEND GameLib_SOURCES_DIRS "Sources/Game/*.mm" "Sources/Game/*.m")
 endif()
 
 file(GLOB_RECURSE GameLib_SOURCES ${GameLib_SOURCES_DIRS})
+
+# Objective-C++ sources import the Apple frameworks before the engine: the precompiled engine header (its
+# "using namespace o2") would clash with their types
+set(GameLib_OBJC_SOURCES ${GameLib_SOURCES})
+list(FILTER GameLib_OBJC_SOURCES INCLUDE REGEX "\\.mm?$")
+if (GameLib_OBJC_SOURCES)
+    set_source_files_properties(${GameLib_OBJC_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+endif()
 
 target_sources(GameLib PRIVATE ${GameLib_SOURCES})
 target_include_directories(GameLib PUBLIC "Sources/Game")
@@ -314,6 +323,7 @@ endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_sources(Game PRIVATE "Platforms/iOS/Game/main.mm")
+    target_link_libraries(Game PRIVATE "-framework CoreHaptics")
 
     set_target_properties(Game PROPERTIES
         MACOSX_BUNDLE TRUE

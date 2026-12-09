@@ -386,17 +386,20 @@ void CastleGeometry::AddSplinters(std::vector<PieceVertex>& vertices, std::vecto
     Vec3F out = Axis(axis)*(side >= 0.0f ? 1.0f : -1.0f);
     Vec3F face = out*half.Get(axis);
 
-    // The end is cut into cells along its longer side, each one ends with a splinter of its own length
+    // The end is cut into cells, one to three rows of them; each cell ends with a splinter of its own: thinner than
+    // the cell, its foot sunk to its own depth, so the break is ragged and its end grain shows between them
     bool wide = half.Get(first) >= half.Get(second);
     int along = wide ? first : second;
     int across = wide ? second : first;
     float spanAlong = half.Get(along);
     float spanAcross = half.Get(across);
-    int rows = teeth >= 4 && spanAcross > spanAlong*0.45f ? 2 : 1;
+    int rows = teeth >= 9 && spanAcross > spanAlong*0.6f ? 3 : (teeth >= 4 && spanAcross > spanAlong*0.35f ? 2 : 1);
     int columns = Math::Max(1, teeth/rows);
-    float reach = Math::Min(Math::Max(spanAcross, spanAlong*0.6f)*1.2f + 3.0f, 30.0f);
+    float reach = Math::Min(Math::Max(spanAcross, spanAlong*0.6f)*1.5f + 4.0f, 46.0f);
 
-    Color4 light = Shade(color, 1.08f);
+    // Fresh broken wood is paler than the weathered faces: the splinters lighten to their tips
+    Color4 dark = Shade(color, 1.05f);
+    Color4 light = Shade(color, 1.32f);
     for (int row = 0; row < rows; row++)
     {
         for (int column = 0; column < columns; column++)
@@ -405,31 +408,83 @@ void CastleGeometry::AddSplinters(std::vector<PieceVertex>& vertices, std::vecto
             float a1 = -spanAlong + 2.0f*spanAlong*(float)(column + 1)/(float)columns;
             float c0 = -spanAcross + 2.0f*spanAcross*(float)row/(float)rows;
             float c1 = -spanAcross + 2.0f*spanAcross*(float)(row + 1)/(float)rows;
+            float am = (a0 + a1)*0.5f, cm = (c0 + c1)*0.5f;
+
+            // A fiber now and then: a long needle off a narrow foot; the rest stubbier, wider
+            bool fiber = Math::Random(0.0f, 1.0f) < 0.35f;
+            float thin = fiber ? Math::Random(0.3f, 0.5f) : Math::Random(0.65f, 0.95f);
+            float sunk = Math::Random(0.0f, Math::Min(4.0f, half.Get(axis)*0.3f));
+            float length = reach*(fiber ? Math::Random(0.8f, 1.25f) : Math::Random(0.3f, 0.8f));
 
             Vec3F corners[4];
             float as[4] = { a0, a1, a1, a0 };
             float cs[4] = { c0, c0, c1, c1 };
             for (int i = 0; i < 4; i++)
-                corners[i] = face + Axis(along)*as[i] + Axis(across)*cs[i];
+            {
+                float a = am + (as[i] - am)*thin*Math::Random(0.85f, 1.1f);
+                float c = cm + (cs[i] - cm)*thin*Math::Random(0.85f, 1.1f);
+                corners[i] = face - out*sunk + Axis(along)*a + Axis(across)*c;
+            }
 
-            Vec3F apex = face + out*(reach*Math::Random(0.35f, 1.0f)) +
-                Axis(along)*((a0 + a1)*0.5f + (a1 - a0)*Math::Random(-0.3f, 0.3f)) +
-                Axis(across)*((c0 + c1)*0.5f + (c1 - c0)*Math::Random(-0.3f, 0.3f));
+            // The torn fibers run on along the beam: the tip straight out of its cell, barely off its middle
+            Vec3F apex = face + out*length +
+                Axis(along)*(am + (a1 - a0)*Math::Random(-0.12f, 0.12f)) +
+                Axis(across)*(cm + (c1 - c0)*Math::Random(-0.12f, 0.12f));
 
             // Seen from outside the faces go counter-clockwise: the order flips with the side of the end
             bool flip = (side >= 0.0f) != ((along == (axis + 1)%3));
-            Vec2F tipUV = TilePoint(look.tile, Math::Random(0.2f, 0.8f), 0.95f);
+            float u = Math::Random(0.1f, 0.9f);
+            Vec2F tipUV = TilePoint(look.tile, u, 0.98f);
             for (int i = 0; i < 4; i++)
             {
                 const Vec3F& p = corners[i];
                 const Vec3F& q = corners[(i + 1)%4];
-                Vec2F uvP = TilePoint(look.tile, 0.25f*(float)i, 0.1f);
-                Vec2F uvQ = TilePoint(look.tile, 0.25f*(float)(i + 1), 0.1f);
+                // The grain of the wood runs along the splinter: its foot spans a narrow strip of the tile
+                Vec2F uvP = TilePoint(look.tile, u + 0.04f*(float)(i - 2), 0.05f);
+                Vec2F uvQ = TilePoint(look.tile, u + 0.04f*(float)(i - 1), 0.05f);
+                const Color4& shade = i%2 == 0 ? light : dark;
                 if (flip)
-                    AddFlatTriangle(vertices, indexes, q, p, apex, uvQ, uvP, tipUV, i%2 == 0 ? color : light);
+                    AddFlatTriangle(vertices, indexes, q, p, apex, uvQ, uvP, tipUV, shade);
                 else
-                    AddFlatTriangle(vertices, indexes, p, q, apex, uvP, uvQ, tipUV, i%2 == 0 ? color : light);
+                    AddFlatTriangle(vertices, indexes, p, q, apex, uvP, uvQ, tipUV, shade);
             }
+        }
+    }
+}
+
+void CastleGeometry::AddSplinterCards(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& extents,
+                                      int axis, float side, int cards, const Color4& color)
+{
+    Vec3F half = extents;
+    int first = (axis + 1)%3;
+    int second = (axis + 2)%3;
+    Vec3F out = Axis(axis)*(side >= 0.0f ? 1.0f : -1.0f);
+    Vec3F face = out*(half.Get(axis) - 1.5f);
+    float spanA = half.Get(first), spanB = half.Get(second);
+    float reach = Math::Min(Math::Max(spanA, spanB)*1.7f + 6.0f, 56.0f);
+    for (int c = 0; c < cards; c++)
+    {
+        // The cards cross at the middle of the end, turned evenly, each across the whole end at its angle
+        float angle = ((float)c + Math::Random(-0.2f, 0.2f))/(float)Math::Max(cards, 1)*3.14159265f;
+        Vec3F along = Axis(first)*(std::cos(angle)*spanA) + Axis(second)*(std::sin(angle)*spanB);
+        float length = reach*Math::Random(0.75f, 1.1f);
+        Vec3F lean = (Axis(first)*Math::Random(-0.03f, 0.03f) + Axis(second)*Math::Random(-0.03f, 0.03f))*length;
+        Vec3F p0 = face - along*1.05f, p1 = face + along*1.05f;
+        Vec3F p2 = p1 + out*length + lean, p3 = p0 + out*length + lean;
+        float u0 = Math::Random(0.0f, 0.3f), u1 = u0 + 0.7f;
+        Vec2F uvs[4] = { Vec2F(u0, 0.0f), Vec2F(u1, 0.0f), Vec2F(u1, 1.0f), Vec2F(u0, 1.0f) };
+        Vec3F points[4] = { p0, p1, p2, p3 };
+
+        // Both faces carry the normal of the end: the fibers are lit as the broken face is
+        for (int face2 = 0; face2 < 2; face2++)
+        {
+            UInt base = (UInt)vertices.size();
+            for (int i = 0; i < 4; i++)
+                AddVertex(vertices, points[i], out, uvs[i], color);
+
+            UInt order[2][6] = { { 0, 1, 2, 0, 2, 3 }, { 0, 2, 1, 0, 3, 2 } };
+            for (int i = 0; i < 6; i++)
+                indexes.push_back(base + order[face2][i]);
         }
     }
 }

@@ -119,6 +119,20 @@ namespace SceneLighting
     void SetRoad(const Vec2F& start, const Vec2F& gate, const Vec2F& end, float width);
     float GetRoad(Vec2F& start, Vec2F& gate, Vec2F& end);
 
+    // The road is paved with dressed stones, not cobbles
+    void SetRoadPaved(bool paved);
+    bool IsRoadPaved();
+
+    // The fields a level baked for its ground over the world rectangle from corner by size (Castle::BakeGroundFields):
+    // the kind of grass, the broad brightness, the distance to the water's edge, the bare soil; an empty texture - none
+    void SetGroundFields(const TextureRef& texture, const Vec2F& corner, const Vec2F& size);
+    const TextureRef& GetGroundFields(Vec2F& corner, Vec2F& size);
+
+    // The ground painted over the site and the way to it (Castle::BakeGroundPaint): the road, the paths, the worn and
+    // bare ground, the lush grass; an empty texture - none
+    void SetGroundPaint(const TextureRef& texture, const Vec2F& corner, const Vec2F& size);
+    const TextureRef& GetGroundPaint(Vec2F& corner, Vec2F& size);
+
     // 0 low, 1 medium, 2 high: the size of the frame and of the shadow map, the softness of the shadows and how often
     // moving casters redraw them, the glow, the shading of the corners and the details of the ground
     void SetQuality(int quality);
@@ -154,6 +168,10 @@ namespace SceneLighting
     void SetPiecePlainMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPiecePlainMaterial();
 
+    // The splinters on the broken ends of wood: the pieces' light, cut out by their texture
+    void SetSplinterMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetSplinterMaterial();
+
     // The material of the castle pieces placed by the vertex data into the shadow map; null when it is not there
     void SetPieceShadowMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPieceShadowMaterial();
@@ -166,6 +184,29 @@ namespace SceneLighting
     void SetWaterMaterial(const Ref<Material>& material);
     const Ref<Material>& GetWaterMaterial();
 
+    // The lit material of the props painted with the tiles of the props atlas; null when it is not there. A vertex
+    // picks its tile by u: PropsU(tile, across) and v = along, in repeats of the tile
+    void SetPropsMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPropsMaterial();
+
+    // The props atlas and where it lies in its texture, given by the lighting pass for the shadow pass
+    void SetPropsAtlas(const TextureRef& texture, const RectF& rect);
+    const TextureRef& GetPropsAtlas(RectF& rect);
+
+    // The material of the props into the shadow map, their leaves cut out; null when it is not there
+    void SetPropsShadowMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPropsShadowMaterial();
+
+    // The tiles of the props atlas (Work/castle/props/make_props_atlas.py)
+    enum class PropsTile { Bark, Leaves, Needles, Rock, Cliff, Planks, Straw, Roof, Plaster, Masonry, Crops, Grass,
+                           Cloth, Metal, Soil, Plain };
+
+    // u of a vertex of a prop: the tile and the place across it, 0..14 repeats
+    inline float PropsU(PropsTile tile, float across)
+    {
+        return (float)tile*16.0f + 1.0f + Math::Clamp(across, 0.0f, 14.0f);
+    }
+
     // Compiles a shader from the text of the asset; null and a line in the log when it fails. A line
     // `#include "Name.fsh"` takes in the text of Shaders/Name.fsh (its Metal twin on Metal)
     Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type);
@@ -174,3 +215,7 @@ namespace SceneLighting
     // picture of its own, a piece of the page for a picture packed into an atlas
     RectF GetTextureRect(const AssetRef<ImageAsset>& image);
 }
+// --- META ---
+
+PRE_ENUM_META(SceneLighting::PropsTile);
+// --- END META ---

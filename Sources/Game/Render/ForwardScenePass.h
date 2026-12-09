@@ -41,10 +41,9 @@ public:
     Vec2F  cloudSpeed = Vec2F(70.0f, 24.0f); // World units a second @SERIALIZABLE @EDITOR_PROPERTY
     float  specular = 0.14f;        // Soft shine of the sun on everything but the grass @SERIALIZABLE @EDITOR_PROPERTY
     float  scorchDarkness = 0.8f;   // How black the scorches of the explosions are on the ground @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 aimColor = Color4(255, 96, 40, 255); // @SERIALIZABLE @EDITOR_PROPERTY
-    float  aimOpacity = 0.9f;       // @SERIALIZABLE @EDITOR_PROPERTY
-    float  aimSpin = 1.6f;          // Turns of the ticks of the mark, radians a second @SERIALIZABLE @EDITOR_PROPERTY
-    float  aimPulse = 1.2f;         // Waves running out of the middle of the mark a second @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 aimColor = Color4(255, 255, 255, 255); // The color of the dashed line of the flight @SERIALIZABLE @EDITOR_PROPERTY
+    float  aimOpacity = 1.0f;       // Of the ring of the mark @SERIALIZABLE @EDITOR_PROPERTY
+    float  aimFill = 0.2f;          // Opacity of the inside of the mark @SERIALIZABLE @EDITOR_PROPERTY
     Color4 waterColor = Color4(42, 108, 150, 255); // Deep water; the shallow and the sky's reflection mix in @SERIALIZABLE @EDITOR_PROPERTY
     float  waveSize = 160.0f;       // Size of the ripples, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  shoreFoam = 0.8f;        // Foam along the banks of the water @SERIALIZABLE @EDITOR_PROPERTY
@@ -54,7 +53,9 @@ public:
     float  groundFlowers = 1.0f;    // Share of the flowers in the grass @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ImageAsset> groundTexture; // Painted tiles of the ground side by side - grass, dirt, rock, cobbles - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
     float  groundTile = 520.0f;     // World units a tile of the grass covers; the others are scaled to it @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundSand = 170.0f;     // Width of the strip of sand along the water, world units @SERIALIZABLE @EDITOR_PROPERTY
     Color4 grassTint = Color4(255, 255, 255, 255); // Multiplies the grass: the season and the light of the level @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> propsTexture; // Grey tiles of the props' grain - bark, leaves, rock, planks, roof tiles... - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ImageAsset> skyTexture;   // Panorama of the sky, the horizon at its bottom @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ImageAsset> hillsTexture; // Panorama of the distant hills, transparent above them @SERIALIZABLE @EDITOR_PROPERTY
@@ -77,7 +78,9 @@ public:
     Color4 shadowTint = Color4(236, 242, 255, 255);    // Shades of the dark colors @SERIALIZABLE @EDITOR_PROPERTY
     Color4 highlightTint = Color4(255, 250, 238, 255); // Shades of the light ones @SERIALIZABLE @EDITOR_PROPERTY
     float  exposure = 1.0f;         // @SERIALIZABLE @EDITOR_PROPERTY
-    float  filmic = 0.6f;           // The S of the tones of a film with its soft shoulder, 0 keeps them as they are @SERIALIZABLE @EDITOR_PROPERTY
+    float  filmic = 0.6f;           // The film's curve of the tones: a deep toe, a soft shoulder; 0 keeps them as they are @SERIALIZABLE @EDITOR_PROPERTY
+    float  vibrance = 0.0f;         // The dull colors gain this much more saturation than the vivid ones @SERIALIZABLE @EDITOR_PROPERTY
+    float  vignette = 0.0f;         // How much the corners of the frame darken @SERIALIZABLE @EDITOR_PROPERTY
     float  lift = 0.03f;            // How much the blacks are lifted to the color below @SERIALIZABLE @EDITOR_PROPERTY
     Color4 liftColor = Color4(46, 42, 52, 255); // @SERIALIZABLE @EDITOR_PROPERTY
     Color4 midTint = Color4(255, 255, 255, 255); // Tint of the middle tones ... @SERIALIZABLE @EDITOR_PROPERTY
@@ -88,8 +91,10 @@ public:
     AssetRef<BinaryAsset> surfaceFragmentShader; // The plain surfaces: scenery, houses, weapons, flags @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> pieceVertexShader;     // The castle pieces placed by the vertex data @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> pieceFragmentShader;   // The castle pieces: char and glowing coal of the burning wood @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> splinterFragmentShader; // The splinters of broken wood cut out by their texture @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> terrainFragmentShader; // The ground with its painted details @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> waterFragmentShader;   // The water @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> propsFragmentShader;   // The props painted with the tiles of the props atlas @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> skyVertexShader;       // The dome of the sky @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> skyFragmentShader;     // @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -125,11 +130,14 @@ private:
 
     LitMaterial mPiece;      // The castle pieces placed by the vertex data
     LitMaterial mPiecePlain; // The castle pieces in the world: debris, bending steel
+    LitMaterial mSplinter;   // The splinter cards, placed by the palette as the pieces are
     LitMaterial mTerrain;    // The ground
     LitMaterial mWater;      // The water
+    LitMaterial mProps;      // The scenery and the landscape kit
     LitMaterial mSurface;    // Everything else, the override of the scene's drawing
 
     Ref<ShaderParamFloatVector> mGroundParam;    // u_ground of the ground
+    Ref<ShaderParamFloatVector> mPropsParam;     // u_props of the props
     TextureRef                  mBlank;          // Bound as the shadow map when there are no shadows
 
     Ref<Material>               mSky;          // The dome of the sky
@@ -139,6 +147,8 @@ private:
 
     bool mFailed = false;       // The materials are not made: the shaders are not there
     bool mGroundBound = false;  // The ground atlas is given to the ground material
+    TextureRef mFieldsBound;    // The fields of the ground given to it
+    TextureRef mPaintBound;     // The painted ground of the site given to it
     bool mSkyBound = false;     // The panoramas are given to the sky
 
     TextureRef mFrame;          // The smaller frame, when the quality asks for one
@@ -177,6 +187,7 @@ private:
 
     // Opens the frame of the size the quality asks for
     void OpenFrame();
+    Vec2I DrawnSize(bool& scaled) const;
 };
 
 // Lays the frame the scene pass drew smaller over the screen; nothing when it was drawn on the screen
@@ -221,10 +232,9 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Vec2F(70.0f, 24.0f)).NAME(cloudSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.14f).NAME(specular);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.8f).NAME(scorchDarkness);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 96, 40, 255)).NAME(aimColor);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(aimOpacity);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(aimSpin);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(aimPulse);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(aimColor);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(aimOpacity);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.2f).NAME(aimFill);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(42, 108, 150, 255)).NAME(waterColor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(waveSize);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.8f).NAME(shoreFoam);
@@ -233,7 +243,9 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(groundFlowers);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(groundTexture);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(520.0f).NAME(groundTile);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170.0f).NAME(groundSand);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(grassTint);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsTexture);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(skyTexture);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(hillsTexture);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(62.0f).NAME(skyHeight);
@@ -255,6 +267,8 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 250, 238, 255)).NAME(highlightTint);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(exposure);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(filmic);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(vibrance);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(vignette);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.03f).NAME(lift);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(46, 42, 52, 255)).NAME(liftColor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(midTint);
@@ -264,16 +278,21 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(surfaceFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(splinterFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(terrainFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(waterFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(skyVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(skyFragmentShader);
     FIELD().PRIVATE().NAME(mPiece);
     FIELD().PRIVATE().NAME(mPiecePlain);
+    FIELD().PRIVATE().NAME(mSplinter);
     FIELD().PRIVATE().NAME(mTerrain);
     FIELD().PRIVATE().NAME(mWater);
+    FIELD().PRIVATE().NAME(mProps);
     FIELD().PRIVATE().NAME(mSurface);
     FIELD().PRIVATE().NAME(mGroundParam);
+    FIELD().PRIVATE().NAME(mPropsParam);
     FIELD().PRIVATE().NAME(mBlank);
     FIELD().PRIVATE().NAME(mSky);
     FIELD().PRIVATE().NAME(mSkyParam);
@@ -281,6 +300,8 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().NAME(mDome);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mFailed);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mGroundBound);
+    FIELD().PRIVATE().NAME(mFieldsBound);
+    FIELD().PRIVATE().NAME(mPaintBound);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSkyBound);
     FIELD().PRIVATE().NAME(mFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mFrameOpen);
@@ -307,6 +328,7 @@ CLASS_METHODS_META(ForwardScenePass)
     FUNCTION().PRIVATE().SIGNATURE(void, BuildDome);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawSky, RenderPassContext&);
     FUNCTION().PRIVATE().SIGNATURE(void, OpenFrame);
+    FUNCTION().PRIVATE().SIGNATURE(Vec2I, DrawnSize, bool&);
 }
 END_META;
 

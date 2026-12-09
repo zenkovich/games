@@ -90,6 +90,24 @@ namespace WeaponMath
         return result;
     }
 
+    Vec3F PickMiss(const Vec3F& muzzle, const Vec3F& target, float error, float around, float away)
+    {
+        if (error <= 0.0f)
+            return Vec3F();
+
+        Vec3F way = (target - muzzle).Normalized();
+        Vec3F side = Math::Abs(way.z) < 0.95f ? way.Cross(Vec3F(0.0f, 0.0f, 1.0f)).Normalized() : Vec3F(1.0f, 0.0f, 0.0f);
+        Vec3F up = side.Cross(way);
+        float angle = around*Math::PI()*2.0f;
+        return (side*std::cos(angle) + up*std::sin(angle))*(error*std::sqrt(Math::Clamp01(away)));
+    }
+
+    float MarkRadius(float error, float spreadDegrees, float distance, float minimum)
+    {
+        float scatter = spreadDegrees > 0.0f ? distance*std::tan(Math::Deg2rad(Math::Min(spreadDegrees, 60.0f))) : 0.0f;
+        return Math::Max(Math::Max(error, 0.0f) + scatter, minimum);
+    }
+
     void SplitChainShot(const Vec3F& muzzle, const Vec3F& velocity, float spacing, float spread, float spin,
                         Vec3F& positionA, Vec3F& velocityA, Vec3F& positionB, Vec3F& velocityB)
     {

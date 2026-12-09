@@ -6,7 +6,8 @@ using namespace o2;
 
 // Makes the repeated widgets of the screens - the cards of the castles, the rows of the arsenal, the weapon
 // buttons - from their templates in the scene, so the screens follow the config and the battery. Being always on,
-// it also keeps the slow motion going while the 3D camera is off under the menu
+// it also keeps the slow motion going while the 3D camera is off under the menu, and keeps the clips of the states of
+// the interface under it in the real time: the pause and the slow motion slow the world, not the windows
 class UiFactory: public Component
 {
 public:
@@ -18,6 +19,9 @@ public:
 
 private:
     void OnUpdate(float dt) override;
+
+    // Gives the playing state clips of the enabled widgets under the actor the time the slow motion took
+    void StepStates(const Ref<Actor>& actor, float extra);
 
 public:
 
@@ -39,6 +43,7 @@ CLASS_METHODS_META(UiFactory)
 
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(Ref<Actor>, Make, const Ref<Actor>&, const Ref<Actor>&, const String&);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, StepStates, const Ref<Actor>&, float);
 }
 END_META;
 // --- END META ---

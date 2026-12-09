@@ -18,7 +18,7 @@ public:
     float  sunHeading = 242.0f;                          // Degrees around the vertical the sun stands at: 0 behind the castle, 180 behind the battery @SERIALIZABLE
     Color4 skyLight = Color4(214, 230, 255, 255);        // Light of the sky on faces looking up @SERIALIZABLE
     Color4 groundLight = Color4(176, 160, 128, 255);     // ... of the ground on faces looking down @SERIALIZABLE
-    float  ambient = 0.6f;                               // @SERIALIZABLE
+    float  ambient = 0.5f;                               // @SERIALIZABLE
     Color4 fogColor = Color4(206, 226, 236, 255);        // Haze of the distance and of the horizon @SERIALIZABLE
     float  fogStart = 3500.0f;                           // @SERIALIZABLE
     float  fogEnd = 12500.0f;                            // @SERIALIZABLE
@@ -28,13 +28,15 @@ public:
     float  overcast = 0.0f;                              // @SERIALIZABLE
     Color4 overcastColor = Color4(196, 202, 210, 255);   // @SERIALIZABLE
     float  sunGlow = 1.0f;                               // @SERIALIZABLE
-    float  exposure = 1.0f;                              // @SERIALIZABLE
-    float  filmic = 0.6f;                                // @SERIALIZABLE
-    float  saturation = 0.9f;                            // @SERIALIZABLE
-    float  contrast = 1.02f;                             // @SERIALIZABLE
+    float  exposure = 1.12f;                             // @SERIALIZABLE
+    float  filmic = 0.85f;                               // @SERIALIZABLE
+    float  saturation = 0.88f;                           // @SERIALIZABLE
+    float  vibrance = 0.35f;                             // The dull colors gain more than the vivid ones @SERIALIZABLE
+    float  contrast = 1.05f;                             // @SERIALIZABLE
     float  brightness = 0.0f;                            // @SERIALIZABLE
-    Color4 shadowTint = Color4(236, 244, 255, 255);      // @SERIALIZABLE
-    Color4 highlightTint = Color4(255, 250, 236, 255);   // @SERIALIZABLE
+    Color4 shadowTint = Color4(222, 236, 255, 255);      // @SERIALIZABLE
+    Color4 highlightTint = Color4(255, 244, 222, 255);   // @SERIALIZABLE
+    float  vignette = 0.22f;                             // @SERIALIZABLE
     float  lift = 0.03f;                                 // @SERIALIZABLE
     Color4 liftColor = Color4(46, 42, 52, 255);          // @SERIALIZABLE
     Color4 grassTint = Color4(255, 255, 255, 255);       // Multiplies the grass of the ground @SERIALIZABLE
@@ -71,6 +73,22 @@ public:
     // Turns on or off the passes of the camera's pipeline whose type name has the text in it; returns how many it
     // found: for measuring what every pass costs @SCRIPTABLE
     int SetPassEnabled(const String& name, bool enabled);
+
+    // Fades the splash of the launch out over the seconds: the first screen of the game is drawn @SCRIPTABLE
+    void HideSplash(float seconds);
+
+    // Returns the language the device is set to, its two letter code ("en", "ru") @SCRIPTABLE
+    String GetSystemLanguage() const;
+
+    // Returns how hot the device runs: 0 nominal, 1 fair, 2 serious, 3 critical @SCRIPTABLE
+    int GetThermalState() const;
+
+    // Caps the frames per second the screen is drawn at (iOS) @SCRIPTABLE
+    void SetFrameRate(int fps);
+
+    // Returns true when the run starts as the very first one, its progress kept in memory only (CC_FRESH): for the
+    // checks of the first launch and the tutorials, the real save untouched @SCRIPTABLE
+    bool IsFreshRun() const;
 
     // Sets the age of the land around the castle - 0 the middle ages, 1 the industrial one, 2 the modern one: the
     // houses around are built in it @SCRIPTABLE
@@ -118,7 +136,7 @@ CLASS_FIELDS_META(LookPreset)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(242.0f).NAME(sunHeading);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(214, 230, 255, 255)).NAME(skyLight);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(176, 160, 128, 255)).NAME(groundLight);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(ambient);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.5f).NAME(ambient);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(206, 226, 236, 255)).NAME(fogColor);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3500.0f).NAME(fogStart);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(12500.0f).NAME(fogEnd);
@@ -128,13 +146,15 @@ CLASS_FIELDS_META(LookPreset)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(overcast);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(196, 202, 210, 255)).NAME(overcastColor);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(sunGlow);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(exposure);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(filmic);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(saturation);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.02f).NAME(contrast);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.12f).NAME(exposure);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.85f).NAME(filmic);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.88f).NAME(saturation);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(vibrance);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.05f).NAME(contrast);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(brightness);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(236, 244, 255, 255)).NAME(shadowTint);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 250, 236, 255)).NAME(highlightTint);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(222, 236, 255, 255)).NAME(shadowTint);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 244, 222, 255)).NAME(highlightTint);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.22f).NAME(vignette);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.03f).NAME(lift);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(46, 42, 52, 255)).NAME(liftColor);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(grassTint);
@@ -169,6 +189,11 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetName);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetRenderScaleOverride, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, SetPassEnabled, const String&, bool);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, HideSplash, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetSystemLanguage);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetThermalState);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFrameRate, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsFreshRun);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetEra, int);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(int, GetEra);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(const LookPreset&, GetCurrent);
