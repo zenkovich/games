@@ -29,6 +29,7 @@ public:
 
     int   ammo = 5;               // Shots per level @SERIALIZABLE @EDITOR_PROPERTY
     float muzzleSpeed = 2800.0f;  // Launch speed, world units per second @SERIALIZABLE @EDITOR_PROPERTY
+    float ropeTie = 0.3f;         // Where a rope is tied, from the base of the weapon (0) to its muzzle (1): under it, its end hidden @SERIALIZABLE @EDITOR_PROPERTY
     bool  highArc = false;        // Lobs the shot over instead of firing flat @SERIALIZABLE @EDITOR_PROPERTY
     bool  straight = false;       // Fires straight at the aim without an arc: shots with an engine @SERIALIZABLE @EDITOR_PROPERTY
     int   shots = 1;              // Projectiles in one shot @SERIALIZABLE @EDITOR_PROPERTY
@@ -134,6 +135,7 @@ CLASS_FIELDS_META(Weapon)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("Cannon")).NAME(title);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5).NAME(ammo);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2800.0f).NAME(muzzleSpeed);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.3f).NAME(ropeTie);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(highArc);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(straight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1).NAME(shots);

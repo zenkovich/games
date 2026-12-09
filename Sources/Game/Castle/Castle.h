@@ -222,12 +222,13 @@ public:
     AssetRef<ActorAsset> impactDust; // Puff of dust where a big piece hits the ground; Effects/GroundDust.proto when empty @SERIALIZABLE @EDITOR_PROPERTY
 
     // The bonuses: the saboteur's charges inside a stage and the tornado
-    float sabotageRadius = 230.0f;   // Each of the three charges, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float sabotageDamage = 14.0f;    // @SERIALIZABLE @EDITOR_PROPERTY
-    float sabotageImpulse = 2.4f;    // @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageRadius = 190.0f;   // Each of the charges, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageDamage = 7.0f;     // @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageImpulse = 1.2f;    // @SERIALIZABLE @EDITOR_PROPERTY
     float sabotageDelay = 0.6f;      // Seconds before the first one goes off ... @SERIALIZABLE @EDITOR_PROPERTY
-    float sabotageInterval = 0.45f;  // ... and between them @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageInterval = 0.4f;   // ... and between them, a little uneven @SERIALIZABLE @EDITOR_PROPERTY
     float sabotageHeight = 0.22f;    // Share of a structure's height the charges are laid at @SERIALIZABLE @EDITOR_PROPERTY
+    int   sabotageCharges = 7;       // Charges laid in the stage, set off one after another @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> tornadoEffect; // The funnel mesh, its lightnings and the dust; its child `funnel` is turned around the axis @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> ashEffect;     // Falls where a burnt out piece crumbles @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<Mesh3DAsset> barrelModel;  // The powder barrels are drawn with this model of the props, Z up, one unit high @SERIALIZABLE @EDITOR_PROPERTY
@@ -549,6 +550,10 @@ public:
 
     // Damages every piece around the center and pushes the rest away; all in world units
     void Explode(const Vec3F& center, float radius, float damage, float impulse);
+
+    // Returns the radius of the biggest explosion since the last call at least as big as the radius asked, zero for
+    // none; the nuke's show waits for it @SCRIPTABLE
+    float TakeBigBlast(float atLeast);
 
     // Pushes the bodies around the center away without damaging them
     void Push(const Vec3F& center, float radius, float impulse);
@@ -904,6 +909,7 @@ private:
     std::vector<VertexIndex> mPropIndexes;
     bool      mPropMeshDirty = false;
     int       mLooseProps = 0;
+    float     mBigBlast = 0.0f;
 
     // The dressing of the yards kept by BuildDecor, made loose props once the pieces of the castle are built
     // The box of a prop of the model put at the point: its middle and half extents in its own turn
@@ -1343,12 +1349,13 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(fireBudget);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(emberGlow);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(impactDust);
-    FIELD().PUBLIC().DEFAULT_VALUE(230.0f).NAME(sabotageRadius);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(sabotageDamage);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.4f).NAME(sabotageImpulse);
+    FIELD().PUBLIC().DEFAULT_VALUE(190.0f).NAME(sabotageRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7.0f).NAME(sabotageDamage);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(sabotageImpulse);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(sabotageDelay);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(sabotageInterval);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.4f).NAME(sabotageInterval);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.22f).NAME(sabotageHeight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7).NAME(sabotageCharges);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(tornadoEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(ashEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(barrelModel);
@@ -1467,6 +1474,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mPropIndexes);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPropMeshDirty);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLooseProps);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBigBlast);
     FIELD().PRIVATE().NAME(mPendingProps);
     FIELD().PRIVATE().NAME(mSceneryProps);
     FIELD().PRIVATE().NAME(mClothMesh);
@@ -1615,6 +1623,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE(int, FindPiece, b3BodyId);
     FUNCTION().PUBLIC().SIGNATURE(void, BreakPiece, int);
     FUNCTION().PUBLIC().SIGNATURE(void, Explode, const Vec3F&, float, float, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, TakeBigBlast, float);
     FUNCTION().PUBLIC().SIGNATURE(void, Push, const Vec3F&, float, float);
     FUNCTION().PUBLIC().SIGNATURE(void, Ignite, const Vec3F&, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, FlashStage, int);

@@ -32,6 +32,7 @@ extern void __RegisterClass__UiFactory();
 extern void __RegisterClass__AimArea();
 extern void __RegisterClass__ArcLines();
 extern void __RegisterClass__ChainLinks();
+extern void __RegisterClass__FlameStream();
 extern void __RegisterClass__FlameThrower();
 extern void __RegisterClass__Projectile();
 extern void __RegisterClass__TeslaCoil();
@@ -76,6 +77,7 @@ extern void InitializeTypesGameLib()
     __RegisterClass__AimArea();
     __RegisterClass__ArcLines();
     __RegisterClass__ChainLinks();
+    __RegisterClass__FlameStream();
     __RegisterClass__FlameThrower();
     __RegisterClass__Projectile();
     __RegisterClass__TeslaCoil();

@@ -270,6 +270,20 @@ GameHud = class GameHud extends o2.Component
         w.haptics.onClick = call("haptics", "pause");
         w.settings.onClick = call("settings", "menu");
         w.menuBack.onClick = call("bankClose", "menu");
+        // A tap on a coin plate opens the bank: the press area over the plate, the plate flashes
+        for (const plate of [w.coins, w.menuCoinsPill, w.resultTopCoins, w.shopCoins])
+        {
+            const tap = this.Find(plate, "tap");
+            if (!tap)
+                continue;
+
+            tap.onClick = () =>
+            {
+                this.Replay(plate, "take");
+                if (this._handlers.coins)
+                    this._handlers.coins();
+            };
+        }
         w.shopClose.onClick = call("bonusClose", "bonusShop");
         w.shopOne.onClick = () => this.ShopPressed(false);
         w.shopPack.onClick = () => this.ShopPressed(true);
@@ -1210,6 +1224,19 @@ GameHud = class GameHud extends o2.Component
         this._bonusesReady = ready;
         for (const kind in this._bonusButtons)
             this._bonusButtons[kind].button.SetTransparency(ready ? 1 : this.blockedTransparency);
+    }
+
+    // A tap on the coins taken by the corner of the cheats over them: the coins shown there flash; false - none are
+    // shown (the menu and the windows over the battle have their own)
+    TapCoins()
+    {
+        const w = this._w;
+        const plate = this._open.result ? w.resultTopCoins : !this._open.menu && w.battle.IsEnabled() ? w.coins : null;
+        if (!plate || this._open.pause || this._open.bonusShop || this.IsCoachWaiting())
+            return false;
+
+        this.Replay(plate, "take");
+        return true;
     }
 
     // The button of a bonus in the column, for the coach after its purchase
@@ -2165,6 +2192,18 @@ GameHud = class GameHud extends o2.Component
         w.tabs.SetEnabled(!on);
         if (on)
             this.ShowTab("bank");
+
+        // The result window stands over the menu: it waits hidden under the bank and comes back as it was
+        if (on && !keepMenu && this._open.result)
+        {
+            this._resultUnderBank = true;
+            w.result.SetEnabled(false);
+        }
+        else if (!on && this._resultUnderBank)
+        {
+            this._resultUnderBank = false;
+            w.result.SetEnabled(true);
+        }
 
         if (!keepMenu)
             this.ShowMenu(on, true);

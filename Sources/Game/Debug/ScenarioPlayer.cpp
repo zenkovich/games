@@ -209,6 +209,25 @@ namespace ScenarioPlayer
                 lines.insert(lines.begin() + (long)next, "release");
                 framesLeft = 3;
             }
+            else if (command == "aimjs")
+            {
+                // "aimjs CODE": a bot in the script says where to press and for how long - "x y seconds" across the view
+                // from its middle, -1..1, y up - or nothing to skip; the finger is lifted after the seconds
+                std::string code;
+                std::getline(words, code);
+                String result = o2Scripts.Eval(String("var flow = GameFlow.instance; ") + String(code.c_str())).ToString();
+                std::istringstream values(result.Data());
+                float x = 0.0f, y = 0.0f, hold = 0.0f;
+                if (values >> x >> y >> hold)
+                {
+                    Vec2F screen = (Vec2F)o2Render.GetResolution();
+                    cursor = Vec2F(screen.x*0.5f*x, screen.y*0.5f*y);
+                    o2Input.OnCursorPressed(cursor, 0);
+                    pressed = true;
+                    lines.insert(lines.begin() + (long)next, "release");
+                    waitLeft = Math::Max(hold, 0.05f);
+                }
+            }
             else if (command == "tap")
             {
                 // A finger on the widget under the path, names may have spaces: "hud/menu/list/content/arsenal/row 3/buy"

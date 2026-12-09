@@ -2319,10 +2319,21 @@ void CastleArchitect::EmitPalisade()
     }
 }
 
-// Powder barrels and crates: in front of the barrier on the ground and on its tops and walkways
+// Powder barrels and crates: the crates kept inside - a powder store - and what finds no room inside in front of the
+// barrier on the ground and on its tops and walkways
 void CastleArchitect::EmitExplosives()
 {
-    int total = mPlan.barrels + mPlan.crates + mPlan.dynamite + mPlan.gas;
+    int crates = mPlan.crates;
+    if (crates > 0 && !mOut->pieces.IsEmpty())
+    {
+        int firstOfStage = (int)mOut->pieces.Count();
+        for (int i = (int)mOut->pieces.Count() - 1; i >= 0 && mOut->pieces[i].stage == mStage; i--)
+            firstOfStage = i;
+
+        crates -= StorePowder(firstOfStage, crates);
+    }
+
+    int total = mPlan.barrels + crates + mPlan.dynamite + mPlan.gas;
     if (total <= 0)
         return;
 
@@ -2348,7 +2359,7 @@ void CastleArchitect::EmitExplosives()
 
     for (int i = 0; i < total; i++)
     {
-        int kind = i < mPlan.barrels ? 0 : (i < mPlan.barrels + mPlan.crates ? 1 : (i < mPlan.barrels + mPlan.crates + mPlan.dynamite ? 2 : 3));
+        int kind = i < mPlan.barrels ? 0 : (i < mPlan.barrels + crates ? 1 : (i < mPlan.barrels + crates + mPlan.dynamite ? 2 : 3));
         bool crate = kind == 1;
         Vec3F base;
         bool placed = false;
@@ -2392,6 +2403,49 @@ void CastleArchitect::EmitExplosives()
         else
             AddBarrel(base, crate);
     }
+}
+
+// Powder crates stored inside the houses and towers of the structure: on their ground floors, packed side by side so
+// one going off sets off the next, then on the floors above. Returns how many found room
+int CastleArchitect::StorePowder(int firstPiece, int count)
+{
+    const float crate = 1.05f;
+    const float step = 1.12f;
+    const float wall = 1.15f;
+
+    Vector<Vec3F> spots;
+    for (const Vector<TowerPlan>* list : { &mHouses, &mTowers })
+    {
+        for (auto& room : *list)
+        {
+            float x0 = (float)room.x0 + wall, x1 = (float)(room.x0 + room.sx) - wall;
+            float y0 = (float)room.y0 + wall, y1 = (float)(room.y0 + room.sy) - wall;
+            for (float y = y0 + crate*0.5f; y <= y1 - crate*0.5f + 0.01f; y += step)
+            {
+                for (float x = x0 + crate*0.5f; x <= x1 - crate*0.5f + 0.01f; x += step)
+                    spots.Add(Vec3F(x, y, 0.0f));
+            }
+        }
+    }
+
+    for (auto& floor : mFloors)
+        spots.Add(floor);
+
+    int stored = 0;
+    for (auto& spot : spots)
+    {
+        if (stored >= count)
+            break;
+
+        if (spot.x < mZone0 + 0.6f || spot.x > mZone1 - 0.6f ||
+            Overlaps(spot + Vec3F(0.0f, 0.0f, crate*0.5f + 0.02f), Vec3F(crate, crate, crate), firstPiece))
+            continue;
+
+        AddPiece(Kind::Explosive, M::Powder, spot + Vec3F(0.0f, 0.0f, crate*0.5f + 0.02f), Vec3F(crate, crate, crate), 0, 1.0f);
+        stored++;
+    }
+
+    return stored;
 }
 
 int CastleArchitect::AddBarrel(const Vec3F& base, bool crate)

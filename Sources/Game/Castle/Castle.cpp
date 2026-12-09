@@ -1472,10 +1472,30 @@ void Castle::CrumbleToAsh(int index)
             mVanishing.Add(index);
     }
 
+    // The ash falls from all of the piece, as its fire burned all over it: a long beam drops it along its length
     if (mEffectsThisFrame < breakEffectsPerFrame)
     {
         mEffectsThisFrame++;
-        EffectPool::Play(ashEffect, piece.position);
+        Vec3F half = piece.half.SqrLength() > 0.0f ? piece.half : Vec3F(piece.reach, piece.reach, piece.reach)*0.6f;
+        Rotation turn;
+        if (!B3_IS_NULL(piece.body) && b3Body_IsValid(piece.body))
+            turn = Rotation(b3Body_GetTransform(piece.body).q);
+
+        float longest = Math::Max(half.x, Math::Max(half.y, half.z))*2.0f;
+        int count = Math::Clamp(Math::RoundToInt(longest/50.0f), 1, 4);
+        for (int k = 0; k < count; k++)
+        {
+            float along = count > 1 ? ((float)k + 0.5f)/(float)count*2.0f - 1.0f : 0.0f;
+            Vec3F local(Math::Random(-0.7f, 0.7f)*half.x, Math::Random(-0.7f, 0.7f)*half.y, Math::Random(-0.5f, 0.5f)*half.z);
+            if (half.x >= half.y && half.x >= half.z)
+                local.x = along*half.x*0.85f;
+            else if (half.y >= half.z)
+                local.y = along*half.y*0.85f;
+            else
+                local.z = along*half.z*0.85f;
+
+            EffectPool::Play(ashEffect, piece.position + turn*local);
+        }
     }
 }
 
@@ -3791,8 +3811,17 @@ int Castle::PlaceFragment(Piece& piece, const std::vector<UInt>& indexes)
     return index;
 }
 
+float Castle::TakeBigBlast(float atLeast)
+{
+    float blast = mBigBlast >= atLeast ? mBigBlast : 0.0f;
+    mBigBlast = 0.0f;
+    return blast;
+}
+
 void Castle::Explode(const Vec3F& center, float radius, float damage, float impulse)
 {
+    mBigBlast = Math::Max(mBigBlast, radius);
+
     // A big blast booms and shakes the hand that holds the phone; a small one pops
     bool big = radius >= 260.0f;
     SoundBank::PlayAt(big ? "explosion" : "blast", center, 1.0f, big ? 1.0f - Math::Clamp01((radius - 260.0f)/1500.0f)*0.3f : 1.0f);

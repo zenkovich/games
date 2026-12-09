@@ -2570,13 +2570,13 @@
    "fr": "Tornade",
    "it": "Tornado"
   },
-  "Три подрыва внутри этапа: он рушится изнутри": {
-   "en": "Three blasts inside the stage bring it down from within",
-   "es": "Tres explosiones dentro de la etapa la derrumban desde dentro",
-   "pt": "Três explosões dentro da etapa a derrubam por dentro",
-   "de": "Drei Sprengungen im Abschnitt bringen ihn von innen zu Fall",
-   "fr": "Trois explosions dans l'étape la font s'effondrer de l'intérieur",
-   "it": "Tre esplosioni dentro la fase la fanno crollare dall'interno"
+  "Цепь подрывов внутри этапа: он рушится изнутри": {
+   "en": "A chain of blasts inside the stage brings it down from within",
+   "es": "Una cadena de explosiones dentro de la etapa la derrumba desde dentro",
+   "pt": "Uma série de explosões dentro da etapa a derruba por dentro",
+   "de": "Eine Kette von Sprengungen im Abschnitt bringt ihn von innen zu Fall",
+   "fr": "Une chaîne d'explosions dans l'étape la fait s'effondrer de l'intérieur",
+   "it": "Una catena di esplosioni dentro la fase la fa crollare dall'interno"
   },
   "Смерч кружит по замку, рвёт и затягивает его части": {
    "en": "A tornado whirls through the castle, tearing off and sucking in its parts",

@@ -30,16 +30,20 @@ bool Castle::Sabotage(int stage)
 
     std::sort(parts.begin(), parts.end(), [&](int a, int b) { return mParts[a].standing > mParts[b].standing; });
 
-    for (int k = 0; k < 3; k++)
+    // Many small charges one after another: round the structures, each at another place along it and another height,
+    // the pauses between them uneven
+    int charges = Math::Max(sabotageCharges, 1);
+    float delay = sabotageDelay;
+    for (int k = 0; k < charges; k++)
     {
-        const Stage& part = mParts[parts[k%parts.Count()]];
         int partIndex = parts[k%parts.Count()];
-
-        // One structure takes the charges along itself, two share them, three or more get one each
-        float along = parts.Count() >= 3 ? 0.5f : (parts.Count() == 2 ? (k == 1 ? 0.5f : 0.3f + 0.4f*(float)(k/2)) :
-                                                   0.2f + 0.3f*(float)k);
-        Vec3F aim(Math::Lerp(part.min.x, part.max.x, along), (part.min.y + part.max.y)*0.5f,
-                  part.min.z + (part.max.z - part.min.z)*sabotageHeight);
+        const Stage& part = mParts[partIndex];
+        int round = k/parts.Count();
+        float along = Math::Clamp(0.5f + (round%2 == 0 ? 1.0f : -1.0f)*0.18f*(float)((round + 1)/2) +
+                                  Math::Random(-0.1f, 0.1f), 0.1f, 0.9f);
+        float height = round%2 == 0 ? sabotageHeight : sabotageHeight*2.2f;
+        Vec3F aim(Math::Lerp(part.min.x, part.max.x, along), Math::Lerp(part.min.y, part.max.y, Math::Random(0.3f, 0.7f)),
+                  part.min.z + (part.max.z - part.min.z)*height);
 
         // Laid against the piece standing nearest to that point inside the structure
         int nearest = -1;
@@ -64,12 +68,13 @@ bool Castle::Sabotage(int stage)
         blast.damage = sabotageDamage;
         blast.impulse = sabotageImpulse;
         blast.ignite = 0.3f;
-        blast.delay = sabotageDelay + sabotageInterval*(float)k;
+        blast.delay = delay;
         mBlasts.Add(blast);
+        delay += sabotageInterval*Math::Random(0.6f, 1.5f);
 
         // The charge blinks where it is laid till it goes off
-        SceneLighting::AddFlash(blast.position + Vec3F(0.0f, 0.0f, 30.0f), 160.0f, Color4(255, 70, 50, 255), 1.4f,
-                                blast.delay);
+        SceneLighting::AddFlash(blast.position + Vec3F(0.0f, 0.0f, 30.0f), 140.0f, Color4(255, 70, 50, 255), 1.3f,
+                                blast.delay, false);
     }
 
     SoundBank::PlayAt("ignite", mParts[parts[0]].min*0.5f + mParts[parts[0]].max*0.5f);

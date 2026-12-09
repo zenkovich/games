@@ -31,6 +31,7 @@ public:
     float discRadius = 0.0f;       // A disc of this radius across its up axis is added to its body: a saw @SERIALIZABLE @EDITOR_PROPERTY
     float discThickness = 14.0f;   // @SERIALIZABLE @EDITOR_PROPERTY
     float discDensity = 3.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
+    float discBounce = 0.35f;      // How the disc bounces off what it hits @SERIALIZABLE @EDITOR_PROPERTY
 
     float shockRadius = 0.0f;  // The first hit shatters and shakes loose the pieces this close to it, world units @SERIALIZABLE @EDITOR_PROPERTY
     float shockDamage = 0.0f;  // Damage of that hit to a piece at its very point, fading to the radius @SERIALIZABLE @EDITOR_PROPERTY
@@ -282,6 +283,7 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(discRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(discThickness);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(discDensity);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(discBounce);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockDamage);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockImpulse);

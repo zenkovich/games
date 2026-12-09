@@ -1,80 +1,48 @@
 #include "o2/stdafx.h"
 #include "FlameThrower.h"
 
-#include "Effects/EffectPool.h"
-#include "Physics/PhysicsUtils.h"
 #include "Render/SceneLighting.h"
+#include "o2/Scene/Components/ParticlesEmitterComponent.h"
 
 #include <cmath>
 
 void FlameThrower::Stream(const WeaponAim& aim, float dt)
 {
-    Vec3F direction = aim.target - aim.muzzle;
-    float distance = direction.Length();
-    direction = distance > 0.001f ? direction*(1.0f/distance) : Vec3F(0.0f, 1.0f, 0.0f);
-    float length = Math::Min(range, distance + 60.0f);
+    EnsureFlame();
+    if (!mFlame)
+        return;
 
     if (!mPouring)
     {
-        CollectEmitters();
-        for (auto& emitter : mEmitters)
-        {
-            emitter->SetEmittingCoef(1.0f);
-            emitter->Play();
-        }
-
         mPouring = true;
-        mLook = 0.0f;
-        mSplash = 0.0f;
         mGlow = 0.0f;
-        mLength = length;
     }
 
-    mLook -= dt;
-    if (mLook <= 0.0f)
-    {
-        mLook = lookTime;
-        Look(aim, direction, length);
-    }
+    float reach = range*GetReachScale();
+    Vec3F target = aim.target;
+    Vec3F offset = target - aim.muzzle;
+    if (offset.Length() > reach)
+        target = aim.muzzle + offset.Normalized()*reach;
 
-    // The emitters throw their particles along a world direction: it follows the nozzle
-    float share = Math::Max(mLength/Math::Max(streamReach, 1.0f), 0.3f);
-    for (int i = 0; i < mEmitters.Count(); i++)
-    {
-        auto& emitter = mEmitters[i];
-        emitter->SetParticlesLifetime(mLifetimes[i]*share);
-        emitter->SetEmitParticlesMoveDirection3D(direction);
+    mFlame->Pour(aim.muzzle, AimFuel(aim.muzzle, target, mFlame->GetGravity()), reach + 80.0f, aim.castle,
+                 GetDamageScale());
 
-        // The emitters ride on the turning nozzle, whose moves do not reach them by themselves
-        if (auto owner = emitter->GetActor())
-            emitter->Set3DBasis(owner->transform->GetWorldBasis3D());
-    }
-
-    Vec3F end = mHits ? mHitPoint : aim.muzzle + direction*mLength;
-
-    mSplash -= dt;
-    if (mSplash <= 0.0f && mHits)
-    {
-        mSplash = splashTime;
-        EffectPool::Play(splashEffect, end);
-    }
+    mLength = (mFlame->GetFront() - aim.muzzle).Length();
 
     mGlow -= dt;
-    if (mGlow <= 0.0f)
+    if (mGlow <= 0.0f && mFlame->IsBurning())
     {
         mGlow = glowTime;
-        SceneLighting::AddFlash(end + Vec3F(0.0f, 0.0f, 50.0f), 420.0f, Color4(255, 150, 60, 255), 1.3f, glowTime*1.4f);
+        SceneLighting::AddFlash(mFlame->GetFront() + Vec3F(0.0f, 0.0f, 50.0f), 420.0f, Color4(255, 150, 60, 255), 1.3f,
+                                glowTime*1.4f, false);
     }
 }
 
 void FlameThrower::EndStream()
 {
-    if (!mPouring)
-        return;
-
     mPouring = false;
-    for (auto& emitter : mEmitters)
-        emitter->SetEmittingCoef(0.0f);
+    if (mFlame)
+        mFlame->Stop();
 }
 
 bool FlameThrower::IsPouring() const
@@ -87,78 +55,49 @@ float FlameThrower::GetFlameLength() const
     return mPouring ? mLength : 0.0f;
 }
 
-void FlameThrower::CollectEmitters()
+void FlameThrower::EnsureFlame()
 {
-    if (!mEmitters.IsEmpty())
+    if (mFlame)
         return;
 
-    auto root = stream.Get();
-    if (!root)
-        return;
+    // The fire is drawn with the 3D content from the stream's actor; its old particles are off
+    Ref<Actor> holder = stream ? Ref<Actor>(stream.Get()) : GetActor();
+    for (auto& emitter : holder->GetComponentsInChildren<ParticlesEmitterComponent>())
+        emitter->Component::SetEnabled(false);
 
-    Vector<Actor*> actors;
-    actors.Add(root);
-    for (int i = 0; i < actors.Count(); i++)
+    mFlame = holder->GetComponent<FlameStream>();
+    if (!mFlame)
     {
-        for (auto& emitter : actors[i]->GetComponents<ParticlesEmitterComponent>())
-        {
-            mEmitters.Add(emitter);
-            mLifetimes.Add(emitter->GetParticlesLifetime());
-        }
-
-        for (auto& child : actors[i]->GetChildren())
-            actors.Add(child.Get());
+        // A component added at runtime does not know its actor is on until it is switched (o2 AddComponent)
+        mFlame = holder->AddComponent<FlameStream>();
+        mFlame->SetEnabled(false);
+        mFlame->SetEnabled(true);
     }
+
+    mFlame->SetSplash(splashEffect);
 }
 
-// Rays in the cone of the flame: what they reach is lit and scorched, the nearest hit is where the flame ends
-void FlameThrower::Look(const WeaponAim& aim, const Vec3F& direction, float length)
+// The fuel is thrown up a little to fall where it is aimed: the low arc at its speed, or the farthest one when the
+// aim is out of its reach
+Vec3F FlameThrower::AimFuel(const Vec3F& from, const Vec3F& to, float gravity) const
 {
-    Vec3F side = direction.Cross(Vec3F(0.0f, 0.0f, 1.0f));
-    side = side.SqrLength() > 0.0001f ? side.Normalized() : Vec3F(1.0f, 0.0f, 0.0f);
-    Vec3F up = side.Cross(direction).Normalized();
+    Vec3F delta = to - from;
+    float distance = Vec2F(delta.x, delta.y).Length();
+    float speed = flameSpeed;
+    if (distance < 1.0f || gravity < 1e-3f)
+        return delta.SqrLength() > 1e-6f ? delta.Normalized()*speed : Vec3F(0.0f, speed, 0.0f);
 
-    b3QueryFilter filter = b3DefaultQueryFilter();
-    filter.maskBits = PhysicsLayers::All & ~(PhysicsLayers::Projectile | PhysicsLayers::Debris);
-    b3WorldId world = o2Physics3D.GetWorldId();
+    Vec3F heading(delta.x/distance, delta.y/distance, 0.0f);
+    float speedSqr = speed*speed;
+    float discriminant = speedSqr*speedSqr - gravity*(gravity*distance*distance + 2.0f*delta.z*speedSqr);
+    float angle = Math::PI()*0.25f;
+    if (discriminant >= 0.0f)
+        angle = std::atan((speedSqr - std::sqrt(discriminant))/(gravity*distance));
 
-    float nearest = length;
-    bool hits = false;
-    for (int i = 0; i < Math::Max(looks, 1); i++)
-    {
-        Vec3F ray = direction;
-        if (i > 0)
-        {
-            float around = Math::Random(0.0f, Math::PI()*2.0f);
-            float away = std::tan(Math::Deg2rad(cone))*std::sqrt(Math::Random(0.0f, 1.0f));
-            ray = (direction + (side*std::cos(around) + up*std::sin(around))*away).Normalized();
-        }
-
-        b3RayResult hit = b3World_CastRayClosest(world, PhysicsUtils::ToPhysics(aim.muzzle),
-                                                 PhysicsUtils::VectorToPhysics(ray*length), filter);
-        if (!hit.hit)
-            continue;
-
-        Vec3F point = PhysicsUtils::PointToWorld(hit.point);
-        float distance = (point - aim.muzzle).Length();
-        if (aim.castle)
-        {
-            aim.castle->Ignite(point, burnRadius*GetReachScale());
-            aim.castle->Explode(point, heatRadius*GetReachScale(), heatDamage*GetDamageScale(), heatPush);
-        }
-
-        if (distance < nearest || !hits)
-        {
-            nearest = distance;
-            mHitPoint = point;
-        }
-
-        hits = true;
-    }
-
-    mHits = hits;
-    mLength = hits ? nearest : length;
+    return heading*(std::cos(angle)*speed) + Vec3F(0.0f, 0.0f, std::sin(angle)*speed);
 }
+
+DECLARE_TEMPLATE_CLASS(o2::LinkRef<FlameThrower>);
 // --- META ---
 
 DECLARE_CLASS(FlameThrower, FlameThrower);

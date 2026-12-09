@@ -49,7 +49,7 @@ public:
         float  iron = 0.0f;     // Chance of iron bands, bars and gates
         int    floors = 0;      // Storeys of an office or a skyscraper; 0 by the layout
         int    barrels = 0;
-        int    crates = 0;
+        int    crates = 0;      // Powder crates: kept inside the houses and towers, in front when nothing has an inside
         int    dynamite = 0;
         int    gas = 0;         // Gas cylinders
         int    chests = 0;      // Chests of gold, the most of them in the places hard to reach
@@ -204,6 +204,7 @@ private:
     void EmitPalisade();
     void EmitGlass(const Vector<Opening>& openings, int x0, int y0, int sx, int sy, float z0);
     void EmitExplosives();
+    int StorePowder(int firstPiece, int count);
     void EmitChests(int firstPiece);
 
     void LayoutModern();

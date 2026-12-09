@@ -840,7 +840,10 @@ void WeaponController::LaunchVolley(const Ref<Weapon>& weapon, int count, const 
         }
 
         if (auto shot = LaunchShot(source, position, heading, velocity))
-            shot->SetRopeAnchor(mMuzzle);
+        {
+            Vec3F base = weapon->GetActor()->transform->GetWorldPosition();
+            shot->SetRopeAnchor(Math::Lerp(base, mMuzzle, Math::Clamp01(weapon->ropeTie)));
+        }
     }
 
     weapon->PlayFire(mMuzzle, heading);

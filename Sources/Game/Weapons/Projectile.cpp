@@ -1060,7 +1060,7 @@ void Projectile::AddDisc()
     b3ShapeDef def = b3DefaultShapeDef();
     def.density = discDensity;
     def.baseMaterial.friction = 0.35f;
-    def.baseMaterial.restitution = 0.35f;
+    def.baseMaterial.restitution = discBounce;
     def.enableHitEvents = true;
     b3CreateHullShape(id, &def, GetDiscHull(discRadius/scale, discThickness/scale));
 }

@@ -146,9 +146,12 @@ GameFlow = class GameFlow extends o2.Component
         // nuke arms the weapon with one shot, the saboteur and the tornado are the castle's own; prices and rewards come
         // from the "bonuses" section of the levels config
         this.bonusKinds = ["saboteur", "tornado", "nuke"];
+        // The nuke's show: real seconds the camera stays craned up, how far back it pulls and up it rises (degrees); the
+        // speed of the world for a moment when it goes off
+        this.nukeShow = { seconds: 7.5, closer: -0.45, rise: 30, slow: 0.4, slowSeconds: 1.4 };
         this.bonusNames = { saboteur: "Диверсант", tornado: "Смерч", nuke: "Ядерная бомба" };
         this.bonusDescriptions = {
-            saboteur: "Три подрыва внутри этапа: он рушится изнутри",
+            saboteur: "Цепь подрывов внутри этапа: он рушится изнутри",
             tornado: "Смерч кружит по замку, рвёт и затягивает его части",
             nuke: "Один выстрел ядерной бомбой: стирает квартал"
         };
@@ -156,11 +159,19 @@ GameFlow = class GameFlow extends o2.Component
         this.bonusArt = { saboteur: "UI/Bonus/art_saboteur.png", tornado: "UI/Bonus/art_tornado.png", nuke: "UI/Bonus/art_nuke.png" };
         this.offerCoachDelay = 1.3;  // Seconds the victory window shows before its offer is taught
         this.bankReturnDelay = 0.9;  // Seconds the bank over a battle stays after a purchase that pays for the bonus
+        this.playsKey = "castlecrush2.plays"; // The records of the plays in the localStorage of a browser
+        this.playsCapBrowser = 2000; // Records kept there at most, the oldest go
+        this.playsCapSave = 150;     // ... and in the save on the other platforms
 
         this._bonusNuke = null;      // The nuke armed by its bonus till it is fired: { index, ammo, had }
+        this._nukeWatch = 0;         // Real seconds left to wait for the fired nuke to go off
+        this._nukeSlowLeft = 0;      // ... and the slow motion of its blast
         this._bonusShop = null;      // The bonus whose purchase window is open
         this._bankOver = null;       // The bank opened over the paused battle by a purchase short of coins: { price, back }
         this._bonusCoach = null;     // The bonus just bought whose use the coach shows once the battle is in play
+        this._play = null;           // The record of the try of the level going on
+        this._lastPlay = null;       // The last try lost: a continue or a retry is written into it
+        this._playsMemory = null;    // The records without a storage (a fresh run of the tests)
         this._stockArmed = null;     // The shells of the stock given to the battle, by the weapon's title
         this._delayedCoach = null;   // A tutorial step shown in a moment: { left, step }
 
@@ -203,7 +214,8 @@ GameFlow = class GameFlow extends o2.Component
         this._coaching = null;
         this._effects = null;
         this._corner = null;
-        this._cornerTime = 0;
+        this._cornerTime = -1;       // Seconds the corner of the cheats is held, -1 - no press on it
+        this._cornerPresses = 0;
         this._cheats = false;
         this._endless = false;
         this._allWeapons = false;
@@ -727,6 +739,7 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless || this._mode == "test");
         this._hud.SetWeaponsReady(!this._weapons.IsFireBlocked() || this._weapons.IsBursting(), this._weapons.GetReloadShare());
         this._hud.SetBonusesReady(this._state == "play" && !this._taken[this._stage] && !this.IsFalling(this._stage));
+        this.CountShots(ammo);
 
         const playing = this._state == "play";
         const armed = this._weapons.GetArmedCharges();
@@ -939,6 +952,7 @@ GameFlow = class GameFlow extends o2.Component
         const count = this._stages.length;
         const title = this._mode == "test" ? GameFlow.T("Полигон") : (this._hardLevel ? GameFlow.T("Крепкий орешек!") : GameFlow.T("Уровень {0}", this._level));
         this._hud.ShowBanner(count > 1 ? title + GameFlow.T(" · этапов: {0}", count) : title);
+        this.BeginPlay();
     }
 
     // Names, kinds and the words of the fall of the stages: from the config, or by the layouts of the castle
@@ -1019,7 +1033,9 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // The level's shots: the strength it takes, in shots of a plain cannon, shared out among the weapons at hand - the
-    // weaker a weapon, the less upgraded, the bigger its share and the more of its shots; one at least for every weapon
+    // weaker a weapon, the less upgraded, the bigger its share and the more of its shots. The budget holds however many
+    // weapons there are: every weapon gets a shot while it lasts, the weakest first, and what is left goes to the
+    // biggest shares; a big arsenal no longer brings a shot of every weapon on top of it
     PlanShots(available)
     {
         const ammo = this._config.ammo || {};
@@ -1029,8 +1045,39 @@ GameFlow = class GameFlow extends o2.Component
         for (const power of powers)
             weights += power > 0 ? Math.pow(power, -bias) : 0;
 
-        return powers.map((power) => power > 0 ?
-            Math.max(1, Math.round(this._shotBudget*Math.pow(power, -bias)/weights/power)) : 0);
+        const exact = powers.map((power) => power > 0 ? this._shotBudget*Math.pow(power, -bias)/weights/power : 0);
+        const shots = exact.map((value) => Math.floor(value));
+        let left = this._shotBudget;
+        shots.forEach((count, i) => { left -= count*powers[i]; });
+
+        const armed = powers.map((power, i) => i).filter((i) => powers[i] > 0);
+        const byPower = armed.slice().sort((a, b) => powers[a] - powers[b]);
+        for (const i of byPower)
+        {
+            if (shots[i] == 0 && left >= powers[i]*0.5)
+            {
+                shots[i] = 1;
+                left -= powers[i];
+            }
+        }
+
+        const byShare = armed.slice().sort((a, b) => (exact[b] - Math.floor(exact[b])) - (exact[a] - Math.floor(exact[a])));
+        for (let pass = 0; pass < 4 && left > 0; pass++)
+        {
+            for (const i of byShare)
+            {
+                if (left >= powers[i]*0.5)
+                {
+                    shots[i]++;
+                    left -= powers[i];
+                }
+            }
+        }
+
+        if (armed.length && shots.every((count) => count == 0))
+            shots[byPower[0]] = 1;
+
+        return shots;
     }
 
     // What one shot of the weapon is worth against a castle, in shots of a plain cannon; its upgrades add to it
@@ -1268,6 +1315,7 @@ GameFlow = class GameFlow extends o2.Component
         }
 
         this._hud.ShowResult(win, stars, share, coins, this._chestCoins, test, offer, reward);
+        this.PlayResult(win, coins, stars);
         this.ShowOffers();
         this.OfferTutorial(win);
     }
@@ -1469,6 +1517,7 @@ GameFlow = class GameFlow extends o2.Component
         progress.coins -= price;
         this.WriteProgress(progress);
         this._offers++;
+        this.PlayContinued(price);
 
         // The cannon gets its shots and the strongest weapon at hand one more
         const cannon = this._titles.indexOf("cannon");
@@ -1617,6 +1666,8 @@ GameFlow = class GameFlow extends o2.Component
         if (!test)
             this.AddBonus(kind, -1);
 
+        this.CountBonus(kind);
+
         this._hud.ShowToast(GameFlow.T("{0}!", GameFlow.T(this.bonusNames[kind])));
         this.Haptic("heavy");
         this.ShowBonuses();
@@ -1680,10 +1731,36 @@ GameFlow = class GameFlow extends o2.Component
             {
                 this._bonusNuke = null;
                 this.AddBonus("nuke", -1);
+                this.CountBonus("nuke");
                 this.ShowBonuses();
+
+                // The camera cranes up and back to see the whole blast; the world slows a little when it goes off
+                if (this._director)
+                    this._director.PlayShow(this.nukeShow.seconds, 0, this.nukeShow.closer, this.nukeShow.rise, 0.9);
+
+                this._nukeWatch = this.nukeShow.seconds;
             }
             else
                 nuke.ammo = ammo;
+        }
+
+        if (this._nukeWatch > 0 && this._castle)
+        {
+            this._nukeWatch -= dt;
+            if (this._castle.TakeBigBlast(500) > 0)
+            {
+                this._nukeWatch = 0;
+                this._nukeSlowLeft = this.nukeShow.slowSeconds;
+                if (this._director)
+                    this._director.SetSlowMotion("nuke", this.nukeShow.slow);
+            }
+        }
+
+        if (this._nukeSlowLeft > 0)
+        {
+            this._nukeSlowLeft -= this._director ? this._director.GetRealDelta() : dt;
+            if (this._nukeSlowLeft <= 0 && this._director)
+                this._director.SetSlowMotion("nuke", 1);
         }
 
     }
@@ -1781,14 +1858,42 @@ GameFlow = class GameFlow extends o2.Component
     // The purchase of a bonus short of coins opens the bank over the paused battle: the battle stays as it was, the
     // purchase window comes back when the bank closes - by its cross, or by itself a moment after a purchase that pays
     // for the bonus
-    // menu - opened from the arsenal: the bank goes back to it
+    // A tap on a coin plate: the tab of the bank in the menu; in the battle the bank over it, paused - over the purchase
+    // window of a bonus when it is open
+    OpenBank()
+    {
+        if (this._bankOver || this._hud.IsPauseShown())
+            return;
+
+        if (this._hud.IsMenuShown())
+        {
+            this._tab = "bank";
+            this.RefreshMenu();
+            return;
+        }
+
+        const pause = !this._bonusShop;
+        if (pause)
+        {
+            this._paused = true;
+            if (this._director)
+                this._director.SetSlowMotion("pause", 0.001);
+        }
+
+        this.OpenBankOver(0);
+        if (this._bankOver)
+            this._bankOver.pause = pause;
+    }
+
+    // menu - opened from the arsenal: the bank goes back to it. price - the coins wanted (0 - opened by a tap on the
+    // coins: no purchase takes it back by itself)
     OpenBankOver(price, menu)
     {
-        if (this._bankOver || (!menu && !this._bonusShop))
+        if (this._bankOver)
             return;
 
         this._bankOver = { price: price, back: -1, menu: !!menu };
-        if (!menu)
+        if (!menu && this._bonusShop)
             this._hud.HideBonusShop();
 
         this.ShowBankOver();
@@ -1829,6 +1934,13 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetCoins(progress.coins || 0, true);
         if (back && this._bonusShop)
             this._hud.ShowBonusShop(this.BonusShopInfo(this._bonusShop));
+
+        if (over.pause)
+        {
+            this._paused = false;
+            if (this._director)
+                this._director.SetSlowMotion("pause", 1);
+        }
 
         this.UpdateInput();
     }
@@ -1960,12 +2072,317 @@ GameFlow = class GameFlow extends o2.Component
     // tutorial steps, the purchase window
     EndBattle()
     {
+        this.EndPlay();
         this._bonusCoach = null;
+        this._nukeWatch = 0;
+        if (this._nukeSlowLeft > 0 && this._director)
+            this._director.SetSlowMotion("nuke", 1);
+
+        this._nukeSlowLeft = 0;
         this.CloseBonusShop();
         this.DisarmNuke();
         this.SettleStock();
         this._learned = null;
         this.ClearCoach();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The records of the plays: one a try of a level, for the analysis of the balance. In a browser they are kept in
+    // localStorage and, when the page comes from the local dev server (Work/castle/serve_web.py), posted to its /stats
+    // as they change; elsewhere in the save. A record changes after its end too: a continue bought after a loss, the
+    // retry - the same id is written again (the server keeps every version, the last one counts)
+
+    // { attempts: { "mode:level": tries }, records: [...] }
+    LoadPlays()
+    {
+        const empty = { attempts: {}, records: [] };
+        if (this._freshRun)
+            return this._playsMemory || (this._playsMemory = empty);
+
+        try
+        {
+            if (typeof localStorage !== "undefined")
+                return JSON.parse(localStorage.getItem(this.playsKey) || "null") || empty;
+        }
+        catch (error)
+        {
+            return this._playsMemory || (this._playsMemory = empty);
+        }
+
+        if (typeof o2libs !== "undefined" && o2libs.Saves)
+            return o2libs.Saves.Get("plays") || empty;
+
+        return this._playsMemory || (this._playsMemory = empty);
+    }
+
+    // The record goes in in place of its older version, the oldest ones go out past the cap
+    SavePlay(record)
+    {
+        const plays = this.LoadPlays();
+        const at = plays.records.findIndex((r) => r.id == record.id);
+        if (at >= 0)
+            plays.records[at] = record;
+        else
+            plays.records.push(record);
+
+        const browser = typeof localStorage !== "undefined";
+        const cap = browser ? this.playsCapBrowser : this.playsCapSave;
+        if (plays.records.length > cap)
+            plays.records.splice(0, plays.records.length - cap);
+
+        if (this._freshRun)
+            this._playsMemory = plays;
+        else
+        {
+            try
+            {
+                if (browser)
+                    localStorage.setItem(this.playsKey, JSON.stringify(plays));
+                else if (typeof o2libs !== "undefined" && o2libs.Saves)
+                {
+                    o2libs.Saves.Set("plays", plays);
+                    o2libs.Saves.Save();
+                }
+                else
+                    this._playsMemory = plays;
+            }
+            catch (error)
+            {
+                print("GameFlow: the records of the plays are not saved: " + error);
+            }
+        }
+
+        this.PostPlay(record);
+    }
+
+    // The local dev server takes every record: a line of Work/castle/stats/plays.jsonl
+    PostPlay(record)
+    {
+        if (typeof fetch !== "function" || typeof location === "undefined" || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname))
+            return;
+
+        fetch("/stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(record) })
+            .catch(() => {});
+    }
+
+    // Where the record comes from: the build of the page in a browser, the levels config it was played with
+    PlaysBuild()
+    {
+        let hash = 5381;
+        const config = JSON.stringify(this._config || {});
+        for (let i = 0; i < config.length; i++)
+            hash = ((hash << 5) + hash + config.charCodeAt(i)) | 0;
+
+        const browser = typeof document !== "undefined";
+        return { platform: browser ? "web" : "native", page: browser ? String(document.lastModified) : "",
+                 levels: (hash >>> 0).toString(16), screen: Math.round(this._hud.GetWidth()) + "x" + Math.round(this._hud.GetHeight()) };
+    }
+
+    // A try begins with the play of the level: what it was given, what the player had
+    BeginPlay()
+    {
+        const progress = this.LoadProgress();
+        const plays = this.LoadPlays();
+        const key = this._mode + ":" + (this._mode == "test" ? this._test : this._level);
+        plays.attempts[key] = (plays.attempts[key] || 0) + 1;
+
+        const last = this._lastPlay;
+        const retry = !!(last && last.key == key && last.result == "loss");
+        if (retry)
+        {
+            last.afterLoss.retried = true;
+            this.SavePlay(this.PlayRecord(last));
+        }
+
+        const plan = {}, upgrades = {};
+        const ammo = [];
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            ammo.push(this._weapons.GetAmmo(i));
+            if (!this._weapons.IsWeaponAvailable(i))
+                continue;
+
+            plan[this._titles[i]] = ammo[i];
+            upgrades[this._titles[i]] = this.UpgradeLevel(i);
+        }
+
+        const now = Date.now();
+        this._play = {
+            id: now.toString(36) + Math.floor(Math.random()*1e6).toString(36), key: key, mode: this._mode,
+            level: this._mode == "test" ? this._test + 1 : this._level, attempt: plays.attempts[key], retry: retry,
+            result: "", started: new Date(now).toISOString(), ended: "", duration: 0, played: 0,
+            stages: { total: this._stages.length, taken: 0, last: 0 }, share: 0, stars: 0,
+            plan: plan, planTotal: Object.keys(plan).reduce((sum, title) => sum + plan[title], 0), given: {},
+            fired: {}, left: {}, shotsFired: 0,
+            coins: { start: progress.coins || 0, end: 0, paid: 0, chests: 0 }, bonuses: {}, upgrades: upgrades,
+            afterLoss: { continues: 0, spent: 0, retried: false }, build: this.PlaysBuild(),
+            open: true, startMs: now, tickMs: now, lastAmmo: ammo
+        };
+
+        this._lastPlay = null;
+        this.SavePlays(plays);
+        this.SavePlay(this.PlayRecord(this._play));
+    }
+
+    SavePlays(plays)
+    {
+        if (this._freshRun)
+            this._playsMemory = plays;
+        else
+        {
+            try
+            {
+                if (typeof localStorage !== "undefined")
+                    localStorage.setItem(this.playsKey, JSON.stringify(plays));
+                else if (typeof o2libs !== "undefined" && o2libs.Saves)
+                    o2libs.Saves.Set("plays", plays);
+            }
+            catch (error)
+            {
+                print("GameFlow: the records of the plays are not saved: " + error);
+            }
+        }
+    }
+
+    // Every frame of the battle: the shots gone and given by the weapons; the time played - the frames of the battle,
+    // not its pauses
+    CountShots(ammo)
+    {
+        const play = this._play;
+        if (!play || !play.open)
+            return;
+
+        const now = Date.now();
+        play.played += Math.min(0.25, Math.max(0, (now - play.tickMs)/1000));
+        play.tickMs = now;
+        for (let i = 0; i < ammo.length; i++)
+        {
+            const was = play.lastAmmo[i] || 0;
+            const title = this._titles[i];
+            if (ammo[i] < was)
+                play.fired[title] = (play.fired[title] || 0) + was - ammo[i];
+            else if (ammo[i] > was)
+                play.given[title] = (play.given[title] || 0) + ammo[i] - was;
+        }
+
+        play.lastAmmo = ammo.slice();
+    }
+
+    CountBonus(kind)
+    {
+        if (this._play && this._play.open)
+            this._play.bonuses[kind] = (this._play.bonuses[kind] || 0) + 1;
+    }
+
+    // The end of the battle: what was left; a battle left before a win or a loss is a quit
+    EndPlay()
+    {
+        const play = this._play;
+        if (!play || !play.open)
+            return;
+
+        play.open = false;
+        const now = Date.now();
+        play.duration = Math.round((now - play.startMs)/100)/10;
+        play.played = Math.round(play.played*10)/10;
+        play.ended = new Date(now).toISOString();
+        play.left = {};
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            if (this._weapons.IsWeaponAvailable(i))
+                play.left[this._titles[i]] = this._weapons.GetAmmo(i);
+        }
+
+        play.shotsFired = this._weapons.GetShotsFired();
+        play.stages.taken = this._taken.filter((taken) => taken).length;
+        play.stages.last = this._stage;
+        play.share = Math.round(this.LevelShare()*1000)/1000;
+        play.coins.chests = this._chestCoins;
+        play.coins.end = this.LoadProgress().coins || 0;
+        // A win or a loss is written with its pay by PlayResult
+        if (this._state != "won" && this._state != "lost")
+        {
+            play.result = "quit";
+            this._play = null;
+            this.SavePlay(this.PlayRecord(play));
+        }
+    }
+
+    // A win or a loss: the pay and the stars; a lost try stays at hand for a continue or a retry
+    PlayResult(win, paid, stars)
+    {
+        const play = this._play;
+        if (!play)
+            return;
+
+        play.result = win ? "win" : "loss";
+        play.coins.paid = (play.coins.paid || 0) + (paid || 0);
+        play.coins.end = this.LoadProgress().coins || 0;
+        play.stars = stars || 0;
+        this._play = null;
+        this._lastPlay = win ? null : play;
+        this.SavePlay(this.PlayRecord(play));
+    }
+
+    // Shots bought after a loss: the same try goes on
+    PlayContinued(price)
+    {
+        const play = this._lastPlay;
+        if (!play)
+            return;
+
+        play.afterLoss.continues++;
+        play.afterLoss.spent += price;
+        play.open = true;
+        play.result = "";
+        play.tickMs = Date.now();
+        play.lastAmmo = this._titles.map((t, i) => this._weapons.GetAmmo(i));
+        this._lastPlay = null;
+        this._play = play;
+    }
+
+    // The record as it is kept: the working fields of the try left out
+    PlayRecord(play)
+    {
+        const record = {};
+        for (const key of Object.keys(play))
+        {
+            if (["open", "startMs", "tickMs", "lastAmmo", "key"].indexOf(key) < 0)
+                record[key] = play[key];
+        }
+
+        return JSON.parse(JSON.stringify(record));
+    }
+
+    // The cheat: all the records as a file and in the clipboard in a browser, into the log elsewhere
+    ExportPlays()
+    {
+        const plays = this.LoadPlays();
+        const text = JSON.stringify(plays.records, null, 1);
+        let where = "в логе (CC_STATS)";
+        if (typeof document !== "undefined" && typeof Blob !== "undefined")
+        {
+            try
+            {
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+                link.download = "castlecrush2-plays-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".json";
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                where = "файл скачан";
+                if (typeof navigator !== "undefined" && navigator.clipboard)
+                    navigator.clipboard.writeText(text).catch(() => {});
+            }
+            catch (error)
+            {
+                print("GameFlow: the records are not exported: " + error);
+            }
+        }
+        else
+            print("CC_STATS " + JSON.stringify(plays.records));
+
+        this._hud.SetCheatInfo("Статистика: записей " + plays.records.length + ", " + where);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -2689,7 +3106,7 @@ GameFlow = class GameFlow extends o2.Component
         if (this._bankOver)
         {
             this.ShowBankOver();
-            if (progress.coins >= this._bankOver.price)
+            if (this._bankOver.price > 0 && progress.coins >= this._bankOver.price)
                 this._bankOver.back = this.bankReturnDelay;
         }
         else
@@ -2764,6 +3181,7 @@ GameFlow = class GameFlow extends o2.Component
             },
             bonusShop: (kind) => this.BuyBonusInMenu(kind),
             bankClose: () => this.CloseBankOver(true),
+            coins: () => this.OpenBank(),
             bonusBuy: (pack) => this.BuyBonus(pack),
             bonusClose: () => this.CloseBonusShop(),
             pause: () => this.Pause(true),
@@ -3294,20 +3712,41 @@ GameFlow = class GameFlow extends o2.Component
     // A long press on the top right corner opens the cheats
     UpdateCheatCorner(dt)
     {
-        if (!this._corner || this._cheats)
+        if (!this._corner)
             return;
+
+        // The corner lies over the coins of the battle and takes their presses: a short one there is a tap on the coins
+        const presses = this._corner.GetPressCount();
+        const pressed = presses != this._cornerPresses;
+        this._cornerPresses = presses;
+        const released = this._corner.TakeRelease();
+        if (this._cheats)
+        {
+            this._cornerTime = -1;
+            return;
+        }
+
+        if (pressed)
+            this._cornerTime = 0;
 
         if (this._corner.IsDown())
         {
-            this._cornerTime += dt;
+            if (this._cornerTime >= 0)
+                this._cornerTime += dt;
+
             if (this._cornerTime >= this.cheatHold)
             {
-                this._cornerTime = 0;
+                this._cornerTime = -1;
                 this.ShowCheats(true);
             }
         }
         else
-            this._cornerTime = 0;
+        {
+            if (released && this._cornerTime >= 0 && this._hud.TapCoins())
+                this.OpenBank();
+
+            this._cornerTime = -1;
+        }
     }
 
     ShowCheats(visible)
@@ -3328,6 +3767,7 @@ GameFlow = class GameFlow extends o2.Component
             this._hud.SetCheatCaption("endless", "Бесконечно: " + (this._endless ? "вкл" : "выкл"));
             this._hud.SetCheatCaption("all_weapons", "Все орудия: " + (this._allWeapons ? "вкл" : "выкл"));
             this._hud.SetCheatCaption("quality", this.QualityCaption());
+            this._hud.SetCheatCaption("stats", "Статистика: " + this.LoadPlays().records.length);
         }
     }
 
@@ -3388,6 +3828,7 @@ GameFlow = class GameFlow extends o2.Component
                 this.ShowCheats(true);
             },
             explode: () => { this.ShowCheats(false); this._castle.DetonateExplosives(); },
+            stats: () => this.ExportPlays(),
             open_all: () =>
             {
                 const progress = this.LoadProgress();

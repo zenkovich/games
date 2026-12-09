@@ -8902,6 +8902,47 @@
                                                                             ],
                                                                             "States": []
                                                                         }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::Button",
+                                                                        "Data": {
+                                                                            "mInheritDrawingDepthFromParent": true,
+                                                                            "mName": "tap",
+                                                                            "mSceneLayer": {
+                                                                                "Type": "o2::SceneLayer",
+                                                                                "Value": {
+                                                                                    "mName": "2D"
+                                                                                }
+                                                                            },
+                                                                            "Id": 1169988996360434971,
+                                                                            "Transform": {
+                                                                                "anchorMin": {
+                                                                                    "x": 0,
+                                                                                    "y": 0
+                                                                                },
+                                                                                "anchorMax": {
+                                                                                    "x": 1,
+                                                                                    "y": 1
+                                                                                },
+                                                                                "offsetMin": {
+                                                                                    "x": -14,
+                                                                                    "y": -14
+                                                                                },
+                                                                                "offsetMax": {
+                                                                                    "x": 14,
+                                                                                    "y": 14
+                                                                                },
+                                                                                "pivot": {
+                                                                                    "x": 0.5,
+                                                                                    "y": 0.5,
+                                                                                    "z": 0.0
+                                                                                }
+                                                                            },
+                                                                            "InternalWidgets": [],
+                                                                            "Layers": [],
+                                                                            "States": [],
+                                                                            "Children": []
+                                                                        }
                                                                     }
                                                                 ]
                                                             }
@@ -25444,6 +25485,47 @@
                                                                             ],
                                                                             "States": []
                                                                         }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::Button",
+                                                                        "Data": {
+                                                                            "mInheritDrawingDepthFromParent": true,
+                                                                            "mName": "tap",
+                                                                            "mSceneLayer": {
+                                                                                "Type": "o2::SceneLayer",
+                                                                                "Value": {
+                                                                                    "mName": "2D"
+                                                                                }
+                                                                            },
+                                                                            "Id": 4960912557911552736,
+                                                                            "Transform": {
+                                                                                "anchorMin": {
+                                                                                    "x": 0,
+                                                                                    "y": 0
+                                                                                },
+                                                                                "anchorMax": {
+                                                                                    "x": 1,
+                                                                                    "y": 1
+                                                                                },
+                                                                                "offsetMin": {
+                                                                                    "x": -14,
+                                                                                    "y": -14
+                                                                                },
+                                                                                "offsetMax": {
+                                                                                    "x": 14,
+                                                                                    "y": 14
+                                                                                },
+                                                                                "pivot": {
+                                                                                    "x": 0.5,
+                                                                                    "y": 0.5,
+                                                                                    "z": 0.0
+                                                                                }
+                                                                            },
+                                                                            "InternalWidgets": [],
+                                                                            "Layers": [],
+                                                                            "States": [],
+                                                                            "Children": []
+                                                                        }
                                                                     }
                                                                 ]
                                                             }
@@ -27536,6 +27618,47 @@
                                                                                 }
                                                                             ],
                                                                             "States": []
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::Button",
+                                                                        "Data": {
+                                                                            "mInheritDrawingDepthFromParent": true,
+                                                                            "mName": "tap",
+                                                                            "mSceneLayer": {
+                                                                                "Type": "o2::SceneLayer",
+                                                                                "Value": {
+                                                                                    "mName": "2D"
+                                                                                }
+                                                                            },
+                                                                            "Id": 1258730598667263609,
+                                                                            "Transform": {
+                                                                                "anchorMin": {
+                                                                                    "x": 0,
+                                                                                    "y": 0
+                                                                                },
+                                                                                "anchorMax": {
+                                                                                    "x": 1,
+                                                                                    "y": 1
+                                                                                },
+                                                                                "offsetMin": {
+                                                                                    "x": -14,
+                                                                                    "y": -14
+                                                                                },
+                                                                                "offsetMax": {
+                                                                                    "x": 14,
+                                                                                    "y": 14
+                                                                                },
+                                                                                "pivot": {
+                                                                                    "x": 0.5,
+                                                                                    "y": 0.5,
+                                                                                    "z": 0.0
+                                                                                }
+                                                                            },
+                                                                            "InternalWidgets": [],
+                                                                            "Layers": [],
+                                                                            "States": [],
+                                                                            "Children": []
                                                                         }
                                                                     }
                                                                 ]
@@ -39289,6 +39412,47 @@
                                                                             ],
                                                                             "States": []
                                                                         }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::Button",
+                                                                        "Data": {
+                                                                            "mInheritDrawingDepthFromParent": true,
+                                                                            "mName": "tap",
+                                                                            "mSceneLayer": {
+                                                                                "Type": "o2::SceneLayer",
+                                                                                "Value": {
+                                                                                    "mName": "2D"
+                                                                                }
+                                                                            },
+                                                                            "Id": 6058695053703046787,
+                                                                            "Transform": {
+                                                                                "anchorMin": {
+                                                                                    "x": 0,
+                                                                                    "y": 0
+                                                                                },
+                                                                                "anchorMax": {
+                                                                                    "x": 1,
+                                                                                    "y": 1
+                                                                                },
+                                                                                "offsetMin": {
+                                                                                    "x": -14,
+                                                                                    "y": -14
+                                                                                },
+                                                                                "offsetMax": {
+                                                                                    "x": 14,
+                                                                                    "y": 14
+                                                                                },
+                                                                                "pivot": {
+                                                                                    "x": 0.5,
+                                                                                    "y": 0.5,
+                                                                                    "z": 0.0
+                                                                                }
+                                                                            },
+                                                                            "InternalWidgets": [],
+                                                                            "Layers": [],
+                                                                            "States": [],
+                                                                            "Children": []
+                                                                        }
                                                                     }
                                                                 ]
                                                             }
@@ -41090,6 +41254,84 @@
                                                                                 }
                                                                             },
                                                                             "mUID": 3233286371232608397,
+                                                                            "mDepth": 1.0
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "States": []
+                                                            }
+                                                        },
+                                                        {
+                                                            "Type": "o2::Button",
+                                                            "Data": {
+                                                                "mInheritDrawingDepthFromParent": true,
+                                                                "mName": "stats",
+                                                                "mSceneLayer": {
+                                                                    "Type": "o2::SceneLayer",
+                                                                    "Value": {
+                                                                        "mName": "2D"
+                                                                    }
+                                                                },
+                                                                "Id": 6562468657627822935,
+                                                                "Transform": {
+                                                                    "anchorMin": {
+                                                                        "x": 1,
+                                                                        "y": 1
+                                                                    },
+                                                                    "anchorMax": {
+                                                                        "x": 1,
+                                                                        "y": 1
+                                                                    },
+                                                                    "offsetMin": {
+                                                                        "x": -262,
+                                                                        "y": -98
+                                                                    },
+                                                                    "offsetMax": {
+                                                                        "x": -20,
+                                                                        "y": -32
+                                                                    },
+                                                                    "pivot": {
+                                                                        "x": 0.5,
+                                                                        "y": 0.5,
+                                                                        "z": 0.0
+                                                                    }
+                                                                },
+                                                                "InternalWidgets": [],
+                                                                "Layers": [
+                                                                    {
+                                                                        "Type": "o2::WidgetLayer",
+                                                                        "Value": {
+                                                                            "name": "back",
+                                                                            "mDrawable": {
+                                                                                "Type": "o2::Sprite",
+                                                                                "Value": {
+                                                                                    "mImageAsset": {
+                                                                                        "id": "6b95d35c5a2ee064a4d138b9d68d04e9",
+                                                                                        "path": "UI/button_blue.png"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "mUID": 6288539137764569362,
+                                                                            "mDepth": 0.0
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "Type": "o2::WidgetLayer",
+                                                                        "Value": {
+                                                                            "name": "caption",
+                                                                            "mDrawable": {
+                                                                                "Type": "o2::Text",
+                                                                                "Value": {
+                                                                                    "mText": "\u0421\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0430",
+                                                                                    "mFontAssetId": "024026fae66a7fbbeb6eb54cca586a6e",
+                                                                                    "mHeight": 22,
+                                                                                    "mSymbolsDistCoef": 1.0,
+                                                                                    "mLinesDistanceCoef": 1.0,
+                                                                                    "mVerAlign": "Middle",
+                                                                                    "mHorAlign": "Middle"
+                                                                                }
+                                                                            },
+                                                                            "mUID": 8014870703044533231,
                                                                             "mDepth": 1.0
                                                                         }
                                                                     }
