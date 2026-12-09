@@ -62,7 +62,7 @@
                         "grabRadius": 70.0,
                         "grabCount": 4,
                         "releaseDistance": 300.0,
-                        "pullTravel": 420.0,
+                        "pullTravel": 1400.0,
                         "shockRadius": 60.0,
                         "shockDamage": 2.5,
                         "shockImpulse": 0.2,

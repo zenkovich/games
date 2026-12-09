@@ -80,6 +80,15 @@ namespace
     };
 }
 
+namespace
+{
+    Color4 LerpColor(const Color4& a, const Color4& b, float t)
+    {
+        auto channel = [t](int x, int y) { return Math::Clamp((int)std::lround((float)x + (float)(y - x)*t), 0, 255); };
+        return Color4(channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b), channel(a.a, b.a));
+    }
+}
+
 ForwardScenePass::ForwardScenePass()
 {}
 
@@ -123,6 +132,7 @@ ForwardScenePass::~ForwardScenePass()
     giveBack(mPiece, SceneLighting::GetPieceMaterial, SceneLighting::SetPieceMaterial);
     giveBack(mPiecePlain, SceneLighting::GetPiecePlainMaterial, SceneLighting::SetPiecePlainMaterial);
     giveBack(mSplinter, SceneLighting::GetSplinterMaterial, SceneLighting::SetSplinterMaterial);
+    giveBack(mPieceProps, SceneLighting::GetPiecePropsMaterial, SceneLighting::SetPiecePropsMaterial);
     giveBack(mTerrain, SceneLighting::GetTerrainMaterial, SceneLighting::SetTerrainMaterial);
     giveBack(mWater, SceneLighting::GetWaterMaterial, SceneLighting::SetWaterMaterial);
     giveBack(mProps, SceneLighting::GetPropsMaterial, SceneLighting::SetPropsMaterial);
@@ -206,6 +216,10 @@ bool ForwardScenePass::EnsureMaterials()
         if (mProps.material)
             mProps.material->SetSamplerTextureOverride("u_propsTex", propsAtlas);
 
+        mPieceProps = MakeLit(pieceVertex, propsFragmentShader, { "u_propsTex" }, "u_props", 1, &mPiecePropsParam);
+        if (mPieceProps.material)
+            mPieceProps.material->SetSamplerTextureOverride("u_propsTex", propsAtlas);
+
         SceneLighting::SetPropsAtlas(propsAtlas, SceneLighting::GetTextureRect(propsTexture));
     }
 
@@ -244,6 +258,7 @@ bool ForwardScenePass::EnsureMaterials()
     SceneLighting::SetPieceMaterial(mPiece.material);
     SceneLighting::SetPiecePlainMaterial(mPiecePlain.material);
     SceneLighting::SetSplinterMaterial(mSplinter.material);
+    SceneLighting::SetPiecePropsMaterial(mPieceProps.material);
     SceneLighting::SetTerrainMaterial(mTerrain.material);
     SceneLighting::SetWaterMaterial(mWater.material);
     SceneLighting::SetPropsMaterial(mProps.material);
@@ -269,15 +284,21 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
         sunIntensity = sun->GetIntensity();
     }
 
+    // A storm closes the sun up and darkens the sky's light; a lightning lights everything up for a moment
+    float storm = SceneLighting::GetStorm();
+    float skyFlash = SceneLighting::GetSkyFlash();
+    sunIntensity *= 1.0f - 0.6f*storm;
+    float skyLight = ambient*(1.0f - 0.3f*storm + 1.4f*skyFlash);
+
     toSun = toSun.Normalized();
     AddPoint(mValues[Sun], toSun);
     mValues[Sun].Add(sunWrap);
     AddColor(mValues[Sun], sunColor, sunIntensity);
     mValues[Sun].Add(0.0f);
 
-    AddColor(mValues[SkyLight], skyColor, ambient);
+    AddColor(mValues[SkyLight], LerpColor(skyColor, Color4(205, 215, 255, 255), skyFlash*0.6f), skyLight);
     mValues[SkyLight].Add(0.0f);
-    AddColor(mValues[SkyLight], groundColor, ambient);
+    AddColor(mValues[SkyLight], groundColor, skyLight);
     mValues[SkyLight].Add(rimStrength);
 
     Ref<StableShadowPass> shadows = context.pipeline ? context.pipeline->GetPass<StableShadowPass>() : nullptr;
@@ -369,7 +390,8 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
 
     bool scaled = false;
     Vec2I frame = DrawnSize(scaled);
-    mGrade = { exposure, Math::Clamp01(filmic), Math::Clamp01(lift), saturation,
+    mGrade = { exposure*(1.0f - 0.18f*storm + 0.35f*skyFlash), Math::Clamp01(filmic), Math::Clamp01(lift),
+               saturation*(1.0f - 0.3f*storm),
                shadowTint.RF(), shadowTint.GF(), shadowTint.BF(), brightness,
                highlightTint.RF(), highlightTint.GF(), highlightTint.BF(), contrast,
                midTint.RF(), midTint.GF(), midTint.BF(), Math::Clamp01(midTintStrength),
@@ -395,8 +417,8 @@ void ForwardScenePass::UpdateCastleParams()
     if (!mTerrain.material || !mGroundParam)
         return;
 
-    // The low quality keeps the plain ground: the details cost the most on the weakest phones
-    float detail = SceneLighting::GetQuality() > 0 ? groundDetail : 0.0f;
+    // Every quality paints the ground with its textures; only the high one adds the extra layers (IsGroundDetailed)
+    float detail = groundDetail;
     float level = 0.0f;
     bool water = SceneLighting::GetWater(level);
     Vec2F start, gate, end;
@@ -567,6 +589,15 @@ void ForwardScenePass::DrawSky(RenderPassContext& context)
     if (auto sun = StableShadowPass::FindSun())
         toSun = sun->GetWorldDirection()*-1.0f;
 
+    // The storm's deck of dark cloud over the sky, lit through by the lightnings
+    float storm = SceneLighting::GetStorm();
+    float skyFlash = SceneLighting::GetSkyFlash();
+    float cloudDeck = Math::Max(Math::Clamp01(overcast), storm*0.85f);
+    Color4 deckColor = LerpColor(LerpColor(overcastColor, Color4(96, 100, 112, 255), storm), Color4(225, 230, 255, 255),
+                                  skyFlash*0.8f);
+    Color4 tint = LerpColor(LerpColor(skyTint, Color4(150, 152, 160, 255), storm*0.7f), Color4(255, 255, 255, 255),
+                             skyFlash*0.5f);
+
     RectF rect = SceneLighting::GetTextureRect(skyTexture);
     mSkyParam->SetValue({
         camera.x, camera.y, camera.z, skyRadius,
@@ -575,8 +606,8 @@ void ForwardScenePass::DrawSky(RenderPassContext& context)
         Math::Max(skyWraps, 1.0f), Math::Max(hillsWraps, 1.0f), hillsRise, hillsSink,
         zenith.RF(), zenith.GF(), zenith.BF(), hillsHaze,
         rect.left, rect.top, rect.right, rect.bottom,
-        skyTint.RF(), skyTint.GF(), skyTint.BF(), Math::Clamp01(overcast),
-        overcastColor.RF(), overcastColor.GF(), overcastColor.BF(), 0.0f });
+        tint.RF(), tint.GF(), tint.BF(), cloudDeck,
+        deckColor.RF(), deckColor.GF(), deckColor.BF(), 0.0f });
     mSkyGradeParam->SetValue(mGrade);
     mSky->InvalidateHash();
 
@@ -608,11 +639,15 @@ void ForwardScenePass::Execute(RenderPassContext& context)
     Apply(mTerrain, shadowMap);
     Apply(mWater, shadowMap);
     Apply(mProps, shadowMap);
+    if (mPieceProps.material)
+        Apply(mPieceProps, shadowMap);
+
+    RectF propsRect = SceneLighting::GetTextureRect(propsTexture);
     if (mPropsParam)
-    {
-        RectF rect = SceneLighting::GetTextureRect(propsTexture);
-        mPropsParam->SetValue({ rect.left, rect.top, rect.right, rect.bottom });
-    }
+        mPropsParam->SetValue({ propsRect.left, propsRect.top, propsRect.right, propsRect.bottom });
+
+    if (mPiecePropsParam)
+        mPiecePropsParam->SetValue({ propsRect.left, propsRect.top, propsRect.right, propsRect.bottom });
 
     OpenFrame();
     o2Render.Clear(fillColor);

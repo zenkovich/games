@@ -102,6 +102,31 @@
                             }
                         }
                     }
+                },
+                {
+                    "Type": "o2::AnimationTrack<float>",
+                    "Value": {
+                        "path": "childWidget/bonuses/transparency",
+                        "curve": {
+                            "Type": "o2::Curve",
+                            "Value": {
+                                "mKeys": [
+                                    {
+                                        "uid": 2305437220474769483,
+                                        "value": 1.0,
+                                        "position": 0.0,
+                                        "supportsType": "Linear"
+                                    },
+                                    {
+                                        "uid": 7246225319052696412,
+                                        "value": 0.0,
+                                        "position": 0.3,
+                                        "supportsType": "Linear"
+                                    }
+                                ]
+                            }
+                        }
+                    }
                 }
             ],
             "mDuration": 0.3

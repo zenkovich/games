@@ -65,8 +65,20 @@ namespace SceneLighting
 
     const int maxGlows = 4;
 
-    // Flares a light up for a moment: an explosion, a shot; a big one sends a shockwave over the frame too
-    void AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration);
+    // Flares a light up for a moment: an explosion, a shot; a big one sends a shockwave over the frame too, unless it
+    // is a light without a blast (a lightning)
+    void AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration,
+                  bool wave = true);
+
+    // How much a storm darkens the world: 0 - none, 1 - the darkest; the sky closes up and dims, the sun weakens
+    void SetStorm(float amount);
+    float GetStorm();
+
+    // A lightning lights the whole sky and the land for a moment
+    void AddSkyFlash(float power);
+
+    // Returns how bright the sky is lit by the lightnings now, 0..1
+    float GetSkyFlash();
 
     // A ring of the air pushed out by an explosion, bending the picture as it runs out
     struct Shockwave
@@ -171,6 +183,11 @@ namespace SceneLighting
     // The splinters on the broken ends of wood: the pieces' light, cut out by their texture
     void SetSplinterMaterial(const Ref<Material>& material);
     const Ref<Material>& GetSplinterMaterial();
+
+    // The castle's pieces drawn with models of the props - the powder barrels: placed by the palette, painted with the
+    // props atlas
+    void SetPiecePropsMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPiecePropsMaterial();
 
     // The material of the castle pieces placed by the vertex data into the shadow map; null when it is not there
     void SetPieceShadowMaterial(const Ref<Material>& material);

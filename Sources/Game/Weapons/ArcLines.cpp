@@ -20,7 +20,11 @@ void ArcLines::AddArc(const Vec3F& from, const Vec3F& to, float life, float scal
     arc.to = to;
     arc.life = Math::Max(life, 0.02f);
     arc.scale = scale;
-    Reshape(arc);
+    if (natural)
+        ShapeNatural(arc);
+    else
+        Reshape(arc);
+
     mArcs.Add(arc);
     Rebuild();
 }
@@ -76,7 +80,7 @@ void ArcLines::OnUpdate(float dt)
         }
 
         arc.reshape -= dt;
-        if (arc.reshape <= 0.0f)
+        if (arc.reshape <= 0.0f && !natural)
             Reshape(arc);
     }
 
@@ -130,6 +134,76 @@ void ArcLines::Reshape(Arc& arc)
             float t = (float)i/(float)(kForkPoints - 1);
             Vec3F jitter = side*Math::Random(-1.0f, 1.0f)*(forkLength*0.2f*t);
             arc.fork.push_back(start + away*(forkLength*t) + jitter);
+        }
+    }
+}
+
+namespace
+{
+    // A line made jagged by halving: every span bends aside at its middle, by less as the spans get shorter
+    std::vector<Vec3F> Jag(const Vec3F& from, const Vec3F& to, int levels, float roughness, const Vec3F& side,
+                           const Vec3F& lift)
+    {
+        std::vector<Vec3F> points = { from, to };
+        for (int level = 0; level < levels; level++)
+        {
+            std::vector<Vec3F> next;
+            next.reserve(points.size()*2);
+            for (size_t i = 0; i + 1 < points.size(); i++)
+            {
+                const Vec3F& a = points[i];
+                const Vec3F& b = points[i + 1];
+                float length = (b - a).Length();
+                Vec3F middle = (a + b)*0.5f + side*(Math::Random(-1.0f, 1.0f)*length*roughness) +
+                    lift*(Math::Random(-1.0f, 1.0f)*length*roughness*0.6f);
+                next.push_back(a);
+                next.push_back(middle);
+            }
+
+            next.push_back(points.back());
+            points = std::move(next);
+        }
+
+        return points;
+    }
+}
+
+// A storm's bolt: the main channel jagged at every scale, branches off it towards its end, some forked again
+void ArcLines::ShapeNatural(Arc& arc)
+{
+    arc.reshape = 1000.0f;
+    Vec3F delta = arc.to - arc.from;
+    float length = delta.Length();
+    Vec3F direction = length > 0.001f ? delta*(1.0f/length) : Vec3F(0.0f, 0.0f, -1.0f);
+    Vec3F side = direction.Cross(mEye - (arc.from + arc.to)*0.5f);
+    if (side.SqrLength() < 0.0001f)
+        side = direction.Cross(Vec3F(1.0f, 0.0f, 0.0f));
+
+    side = side.Normalized();
+    Vec3F lift = direction.Cross(side).Normalized();
+
+    arc.points = Jag(arc.from, arc.to, 6, 0.26f, side, lift);
+    arc.fork.clear();
+    arc.limbs.clear();
+
+    int count = Math::Max(branches, 0) + (Math::Random(0.0f, 1.0f) < 0.5f ? 1 : 0);
+    int last = (int)arc.points.size() - 1;
+    for (int k = 0; k < count; k++)
+    {
+        int at = (int)Math::Random((float)last*0.12f, (float)last*0.72f);
+        Vec3F start = arc.points[(size_t)at];
+        float left = length*(1.0f - (float)at/(float)last);
+        Vec3F away = (direction*Math::Random(0.6f, 1.0f) + side*Math::Random(-0.9f, 0.9f) + lift*Math::Random(-0.4f, 0.4f))
+            .Normalized();
+        Vec3F end = start + away*(left*Math::Random(0.22f, 0.5f));
+        std::vector<Vec3F> limb = Jag(start, end, 4, 0.3f, side, lift);
+        arc.limbs.push_back(limb);
+
+        if (Math::Random(0.0f, 1.0f) < 0.5f && limb.size() > 4)
+        {
+            Vec3F twigStart = limb[limb.size()/2];
+            Vec3F twigAway = (away + side*Math::Random(-0.8f, 0.8f)).Normalized();
+            arc.limbs.push_back(Jag(twigStart, twigStart + twigAway*((end - start).Length()*0.45f), 3, 0.3f, side, lift));
         }
     }
 }
@@ -194,8 +268,12 @@ void ArcLines::Rebuild()
     UInt polyCount = 0;
     for (auto& arc : mArcs)
     {
-        vertexCount += (UInt)((arc.points.size() + arc.fork.size())*4);
-        polyCount += (UInt)((arc.points.size() + arc.fork.size())*4);
+        size_t points = arc.points.size() + arc.fork.size();
+        for (auto& limb : arc.limbs)
+            points += limb.size();
+
+        vertexCount += (UInt)(points*4);
+        polyCount += (UInt)(points*4);
     }
 
     if (!mMesh)
@@ -220,6 +298,14 @@ void ArcLines::Rebuild()
     {
         float fade = 1.0f - arc.age/arc.life;
         float alpha = fade*Math::Random(0.7f, 1.0f);
+        if (natural)
+        {
+            // Struck, nearly out, struck again down the same channel, then gone
+            float t = arc.age/arc.life;
+            float strike = t < 0.15f ? 1.0f : (t < 0.25f ? 0.15f : (t < 0.42f ? 0.95f : std::pow(1.0f - (t - 0.42f)/0.58f, 1.6f)*0.9f));
+            alpha = strike*Math::Random(0.88f, 1.0f);
+        }
+
         float core = width*0.5f*arc.scale;
 
         Color4 glowShade = glowColor;
@@ -231,6 +317,12 @@ void ArcLines::Rebuild()
         AddStrip(arc.points, core, coreShade, tile, vertex, index, low, high);
         AddStrip(arc.fork, core*glowWidth*0.6f, glowShade, tile, vertex, index, low, high);
         AddStrip(arc.fork, core*0.6f, coreShade, tile, vertex, index, low, high);
+        for (size_t k = 0; k < arc.limbs.size(); k++)
+        {
+            float thin = k < (size_t)branches ? 0.5f : 0.32f;
+            AddStrip(arc.limbs[k], core*glowWidth*thin, glowShade, tile, vertex, index, low, high);
+            AddStrip(arc.limbs[k], core*thin, coreShade, tile, vertex, index, low, high);
+        }
     }
 
     mMesh->vertexCount = vertex;

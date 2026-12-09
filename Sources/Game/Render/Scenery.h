@@ -45,6 +45,7 @@ public:
     float fieldBack = 5200.0f;       // ... and this far before the first one, where the battery stands @SERIALIZABLE @EDITOR_PROPERTY
     float lodNear = 1400.0f;         // Farther than this from the field the models are the lighter ones ... @SERIALIZABLE @EDITOR_PROPERTY
     float lodFar = 2800.0f;          // ... and the lightest past this @SERIALIZABLE @EDITOR_PROPERTY
+    float looseReach = 1600.0f;      // The small props this close to the field are bodies the shots move @SERIALIZABLE @EDITOR_PROPERTY
 
     Vector<SceneryModel> models;     // The imported models: trees, bushes, rocks, plants, the things of the farms @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -70,8 +71,11 @@ private:
     bool        mHasBounds = false;
     int         mProps = 0;
     int         mHouses = 0;
+    int         mBridges = 0;
     Vec2F       mHamlet;
     String      mSignature;         // Of the level the land was made for
+    String      mLooseLevel;        // Of the level the castle was given its loose props of the land for
+    bool        mGiveLoose = false; // Whether this build gives them: once a level, a rebuild for the quality keeps them
     String      mModelVertices;     // The vertices of the imported models by their roles, for the log
 
 private:
@@ -79,6 +83,7 @@ private:
     void OnDraw() override;
 
     String MakeSignature() const;
+    String MakeLevelKey() const;
     void BuildHorizon(Castle* ground, const Vec2F& min, const Vec2F& max);
     void BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max);
 
@@ -123,6 +128,7 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5200.0f).NAME(fieldBack);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1400.0f).NAME(lodNear);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2800.0f).NAME(lodFar);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1600.0f).NAME(looseReach);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(models);
     FIELD().PRIVATE().NAME(mMeshes);
     FIELD().PRIVATE().NAME(mMeshBounds);
@@ -132,8 +138,11 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasBounds);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mProps);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mHouses);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mBridges);
     FIELD().PRIVATE().NAME(mHamlet);
     FIELD().PRIVATE().NAME(mSignature);
+    FIELD().PRIVATE().NAME(mLooseLevel);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mGiveLoose);
     FIELD().PRIVATE().NAME(mModelVertices);
 }
 END_META;
@@ -147,6 +156,7 @@ CLASS_METHODS_META(Scenery)
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);
     FUNCTION().PRIVATE().SIGNATURE(String, MakeSignature);
+    FUNCTION().PRIVATE().SIGNATURE(String, MakeLevelKey);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildHorizon, Castle*, const Vec2F&, const Vec2F&);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildProps, Castle*, const Vec2F&, const Vec2F&);
 }

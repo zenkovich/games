@@ -30,7 +30,7 @@ vertex SurfaceVaryings vertexShader(uint vertexID [[vertex_id]],
     SurfaceVaryings output;
     output.position = uniforms.mvpMatrix*float4(world, 1.0);
     float3 shaded = mix(min(color.rgb*look.x, float3(1.0)), float3(1.0, 0.36, 0.22), look.z*0.7);
-    output.color = float4(mix(shaded, float3(1.0, 0.9, 0.5), look.w*0.65), look.y);
+    output.color = float4(mix(shaded, float3(0.42, 1.0, 0.36), look.w*0.7), look.y);
     output.texCoords = input.texCoord0;
     output.normal = float3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal));
     output.world = world;

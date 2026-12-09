@@ -27,6 +27,7 @@ public:
     float cutThickness = 0.0f;     // Pierces only wood and pieces thinner than this when above zero @SERIALIZABLE @EDITOR_PROPERTY
     bool  metalStops = false;      // Iron is not pierced @SERIALIZABLE @EDITOR_PROPERTY
     float spin = 0.0f;             // Radians a second it spins around its up axis, kept up through the pieces it cuts @SERIALIZABLE @EDITOR_PROPERTY
+    float spinDecay = 0.0f;        // Share of that spin lost every second after the first hit: it spins on by inertia, bouncing, slower and slower @SERIALIZABLE @EDITOR_PROPERTY
     float discRadius = 0.0f;       // A disc of this radius across its up axis is added to its body: a saw @SERIALIZABLE @EDITOR_PROPERTY
     float discThickness = 14.0f;   // @SERIALIZABLE @EDITOR_PROPERTY
     float discDensity = 3.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
@@ -38,6 +39,7 @@ public:
     float explosionRadius = 0.0f;  // Explodes on the first hit when above zero, world units @SERIALIZABLE @EDITOR_PROPERTY
     float explosionDamage = 0.0f;  // Damage to a piece at the center of the explosion @SERIALIZABLE @EDITOR_PROPERTY
     float explosionImpulse = 0.0f; // Push of the explosion per square meter of the surface facing it @SERIALIZABLE @EDITOR_PROPERTY
+    float blastDepth = 0.0f;       // The blast goes off this far under the point of the hit: it heaves what it lands on @SERIALIZABLE @EDITOR_PROPERTY
 
     float igniteRadius = 0.0f; // Sets the flammable pieces this close to the first hit on fire @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -58,7 +60,8 @@ public:
     float pullRamp = 1500.0f;  // Newtons the pull grows by every second it is held @SERIALIZABLE @EDITOR_PROPERTY
     float pullSpeed = 4.5f;    // Speed the winch reels in at, meters a second @SERIALIZABLE @EDITOR_PROPERTY
     float holdForce = 160.0f;  // Pull that tears the harpoon out of what it is stuck in @SERIALIZABLE @EDITOR_PROPERTY
-    float ropeTime = 7.0f;     // Seconds the rope holds after the harpoon has stuck; pulling spends it slower @SERIALIZABLE @EDITOR_PROPERTY
+    float ropeTime = 7.0f;     // Seconds the rope holds after the harpoon has stuck @SERIALIZABLE @EDITOR_PROPERTY
+    int   pullsToRelease = 2;  // The hook lets go when the finger leaves the winch after this many pulls @SERIALIZABLE @EDITOR_PROPERTY
     float grabRadius = 85.0f;  // Pieces this close to where the harpoon sticks are dragged out with the one it holds @SERIALIZABLE @EDITOR_PROPERTY
     int   grabCount = 7;       // Most of them @SERIALIZABLE @EDITOR_PROPERTY
     Vector<Vec3F> teeth;       // Tips of the teeth of a grappling hook in its own space: each bites into a piece it touches @SERIALIZABLE @EDITOR_PROPERTY
@@ -185,6 +188,8 @@ private:
     b3BodyId  mStickBody = {};
     std::vector<b3JointId> mGrabs; // Welds of the pieces a harpoon drags out together
     float mHoldTime = 0.0f;   // Seconds the winch has been pulling
+    int   mPulls = 0;         // Pulls of the winch since the hook bit
+    float mSpin = 0.0f;       // Spin a disc keeps, radians a second
     float mHookDistance = 0.0f; // From the battery to where the harpoon stuck
     bool  mStuck = false;
     bool  mPulling = false;
@@ -236,6 +241,12 @@ private:
     void Stick(b3BodyId other, bool otherValid, const Vec3F& point);
     void BiteTeeth(b3BodyId other, bool otherValid, const Vec3F& point);
     void TearTeeth();
+
+    // A disc spins on by inertia after its hits, slower and slower
+    void KeepSpinning(float dt);
+
+    // Returns true when the body is held by this hook only: torn out of the castle, it is dragged, not torn away
+    bool IsHeldFree(b3BodyId body) const;
     bool Cut(int piece, const Vec3F& point);
     void AddDisc();
     void UpdateChain();
@@ -267,6 +278,7 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(cutThickness);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(metalStops);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(spin);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(spinDecay);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(discRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(discThickness);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(discDensity);
@@ -276,6 +288,7 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionDamage);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionImpulse);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(blastDepth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(igniteRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockwaveRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(shockwaveImpulse);
@@ -293,6 +306,7 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.5f).NAME(pullSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160.0f).NAME(holdForce);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7.0f).NAME(ropeTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2).NAME(pullsToRelease);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(85.0f).NAME(grabRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7).NAME(grabCount);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(teeth);
@@ -332,6 +346,8 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PRIVATE().NAME(mStickBody);
     FIELD().PRIVATE().NAME(mGrabs);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mHoldTime);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mPulls);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mSpin);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mHookDistance);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mStuck);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPulling);
@@ -403,6 +419,8 @@ CLASS_METHODS_META(Projectile)
     FUNCTION().PRIVATE().SIGNATURE(void, Stick, b3BodyId, bool, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(void, BiteTeeth, b3BodyId, bool, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(void, TearTeeth);
+    FUNCTION().PRIVATE().SIGNATURE(void, KeepSpinning, float);
+    FUNCTION().PRIVATE().SIGNATURE(bool, IsHeldFree, b3BodyId);
     FUNCTION().PRIVATE().SIGNATURE(bool, Cut, int, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(void, AddDisc);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateChain);

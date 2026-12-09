@@ -15,7 +15,6 @@
  },
  "upgrades": {
   "maxLevel": 4,
-  "ammoPerLevel": 0.25,
   "priceSteps": [
    1,
    2.2,
@@ -30,12 +29,38 @@
    12
   ]
  },
+ "ammo": {
+  "budgetScale": 1.8,
+  "weakBias": 1,
+  "upgradePower": 0.15,
+  "joinShare": 0.2,
+  "power": {
+   "cannon": 1.0,
+   "catapult": 1.5,
+   "ballista": 1.3,
+   "flamethrower": 1.7,
+   "mortar": 2.2,
+   "harpoon": 1.5,
+   "fire": 1.8,
+   "rocket": 2.2,
+   "cluster": 2.6,
+   "mine": 2.4,
+   "grapeshot": 1.6,
+   "gatling": 2.0,
+   "chainshot": 2.2,
+   "tesla": 2.4,
+   "acid": 2.6,
+   "saw": 2.6,
+   "nuke": 12.0
+  }
+ },
  "shop": {
   "cannon": {
    "from": 1,
    "price": 0,
    "shots": 0,
-   "upgrade": 60
+   "upgrade": 60,
+   "aim": 1.4
   },
   "catapult": {
    "from": 3,
@@ -92,10 +117,10 @@
    "upgrade": 450
   },
   "flamethrower": {
-   "from": 43,
-   "price": 4600,
+   "from": 6,
+   "price": 300,
    "shots": 1,
-   "upgrade": 730
+   "upgrade": 120
   },
   "gatling": {
    "from": 50,
@@ -126,12 +151,6 @@
    "price": 11800,
    "shots": 1,
    "upgrade": 1690
-  },
-  "nuke": {
-   "from": 86,
-   "price": 14400,
-   "shots": 1,
-   "upgrade": 2080
   }
  },
  "chapters": [
@@ -148,6 +167,40 @@
    "from": 71
   }
  ],
+ "bonuses": {
+  "from": {
+   "saboteur": 3,
+   "tornado": 6,
+   "nuke": 9
+  },
+  "gift": 1,
+  "price": {
+   "saboteur": 200,
+   "tornado": 300,
+   "nuke": 500
+  },
+  "pack": 3,
+  "packPrice": {
+   "saboteur": 500,
+   "tornado": 750,
+   "nuke": 1250
+  },
+  "rewards": {
+   "from": 3,
+   "every": 3,
+   "cycle": [
+    "saboteur",
+    "tornado",
+    "nuke"
+   ],
+   "count": 1
+  }
+ },
+ "shells": {
+  "count": 3,
+  "share": 0.5,
+  "minPrice": 30
+ },
  "levels": [
   {
    "name": "Хижина лесоруба",

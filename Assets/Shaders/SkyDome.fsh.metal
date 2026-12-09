@@ -86,7 +86,7 @@ fragment float4 fragmentShader(SkyVaryings input [[stage_in]],
 
     float3 haze = p.u_sky[2].rgb;
     float3 color = skyAt(p, u_texture, skySampler, heading, max(elevation, 0.0));
-    color = mix(color, haze, (1.0 - smoothstep(0.0, 9.0, elevation))*0.55);
+    color = mix(color, haze, (1.0 - smoothstep(0.0, 9.0, elevation))*0.55 + (1.0 - smoothstep(0.0, 2.5, elevation))*0.35);
 
     float toSun = max(dot(direction, normalize(p.u_sky[1].xyz)), 0.0);
     color += float3(1.0, 0.86, 0.62)*(pow(toSun, 6.0)*0.22 + pow(toSun, 60.0)*0.35)*p.u_sky[1].w*(1.0 - p.u_sky[6].w*0.7);
@@ -104,7 +104,7 @@ fragment float4 fragmentShader(SkyVaryings input [[stage_in]],
         float patches = noise1(heading*18.0)*0.6 + noise1(heading*61.0 + 3.0)*0.4;
         float3 land = mix(float3(0.3, 0.46, 0.27), float3(0.42, 0.55, 0.32), patches);
         float3 farHaze = mix(haze, haze*float3(0.8, 0.93, 0.82), 0.7);
-        float3 plains = mix(farHaze, land, smoothstep(-0.5, -8.0, elevation)*0.3);
+        float3 plains = mix(mix(haze, farHaze, smoothstep(-0.5, -6.0, elevation)), land, smoothstep(-0.5, -8.0, elevation)*0.3);
         color = mix(color, plains, below*(1.0 - near.a));
     }
 

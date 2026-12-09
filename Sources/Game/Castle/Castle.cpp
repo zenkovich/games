@@ -417,6 +417,11 @@ void Castle::Forget()
     mBodyToPiece.clear();
     mFreeSlots.clear();
     mDebrisMesh = nullptr;
+    mPropMesh = nullptr;
+    mPropVertices.clear();
+    mPropIndexes.clear();
+    mPropMeshDirty = false;
+    mLooseProps = 0;
     mClothMesh = nullptr;
     mFragmentChunk = -1;
     mRubbleChunk = -1;
@@ -497,6 +502,7 @@ void Castle::OnUpdate(float dt)
     ProcessJoints();
     UpdatePlastic(dt);
     UpdateBlasts(dt);
+    UpdateTornado(dt);
     UpdateDebrisNoise(dt);
     UpdateCollapse();
     UpdateVanishing();
@@ -610,6 +616,19 @@ void Castle::OnDraw()
                 mSplinterMesh->SetMaterial(splinterMaterial);
 
             mSplinterMesh->Draw();
+        }
+
+        if (mPropMeshDirty)
+            MakePropMesh();
+
+        // The powder barrels and the loose props with their models; into the shadow map with the pieces' material
+        const Ref<Material>& propMaterial = shadows ? pieceMaterial : SceneLighting::GetPiecePropsMaterial();
+        if (mPropMesh && mPropMesh->polyCount > 0 && propMaterial)
+        {
+            if (mPropMesh->GetMaterial() != propMaterial)
+                mPropMesh->SetMaterial(propMaterial);
+
+            mPropMesh->Draw();
         }
 
         o2Render.SetVertexDataBuffer(nullptr);
@@ -827,6 +846,10 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     if (mSelf != this)
         Forget();
 
+    // The props of the land belong to the level: a retry puts them again, another level gets its own from the scenery
+    if (newSeed != seed)
+        mSceneryProps.clear();
+
     Timer timer;
     timer.Reset();
     Clear();
@@ -886,6 +909,7 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     mTornTies = 0;
     mProtectedHits = 0;
     mHardHits = 0;
+    mHardHitters.clear();
     mHardPart = -1;
     mHardGlow = 0.0f;
     mRubbleCount = 0;
@@ -935,6 +959,8 @@ void Castle::Clear()
     if (mSelf != this)
         return;
 
+    ClearTornado();
+
     for (auto& piece : mPieces)
     {
         if (piece.alive && b3Body_IsValid(piece.body))
@@ -964,6 +990,14 @@ void Castle::Clear()
     }
 
     ClearTerrain();
+
+    // The props of the last level: their models are tied to the numbers of its pieces
+    mPropMesh = nullptr;
+    mPropVertices.clear();
+    mPropIndexes.clear();
+    mPropMeshDirty = false;
+    mLooseProps = 0;
+    mPendingProps.clear();
 
     mPieces.Clear();
     mJoints.Clear();
@@ -1404,7 +1438,7 @@ void Castle::UpdateVanishing()
             continue;
         }
 
-        if (puffs < 2 && piece.reach > unit*0.6f)
+        if (puffs < 2 && piece.reach > unit*0.6f && !piece.ashen)
         {
             puffs++;
             EffectPool::Play(MaterialOf(piece.material).breakEffect, piece.position);
@@ -1420,6 +1454,29 @@ void Castle::UpdateVanishing()
 
     if (!mVanishing.IsEmpty())
         SceneLighting::MarkShadowsDirty();
+}
+
+void Castle::CrumbleToAsh(int index)
+{
+    Piece& piece = mPieces[index];
+    if (!piece.alive)
+        return;
+
+    piece.burning = false;
+    piece.ashen = true;
+    CountDestroyed(piece);
+    if (piece.vanish < 0.0f || piece.vanish > mTime)
+    {
+        piece.vanish = mTime;
+        if (!mVanishing.Contains(index))
+            mVanishing.Add(index);
+    }
+
+    if (mEffectsThisFrame < breakEffectsPerFrame)
+    {
+        mEffectsThisFrame++;
+        EffectPool::Play(ashEffect, piece.position);
+    }
 }
 
 void Castle::MoveToRubbleChunk(Piece& piece)
@@ -1960,6 +2017,527 @@ void Castle::BuildPieces()
 
     firstIndexes.push_back((int)indexes.size());
     BuildChunks(firstIndexes, indexes);
+    BuildPropMesh();
+
+    // A prop whose place is taken by a wall or another prop moves a little aside, off the paths, or is left out
+    const Vec2F nudges[] = { Vec2F(0.0f, 0.0f), Vec2F(40.0f, 0.0f), Vec2F(-40.0f, 0.0f), Vec2F(0.0f, 40.0f),
+                             Vec2F(0.0f, -40.0f), Vec2F(70.0f, 45.0f), Vec2F(-70.0f, 45.0f), Vec2F(70.0f, -45.0f),
+                             Vec2F(-70.0f, -45.0f) };
+    for (auto& prop : mPendingProps)
+    {
+        float sink = prop.position.z - GetGroundHeight(prop.position.x, prop.position.y);
+        for (auto& nudge : nudges)
+        {
+            Vec3F at(prop.position.x + nudge.x, prop.position.y + nudge.y, 0.0f);
+            if (nudge.SqrLength() > 0.0f && IsOnGroundWay(Vec2F(at.x, at.y), 20.0f))
+                continue;
+
+            at.z = GetGroundHeight(at.x, at.y) + sink;
+            if (IsPropSpotFree(prop.model, at, prop.yaw, prop.scale))
+            {
+                AddLooseProp(prop.model, at, prop.yaw, prop.scale);
+                break;
+            }
+        }
+    }
+
+    mPendingProps.clear();
+
+    // A retry of the level builds the castle anew: the props of the land the scenery gave stand where they stood
+    for (auto& prop : mSceneryProps)
+    {
+        if (AddLooseProp(prop.model, prop.position, prop.yaw, prop.scale))
+            mPieces.Last().scenery = true;
+    }
+}
+
+// A chest of gold: a body, a rounded lid along its long side, two iron bands over both and a golden lock in front
+void Castle::AddChest(std::vector<UInt>& indexes, const Vec3F& min, const Vec3F& max, const Color4& color,
+                      const CastleGeometry::Look& look)
+{
+    bool alongX = max.x - min.x >= max.y - min.y;
+    float height = max.z - min.z;
+    float bodyTop = min.z + height*0.6f;
+    CastleGeometry::AddBox(mVertices, indexes, min, Vec3F(max.x, max.y, bodyTop), color, look);
+
+    // The lid: a half of a cylinder lying along the long side, its ends the rings of a prism
+    auto lid = [&](float from, float to, float grow, const Color4& tone)
+    {
+        const int steps = 7;
+        float across0 = alongX ? min.y : min.x;
+        float across1 = alongX ? max.y : max.x;
+        float middle = (across0 + across1)*0.5f;
+        float radius = (across1 - across0)*0.5f*grow;
+        float rise = (max.z - bodyTop)*grow;
+        float base = bodyTop - (grow - 1.0f)*height*0.05f;
+        Vector<Vec3F> points;
+        for (int ring = 0; ring < 2; ring++)
+        {
+            float along = ring == 0 ? from : to;
+            for (int k = 0; k <= steps; k++)
+            {
+                // Counter-clockwise seen from the far end: from one side over the top to the other
+                float angle = Math::PI()*(float)k/(float)steps;
+                float across = middle + std::cos(angle)*radius*(alongX ? 1.0f : -1.0f);
+                float up = base + std::sin(angle)*rise;
+                points.Add(alongX ? Vec3F(along, across, up) : Vec3F(across, along, up));
+            }
+        }
+
+        CastleGeometry::AddPrism(mVertices, indexes, points, tone, look, unit);
+    };
+
+    float length0 = alongX ? min.x : min.y;
+    float length1 = alongX ? max.x : max.y;
+    float length = length1 - length0;
+    lid(length0, length1, 1.0f, CastleGeometry::Shade(color, 1.05f));
+
+    // The bands of iron round the body and over the lid
+    Color4 iron(62, 58, 60, 255);
+    float band = Math::Max(length*0.07f, 2.0f);
+    float out = Math::Min(max.x - min.x, max.y - min.y)*0.03f;
+    for (float at : { 0.22f, 0.78f })
+    {
+        float a = length0 + length*at - band*0.5f;
+        float b = a + band;
+        Vec3F bandMin = alongX ? Vec3F(a, min.y - out, min.z) : Vec3F(min.x - out, a, min.z);
+        Vec3F bandMax = alongX ? Vec3F(b, max.y + out, bodyTop) : Vec3F(max.x + out, b, bodyTop);
+        CastleGeometry::AddBox(mVertices, indexes, bandMin, bandMax, iron, look);
+        lid(a, b, 1.06f, iron);
+    }
+
+    // The lock on the side that faces the battery, under the lid
+    Color4 gold(236, 186, 64, 255);
+    float lockHalf = Math::Min(length*0.08f, height*0.16f);
+    float lockTop = bodyTop + lockHalf*0.4f;
+    float middle = (length0 + length1)*0.5f;
+    Vec3F lockMin = alongX ? Vec3F(middle - lockHalf, min.y - out*2.0f, lockTop - lockHalf*2.0f) :
+        Vec3F(min.x - out*2.0f, middle - lockHalf, lockTop - lockHalf*2.0f);
+    Vec3F lockMax = alongX ? Vec3F(middle + lockHalf, min.y, lockTop) : Vec3F(min.x, middle + lockHalf, lockTop);
+    CastleGeometry::AddBox(mVertices, indexes, lockMin, lockMax, gold, look);
+}
+
+void Castle::BuildPropMesh()
+{
+    const Mesh3DAsset* model = barrelModel ? barrelModel.Get() : nullptr;
+    if (!model || model->vertices.IsEmpty() || model->indices.IsEmpty())
+        return;
+
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        Piece& piece = mPieces[i];
+        if (piece.kind != Kind::Explosive || piece.material != M::Barrel || piece.vertexCount == 0 || piece.chunk < 0)
+            continue;
+
+        // The model fills the box of the prism it stands for
+        const PieceVertex* own = &mVertices[(size_t)piece.sourceVertex];
+        Vec3F boxMin = own[0].position, boxMax = own[0].position;
+        for (int k = 1; k < piece.vertexCount; k++)
+        {
+            const Vec3F& p = own[k].position;
+            boxMin = Vec3F(Math::Min(boxMin.x, p.x), Math::Min(boxMin.y, p.y), Math::Min(boxMin.z, p.z));
+            boxMax = Vec3F(Math::Max(boxMax.x, p.x), Math::Max(boxMax.y, p.y), Math::Max(boxMax.z, p.z));
+        }
+
+        AddPropModel(*model, boxMin, boxMax, i);
+
+        // Its prism stays in the chunk for the chips it leaves, folded into a point
+        auto& chunk = mChunks[piece.chunk];
+        VertexIndex* chunkIndexes = chunk.mesh->GetIndexes() + piece.firstIndex;
+        for (int k = 0; k < piece.indexCount; k++)
+            chunkIndexes[k] = (VertexIndex)piece.meshOffset;
+
+        chunk.mesh->OnChanged();
+    }
+
+    MakePropMesh();
+}
+
+void Castle::AddPropModel(const Mesh3DAsset& model, const Vec3F& boxMin, const Vec3F& boxMax, int piece)
+{
+    if (model.vertices.IsEmpty() || model.indices.IsEmpty())
+        return;
+
+    Vec3F modelMin = model.vertices[0], modelMax = model.vertices[0];
+    for (auto& point : model.vertices)
+    {
+        modelMin = Vec3F(Math::Min(modelMin.x, point.x), Math::Min(modelMin.y, point.y), Math::Min(modelMin.z, point.z));
+        modelMax = Vec3F(Math::Max(modelMax.x, point.x), Math::Max(modelMax.y, point.y), Math::Max(modelMax.z, point.z));
+    }
+
+    Vec3F scale((boxMax.x - boxMin.x)/Math::Max(modelMax.x - modelMin.x, 1e-3f),
+                (boxMax.y - boxMin.y)/Math::Max(modelMax.y - modelMin.y, 1e-3f),
+                (boxMax.z - boxMin.z)/Math::Max(modelMax.z - modelMin.z, 1e-3f));
+    float encode = 1.0f + (float)piece;
+    UInt white = Color4::White().ABGR();
+    size_t base = mPropVertices.size();
+    for (int k = 0; k < model.vertices.Count(); k++)
+    {
+        const Vec3F& point = model.vertices[k];
+        Vec3F at = boxMin + Vec3F((point.x - modelMin.x)*scale.x, (point.y - modelMin.y)*scale.y, (point.z - modelMin.z)*scale.z);
+        Vec3F normal = k < model.normals.Count() ? model.normals[k] : Vec3F(0.0f, 0.0f, 1.0f);
+        normal = Vec3F(normal.x/Math::Max(scale.x, 1e-3f), normal.y/Math::Max(scale.y, 1e-3f), normal.z/Math::Max(scale.z, 1e-3f)).Normalized();
+        Vec2F uv = k < model.uvs.Count() ? model.uvs[k] : Vec2F();
+
+        Vertex vertex(at.x, at.y, at.z, white, uv.x, uv.y);
+        vertex.nx = normal.x*encode;
+        vertex.ny = normal.y*encode;
+        vertex.nz = normal.z*encode;
+        mPropVertices.push_back(vertex);
+    }
+
+    for (auto index : model.indices)
+        mPropIndexes.push_back((VertexIndex)(base + index));
+
+    mPropMeshDirty = true;
+}
+
+void Castle::MakePropMesh()
+{
+    mPropMeshDirty = false;
+    mPropMesh = nullptr;
+    if (mPropVertices.empty())
+        return;
+
+    mPropMesh = mmake<Mesh>(TextureRef(), (UInt)mPropVertices.size(), (UInt)(mPropIndexes.size()/3));
+    Vertex* out = mPropMesh->GetVertices<Vertex>();
+    VertexIndex* outIndexes = mPropMesh->GetIndexes();
+    for (size_t k = 0; k < mPropVertices.size(); k++)
+        out[k] = mPropVertices[k];
+
+    for (size_t k = 0; k < mPropIndexes.size(); k++)
+        outIndexes[k] = mPropIndexes[k];
+
+    mPropMesh->vertexCount = (UInt)mPropVertices.size();
+    mPropMesh->polyCount = (UInt)(mPropIndexes.size()/3);
+    mPropMesh->SetPersistent(true);
+}
+
+String Castle::GetLooseProps() const
+{
+    String json = "[";
+    for (auto& piece : mPieces)
+    {
+        if (!piece.alive || !piece.decor || piece.fixed || piece.part >= 0)
+            continue;
+
+        if (json.Length() > 1)
+            json += ",";
+
+        json += String("{\"x\":") + String(piece.position.x) + ",\"y\":" + String(piece.position.y) + ",\"z\":" +
+            String(piece.position.z) + "}";
+    }
+
+    return json + "]";
+}
+
+void Castle::PropBox(const Mesh3DAsset& model, const Vec3F& at, float yaw, const Vec3F& scale, Vec3F& center, Vec3F& half)
+{
+    Vec3F modelMin = model.vertices[0], modelMax = model.vertices[0];
+    for (auto& point : model.vertices)
+    {
+        modelMin = Vec3F(Math::Min(modelMin.x, point.x), Math::Min(modelMin.y, point.y), Math::Min(modelMin.z, point.z));
+        modelMax = Vec3F(Math::Max(modelMax.x, point.x), Math::Max(modelMax.y, point.y), Math::Max(modelMax.z, point.z));
+    }
+
+    Vec3F size((modelMax.x - modelMin.x)*scale.x, (modelMax.y - modelMin.y)*scale.y, (modelMax.z - modelMin.z)*scale.z);
+    half = Vec3F(Math::Max(size.x*0.5f, 4.0f), Math::Max(size.y*0.5f, 4.0f), Math::Max(size.z*0.5f, 4.0f));
+
+    // The body stands at the middle of the model's box, turned by the yaw
+    Vec3F middle(((modelMin.x + modelMax.x)*0.5f)*scale.x, ((modelMin.y + modelMax.y)*0.5f)*scale.y, modelMin.z*scale.z + half.z);
+    float c = std::cos(yaw), s = std::sin(yaw);
+    center = at + Vec3F(middle.x*c - middle.y*s, middle.x*s + middle.y*c, middle.z);
+}
+
+void Castle::PieceBounds(const Piece& piece, Vec3F& low, Vec3F& high) const
+{
+    Vec3F half = piece.half.SqrLength() > 0.0f ? piece.half : Vec3F(piece.reach, piece.reach, piece.reach)*0.7f;
+    Vec3F extent = half;
+    if (!B3_IS_NULL(piece.body) && b3Body_IsValid(piece.body))
+    {
+        Rotation turn(b3Body_GetTransform(piece.body).q);
+        extent = Vec3F(std::abs(turn.m[0])*half.x + std::abs(turn.m[1])*half.y + std::abs(turn.m[2])*half.z,
+                       std::abs(turn.m[3])*half.x + std::abs(turn.m[4])*half.y + std::abs(turn.m[5])*half.z,
+                       std::abs(turn.m[6])*half.x + std::abs(turn.m[7])*half.y + std::abs(turn.m[8])*half.z);
+    }
+
+    low = piece.position - extent;
+    high = piece.position + extent;
+}
+
+bool Castle::IsOnGroundWay(const Vec2F& at, float margin) const
+{
+    for (size_t w = 0; w < mGroundWays.size(); w++)
+    {
+        float reach = mGroundWayWidths[w]*0.5f + margin;
+        for (auto& point : mGroundWays[w])
+        {
+            if ((point - at).SqrLength() < reach*reach)
+                return true;
+        }
+    }
+
+    return false;
+}
+
+void Castle::GetRoadGaps(std::vector<Vec3F>& banks) const
+{
+    banks.clear();
+    if (mGroundWays.empty() || mGroundWays[0].size() < 8)
+        return;
+
+    const std::vector<Vec2F>& road = mGroundWays[0];
+    int count = (int)road.size();
+    std::vector<float> heights((size_t)count);
+    for (int i = 0; i < count; i++)
+        heights[(size_t)i] = GetGroundHeight(road[(size_t)i].x, road[(size_t)i].y);
+
+    // Under the water, or lower than the ground on both sides of it by more than a man's height; a wide valley is not
+    // a ditch: the banks are looked for within about half a moat each way
+    const float wetTop = waterLevel + mOrigin.z + 15.0f;
+    const float deep = 90.0f;
+    const int reach = 12;
+    std::vector<bool> low((size_t)count, false);
+    for (int i = 0; i < count; i++)
+    {
+        float before = -FLT_MAX, after = -FLT_MAX;
+        for (int k = 1; k <= reach; k++)
+        {
+            if (i - k >= 0)
+                before = Math::Max(before, heights[(size_t)(i - k)]);
+
+            if (i + k < count)
+                after = Math::Max(after, heights[(size_t)(i + k)]);
+        }
+
+        float depth = Math::Min(before, after) - heights[(size_t)i];
+        low[(size_t)i] = (mWater != 0 && heights[(size_t)i] < wetTop) || depth > deep;
+    }
+
+    for (int i = 0; i < count;)
+    {
+        if (!low[(size_t)i])
+        {
+            i++;
+            continue;
+        }
+
+        int start = i;
+        while (i < count && low[(size_t)i])
+            i++;
+
+        int end = i - 1;
+        if (start == 0 || i >= count)
+            continue;
+
+        // The banks: up the slopes to their tops
+        int from = start - 1, to = end + 1;
+        for (int k = 0; k < 4 && from > 0 && heights[(size_t)(from - 1)] > heights[(size_t)from] + 2.0f; k++)
+            from--;
+
+        for (int k = 0; k < 4 && to + 1 < count && heights[(size_t)(to + 1)] > heights[(size_t)to] + 2.0f; k++)
+            to++;
+
+        Vec3F a(road[(size_t)from].x, road[(size_t)from].y, heights[(size_t)from]);
+        Vec3F b(road[(size_t)to].x, road[(size_t)to].y, heights[(size_t)to]);
+        float length = Vec2F(b.x - a.x, b.y - a.y).Length();
+        if (length < 120.0f || length > 1100.0f)
+            continue;
+
+        banks.push_back(a);
+        banks.push_back(b);
+    }
+}
+
+bool Castle::IsPropSpotFree(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale) const
+{
+    if (!model || model->vertices.IsEmpty())
+        return false;
+
+
+    Vec3F center, half;
+    PropBox(*model, at, yaw, scale, center, half);
+    float c = std::abs(std::cos(yaw)), s = std::abs(std::sin(yaw));
+    Vec3F extent(c*half.x + s*half.y, s*half.x + c*half.y, half.z);
+    float radius = std::sqrt(half.x*half.x + half.y*half.y);
+    const float margin = 12.0f; // Clear of the walls: a prop is not pressed into them when its body wakes
+    const float apart = 8.0f;   // ... and of the other props
+
+    for (auto& piece : mPieces)
+    {
+        if (!piece.alive || piece.rubble)
+            continue;
+
+        Vec2F offset(piece.position.x - center.x, piece.position.y - center.y);
+        if (piece.loose)
+        {
+            // Two props keep their footprints apart: the rounds of their boxes nearly touch at most
+            float other = std::sqrt(piece.half.x*piece.half.x + piece.half.y*piece.half.y);
+            float need = (radius + other)*0.95f + apart;
+            if (offset.SqrLength() < need*need)
+                return false;
+
+            continue;
+        }
+
+        float far = piece.reach*1.8f + radius + margin;
+        if (offset.SqrLength() > far*far)
+            continue;
+
+        Vec3F low, high;
+        PieceBounds(piece, low, high);
+        if (center.x + extent.x + margin > low.x && center.x - extent.x - margin < high.x &&
+            center.y + extent.y + margin > low.y && center.y - extent.y - margin < high.y &&
+            center.z + extent.z > low.z && center.z - extent.z < high.z)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+String Castle::AuditLooseProps() const
+{
+    int count = 0, moved = 0, inPieces = 0, pressed = 0;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        const Piece& prop = mPieces[i];
+        if (!prop.alive || !prop.loose)
+            continue;
+
+        count++;
+        if ((prop.position - prop.home).Length() > 12.0f)
+            moved++;
+
+        Vec3F low, high;
+        PieceBounds(prop, low, high);
+        for (int j = 0; j < mPieces.Count(); j++)
+        {
+            const Piece& piece = mPieces[j];
+            if (j == i || !piece.alive || piece.rubble)
+                continue;
+
+            Vec3F otherLow, otherHigh;
+            PieceBounds(piece, otherLow, otherHigh);
+
+            // Overlap deeper than a few units on every axis: resting against something is fine
+            const float depth = 4.0f;
+            bool overlap = high.x - depth > otherLow.x && low.x + depth < otherHigh.x && high.y - depth > otherLow.y &&
+                low.y + depth < otherHigh.y && high.z - depth > otherLow.z && low.z + depth < otherHigh.z;
+            if (!overlap)
+                continue;
+
+            if (!piece.loose)
+            {
+                inPieces++;
+                break;
+            }
+
+            if (j > i)
+                pressed++;
+        }
+    }
+
+    return String("{\"count\":") + String(count) + ",\"moved\":" + String(moved) + ",\"inPieces\":" + String(inPieces) +
+        ",\"pressed\":" + String(pressed) + "}";
+}
+
+bool Castle::AddSceneryProp(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale)
+{
+    if (!AddLooseProp(model, at, yaw, scale))
+        return false;
+
+    PendingProp prop;
+    prop.model = model;
+    prop.position = at;
+    prop.yaw = yaw;
+    prop.scale = scale;
+    mSceneryProps.push_back(prop);
+    mPieces.Last().scenery = true;
+    return true;
+}
+
+void Castle::ClearSceneryProps()
+{
+    mSceneryProps.clear();
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        Piece& piece = mPieces[i];
+        if (!piece.scenery || !piece.alive)
+            continue;
+
+        if (b3Body_IsValid(piece.body))
+        {
+            if (piece.body.index1 < (int)mBodyToPiece.size())
+                mBodyToPiece[piece.body.index1] = 0;
+
+            b3DestroyBody(piece.body);
+        }
+
+        piece.body = b3_nullBodyId;
+        piece.alive = false;
+        HidePalette(i);
+        mLooseProps--;
+    }
+}
+
+bool Castle::AddLooseProp(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale)
+{
+    if (!model || model->vertices.IsEmpty() || model->indices.IsEmpty() || mLooseProps >= maxLooseProps || mPieces.IsEmpty() ||
+        !IsPropSpotFree(model, at, yaw, scale))
+    {
+        return false;
+    }
+
+    Vec3F center, half;
+    PropBox(*model, at, yaw, scale, center, half);
+    Quat turn = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), yaw);
+
+    b3BodyDef bodyDef = b3DefaultBodyDef();
+    bodyDef.type = b3_dynamicBody;
+    bodyDef.position = PhysicsUtils::ToPhysics(center);
+    bodyDef.rotation = b3Quat{ { turn.x, turn.y, turn.z }, turn.w };
+    bodyDef.isAwake = false;
+    bodyDef.sleepThreshold = sleepSpeed;
+
+    Piece piece;
+    piece.body = b3CreateBody(o2Physics3D.GetWorldId(), &bodyDef);
+    piece.material = M::Planks;
+    piece.stage = 0;
+    piece.part = -1;
+    piece.home = center;
+    piece.position = center;
+    piece.half = half;
+    piece.reach = Math::Max(half.x, Math::Max(half.y, half.z));
+    piece.weight = 0.0f;
+    piece.counted = true;
+    piece.decor = true;
+    piece.loose = true;
+    piece.strength = loosePropStrength;
+    piece.shade = 1.0f;
+    piece.color = Color4(176, 128, 84, 255);
+    piece.alive = true;
+
+    float toPhysics = 1.0f/PhysicsUtils::Scale();
+    b3ShapeDef shapeDef = MakeShapeDef(loosePropDensity, 0.8f, 0.1f, PhysicsLayers::Piece, PhysicsLayers::All, true);
+    b3BoxHull hull = b3MakeBoxHull(half.x*toPhysics, half.y*toPhysics, half.z*toPhysics);
+    b3CreateHullShape(piece.body, &shapeDef, &hull.base);
+
+    int index = mPieces.Count();
+    EnsurePalette(index + 1);
+    if (piece.body.index1 >= (int)mBodyToPiece.size())
+        mBodyToPiece.resize((size_t)piece.body.index1 + 256, 0);
+
+    mBodyToPiece[piece.body.index1] = index + 1;
+    mPieces.Add(piece);
+    WritePiece(mPieces.Last(), b3Body_GetTransform(piece.body));
+    WritePaletteLook(index);
+
+    // The model in the space of the body: its box around the body's middle
+    AddPropModel(*model, -half, half, index);
+    mLooseProps++;
+    return true;
 }
 
 void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>& indexes)
@@ -2047,14 +2625,7 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
                                    Color4(70, 60, 52, 255), look);
         }
         else if (def.kind == Kind::Chest)
-        {
-            // A body and a lid a little wider over it
-            float lid = (max.z - min.z)*0.34f;
-            CastleGeometry::AddBox(mVertices, indexes, min, Vec3F(max.x, max.y, max.z - lid), piece.color, look);
-            float over = Math::Min(half.x, half.y)*0.06f;
-            CastleGeometry::AddBox(mVertices, indexes, Vec3F(min.x - over, min.y - over, max.z - lid), Vec3F(max.x + over, max.y + over, max.z),
-                                   CastleGeometry::Shade(piece.color, 1.06f), look);
-        }
+            AddChest(indexes, min, max, piece.color, look);
         else
             CastleGeometry::AddBox(mVertices, indexes, min, max, piece.color, look);
 
@@ -2555,7 +3126,7 @@ void Castle::WritePaletteLook(int index)
     float* look = mPalette->GetElement(index*4 + 3);
     look[0] = piece.shade;
     look[1] = (float)(255 - piece.burnLevel)/255.0f;
-    look[2] = piece.decor && piece.part == mHardPart ? mHardGlow : 0.0f;
+    look[2] = piece.decor && piece.part >= 0 && piece.part == mHardPart ? mHardGlow : 0.0f;
     look[3] = !piece.decor && piece.stage == mFlashStage ? mStageGlow : 0.0f;
     mPaletteDirty = true;
 }
@@ -2711,9 +3282,16 @@ void Castle::ProcessHits()
             if (piece < 0 || !IsHard(mPieces[piece]))
                 continue;
 
-            if (b3Shape_GetFilter(side == 0 ? hit.shapeIdB : hit.shapeIdA).categoryBits & PhysicsLayers::Projectile)
+            b3ShapeId shotShape = side == 0 ? hit.shapeIdB : hit.shapeIdA;
+            if (b3Shape_GetFilter(shotShape).categoryBits & PhysicsLayers::Projectile)
             {
-                mHardHits++;
+                uint64_t shot = b3StoreBodyId(b3Shape_GetBody(shotShape));
+                if (std::find(mHardHitters.begin(), mHardHitters.end(), shot) == mHardHitters.end())
+                {
+                    mHardHitters.push_back(shot);
+                    mHardHits++;
+                }
+
                 FlashHardWall(mPieces[piece].part);
             }
         }
@@ -3055,10 +3633,11 @@ void Castle::BreakPiece(int index)
         }
     }
 
-    bool split = !burntOut && material.fracture == Fracture::Split && piece.half.SqrLength() > 0.0f &&
+    // A prop breaks into chips only: its halves would be boards, not the thing it was
+    bool split = !burntOut && !piece.loose && material.fracture == Fracture::Split && piece.half.SqrLength() > 0.0f &&
         piece.reach*2.0f >= material.splitSize*unit && SplitPiece(piece, transform, velocity, spin);
 
-    int chips = material.chips;
+    int chips = piece.loose ? material.chips + 2 : material.chips;
     if (split)
         chips = Math::Max(1, chips/2);
 
@@ -3290,7 +3869,7 @@ void Castle::Ignite(const Vec3F& center, float radius)
     for (int i = 0; i < mPieces.Count(); i++)
     {
         const Piece& piece = mPieces[i];
-        if (!piece.alive || piece.burning || IsInert(piece) || !MaterialOf(piece.material).flammable)
+        if (!piece.alive || piece.burning || piece.ashen || IsInert(piece) || !MaterialOf(piece.material).flammable)
             continue;
 
         if ((piece.position - center).Length() - piece.reach < radius)
@@ -3301,7 +3880,7 @@ void Castle::Ignite(const Vec3F& center, float radius)
 void Castle::StartBurning(int index)
 {
     Piece& piece = mPieces[index];
-    if (!piece.alive || piece.burning || IsInert(piece))
+    if (!piece.alive || piece.burning || piece.ashen || IsInert(piece))
         return;
 
     const CastleMaterialInfo& material = MaterialOf(piece.material);
@@ -3368,7 +3947,7 @@ void Castle::UpdateFires(float dt)
         if (piece.burnLeft <= 0.0f)
         {
             mBurning.RemoveAt(k);
-            BreakPiece(index);
+            CrumbleToAsh(index);
             continue;
         }
 
@@ -3383,7 +3962,7 @@ void Castle::UpdateFires(float dt)
         for (int i = 0; i < mPieces.Count(); i++)
         {
             const Piece& other = mPieces[i];
-            if (!other.alive || other.burning || IsInert(other) || !MaterialOf(other.material).flammable)
+            if (!other.alive || other.burning || other.ashen || IsInert(other) || !MaterialOf(other.material).flammable)
                 continue;
 
             if ((other.position - center).Length() - other.reach < reach && Math::Random(0.0f, 1.0f) < fireSpreadChance)
@@ -3672,8 +4251,9 @@ void Castle::UpdateBurnMaterial()
     }
 }
 
-void Castle::SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale)
+int Castle::SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale)
 {
+    int last = -1;
     float speed = velocity.Length();
     float spread = piece.reach*0.6f;
     bool shards = MaterialOf(piece.material).fracture == Fracture::Shatter;
@@ -3714,7 +4294,10 @@ void Castle::SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, f
         b3Body_SetTransform(debris.body, PhysicsUtils::ToPhysics(position), b3Quat{ b3Vec3{ 0.0f, 0.0f, 0.0f }, 1.0f });
         b3Body_SetLinearVelocity(debris.body, PhysicsUtils::VectorToPhysics(launch));
         b3Body_SetAngularVelocity(debris.body, b3Vec3{ RandomSigned()*8.0f, RandomSigned()*8.0f, RandomSigned()*8.0f });
+        last = index;
     }
+
+    return last;
 }
 
 // Returns a free chip of the pool; makes one while the pool is not full. The bodies of the chips are
@@ -5189,7 +5772,7 @@ void Castle::BuildDecor()
         const int maxDressed = 80, maxPlanted = 200;
         float dry = waterLevel + mOrigin.z + 10.0f;
 
-        auto put = [&](CastleDecor::Place place, const Vec2F& at, float sizeScale)
+        auto put = [&](CastleDecor::Place place, const Vec2F& at, float sizeScale, float yaw = -1.0f)
         {
             int kindIndex = pick(place);
             if (kindIndex < 0)
@@ -5200,7 +5783,7 @@ void Castle::BuildDecor()
             Instance instance;
             instance.kind = kindIndex;
             instance.position = Vec3F(at.x, at.y, GetGroundHeight(at.x, at.y) - size*0.03f);
-            instance.yaw = random()*Math::PI()*2.0f;
+            instance.yaw = yaw >= 0.0f ? yaw : random()*Math::PI()*2.0f;
             instance.scale = Vec3F(size, size, size);
             instance.caster = place == CastleDecor::Place::Dressing;
             instances.push_back(instance);
@@ -5263,14 +5846,22 @@ void Castle::BuildDecor()
                 bool dress = canDress && dressed < maxDressed && (building ? random() < 0.5f : inward && random() < 0.2f);
                 if (dress)
                 {
-                    put(CastleDecor::Place::Dressing, p, 1.0f);
+                    // Things stand square to the wall they are put by, a little off
+                    auto squareToWall = [&]()
+                    {
+                        float yaw = std::atan2(out.y, out.x) + Math::PI()*0.5f*(float)(int)(random()*4.0f) +
+                            (random() - 0.5f)*0.3f;
+                        return std::fmod(yaw + Math::PI()*4.0f, Math::PI()*2.0f);
+                    };
+
+                    put(CastleDecor::Place::Dressing, p, 1.0f, squareToWall());
                     dressed++;
                     if (random() < 0.45f)
                     {
-                        Vec2F next = p + Vec2F(-out.y, out.x)*((random() < 0.5f ? -1.0f : 1.0f)*(55.0f + 30.0f*random()));
+                        Vec2F next = p + Vec2F(-out.y, out.x)*((random() < 0.5f ? -1.0f : 1.0f)*(70.0f + 40.0f*random()));
                         if (!onWay(next, 25.0f))
                         {
-                            put(CastleDecor::Place::Dressing, next, 0.85f);
+                            put(CastleDecor::Place::Dressing, next, 0.85f, squareToWall());
                             dressed++;
                         }
                     }
@@ -5467,6 +6058,23 @@ void Castle::BuildDecor()
 
             return model ? (kind.textured ? model->vertices.Count() : model->indices.Count()) : 0;
         };
+
+        // The dressing of the yards is not baked: it becomes loose props the shots move and break
+        mPendingProps.clear();
+        instances.erase(std::remove_if(instances.begin(), instances.end(), [&](const Instance& instance)
+        {
+            const CastleDecor& kind = decor[instance.kind];
+            if (kind.place != CastleDecor::Place::Dressing || !kind.model)
+                return false;
+
+            PendingProp prop;
+            prop.model = kind.model.Get();
+            prop.position = instance.position;
+            prop.yaw = instance.yaw;
+            prop.scale = instance.scale;
+            mPendingProps.push_back(prop);
+            return true;
+        }), instances.end());
 
         auto rank = [&](const Instance& instance)
         {
@@ -5862,7 +6470,8 @@ void Castle::ClearTerrain()
 // the site and what is left of the taken stages
 bool Castle::IsInert(const Piece& piece) const
 {
-    return piece.rubble || piece.decor || piece.collapse >= 0.0f || (protectAhead && piece.stage > mFocusStage);
+    return piece.rubble || (piece.decor && !piece.loose) || piece.collapse >= 0.0f ||
+        (protectAhead && !piece.loose && piece.stage > mFocusStage);
 }
 
 void Castle::CountDestroyed(Piece& piece)

@@ -38,7 +38,7 @@ void FlameThrower::Stream(const WeaponAim& aim, float dt)
     }
 
     // The emitters throw their particles along a world direction: it follows the nozzle
-    float share = Math::Clamp(mLength/Math::Max(range, 1.0f), 0.3f, 1.0f);
+    float share = Math::Max(mLength/Math::Max(streamReach, 1.0f), 0.3f);
     for (int i = 0; i < mEmitters.Count(); i++)
     {
         auto& emitter = mEmitters[i];

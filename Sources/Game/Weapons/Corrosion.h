@@ -14,7 +14,8 @@ class Corrosion
 public:
     Color4 tint = Color4(120, 235, 50, 255); // What the eaten pieces turn to
     float  metalFactor = 3.0f;  // Iron corrodes this many times faster
-    float  fumeTime = 0.3f;     // Seconds between the fumes
+    float  fumeTime = 0.45f;    // Seconds between the fumes of one piece
+    int    fumesPerFrame = 3;   // Most fumes started in one frame
     float  maxTint = 0.8f;
 
 public:
@@ -37,6 +38,7 @@ private:
         float rate = 0.0f;  // Damage a second
         float time = 0.0f;
         float age = 0.0f;
+        float fumeTimer = 0.0f; // Seconds till its next fume
 
         AssetRef<ActorAsset> fume;
     };
@@ -44,6 +46,4 @@ private:
 private:
     WeakRef<Castle> mCastle;
     Vector<Spot>    mSpots;
-    float           mFume = 0.0f;
-    int             mNextFume = 0;
 };

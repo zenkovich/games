@@ -246,10 +246,15 @@ namespace ScenarioPlayer
             }
             else if (command == "snap")
             {
+                // snap <name> [seconds to wait after it, 0.6 by default; 0 - the next frame, for videos]
                 std::string name;
                 words >> name;
+                float after = 0.6f;
+                if (!(words >> after))
+                    after = 0.6f;
+
                 o2Debug.Log(String("CC_SNAP ") + String(name.c_str()));
-                waitLeft = 0.6f;
+                waitLeft = after;
 
                 // Where the host has no screenshot tool of its own (a Mac run with no window to see) the game saves
                 // its next frame into CC_SNAP_DIR

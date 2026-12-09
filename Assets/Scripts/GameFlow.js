@@ -36,6 +36,7 @@ GameFlow = class GameFlow extends o2.Component
         this.burstDelay = 0.45;      // Real seconds between the charges at its foot going off and its fall
         this.holdTime = 3.0;         // Real seconds the camera holds still on a fallen stage once its dust has settled
         this.holdSkip = 0.25;        // A tap on the field ends the hold after this many seconds of it
+        this.nextFlashDelay = 0.9;   // Real seconds after the battery comes to the next stage before its structures blink
         this.moveTime = 1.8;         // Seconds the battery travels to the next stage at least ...
         this.hurrySeconds = 0.55;    // A tap finishes the travel in this many seconds, as the camera's
         this.moveTimeMax = 3.0;      // ... and at most
@@ -82,7 +83,7 @@ GameFlow = class GameFlow extends o2.Component
         this.introRiseHigh = 34;     // ... over a pass, a mountain or a crag ...
         this.introSwing = 115;       // ... and turned around it by these degrees, to either side in turn
 
-        // Shots sold after a defeat
+        // Shots sold after a defeat: this many for the cannon and one for the strongest weapon at hand
         this.offerShots = 3;
         this.offerPrice = 60;        // Coins of the first offer of a level; every next one costs half as much again
         this.offerTimes = 2;         // Offers of one level at most
@@ -108,7 +109,8 @@ GameFlow = class GameFlow extends o2.Component
             tapStart: "Нажми, чтобы начать",
             tapSkip: "Нажми, чтобы продолжить"
         };
-        this.hardHintTime = 3.5;     // Seconds the hint stays after a shot into a framing wall
+        this.hardHintTime = 3.5;     // Seconds the hint stays after a shot into a framing wall ...
+        this.hardHintEvery = 3;      // ... every this many shots into them, the first at the third
 
         // Russian names of the layouts, for the levels that give no names to their stages
         this.layoutNames = { Palisade: "Частокол", Wall: "Стена", Fort: "Форт", House: "Дом", Tower: "Башня",
@@ -140,6 +142,28 @@ GameFlow = class GameFlow extends o2.Component
             nuke: "Последний довод: стирает квартал"
         };
 
+        // The bonuses of the battle, the boosters of a match-3: their charges are kept in the progress for any level. The
+        // nuke arms the weapon with one shot, the saboteur and the tornado are the castle's own; prices and rewards come
+        // from the "bonuses" section of the levels config
+        this.bonusKinds = ["saboteur", "tornado", "nuke"];
+        this.bonusNames = { saboteur: "Диверсант", tornado: "Смерч", nuke: "Ядерная бомба" };
+        this.bonusDescriptions = {
+            saboteur: "Три подрыва внутри этапа: он рушится изнутри",
+            tornado: "Смерч кружит по замку, рвёт и затягивает его части",
+            nuke: "Один выстрел ядерной бомбой: стирает квартал"
+        };
+        this.bonusIcons = { saboteur: "UI/Bonus/bonus_saboteur.png", tornado: "UI/Bonus/bonus_tornado.png", nuke: "UI/icon_nuke.png" };
+        this.bonusArt = { saboteur: "UI/Bonus/art_saboteur.png", tornado: "UI/Bonus/art_tornado.png", nuke: "UI/Bonus/art_nuke.png" };
+        this.offerCoachDelay = 1.3;  // Seconds the victory window shows before its offer is taught
+        this.bankReturnDelay = 0.9;  // Seconds the bank over a battle stays after a purchase that pays for the bonus
+
+        this._bonusNuke = null;      // The nuke armed by its bonus till it is fired: { index, ammo, had }
+        this._bonusShop = null;      // The bonus whose purchase window is open
+        this._bankOver = null;       // The bank opened over the paused battle by a purchase short of coins: { price, back }
+        this._bonusCoach = null;     // The bonus just bought whose use the coach shows once the battle is in play
+        this._stockArmed = null;     // The shells of the stock given to the battle, by the weapon's title
+        this._delayedCoach = null;   // A tutorial step shown in a moment: { left, step }
+
         this._config = null;
         this._level = 1;
         this._seedShift = 0;
@@ -169,6 +193,7 @@ GameFlow = class GameFlow extends o2.Component
         this._chargesTimer = 0;
         this._castle = null;
         this._hardHint = 0;
+        this._hardHits = 0;          // Shots into the framing walls this level
         this._weapons = null;
         this._hud = null;
         this._director = null;
@@ -198,6 +223,8 @@ GameFlow = class GameFlow extends o2.Component
         this._rig = null;
         this._rumbleTimer = 0;
         this._cannonShots = 5;
+        this._shotBudget = 5;        // Strength the level takes, in shots of a plain cannon
+        this._shotPlan = null;       // Shots of every weapon of the battery this level
         this._hardLevel = false;
         this._offerRows = [];
         this._shownStars = 0;
@@ -281,7 +308,9 @@ GameFlow = class GameFlow extends o2.Component
             o2libs.RemoteConfig.OnChanged(() =>
             {
                 this._bankKey = null;
-                if (this._hud.IsMenuShown())
+                if (this._bankOver)
+                    this.ShowBankOver();
+                else if (this._hud.IsMenuShown())
                     this.RefreshMenu();
             });
         }
@@ -318,6 +347,9 @@ GameFlow = class GameFlow extends o2.Component
         this.UpdateHeat(realDt);
         this._hud.Tick(realDt);
         this.UpdateCheatCorner(realDt);
+        this.UpdateDelayedCoach(realDt);
+        this.UpdateBankOver(realDt);
+        this.UpdateStageFlash(realDt);
 
         // The splash of the launch goes once the first screen of the game has been drawn a few times
         if (!this._splashGone && this._look && ++this._splashFrames > this.splashFrames)
@@ -325,8 +357,14 @@ GameFlow = class GameFlow extends o2.Component
             this._splashGone = true;
             this._look.HideSplash(this.splashFade);
         }
-        if (this._castle && this._castle.TakeHardHits() > 0)
-            this._hardHint = this.hardHintTime;
+        const hardHits = this._castle ? this._castle.TakeHardHits() : 0;
+        if (hardHits > 0)
+        {
+            const before = this._hardHits;
+            this._hardHits += hardHits;
+            if (Math.floor(this._hardHits/this.hardHintEvery) > Math.floor(before/this.hardHintEvery))
+                this._hardHint = this.hardHintTime;
+        }
         else if (this._hardHint > 0)
             this._hardHint -= realDt;
 
@@ -357,6 +395,8 @@ GameFlow = class GameFlow extends o2.Component
         this.UpdateRumble(dt);
         this.UpdateLoot();
         this.UpdateHud();
+        this.UpdateBonuses(dt);
+        this.UpdateLearning();
         if (this._state != "intro" && this._state != "won" && this._state != "lost")
             this.UpdateFalls(realDt);
 
@@ -568,6 +608,25 @@ GameFlow = class GameFlow extends o2.Component
         return this._falls.some((f) => f.stage == index);
     }
 
+    // The blink of the next stage waits till the banners of the last one are gone and the battle is in hand
+    UpdateStageFlash(realDt)
+    {
+        if (!(this._flashLeft > 0))
+            return;
+
+        this._flashLeft -= realDt;
+        if (this._flashLeft > 0)
+            return;
+
+        if (this._state != "play")
+        {
+            this._flashLeft = 0.2;
+            return;
+        }
+
+        this._castle.FlashStage(this._stage);
+    }
+
     UpdateFalls(realDt)
     {
         for (let i = this._falls.length - 1; i >= 0; i--)
@@ -610,8 +669,9 @@ GameFlow = class GameFlow extends o2.Component
     {
         this._holdTimer -= realDt;
         this._holdTime += realDt;
+        // A tornado that took the stage rages on in front of the camera till it dies down
         const tapped = tap && this._holdTime >= this.holdSkip;
-        if (this._holdTimer > 0 && !tapped)
+        if ((this._holdTimer > 0 && !tapped) || this._castle.IsTornadoActive())
             return;
 
         this._state = "play";
@@ -666,6 +726,7 @@ GameFlow = class GameFlow extends o2.Component
         this.ShowStages();
         this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless || this._mode == "test");
         this._hud.SetWeaponsReady(!this._weapons.IsFireBlocked() || this._weapons.IsBursting(), this._weapons.GetReloadShare());
+        this._hud.SetBonusesReady(this._state == "play" && !this._taken[this._stage] && !this.IsFalling(this._stage));
 
         const playing = this._state == "play";
         const armed = this._weapons.GetArmedCharges();
@@ -801,7 +862,7 @@ GameFlow = class GameFlow extends o2.Component
 
     StartLevel()
     {
-        this.ClearCoach();
+        this.EndBattle();
         const entry = this.CurrentEntry();
         const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
 
@@ -812,10 +873,15 @@ GameFlow = class GameFlow extends o2.Component
             this._castle.Generate(seed, this._level);
 
         this._cannonShots = entry && entry.level.cannon !== undefined ? entry.level.cannon : 5;
+        this._shotBudget = entry && entry.level.shots !== undefined ? entry.level.shots :
+            this._cannonShots*((this._config.ammo || {}).budgetScale || 1);
         this._stars = (entry && entry.level.stars) || this._config.stars || this.starShares;
         this._goal = (entry && entry.level.goal) || this._config.stageGoal || this.stageGoal;
         this._hardLevel = !!(entry && entry.level.wall);
+        this._hardHits = 0;
+        this._hardHint = 0;
         this.ArmBattery();
+        this.ShowBonuses();
 
         this._weapons.ClearProjectiles();
         const count = this._castle.GetStagesCount();
@@ -911,16 +977,20 @@ GameFlow = class GameFlow extends o2.Component
         const available = [];
         const levels = [];
         const progress = this.LoadProgress();
+        // The nuke is a bonus: its button arms it, it is never one of the weapons, not even with all of them on
+        for (let i = 0; i < this._titles.length; i++)
+            available.push(this._titles[i] != "nuke" && (this._allWeapons || test || this.IsOwned(this._titles[i], progress)));
+
+        this._shotPlan = this.PlanShots(available);
         for (let i = 0; i < this._titles.length; i++)
         {
             const level = this.UpgradeLevel(i);
-            const has = this._allWeapons || test || this.IsOwned(this._titles[i], progress);
+            const has = available[i];
 
             this._weapons.SetWeaponUpgrade(i, level);
-            this._weapons.SetWeaponAimError(i, this.AimError(level));
+            this._weapons.SetWeaponAimError(i, this.AimError(level, this._titles[i]));
             this._weapons.SetWeaponAvailable(i, has);
-            this._weapons.SetWeaponAmmo(i, has ? this.WeaponShots(i) : 0);
-            available.push(has);
+            this._weapons.SetWeaponAmmo(i, has ? this.WeaponShots(i) + this.StockShots(i) : 0);
             levels.push(level);
 
             if (has && first < 0)
@@ -937,12 +1007,38 @@ GameFlow = class GameFlow extends o2.Component
         this._lastSelected = -1;
     }
 
-    // Shots of the weapon in a level: the cannon's are the level's, a weapon bought brings its own; upgrades add more
+    // Shots of the weapon in a level, as planned for the weapons at hand; a weapon joining the battle after a defeat
+    // brings a share of the level's budget of its own
     WeaponShots(index)
     {
-        const title = this._titles[index];
-        const base = title == "cannon" ? this._cannonShots : ((this._shop[title] || {}).shots || 2);
-        return base + Math.floor(this.UpgradeLevel(index)*(this.UpgradeConfig().ammoPerLevel || 0));
+        if (this._shotPlan && this._shotPlan[index] > 0)
+            return this._shotPlan[index];
+
+        const ammo = this._config.ammo || {};
+        return Math.max(1, Math.round(this._shotBudget*(ammo.joinShare || 0.2)/this.ShotPower(index)));
+    }
+
+    // The level's shots: the strength it takes, in shots of a plain cannon, shared out among the weapons at hand - the
+    // weaker a weapon, the less upgraded, the bigger its share and the more of its shots; one at least for every weapon
+    PlanShots(available)
+    {
+        const ammo = this._config.ammo || {};
+        const bias = ammo.weakBias || 1;
+        const powers = this._titles.map((t, i) => available[i] ? this.ShotPower(i) : 0);
+        let weights = 0;
+        for (const power of powers)
+            weights += power > 0 ? Math.pow(power, -bias) : 0;
+
+        return powers.map((power) => power > 0 ?
+            Math.max(1, Math.round(this._shotBudget*Math.pow(power, -bias)/weights/power)) : 0);
+    }
+
+    // What one shot of the weapon is worth against a castle, in shots of a plain cannon; its upgrades add to it
+    ShotPower(index)
+    {
+        const ammo = this._config.ammo || {};
+        const base = (ammo.power || {})[this._titles[index]] || 1.5;
+        return base*(1 + (ammo.upgradePower || 0.15)*this.UpgradeLevel(index));
     }
 
     // A weapon bought in the window of a defeat joins the battle the shots continue
@@ -1020,8 +1116,8 @@ GameFlow = class GameFlow extends o2.Component
             this._move = null;
             this._state = "play";
             this._timer = 0;
-            // The structures of the new stage blink: where to aim now
-            this._castle.FlashStage(this._stage);
+            // The structures of the new stage blink a moment later: where to aim now
+            this._flashLeft = this.nextFlashDelay;
             this._showTimer = this.showGap*0.5;
             this.UpdateInput();
         }
@@ -1151,11 +1247,14 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetHint("");
         this._hud.SetAction("detonate", false);
         this._hud.SetAction("release", false);
+        this.EndBattle();
 
         const share = this.LevelShare();
         const stars = win ? this.CountStars() : 0;
         const test = this._mode == "test";
+        const firstWin = win && !test && (this.LoadProgress().level || 1) <= this._level;
         const coins = test ? 0 : win ? this.SaveProgress(stars) : this.PayLoss(share);
+        const reward = firstWin ? this.GiveReward() : [];
         const progress = this.LoadProgress();
         this._hud.SetCoins(progress.coins || 0, true);
 
@@ -1164,12 +1263,13 @@ GameFlow = class GameFlow extends o2.Component
         {
             const price = this.OfferPrice();
             const have = progress.coins || 0;
-            offer = { shots: this.offerShots, price: price, affordable: have >= price,
+            offer = { shots: this.offerShots + 1, price: price, affordable: have >= price,
                       note: have >= price ? GameFlow.T("У тебя {0} монет", have) : GameFlow.T("Не хватает монет: есть {0}", have) };
         }
 
-        this._hud.ShowResult(win, stars, share, coins, this._chestCoins, test, offer);
+        this._hud.ShowResult(win, stars, share, coins, this._chestCoins, test, offer, reward);
         this.ShowOffers();
+        this.OfferTutorial(win);
     }
 
     // Stars of a won level by the share of its shots left: one for the win, more for the shots saved
@@ -1250,7 +1350,7 @@ GameFlow = class GameFlow extends o2.Component
 
         this.WriteProgress(progress);
         this._weapons.SetWeaponUpgrade(index, this.UpgradeLevel(index));
-        this._weapons.SetWeaponAimError(index, this.AimError(this.UpgradeLevel(index)));
+        this._weapons.SetWeaponAimError(index, this.AimError(this.UpgradeLevel(index), title));
         this._hud.SetWeaponUpgrades(this._titles.map((t, i) => this.UpgradeLevel(i)));
         this._hud.SetCoins(progress.coins, true);
         this._hud.ShowToast(owned ? GameFlow.T("Улучшено!") : GameFlow.T("Новое орудие: {0}!", GameFlow.T(this.names[title] || title)));
@@ -1333,6 +1433,13 @@ GameFlow = class GameFlow extends o2.Component
         if (!offer || !this.Buy(offer.index))
             return;
 
+        if (this._coaching && this._coaching.name == "upgrade_offer")
+        {
+            this.EndCoach("upgrade_offer");
+            this.MarkTutorial("upgrade_tab");
+            this.MarkTutorial("upgrade");
+        }
+
         if (this._state == "lost")
             this.JoinBattery(offer.index);
 
@@ -1363,24 +1470,33 @@ GameFlow = class GameFlow extends o2.Component
         this.WriteProgress(progress);
         this._offers++;
 
-        // The strongest weapons of the level get the shots first: the last ones of the battery
-        const available = [];
-        for (let i = this._titles.length - 1; i >= 0; i--)
+        // The cannon gets its shots and the strongest weapon at hand one more
+        const cannon = this._titles.indexOf("cannon");
+        let strongest = -1;
+        for (let i = 0; i < this._titles.length; i++)
         {
-            if (this._weapons.IsWeaponAvailable(i))
-                available.push(i);
+            if (this._titles[i] != "nuke" && this._weapons.IsWeaponAvailable(i) &&
+                (strongest < 0 || this.ShotPower(i) > this.ShotPower(strongest)))
+                strongest = i;
         }
 
-        for (let k = 0; k < this.offerShots && available.length > 0; k++)
+        const given = [];
+        for (let k = 0; k < this.offerShots; k++)
+            given.push(cannon >= 0 && this._weapons.IsWeaponAvailable(cannon) ? cannon : strongest);
+
+        given.push(strongest);
+        for (const index of given)
         {
-            const index = available[k%available.length];
+            if (index < 0)
+                continue;
+
             this._weapons.SetWeaponAmmo(index, this._weapons.GetAmmo(index) + 1);
             this._ammoTotal++;
         }
 
         this._hud.HideResult();
         this._hud.SetCoins(progress.coins, true);
-        this._hud.ShowToast(GameFlow.T("+{0} выстрела!", this.offerShots));
+        this._hud.ShowToast(GameFlow.T("+{0} выстрела!", given.filter((i) => i >= 0).length));
         this._state = "play";
         this._timer = 0;
         this._chargesTimer = 0;
@@ -1407,11 +1523,462 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // ---------------------------------------------------------------------------------------------------------------
+    // Bonuses and the shells of the stock
+
+    // { from: { kind: the level it opens at } (or one level for all of them), gift: charges given when one opens, price:
+    // { kind: coins }, pack: charges of a pack, packPrice, rewards: { from, every, cycle: [kinds in turn], count } } - a
+    // first win of every few levels gives a charge. first - the level the column of the bonuses shows from
+    BonusConfig()
+    {
+        const config = (this._config && this._config.bonuses) || {};
+        const from = config.from !== undefined ? config.from : { saboteur: 3, tornado: 6, nuke: 9 };
+        const opens = {};
+        for (const kind of this.bonusKinds)
+            opens[kind] = typeof from == "object" ? from[kind] || 1 : from;
+
+        return { from: opens, first: Math.min(...this.bonusKinds.map((kind) => opens[kind])), gift: config.gift !== undefined ? config.gift : 1,
+                 price: config.price || { saboteur: 200, tornado: 300, nuke: 500 }, pack: config.pack || 3,
+                 packPrice: config.packPrice || { saboteur: 500, tornado: 750, nuke: 1250 },
+                 rewards: config.rewards || { from: 3, every: 3, cycle: ["saboteur", "tornado", "nuke"], count: 1 } };
+    }
+
+    // A bonus is open once the player has come to its level; the test ground has them all
+    BonusOpen(kind, progress)
+    {
+        return this._mode == "test" || ((progress || this.LoadProgress()).level || 1) >= this.BonusConfig().from[kind];
+    }
+
+    BonusCharges(kind, progress)
+    {
+        return Math.max(0, ((progress || this.LoadProgress()).bonuses || {})[kind] || 0);
+    }
+
+    AddBonus(kind, count)
+    {
+        const progress = this.LoadProgress();
+        progress.bonuses = progress.bonuses || {};
+        progress.bonuses[kind] = Math.max(0, (progress.bonuses[kind] || 0) + count);
+        this.WriteProgress(progress);
+    }
+
+    // The row of the bonuses over the dock: their charges, a plus on the empty ones; the test ground has them for free
+    ShowBonuses()
+    {
+        const test = this._mode == "test";
+        const progress = this.LoadProgress();
+        const config = this.BonusConfig();
+        const shown = test || (progress.level || 1) >= config.first ||
+                      this.bonusKinds.some((kind) => this.BonusCharges(kind, progress) > 0);
+        this._hud.SetBonuses(shown ? this.bonusKinds.map((kind) => ({
+            kind: kind, icon: this.bonusIcons[kind], count: test ? -1 : this.BonusCharges(kind, progress),
+            active: kind == "nuke" && !!this._bonusNuke, locked: !this.BonusOpen(kind, progress), from: config.from[kind] })) : []);
+    }
+
+    // A tap on a bonus: with charges it acts on the stage in play, without them its purchase window opens
+    UseBonus(kind)
+    {
+        const test = this._mode == "test";
+        if (!this.BonusOpen(kind))
+        {
+            this._hud.ShowToast(GameFlow.T("Откроется на уровне {0}", this.BonusConfig().from[kind]));
+            this.Haptic("error");
+            return;
+        }
+
+        if (!test && this.BonusCharges(kind) <= 0)
+        {
+            this.OpenBonusShop(kind);
+            return;
+        }
+
+        if (this._state != "play" || this._paused || this.IsCoachWaiting() || this._taken[this._stage] || this.IsFalling(this._stage))
+        {
+            this._hud.ShowToast(GameFlow.T("Сейчас нельзя"));
+            this.Haptic("error");
+            return;
+        }
+
+        if (kind == "nuke")
+        {
+            this.ArmNuke();
+            return;
+        }
+
+        if (kind == "tornado" && this._castle.IsTornadoActive())
+        {
+            this._hud.ShowToast(GameFlow.T("Смерч ещё бушует"));
+            return;
+        }
+
+        const used = kind == "saboteur" ? this._castle.Sabotage(this._stage) : this._castle.SummonTornado(this._stage);
+        if (!used)
+            return;
+
+        if (!test)
+            this.AddBonus(kind, -1);
+
+        this._hud.ShowToast(GameFlow.T("{0}!", GameFlow.T(this.bonusNames[kind])));
+        this.Haptic("heavy");
+        this.ShowBonuses();
+    }
+
+    // The nuke of the bonus: the weapon joins the battery with one shot more and comes into the hands; the charge goes
+    // with the shot, an unfired one comes back when the battle ends
+    ArmNuke()
+    {
+        const index = this._titles.indexOf("nuke");
+        if (index < 0)
+            return;
+
+        if (!this._bonusNuke && !this._endless && this._mode != "test")
+        {
+            const had = this._weapons.IsWeaponAvailable(index);
+            const ammo = had ? this._weapons.GetAmmo(index) : 0;
+            this._weapons.SetWeaponAvailable(index, true);
+            this._weapons.SetWeaponAmmo(index, ammo + 1);
+            this._bonusNuke = { index: index, ammo: ammo + 1, had: had };
+            if (!had)
+                this._hud.LayoutWeapons(this._titles.map((t, i) => this._weapons.IsWeaponAvailable(i)));
+        }
+
+        this._weapons.SelectWeapon(index);
+        this.Sound("confirm");
+        this.Haptic("medium");
+        this.ShowBonuses();
+    }
+
+    DisarmNuke()
+    {
+        const nuke = this._bonusNuke;
+        this._bonusNuke = null;
+        if (!nuke)
+            return;
+
+        const ammo = Math.max(0, this._weapons.GetAmmo(nuke.index) - 1);
+        this._weapons.SetWeaponAmmo(nuke.index, ammo);
+        if (!nuke.had && ammo == 0)
+            this._weapons.SetWeaponAvailable(nuke.index, false);
+    }
+
+    // The nuke's charge goes when its shot has gone; a bonus just bought is shown for a tap once the battle is in play
+    UpdateBonuses(dt)
+    {
+        if (this._bonusCoach && this._state == "play" && !this._coaching)
+        {
+            const kind = this._bonusCoach;
+            this._bonusCoach = null;
+            this.CoachBonus(kind);
+        }
+
+        const nuke = this._bonusNuke;
+        if (nuke && !this._weapons.IsWeaponAvailable(nuke.index))
+            this._bonusNuke = null;
+        else if (nuke)
+        {
+            const ammo = this._weapons.GetAmmo(nuke.index);
+            if (ammo < nuke.ammo)
+            {
+                this._bonusNuke = null;
+                this.AddBonus("nuke", -1);
+                this.ShowBonuses();
+            }
+            else
+                nuke.ammo = ammo;
+        }
+
+    }
+
+    // The purchase window of a bonus stops the battle as the pause does
+    OpenBonusShop(kind)
+    {
+        if (this._bonusShop || this._paused || this._hud.IsMenuShown() || this._hud.IsResultShown() || !this.BonusOpen(kind))
+            return;
+
+        this._bonusShop = kind;
+        this._paused = true;
+        if (this._director)
+            this._director.SetSlowMotion("pause", 0.001);
+
+        this._hud.ShowBonusShop(this.BonusShopInfo(kind));
+        this.UpdateInput();
+    }
+
+    BonusShopInfo(kind)
+    {
+        const T = GameFlow.T;
+        const config = this.BonusConfig();
+        const progress = this.LoadProgress();
+        const coins = progress.coins || 0;
+        const one = config.price[kind] || 0, pack = config.packPrice[kind] || 0;
+        const saving = one > 0 ? Math.round((1 - pack/(one*config.pack))*100) : 0;
+        return { kind: kind, title: T(this.bonusNames[kind]), text: T(this.bonusDescriptions[kind]), art: this.bonusArt[kind],
+                 have: T("Сейчас у тебя: {0}", this.BonusCharges(kind, progress)), coins: coins,
+                 one: { count: 1, price: one, affordable: coins >= one },
+                 pack: { count: config.pack, price: pack, affordable: coins >= pack, tag: saving > 0 ? T("Выгода {0}%", saving) : "" } };
+    }
+
+    // Buys one charge or the pack of the bonus whose window is open; the window closes, the bonus waits for a tap
+    BuyBonus(pack)
+    {
+        const kind = this._bonusShop;
+        if (!kind)
+            return;
+
+        const config = this.BonusConfig();
+        const price = (pack ? config.packPrice[kind] : config.price[kind]) || 0;
+        const count = pack ? config.pack : 1;
+        const progress = this.LoadProgress();
+        if ((progress.coins || 0) < price)
+        {
+            this._hud.ShowBonusShopShort();
+            this.Haptic("error");
+            this.OpenBankOver(price);
+            return;
+        }
+
+        progress.coins -= price;
+        progress.bonuses = progress.bonuses || {};
+        progress.bonuses[kind] = (progress.bonuses[kind] || 0) + count;
+        this.WriteProgress(progress);
+        this._hud.SetCoins(progress.coins, true);
+        this.Sound("confirm");
+        this.Sound("coins", 0.6);
+        this.Haptic("success");
+        this.CloseBonusShop();
+        this._hud.ShowToast(GameFlow.T("+{0} · {1}", count, GameFlow.T(this.bonusNames[kind])));
+        this.ShowBonuses();
+        this._hud.BumpBonus(kind);
+        this._bonusCoach = kind;
+    }
+
+    // The coach over the button of the bonus just bought: the rest of the screen waits for its tap, the tap uses it
+    CoachBonus(kind)
+    {
+        if (!this._hud.BonusButton(kind) || this.BonusCharges(kind) <= 0)
+            return;
+
+        this.Coach({ name: "bonus_" + kind, again: true, wait: false, pad: 6, text: GameFlow.T("Нажми, чтобы применить"),
+                     target: () => this._hud.BonusButton(kind) });
+    }
+
+    CloseBonusShop()
+    {
+        if (!this._bonusShop)
+            return;
+
+        if (this._bankOver)
+            this.CloseBankOver(false);
+
+        this._bonusShop = null;
+        this._paused = false;
+        if (this._director)
+            this._director.SetSlowMotion("pause", 1);
+
+        this._hud.HideBonusShop();
+        this.UpdateInput();
+    }
+
+    // The purchase of a bonus short of coins opens the bank over the paused battle: the battle stays as it was, the
+    // purchase window comes back when the bank closes - by its cross, or by itself a moment after a purchase that pays
+    // for the bonus
+    // menu - opened from the arsenal: the bank goes back to it
+    OpenBankOver(price, menu)
+    {
+        if (this._bankOver || (!menu && !this._bonusShop))
+            return;
+
+        this._bankOver = { price: price, back: -1, menu: !!menu };
+        if (!menu)
+            this._hud.HideBonusShop();
+
+        this.ShowBankOver();
+        this._hud.ShowBankOver(true, !!menu);
+        if (!menu)
+            this.SetWorldDrawn(false);
+
+        this.UpdateInput();
+    }
+
+    // The list of the bank over the battle: how many coins the bonus still wants under its title
+    ShowBankOver()
+    {
+        const progress = this.LoadProgress();
+        this._hud.SetCoins(progress.coins || 0, true);
+        this.ShowBank(progress);
+        this._hud.ShowTab("bank");
+    }
+
+    // back - the purchase window of the bonus comes back over the battle
+    CloseBankOver(back)
+    {
+        const over = this._bankOver;
+        if (!over)
+            return;
+
+        this._bankOver = null;
+        this._bankKey = null;
+        this._hud.ShowBankOver(false, over.menu);
+        if (over.menu)
+        {
+            this.RefreshMenu();
+            return;
+        }
+
+        this.SetWorldDrawn(true);
+        const progress = this.LoadProgress();
+        this._hud.SetCoins(progress.coins || 0, true);
+        if (back && this._bonusShop)
+            this._hud.ShowBonusShop(this.BonusShopInfo(this._bonusShop));
+
+        this.UpdateInput();
+    }
+
+    // A charge of a bonus bought in the arsenal for its price; short of coins the bank opens over the arsenal
+    BuyBonusInMenu(kind)
+    {
+        const progress = this.LoadProgress();
+        const config = this.BonusConfig();
+        if (!this.BonusOpen(kind, progress))
+            return;
+
+        const price = config.price[kind] || 0;
+        if ((progress.coins || 0) < price)
+        {
+            this.Haptic("error");
+            this.OpenBankOver(price, true);
+            return;
+        }
+
+        progress.coins -= price;
+        progress.bonuses = progress.bonuses || {};
+        progress.bonuses[kind] = (progress.bonuses[kind] || 0) + 1;
+        this.WriteProgress(progress);
+        this.Sound("confirm");
+        this.Sound("coins", 0.6);
+        this.Haptic("success");
+        this.RefreshMenu();
+        this._hud.BumpBonusRow(kind);
+    }
+
+    // How a bonus is shown in the arsenal
+    BonusRow(kind, progress)
+    {
+        const config = this.BonusConfig();
+        const price = config.price[kind] || 0;
+        const locked = !this.BonusOpen(kind, progress);
+        return { kind: kind, count: this.BonusCharges(kind, progress), price: price, affordable: (progress.coins || 0) >= price,
+                 locked: locked, lockText: locked ? GameFlow.T("Откроется\nна уровне {0}", config.from[kind]) : "" };
+    }
+
+    UpdateBankOver(realDt)
+    {
+        const over = this._bankOver;
+        if (!over || over.back < 0)
+            return;
+
+        over.back -= realDt;
+        if (over.back <= 0)
+            this.CloseBankOver(true);
+    }
+
+    // The bonus charges a first win of the level gives: the level's own "bonus" ({ kind: count }), else the rule of the
+    // bonuses - every few levels one charge, the kinds in turn. [{ kind, count }]
+    LevelReward(level)
+    {
+        const entry = this.LevelConfig(level);
+        const config = this.BonusConfig();
+        const open = (kind) => this.bonusKinds.indexOf(kind) >= 0 && config.from[kind] <= level;
+        const own = entry && entry.round == 0 ? entry.level.bonus : null;
+        if (own)
+            return Object.keys(own).filter((kind) => open(kind) && own[kind] > 0).map((kind) => ({ kind: kind, count: own[kind] }));
+
+        const rule = config.rewards;
+        const from = rule.from || 3, every = rule.every || 3;
+        if (!rule.cycle || rule.cycle.length == 0 || level < from || (level - from)%every != 0)
+            return [];
+
+        // A kind of the turn still locked gives way to the last one opened
+        let kind = rule.cycle[Math.floor((level - from)/every)%rule.cycle.length];
+        if (!open(kind))
+            kind = this.bonusKinds.filter(open).sort((a, b) => config.from[b] - config.from[a])[0];
+
+        return kind ? [{ kind: kind, count: rule.count || 1 }] : [];
+    }
+
+    // Gives the reward of the level won for the first time; the victory window shows it
+    GiveReward()
+    {
+        const reward = this.LevelReward(this._level);
+        for (const item of reward)
+            this.AddBonus(item.kind, item.count);
+
+        if (reward.length > 0)
+            this.ShowBonuses();
+
+        return reward.map((item) => ({ icon: this.bonusIcons[item.kind], count: item.count, name: GameFlow.T(this.bonusNames[item.kind]) }));
+    }
+
+    // Shells bought in the arsenal of old for a weapon owned (no longer sold): they join its shots in every battle till
+    // they are fired
+    StockShots(index)
+    {
+        if (this._mode == "test" || this._endless)
+            return 0;
+
+        const title = this._titles[index];
+        const stock = (this.LoadProgress().stock || {})[title] || 0;
+        if (stock > 0)
+        {
+            this._stockArmed = this._stockArmed || {};
+            this._stockArmed[title] = stock;
+        }
+
+        return stock;
+    }
+
+    // The battle is over: the shells of the stock it did not fire stay in the stock - the level's own shots go first
+    SettleStock()
+    {
+        const armed = this._stockArmed;
+        this._stockArmed = null;
+        if (!armed)
+            return;
+
+        const progress = this.LoadProgress();
+        progress.stock = progress.stock || {};
+        for (const title of Object.keys(armed))
+        {
+            const index = this._titles.indexOf(title);
+            const left = index >= 0 ? this._weapons.GetAmmo(index) : 0;
+            progress.stock[title] = Math.max(0, Math.min(armed[title], left));
+        }
+
+        this.WriteProgress(progress);
+    }
+
+    // What the end of a battle settles, whether won, lost or left: the unfired nuke of the bonus, the shells, the
+    // tutorial steps, the purchase window
+    EndBattle()
+    {
+        this._bonusCoach = null;
+        this.CloseBonusShop();
+        this.DisarmNuke();
+        this.SettleStock();
+        this._learned = null;
+        this.ClearCoach();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
     // Menu, pause
 
     OpenMenu(tab)
     {
-        this.ClearCoach();
+        // A battle left for the menu is over; the one waiting behind it from the start has not begun
+        if (this._state == "intro")
+            this.ClearCoach();
+        else
+            this.EndBattle();
+
         this._tab = tab || this._tab;
         this._paused = false;
         this._hud.ShowPause(false);
@@ -1465,8 +2032,23 @@ GameFlow = class GameFlow extends o2.Component
                                                  preview: "UI/Previews/test_" + Pad(i + 1) + ".png" }));
         this._hud.BuildCards("tests", [{ title: GameFlow.T("Полигон"), sub: GameFlow.T("Все орудия, бесконечные выстрелы"), cards: testCards }]);
 
-        this._hud.BuildArsenal(GameFlow.T("Арсенал"), GameFlow.T("Покупай новые орудия и улучшай их за монеты"),
-                               this._titles.map((t) => ({ name: t, icon: "UI/icon_" + t + ".png" })));
+        const T = GameFlow.T;
+        this._hud.BuildArsenal(T("Бонусы"), this.bonusKinds.map((kind) => ({ kind: kind, icon: this.bonusArt[kind], title: T(this.bonusNames[kind]),
+                                                                              info: T(this.bonusDescriptions[kind]) })),
+                               T("Орудия"), this.ArsenalWeapons().map((i) => ({ index: i, icon: "UI/icon_" + this._titles[i] + ".png" })));
+    }
+
+    // The weapons of the arsenal: those of the shop, by their index in the battery
+    ArsenalWeapons()
+    {
+        const out = [];
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            if (this._shop[this._titles[i]])
+                out.push(i);
+        }
+
+        return out;
     }
 
 
@@ -1487,7 +2069,8 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.ShowCards("tests", {});
         this._hud.SetPlayLevel(GameFlow.T("Уровень {0}", current) + (levels[current - 1] ? " · " + GameFlow.T(levels[current - 1].name) : ""));
 
-        this._hud.ShowUpgrades(this._titles.map((t, i) => this.ShopRow(i, progress)));
+        this._hud.ShowUpgrades(this.ArsenalWeapons().map((i) => this.ShopRow(i, progress)));
+        this._hud.ShowBonusRows(this.bonusKinds.map((kind) => this.BonusRow(kind, progress)));
         this.ShowBank(progress);
         this._hud.ShowTab(this._tab, this._tab == "campaign" ? current : undefined);
         this.MenuTutorials();
@@ -1700,10 +2283,11 @@ GameFlow = class GameFlow extends o2.Component
 
     // step: { name, title, text, icon, target (a widget, widgets or a function giving them) or area ("field"), wait (a
     // tap anywhere goes on; without it the player uses what is in the hole and EndCoach ends it), free (the game keeps
-    // its input), then (after it) }
+    // its input), then (after it), again (shown every time: not kept in the progress), aim (the box of the target on
+    // the screen for the field), side ("below" - the bubble under the hole) }
     Coach(step)
     {
-        if (this.TutorialDone(step.name) || (this._coaching && this._coaching.name == step.name) ||
+        if ((!step.again && this.TutorialDone(step.name)) || (this._coaching && this._coaching.name == step.name) ||
             this._coachQueue.some((s) => s.name == step.name))
             return;
 
@@ -1718,10 +2302,14 @@ GameFlow = class GameFlow extends o2.Component
 
         const step = this._coachQueue.shift();
         this._coaching = step;
+        if (step.show)
+            step.show();
+
         this._hud.ShowCoach(step, () =>
         {
             this._coaching = null;
-            this.MarkTutorial(step.name);
+            if (!step.again)
+                this.MarkTutorial(step.name);
             if (step.then)
                 step.then();
 
@@ -1737,9 +2325,12 @@ GameFlow = class GameFlow extends o2.Component
         if (!this._coaching || this._coaching.name != name)
             return;
 
+        const step = this._coaching;
         this._hud.HideCoach();
         this._coaching = null;
-        this.MarkTutorial(name);
+        if (!step.again)
+            this.MarkTutorial(name);
+
         this.UpdateInput();
         this.NextCoach();
     }
@@ -1748,6 +2339,7 @@ GameFlow = class GameFlow extends o2.Component
     ClearCoach()
     {
         this._coachQueue = [];
+        this._delayedCoach = null;
         if (this._coaching)
             this._hud.HideCoach();
 
@@ -1784,23 +2376,182 @@ GameFlow = class GameFlow extends o2.Component
                 available.push(i);
         }
 
-        if (available.length >= 2)
+        // A new weapon teaches the choice itself
+        if (available.length >= 2 && this.NewWeapon() < 0)
             this.Coach({ name: "select", title: T("Орудия"), target: () => this._hud.WeaponButtons(), wait: false,
                          text: T("Здесь все твои орудия. Нажми на любое, чтобы выстрелить им") });
 
+        this.WeaponTutorials();
+        this.BonusTutorials();
+    }
+
+    // Every bonus open and not announced yet: its button in the column is lit with what it does; without charges it gets
+    // the gift of the config, and the tap uses it
+    BonusTutorials()
+    {
+        if (this._mode != "campaign")
+            return;
+
+        const T = GameFlow.T;
+        const config = this.BonusConfig();
+        const kinds = this.bonusKinds.filter((kind) => this.BonusOpen(kind) && !this.TutorialDone("bonus_new_" + kind))
+            .sort((a, b) => config.from[a] - config.from[b]);
+        for (const kind of kinds)
+        {
+            const gift = this.BonusCharges(kind) <= 0 ? config.gift : 0;
+            this.Coach({ name: "bonus_new_" + kind, title: T("Новый бонус: {0}!", T(this.bonusNames[kind])), icon: this.bonusArt[kind],
+                         wait: false, target: () => this._hud.BonusButton(kind),
+                         show: () =>
+                         {
+                             if (gift > 0 && this.BonusCharges(kind) <= 0)
+                                 this.AddBonus(kind, gift);
+
+                             this.ShowBonuses();
+                         },
+                         text: T(this.bonusDescriptions[kind]) + ". " + T(gift > 0 ? "Держи в подарок — нажми, чтобы применить" : "Нажми, чтобы применить") });
+        }
+    }
+
+    // The first weapon of the battery with shots the player has not learned yet, -1 when there is none. The bonus's
+    // nuke is not one: it is taught by its button
+    NewWeapon()
+    {
+        if (this._mode != "campaign" || this._allWeapons)
+            return -1;
+
+        // Asked every frame: the weapons known to be learned skip the saves
+        this._learned = this._learned || {};
+        let tutorials = null;
+        for (let i = 0; i < this._titles.length; i++)
+        {
+            const title = this._titles[i];
+            if (title == "cannon" || this._learned[title] || (this._bonusNuke && this._bonusNuke.index == i) ||
+                !this._weapons.IsWeaponAvailable(i) || this._weapons.GetAmmo(i) <= 0)
+                continue;
+
+            tutorials = tutorials || this.LoadProgress().tutorials || {};
+            if (tutorials["fire_" + title] || tutorials["weapon_" + title])
+            {
+                this._learned[title] = true;
+                continue;
+            }
+
+            return i;
+        }
+
+        return -1;
+    }
+
+    // A weapon new to the player is taught in the battle it first comes to, at once: its button in the dock is lit for
+    // a press, then the field for a shot of it; each step ends when the player has done it
+    WeaponTutorials()
+    {
+        const index = this.NewWeapon();
+        if (index < 0 || this._state != "play")
+            return;
+
+        const T = GameFlow.T;
+        const title = this._titles[index];
+        const name = T(this.names[title] || title);
         const how = { harpoon: "Держи палец — лебёдка тянет, тап по орудию отпускает", cluster: "Тапни в полёте — снаряд разлетится",
                       mine: "Мины липнут к стенам: жми «Взорвать»", gatling: "Держи палец — орудие бьёт очередью",
                       flamethrower: "Держи палец — струя огня" };
-        for (const index of available)
-        {
-            const title = this._titles[index];
-            if (title == "cannon")
-                continue;
+        this.Coach({ name: "pick_" + title, title: T("Новое орудие: {0}!", name), icon: "UI/icon_" + title + ".png", wait: false,
+                     target: () => this._hud.WeaponButton(index), show: () => this._hud.RevealSlot(index),
+                     text: T(this.descriptions[title] || "") + ". " + T("Нажми на него, чтобы взять в руки") });
 
-            const text = T(this.descriptions[title] || "") + (how[title] ? ". " + T(how[title]) : "");
-            this.Coach({ name: "weapon_" + title, title: T(this.names[title] || title), icon: "UI/icon_" + title + ".png",
-                         text: text, wait: true, then: () => this.SelectWeapon(index) });
+        const fire = { name: "fire_" + title, area: "field", free: true, wait: false, index: index, side: "below",
+                       aim: () => this.AimBox(),
+                       text: T("Теперь выстрели: потяни, прицелься и отпусти") + (how[title] ? ". " + T(how[title]) : "") };
+        fire.show = () =>
+        {
+            // Picked before, in a battle left halfway: it is in the hands again
+            if (this._weapons.GetSelectedWeapon() != index)
+                this._weapons.SelectWeapon(index);
+
+            this.MarkTutorial("select");
+
+            fire.ammo = this._weapons.GetAmmo(index);
+        };
+        this.Coach(fire);
+    }
+
+    // The box of the stage in play on the screen, -1..1 from the middle: the camera of a lobbing weapon looks down from
+    // high above and puts the stage in another part of the screen than the low one
+    AimBox()
+    {
+        if (!this._director || !this._castle || this._stage === undefined || this._stage < 0)
+            return null;
+
+        const b = this.TargetBox(this._stage);
+        const aspect = this._hud.GetAspect();
+        const box = { left: 1e9, bottom: 1e9, right: -1e9, top: -1e9 };
+        for (const x of [b.x - b.width*0.5, b.x + b.width*0.5])
+            for (const y of [b.front, b.back])
+                for (const z of [b.base, b.base + b.height])
+                {
+                    const px = this._director.ProjectX(x, y, z, aspect), py = this._director.ProjectY(x, y, z, aspect);
+                    box.left = Math.min(box.left, px);
+                    box.right = Math.max(box.right, px);
+                    box.bottom = Math.min(box.bottom, py);
+                    box.top = Math.max(box.top, py);
+                }
+
+        return box;
+    }
+
+    // The steps of a new weapon end by the player's own doing: it is in the hands, then its shot has gone
+    UpdateLearning()
+    {
+        const step = this._coaching;
+        if (!step)
+        {
+            if (this._state == "play" && this._coachQueue.length == 0 && this.NewWeapon() >= 0)
+                this.WeaponTutorials();
+
+            return;
         }
+
+        if (step.name.indexOf("pick_") == 0)
+        {
+            const index = this._titles.indexOf(step.name.substr(5));
+            if (index >= 0 && this._weapons.GetSelectedWeapon() == index && this._state == "play")
+                this.EndCoach(step.name);
+        }
+        else if (step.name.indexOf("fire_") == 0 && step.ammo !== undefined && this._weapons.GetAmmo(step.index) < step.ammo)
+            this.EndCoach(step.name);
+    }
+
+    // The victory window of an early level teaches the upgrade of its offer, once the window has come in: the hole over
+    // the offer's button waits for the purchase
+    OfferTutorial(win)
+    {
+        if (!win || this._mode != "campaign" || this._level < 2 || this.TutorialDone("upgrade_offer") || this.TutorialDone("upgrade"))
+            return;
+
+        const row = this._offerRows.findIndex((o) => o.owned && o.affordable && o.level < o.maxLevel);
+        if (row < 0)
+            return;
+
+        const T = GameFlow.T;
+        this._delayedCoach = { left: this.offerCoachDelay, step: { name: "upgrade_offer", title: T("Улучшение"), wait: false,
+            icon: this._offerRows[row].icon, target: () => this._hud.OfferButton(row),
+            text: T("Монет хватает на улучшение. Нажми: сильнее удар, точнее и больше выстрелов") } };
+    }
+
+    UpdateDelayedCoach(realDt)
+    {
+        const delayed = this._delayedCoach;
+        if (!delayed)
+            return;
+
+        delayed.left -= realDt;
+        if (delayed.left > 0)
+            return;
+
+        this._delayedCoach = null;
+        if (this._state == "won" && this._hud.IsResultShown())
+            this.Coach(delayed.step);
     }
 
     // The menu teaches the upgrades once there are coins for one: the tab of the arsenal, then the button
@@ -1890,7 +2641,9 @@ GameFlow = class GameFlow extends o2.Component
         const config = this.BankConfig();
         const bought = progress.bank || {};
         let featured = config.featured && !(config.featured.once && bought[config.featured.id]) ? config.featured : null;
-        const key = JSON.stringify(config) + "|" + (featured ? 1 : 0) + "|" + GameFlow._language;
+        const missing = this._bankOver ? this._bankOver.price - (progress.coins || 0) : 0;
+        const sub = missing > 0 ? T("Не хватает монет: {0}", this.FormatNumber(missing)) : T("Тестовые покупки: без оплаты");
+        const key = JSON.stringify(config) + "|" + (featured ? 1 : 0) + "|" + GameFlow._language + "|" + sub;
         if (key == this._bankKey)
             return;
 
@@ -1907,7 +2660,7 @@ GameFlow = class GameFlow extends o2.Component
         const packs = (config.packs || []).map((pack) => ({
             id: pack.id, image: pack.image, coinsText: this.FormatNumber(pack.coins || 0), price: pack.price,
             bonus: pack.bonus ? T("+{0}% бонус", pack.bonus) : "", tag: pack.tag ? T(tags[pack.tag] || pack.tag) : "" }));
-        this._hud.BuildBank(T("Банк"), T("Тестовые покупки: без оплаты"), featured, packs);
+        this._hud.BuildBank(T("Банк"), sub, featured, packs);
     }
 
     // A test purchase: the coins and the weapons of the offer go to the player at once
@@ -1933,7 +2686,15 @@ GameFlow = class GameFlow extends o2.Component
         print("GameFlow: test purchase " + id + ", +" + (offer.coins || 0) + " coins");
         this.Sound("coins", 0.8);
         this.Haptic("success");
-        this.RefreshMenu();
+        if (this._bankOver)
+        {
+            this.ShowBankOver();
+            if (progress.coins >= this._bankOver.price)
+                this._bankOver.back = this.bankReturnDelay;
+        }
+        else
+            this.RefreshMenu();
+
         this._hud.CreditCoins(before, progress.coins);
     }
 
@@ -1993,7 +2754,18 @@ GameFlow = class GameFlow extends o2.Component
             {
                 this.SelectWeapon(index);
                 this.EndCoach("select");
+                this.EndCoach("pick_" + this._titles[index]);
             },
+            bonus: (kind) =>
+            {
+                this.EndCoach("bonus_" + kind);
+                this.EndCoach("bonus_new_" + kind);
+                this.UseBonus(kind);
+            },
+            bonusShop: (kind) => this.BuyBonusInMenu(kind),
+            bankClose: () => this.CloseBankOver(true),
+            bonusBuy: (pack) => this.BuyBonus(pack),
+            bonusClose: () => this.CloseBonusShop(),
             pause: () => this.Pause(true),
             resume: () => this.Pause(false),
             restart: () => { this.Pause(false); this.StartLevel(); },
@@ -2403,7 +3175,9 @@ GameFlow = class GameFlow extends o2.Component
         let bestPrice = 1e12;
         for (let i = 0; i < this._titles.length; i++)
         {
-            if (!this._weapons.IsWeaponAvailable(i) || (this._weapons.GetAmmo(i) <= 0 && !this._endless))
+            // The nuke of a bonus comes into the hands by its button only
+            if (!this._weapons.IsWeaponAvailable(i) || (this._weapons.GetAmmo(i) <= 0 && !this._endless) ||
+                (this._bonusNuke && this._bonusNuke.index == i))
                 continue;
 
             const price = (this._shop[this._titles[i]] || {}).price || 0;
@@ -2437,11 +3211,13 @@ GameFlow = class GameFlow extends o2.Component
         return best;
     }
 
-    // How far from the aimed point a shot of a weapon at the upgrade level lands, world units
-    AimError(level)
+    // How far from the aimed point a shot of a weapon at the upgrade level lands, world units; a weapon of the shop may
+    // be less accurate than the rest by its own scale
+    AimError(level, title)
     {
         const errors = this.UpgradeConfig().aimError || [];
-        return errors.length ? errors[Math.min(Math.max(level, 0), errors.length - 1)] : 0;
+        const scale = title ? ((this._shop[title] || {}).aim || 1) : 1;
+        return errors.length ? errors[Math.min(Math.max(level, 0), errors.length - 1)]*scale : 0;
     }
 
     // Levels past the end of the config repeat its last ones wider, every round a bit harder

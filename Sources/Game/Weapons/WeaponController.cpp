@@ -570,7 +570,8 @@ bool WeaponController::FindTarget(Vec3F& target, bool lifted)
     return true;
 }
 
-// Ballistic launch velocity to hit the point with the given speed; out of range it fires at 45 degrees
+// Ballistic launch velocity to hit the point with the given speed; a point out of its reach gets the least speed that
+// reaches it: the shot lands where it is aimed, as the trajectory shows
 Vec3F WeaponController::SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime)
 {
     float gravity = Math::Abs(o2Config.physics3D.gravity.z)*PhysicsUtils::Scale();
@@ -581,6 +582,7 @@ Vec3F WeaponController::SolveVelocity(const Vec3F& from, const Vec3F& to, float 
 
     Vec3F delta = to - from;
     float distance = Math::Max(1.0f, std::sqrt(delta.x*delta.x + delta.y*delta.y));
+    speed = Math::Max(speed, WeaponMath::ReachSpeed(distance, delta.z, gravity));
     float speedSqr = speed*speed;
     float discriminant = speedSqr*speedSqr - gravity*(gravity*distance*distance + 2.0f*delta.z*speedSqr);
 

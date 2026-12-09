@@ -6,6 +6,8 @@
 #include "Render/WorldLook.h"
 #include "o2/Utils/Debug/Debug.h"
 
+#include <algorithm>
+#include <cstring>
 #include <cmath>
 #include <map>
 #include <unordered_map>
@@ -545,17 +547,6 @@ namespace
         }
     }
 
-    void Barrel(Builder& b, const Frame& f)
-    {
-        Color4 wood(146, 102, 64, 255);
-        Color4 band(70, 64, 60, 255);
-        b.Paint(Tile::Planks, 45.0f, true);
-        Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.0f), Vec3F(0.0f, 0.0f, 0.6f), 0.24f, 10, wood, Shade(wood, 0.8f), true);
-        b.Paint(Tile::Metal, 40.0f);
-        Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.12f), Vec3F(0.0f, 0.0f, 0.17f), 0.25f, 10, band, band, false);
-        Cylinder(b, f, Vec3F(0.0f, 0.0f, 0.43f), Vec3F(0.0f, 0.0f, 0.48f), 0.25f, 10, band, band, false);
-    }
-
     void Crate(Builder& b, const Frame& f, float size)
     {
         Color4 planks(170, 128, 82, 255);
@@ -600,6 +591,79 @@ namespace
         b.Paint(Tile::Roof, 70.0f);
         Box(b, f, Vec3F(-0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), left, roof);
         Box(b, f, Vec3F(0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), right, roof);
+    }
+
+    // A drawbridge let down over a moat or a ditch: a deck of planks on two beams from bank to bank with iron straps
+    // over its ends, two posts on the castle's bank and the chains sagging from their tops to the far end of the deck
+    void Drawbridge(Builder& b, Random& random, const Vec3F& from, const Vec3F& to, float width)
+    {
+        Vec3F along = to - from;
+        float length = Vec2F(along.x, along.y).Length();
+        if (length < 1.0f)
+            return;
+
+        Frame f(from, std::atan2(along.y, along.x), 1.0f);
+        float pitch = std::atan2(along.z, length);
+        Quat tilt = Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -pitch);
+        Vec3F direction(std::cos(pitch), 0.0f, std::sin(pitch));
+        const float overhang = 55.0f;
+        float deck = Vec2F(length, along.z).Length() + overhang*2.0f;
+        Vec3F middle(length*0.5f, 0.0f, along.z*0.5f + 8.0f);
+        float half = width*0.5f;
+
+        Color4 wood(150, 108, 68, 255);
+        Color4 dark(96, 70, 48, 255);
+        Color4 iron(64, 64, 70, 255);
+
+        // The planks across, a little uneven, a gap between them
+        b.Paint(Tile::Planks, 70.0f);
+        int planks = Math::Max(4, (int)(deck/21.0f));
+        for (int k = 0; k < planks; k++)
+        {
+            float s = -deck*0.5f + (float)k*deck/(float)planks + deck/(float)planks*0.5f;
+            Vec3F center = middle + direction*s + Vec3F(0.0f, random.Range(-4.0f, 4.0f), random.Range(-0.8f, 0.8f));
+            Color4 tone = Shade(wood, random.Range(0.86f, 1.08f));
+            Box(b, f, center, Vec3F(deck/(float)planks*0.5f - 1.2f, half - random.Range(0.0f, 6.0f), 4.5f), tilt, tone);
+        }
+
+        // The beams under the edges and the iron over the ends
+        for (int side = -1; side <= 1; side += 2)
+            Box(b, f, middle + Vec3F(0.0f, (half - 14.0f)*(float)side, -12.0f), Vec3F(deck*0.5f, 10.0f, 9.0f), tilt, dark);
+
+        b.Paint(Tile::Metal, 40.0f);
+        for (int end = -1; end <= 1; end += 2)
+            Box(b, f, middle + direction*((deck*0.5f - 16.0f)*(float)end) + Vec3F(0.0f, 0.0f, 3.0f),
+                Vec3F(5.0f, half + 3.0f, 5.5f), tilt, iron);
+
+        // The posts on the castle's bank and the chains from their tops to the outer end of the deck
+        Vec3F outer = middle + direction*(-deck*0.5f + 24.0f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vec3F post(length + overhang*0.5f + 10.0f, (half + 20.0f)*(float)side, along.z);
+            b.Paint(Tile::Planks, 70.0f);
+            Box(b, f, post + Vec3F(0.0f, 0.0f, 120.0f), Vec3F(15.0f, 15.0f, 150.0f), Quat(), dark);
+            Box(b, f, post + Vec3F(0.0f, 0.0f, 275.0f), Vec3F(20.0f, 20.0f, 8.0f), Quat(), wood);
+
+            b.Paint(Tile::Metal, 40.0f);
+            Vec3F top = post + Vec3F(-12.0f, -6.0f*(float)side, 255.0f);
+            Vec3F end = outer + Vec3F(0.0f, (half - 8.0f)*(float)side, 6.0f);
+            Vec3F span = end - top;
+            float spanLength = span.Length();
+            int links = Math::Max(6, (int)(spanLength/15.0f));
+            for (int k = 0; k < links; k++)
+            {
+                float t0 = (float)k/(float)links, t1 = (float)(k + 1)/(float)links;
+                Vec3F p0 = top + span*t0 - Vec3F(0.0f, 0.0f, 4.0f*spanLength*0.06f*t0*(1.0f - t0));
+                Vec3F p1 = top + span*t1 - Vec3F(0.0f, 0.0f, 4.0f*spanLength*0.06f*t1*(1.0f - t1));
+                Vec3F link = p1 - p0;
+                float linkYaw = std::atan2(link.y, link.x);
+                float linkPitch = std::atan2(link.z, Vec2F(link.x, link.y).Length());
+                Quat turn = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), linkYaw)*
+                    Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -linkPitch)*
+                    Quat::FromAxisAngle(Vec3F(1.0f, 0.0f, 0.0f), k%2 == 0 ? 0.0f : kPi*0.5f);
+                Box(b, f, (p0 + p1)*0.5f, Vec3F(link.Length()*0.5f + 1.5f, 1.8f, 4.0f), turn, iron);
+            }
+        }
     }
 
     void Signpost(Builder& b, const Frame& f)
@@ -1073,6 +1137,16 @@ String Scenery::MakeSignature() const
         String(SceneLighting::GetQuality()) + ":" + look.name + ":" + String(WorldLook::GetEra());
 }
 
+String Scenery::MakeLevelKey() const
+{
+    auto ground = castle.Get();
+    if (!ground)
+        return String();
+
+    float first = ground->GetStagesCount() > 0 ? ground->GetStageFront(0) + ground->GetStageCenterX(0)*3.0f : 0.0f;
+    return String(ground->seed) + ":" + String((int)first);
+}
+
 int Scenery::GetPropsCount() const
 {
     return mProps;
@@ -1094,8 +1168,14 @@ void Scenery::Rebuild()
     if (!ground || !ground->GetTerrainRect(min, max))
         return;
 
+    String level = MakeLevelKey();
+    mGiveLoose = level != mLooseLevel;
+    if (mGiveLoose)
+        ground->ClearSceneryProps();
+
     BuildHorizon(ground, min, max);
     BuildProps(ground, min, max);
+    mLooseLevel = level;
 
     Vec2F center = (min + max)*0.5f;
     mBounds = AABB(Vec3F(center.x - horizonRadius - 2000.0f, center.y - horizonRadius - 2000.0f, -2000.0f),
@@ -1110,7 +1190,7 @@ void Scenery::Rebuild()
         triangles += mesh->polyCount;
     }
 
-    o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", houses " + String(mHouses) + " at " + String((int)mHamlet.x) + "," +
+    o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", bridges " + String(mBridges) + ", houses " + String(mHouses) + " at " + String((int)mHamlet.x) + "," +
                    String((int)mHamlet.y) + ", meshes " + String(mMeshes.Count()) + " (casting " +
                    String(mCasters) + "), vertices " + String((int)vertices) + ", triangles " + String((int)triangles) +
                    ", of the models " + mModelVertices);
@@ -1375,9 +1455,31 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         float distance = zone.Distance(x, y);
         const Mesh3DAsset* asset = distance > lodFar && item->lod2 ? item->lod2.Get() :
             distance > lodNear && item->lod1 ? item->lod1.Get() : item->model.Get();
+        Vec3F at = groundAt(x, y, sink*size);
+        float turn = yaw < 0.0f ? random.Range(0.0f, 2.0f*kPi) : yaw;
+        Vec3F scale(wide, wide*random.Range(0.92f, 1.08f), size);
+        float shade = random.Range(0.9f, 1.08f);
+
+        // The small things of the farms by the field are bodies of the castle: the shots, the blasts and the pieces move
+        // them. The castle keeps them for the level, so a rebuild for the quality leaves their places empty; where a
+        // wall or another prop stands the thing is left out
+        static const char* loose[] = { "crate", "farmcrate", "bag", "bucket", "bench", "dummy", "cart" };
+        bool movable = distance < looseReach && std::any_of(std::begin(loose), std::end(loose),
+                                                            [&](const char* name) { return strcmp(name, role) == 0; });
+        if (movable)
+        {
+            if (!mGiveLoose || !ground->IsPropSpotFree(item->model.Get(), at, turn, scale))
+                return true;
+
+            if (ground->AddSceneryProp(item->model.Get(), at, turn, scale))
+            {
+                countModel(role, item->model.Get());
+                return true;
+            }
+        }
+
         countModel(role, asset);
-        b.Model(*asset, groundAt(x, y, sink*size), yaw < 0.0f ? random.Range(0.0f, 2.0f*kPi) : yaw,
-                Vec3F(wide, wide*random.Range(0.92f, 1.08f), size), random.Range(0.9f, 1.08f));
+        b.Model(*asset, at, turn, scale, shade);
         return true;
     };
 
@@ -1511,8 +1613,9 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
                 {
                     if (era == 0 || random.Next() < 0.5f)
                         WoodPile(b, Frame(groundAt(aside.x, aside.y, 4.0f), yaw, 110.0f));
-                    else if (!placeModel(b, "barrel", aside.x, aside.y, 0.0f, 1.0f, yaw))
-                        Barrel(b, Frame(groundAt(aside.x, aside.y, 2.0f), yaw, 110.0f));
+                    // No barrels in the land: a barrel is the castle's powder keg, what to shoot at
+                    else if (!placeModel(b, "bag", aside.x, aside.y, 0.0f, 1.0f, yaw))
+                        placeModel(b, "crate", aside.x, aside.y, 0.0f, 1.0f, yaw);
                 }
 
                 b.Close(false);
@@ -1709,8 +1812,8 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         for (int k = 0; k < 3; k++)
         {
             Vec2F p = at(40.0f + (float)k*48.0f, 470.0f + (float)(k % 2)*50.0f);
-            if (!placeModel(casters, "barrel", p.x, p.y, 0.0f, 1.0f))
-                Barrel(casters, Frame(placeAt(40.0f + (float)k*38.0f, 470.0f + (float)(k % 2)*40.0f, 2.0f), random.Range(0.0f, 6.0f), 110.0f));
+            if (!placeModel(casters, k == 1 ? "bucket" : "bag", p.x, p.y, 0.0f, 1.0f))
+                placeModel(casters, "crate", p.x, p.y, 0.0f, 1.0f);
         }
 
         Vec2F crateAt = at(-40.0f, 520.0f);
@@ -1886,6 +1989,13 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
 
         small.Close(false);
     }
+
+    // Drawbridges over the moat and the ditches the road crosses
+    std::vector<Vec3F> banks;
+    ground->GetRoadGaps(banks);
+    for (size_t i = 0; i + 1 < banks.size(); i += 2)
+        Drawbridge(casters, random, banks[i], banks[i + 1], 200.0f);
+    mBridges = (int)banks.size()/2;
 
     casters.Close(true);
     props.Close(true);

@@ -102,6 +102,12 @@ namespace WeaponMath
         return (side*std::cos(angle) + up*std::sin(angle))*(error*std::sqrt(Math::Clamp01(away)));
     }
 
+    float ReachSpeed(float distance, float height, float gravity)
+    {
+        float reachSqr = gravity*(height + std::sqrt(height*height + distance*distance));
+        return std::sqrt(Math::Max(reachSqr, 0.0f))*1.03f;
+    }
+
     float MarkRadius(float error, float spreadDegrees, float distance, float minimum)
     {
         float scatter = spreadDegrees > 0.0f ? distance*std::tan(Math::Deg2rad(Math::Min(spreadDegrees, 60.0f))) : 0.0f;

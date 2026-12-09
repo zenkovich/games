@@ -47,8 +47,8 @@
                             {
                                 "Type": "o2::ParticlesEmitterComponent",
                                 "Data": {
-                                    "mDuration": 1.7000000000000002,
-                                    "mEndTime": 1.7000000000000002,
+                                    "mDuration": 2.4,
+                                    "mEndTime": 2.4,
                                     "mPlaying": true,
                                     "mParticlesSource": {
                                         "Type": "o2::SingleSpriteParticleSource",
@@ -147,18 +147,18 @@
                                             }
                                         }
                                     ],
-                                    "mParticlesNumLimit": 5,
+                                    "mParticlesNumLimit": 8,
                                     "mIsParticlesRelative": false,
                                     "mIs3D": true,
                                     "mEmissionDuration": 0.1,
-                                    "mParticlesLifetime": 1.6,
+                                    "mParticlesLifetime": 2.3,
                                     "mParticlesLifetimeRange": 0.0,
                                     "mEmitParticlesPerSecond": 50.0,
                                     "mInitialAngle": 0.0,
                                     "mInitialAngleRange": 180.0,
-                                    "mInitialSize": 0.7,
+                                    "mInitialSize": 0.95,
                                     "mInitialSizeRange": 0.21,
-                                    "mInitialSpeed": 80.0,
+                                    "mInitialSpeed": 95.0,
                                     "mInitialSpeedRangle": 32.0,
                                     "mInitialMoveDirectionRange": 30.0,
                                     "mInitialMoveDirection3D": {

@@ -14,6 +14,7 @@ class FlameThrower: public Weapon
 {
 public:
     float range = 1500.0f;      // Farthest the flame reaches, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float streamReach = 1500.0f; // How far the stream's particles fly at their own lifetimes: longer flames live longer @SERIALIZABLE @EDITOR_PROPERTY
     float cone = 6.0f;          // Half angle of the flame, degrees @SERIALIZABLE @EDITOR_PROPERTY
     float lookTime = 0.08f;     // Seconds between the looks at what the flame licks @SERIALIZABLE @EDITOR_PROPERTY
     int   looks = 3;            // Rays of one look @SERIALIZABLE @EDITOR_PROPERTY
@@ -69,6 +70,7 @@ END_META;
 CLASS_FIELDS_META(FlameThrower)
 {
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1500.0f).NAME(range);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1500.0f).NAME(streamReach);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6.0f).NAME(cone);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.08f).NAME(lookTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3).NAME(looks);

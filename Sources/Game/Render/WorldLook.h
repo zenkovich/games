@@ -56,6 +56,9 @@ class WorldLook: public Component
 public:
     Vector<LookPreset> presets; // The looks; the built-in ones when empty @SERIALIZABLE @EDITOR_PROPERTY
     int levelsPerLook = 4;      // Neighbouring levels share a look @SERIALIZABLE @EDITOR_PROPERTY
+    float frontLight = 20.0f;   // Degrees the sun's light falls at least onto the faces turned to the battery: it always
+                                // reaches into the buildings @SERIALIZABLE @EDITOR_PROPERTY
+    float minSunElevation = 20.0f; // Degrees over the horizon the sun stands at least @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Applies the look by its name; an unknown name applies the first one. Returns the name applied @SCRIPTABLE
@@ -176,6 +179,8 @@ CLASS_FIELDS_META(WorldLook)
 {
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(presets);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4).NAME(levelsPerLook);
+    FIELD().PUBLIC().DEFAULT_VALUE(20.0f).NAME(frontLight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(20.0f).NAME(minSunElevation);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mCurrent);
     FIELD().PRIVATE().DEFAULT_VALUE(true).NAME(mDirty);
     FIELD().PRIVATE().DEFAULT_VALUE(nullptr).NAME(mAppliedPipeline);

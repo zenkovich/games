@@ -251,3 +251,28 @@ TEST(WeaponMath, MarkShowsWhereTheShotMayLand)
     EXPECT_NEAR(WeaponMath::MarkRadius(56.0f, 4.0f, 2000.0f, 30.0f), 56.0f + 2000.0f*std::tan(Math::Deg2rad(4.0f)), 0.01f);
     EXPECT_GT(WeaponMath::MarkRadius(90.0f, 0.0f, 0.0f, 30.0f), WeaponMath::MarkRadius(30.0f, 0.0f, 0.0f, 30.0f));
 }
+
+// A point past the reach of the weapon's own speed gets the speed that reaches it: both arcs land on it
+TEST(WeaponMath, FarAimGetsTheSpeedToReachIt)
+{
+    const float gravity = 980.0f;
+    for (float height : { -300.0f, 0.0f, 400.0f })
+    {
+        const float distance = 4200.0f;
+        float speed = ReachSpeed(distance, height, gravity);
+        float speedSqr = speed*speed;
+        float discriminant = speedSqr*speedSqr - gravity*(gravity*distance*distance + 2.0f*height*speedSqr);
+        ASSERT_GE(discriminant, 0.0f);
+
+        for (float sign : { 1.0f, -1.0f })
+        {
+            float angle = std::atan((speedSqr + sign*std::sqrt(discriminant))/(gravity*distance));
+            float horizontal = std::cos(angle)*speed;
+            float time = distance/horizontal;
+            float landed = std::sin(angle)*speed*time - 0.5f*gravity*time*time;
+            EXPECT_NEAR(landed, height, 1.0f);
+        }
+    }
+
+    EXPECT_LT(ReachSpeed(1000.0f, 0.0f, gravity), 1100.0f);
+}

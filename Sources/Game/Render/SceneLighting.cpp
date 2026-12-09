@@ -38,6 +38,7 @@ namespace
     Ref<Material> pieceMaterial;
     Ref<Material> piecePlainMaterial;
     Ref<Material> splinterMaterial;
+    Ref<Material> piecePropsMaterial;
     Ref<Material> pieceShadowMaterial;
     Ref<Material> terrainMaterial;
     Ref<Material> waterMaterial;
@@ -76,7 +77,43 @@ namespace
     Vec2F      groundPaintSize;
 }
 
-void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration)
+namespace
+{
+    float storm = 0.0f;
+    float skyFlashStart = -100.0f;
+    float skyFlashPower = 0.0f;
+}
+
+void SceneLighting::SetStorm(float amount)
+{
+    storm = Math::Clamp01(amount);
+}
+
+float SceneLighting::GetStorm()
+{
+    return storm;
+}
+
+void SceneLighting::AddSkyFlash(float power)
+{
+    float now = o2Time.GetApplicationTime();
+    skyFlashPower = Math::Max(GetSkyFlash(), Math::Clamp01(power));
+    skyFlashStart = now;
+}
+
+float SceneLighting::GetSkyFlash()
+{
+    // A lightning flickers: bright, nearly out, bright again, and dies away
+    float t = o2Time.GetApplicationTime() - skyFlashStart;
+    if (t < 0.0f || t > 0.45f)
+        return 0.0f;
+
+    float shape = t < 0.06f ? 1.0f : (t < 0.1f ? 0.25f : (t < 0.16f ? 0.85f : std::pow(1.0f - (t - 0.16f)/0.29f, 2.0f)*0.85f));
+    return skyFlashPower*shape;
+}
+
+void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration,
+                             bool wave)
 {
     Glow& flash = flashes[nextFlash];
     nextFlash = (nextFlash + 1)%maxGlows;
@@ -88,7 +125,7 @@ void SceneLighting::AddFlash(const Vec3F& position, float radius, const Color4& 
     flash.start = o2Time.GetApplicationTime();
     flash.duration = Math::Max(duration, 0.05f);
 
-    if (radius >= 200.0f)
+    if (wave && radius >= 200.0f)
         AddShockwave(position, radius*0.85f, 0.5f);
 }
 
@@ -175,6 +212,16 @@ void SceneLighting::SetPiecePlainMaterial(const Ref<Material>& material)
 const Ref<Material>& SceneLighting::GetPiecePlainMaterial()
 {
     return piecePlainMaterial;
+}
+
+void SceneLighting::SetPiecePropsMaterial(const Ref<Material>& material)
+{
+    piecePropsMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPiecePropsMaterial()
+{
+    return piecePropsMaterial;
 }
 
 void SceneLighting::SetSplinterMaterial(const Ref<Material>& material)
@@ -390,8 +437,8 @@ float SceneLighting::GetRenderScale(const Vec2I& target)
     // A realme 8 (Mali-G57 MC2): high 31-36 fps, medium 60
     const float pixels[3] = { 300000.0f, 420000.0f, 680000.0f };
 #elif defined(PLATFORM_IOS)
-    // An iPhone 12 Pro (1170x2532): high 60 fps on a cool phone, ~30 hot
-    const float pixels[3] = { 500000.0f, 900000.0f, 1600000.0f };
+    // An iPhone 12 Pro (1170x2532): high 60 fps on a cool phone, ~30 hot; the low one half the size, not mush
+    const float pixels[3] = { 750000.0f, 900000.0f, 1600000.0f };
 #else
     // Desktops and browsers draw the high quality at the full size
     const float pixels[3] = { 900000.0f, 1600000.0f, 1.0e9f };

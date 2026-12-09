@@ -47,9 +47,10 @@
                     "Type": "Projectile",
                     "Data": {
                         "lifetime": 8.0,
-                        "explosionRadius": 180.0,
-                        "explosionDamage": 7.4,
-                        "explosionImpulse": 1.5,
+                        "explosionRadius": 210.0,
+                        "explosionDamage": 8.4,
+                        "explosionImpulse": 1.85,
+                        "blastDepth": 35.0,
                         "explosionEffect": {
                             "id": "0523188ec60c83d609d85b5d40e1e274",
                             "path": "Effects/Explosion.proto"

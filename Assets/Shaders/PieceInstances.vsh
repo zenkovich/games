@@ -35,7 +35,7 @@ void main()
     vec3 normal = a_normal/encoded;
 
     vec3 shaded = mix(min(a_color.rgb*look.x, vec3(1.0)), vec3(1.0, 0.36, 0.22), look.z*0.7);
-    v_color = vec4(mix(shaded, vec3(1.0, 0.9, 0.5), look.w*0.65), look.y);
+    v_color = vec4(mix(shaded, vec3(0.42, 1.0, 0.36), look.w*0.7), look.y);
     v_texCoords = a_texCoords;
     v_normal = vec3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal));
     v_worldPos = world;

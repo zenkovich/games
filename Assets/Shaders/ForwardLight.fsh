@@ -207,8 +207,10 @@ vec3 finish(vec3 color, vec3 position, vec3 normal)
 {
     float distance = length(u_view[0].xyz - position);
     float fog = clamp((distance - u_view[0].w)/max(u_view[1].w - u_view[0].w, 1.0), 0.0, 1.0)*u_misc[1].x;
-    fog = max(fog, smoothstep(u_look[1].z, u_look[1].w, distance));
-    vec3 haze = mix(u_view[1].rgb, u_view[1].rgb*vec3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7);
+    float horizon = smoothstep(u_look[1].z, u_look[1].w, distance);
+    fog = max(fog, horizon);
+    // The haze greens the ground near, the far land goes into the plain haze of the horizon the sky melts into
+    vec3 haze = mix(u_view[1].rgb, u_view[1].rgb*vec3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7*(1.0 - horizon));
     color = mix(color, haze, fog);
     // Over the graded color: the mark keeps the exact color of the dashed line
     return mix(grade(color), u_aim[2].rgb, aimMark(position));

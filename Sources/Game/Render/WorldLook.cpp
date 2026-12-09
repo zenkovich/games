@@ -27,6 +27,22 @@ namespace
         return preset;
     }
 
+    // The heading nearest to the given one at which the sun lights the faces turned to the battery (heading 180) at the
+    // angle at least, degrees; 0 is behind the castle
+    float SunHeadingInto(float heading, float elevation, float angle)
+    {
+        float needed = std::sin(Math::Deg2rad(angle))/Math::Max(std::cos(Math::Deg2rad(elevation)), 0.01f);
+        if (needed >= 1.0f)
+            return 180.0f;
+
+        float limit = Math::Rad2deg(std::acos(-needed));
+        float wrapped = heading - 360.0f*std::floor(heading/360.0f);
+        if (wrapped >= limit && wrapped <= 360.0f - limit)
+            return wrapped;
+
+        return wrapped < 180.0f ? limit : 360.0f - limit;
+    }
+
     Vector<LookPreset> MakeBuiltIn()
     {
         Vector<LookPreset> result;
@@ -37,8 +53,10 @@ namespace
         noon.sunIntensity = 1.0f;
         noon.skyLight = Color4(198, 216, 248, 255);
         noon.ambient = 0.46f;
-        noon.saturation = 0.86f;
-        noon.contrast = 1.08f;
+        noon.saturation = 1.08f;
+        noon.vibrance = 0.55f;
+        noon.contrast = 1.16f;
+        noon.lift = 0.02f;
         noon.grassTint = Color4(228, 238, 206, 255);
         noon.foliage = Color4(80, 128, 60, 255);
         result.Add(noon);
@@ -54,7 +72,8 @@ namespace
         morning.fogColor = Color4(226, 220, 204, 255);
         morning.zenith = Color4(92, 146, 214, 255);
         morning.skyTint = Color4(255, 238, 214, 255);
-        morning.saturation = 0.9f;
+        morning.saturation = 1.06f;
+        morning.vibrance = 0.45f;
         morning.shadowTint = Color4(226, 236, 255, 255);
         morning.highlightTint = Color4(255, 242, 214, 255);
         morning.liftColor = Color4(52, 44, 50, 255);
@@ -78,7 +97,7 @@ namespace
         overcast.overcast = 0.62f;
         overcast.overcastColor = Color4(188, 194, 202, 255);
         overcast.sunGlow = 0.2f;
-        overcast.saturation = 0.76f;
+        overcast.saturation = 0.86f;
         overcast.contrast = 0.98f;
         overcast.shadowTint = Color4(232, 242, 255, 255);
         overcast.highlightTint = Color4(252, 252, 248, 255);
@@ -103,7 +122,7 @@ namespace
         sunset.zenith = Color4(86, 108, 176, 255);
         sunset.skyTint = Color4(255, 206, 172, 255);
         sunset.sunGlow = 1.6f;
-        sunset.saturation = 0.94f;
+        sunset.saturation = 1.0f;
         sunset.shadowTint = Color4(214, 220, 255, 255);
         sunset.highlightTint = Color4(255, 232, 196, 255);
         sunset.liftColor = Color4(58, 40, 56, 255);
@@ -122,7 +141,7 @@ namespace
         north.fogColor = Color4(206, 220, 234, 255);
         north.zenith = Color4(90, 136, 210, 255);
         north.skyTint = Color4(226, 236, 255, 255);
-        north.saturation = 0.78f;
+        north.saturation = 0.9f;
         north.contrast = 1.04f;
         north.shadowTint = Color4(220, 236, 255, 255);
         north.highlightTint = Color4(248, 250, 255, 255);
@@ -143,7 +162,8 @@ namespace
         autumn.fogColor = Color4(222, 210, 186, 255);
         autumn.zenith = Color4(96, 140, 204, 255);
         autumn.skyTint = Color4(255, 240, 220, 255);
-        autumn.saturation = 0.9f;
+        autumn.saturation = 1.05f;
+        autumn.vibrance = 0.45f;
         autumn.shadowTint = Color4(228, 236, 255, 255);
         autumn.highlightTint = Color4(255, 238, 208, 255);
         autumn.grassTint = Color4(255, 230, 160, 255);
@@ -318,8 +338,8 @@ void WorldLook::Push()
         sun->SetIntensity(look.sunIntensity);
 
         // The light goes from the sun down onto the field: the actor looks along its -Z
-        float elevation = Math::Deg2rad(Math::Clamp(look.sunElevation, 5.0f, 85.0f));
-        float heading = Math::Deg2rad(look.sunHeading);
+        float elevation = Math::Deg2rad(Math::Clamp(look.sunElevation, Math::Max(minSunElevation, 5.0f), 85.0f));
+        float heading = Math::Deg2rad(SunHeadingInto(look.sunHeading, Math::Rad2deg(elevation), frontLight));
         Vec3F toSun(std::sin(heading)*std::cos(elevation), std::cos(heading)*std::cos(elevation), std::sin(elevation));
         if (auto owner = sun->GetActor())
             owner->transform->SetWorldRotation(Quat::LookRotation(toSun, Vec3F(0.0f, 0.0f, 1.0f)));

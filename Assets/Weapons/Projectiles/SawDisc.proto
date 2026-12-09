@@ -26,18 +26,19 @@
                         "mRadius": 22.0,
                         "mDensity": 4.0,
                         "mFriction": 0.4,
-                        "mRestitution": 0.3,
+                        "mRestitution": 0.55,
                         "mId": 1971089360177826402
                     }
                 },
                 {
                     "Type": "Projectile",
                     "Data": {
-                        "lifetime": 5.5,
+                        "lifetime": 8.5,
                         "pierce": 8,
                         "pierceSpeedKeep": 0.94,
                         "metalStops": true,
                         "spin": 30.0,
+                        "spinDecay": 0.35,
                         "discRadius": 95.0,
                         "discThickness": 14.0,
                         "discDensity": 3.5,

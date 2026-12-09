@@ -32,8 +32,8 @@ public:
     float  fogStart = 5000.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
     float  fogEnd = 24000.0f;       // @SERIALIZABLE @EDITOR_PROPERTY
     float  fogMax = 0.75f;          // @SERIALIZABLE @EDITOR_PROPERTY
-    float  horizonFogStart = 14000.0f; // From here the far land sinks fully into the haze of the horizon ... @SERIALIZABLE @EDITOR_PROPERTY
-    float  horizonFogEnd = 26000.0f;   // ... and is gone in it here @SERIALIZABLE @EDITOR_PROPERTY
+    float  horizonFogStart = 6500.0f;  // From here the far land sinks fully into the haze of the horizon ... @SERIALIZABLE @EDITOR_PROPERTY
+    float  horizonFogEnd = 13500.0f;   // ... and is gone in it here @SERIALIZABLE @EDITOR_PROPERTY
     float  groundNoise = 0.1f;      // Lighter and darker patches on the grass @SERIALIZABLE @EDITOR_PROPERTY
     float  groundNoiseScale = 380.0f; // Size of the patches, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  cloudShadows = 0.22f;    // Darkening of the sun light by the shadows of the clouds running over the field @SERIALIZABLE @EDITOR_PROPERTY
@@ -131,6 +131,7 @@ private:
     LitMaterial mPiece;      // The castle pieces placed by the vertex data
     LitMaterial mPiecePlain; // The castle pieces in the world: debris, bending steel
     LitMaterial mSplinter;   // The splinter cards, placed by the palette as the pieces are
+    LitMaterial mPieceProps; // The pieces drawn with models of the props, placed by the palette
     LitMaterial mTerrain;    // The ground
     LitMaterial mWater;      // The water
     LitMaterial mProps;      // The scenery and the landscape kit
@@ -138,6 +139,7 @@ private:
 
     Ref<ShaderParamFloatVector> mGroundParam;    // u_ground of the ground
     Ref<ShaderParamFloatVector> mPropsParam;     // u_props of the props
+    Ref<ShaderParamFloatVector> mPiecePropsParam; // ... and of the pieces drawn with models of the props
     TextureRef                  mBlank;          // Bound as the shadow map when there are no shadows
 
     Ref<Material>               mSky;          // The dome of the sky
@@ -223,8 +225,8 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5000.0f).NAME(fogStart);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(24000.0f).NAME(fogEnd);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.75f).NAME(fogMax);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14000.0f).NAME(horizonFogStart);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(26000.0f).NAME(horizonFogEnd);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6500.0f).NAME(horizonFogStart);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(13500.0f).NAME(horizonFogEnd);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.1f).NAME(groundNoise);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(380.0f).NAME(groundNoiseScale);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.22f).NAME(cloudShadows);
@@ -287,12 +289,14 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().NAME(mPiece);
     FIELD().PRIVATE().NAME(mPiecePlain);
     FIELD().PRIVATE().NAME(mSplinter);
+    FIELD().PRIVATE().NAME(mPieceProps);
     FIELD().PRIVATE().NAME(mTerrain);
     FIELD().PRIVATE().NAME(mWater);
     FIELD().PRIVATE().NAME(mProps);
     FIELD().PRIVATE().NAME(mSurface);
     FIELD().PRIVATE().NAME(mGroundParam);
     FIELD().PRIVATE().NAME(mPropsParam);
+    FIELD().PRIVATE().NAME(mPiecePropsParam);
     FIELD().PRIVATE().NAME(mBlank);
     FIELD().PRIVATE().NAME(mSky);
     FIELD().PRIVATE().NAME(mSkyParam);

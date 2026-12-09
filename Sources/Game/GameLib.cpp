@@ -16,6 +16,7 @@ extern void __RegisterClass__EffectPool();
 extern void __RegisterClass__ParticleLook();
 extern void __RegisterClass__SoundCue();
 extern void __RegisterClass__SoundBank();
+extern void __RegisterClass__TornadoFunnel();
 extern void __RegisterClass__PyramidSpawner();
 extern void __RegisterClass__ForwardScenePass();
 extern void __RegisterClass__FrameScalePass();
@@ -59,6 +60,7 @@ extern void InitializeTypesGameLib()
     __RegisterClass__ParticleLook();
     __RegisterClass__SoundCue();
     __RegisterClass__SoundBank();
+    __RegisterClass__TornadoFunnel();
     __RegisterClass__PyramidSpawner();
     __RegisterClass__ForwardScenePass();
     __RegisterClass__FrameScalePass();

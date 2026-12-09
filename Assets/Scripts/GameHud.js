@@ -33,16 +33,26 @@ GameHud = class GameHud extends o2.Component
         this.blockedTransparency = 0.5; // The dock while the battery cannot fire: a show, a shot that obeys the finger...
         this.cooldownTransparency = 0.5; // The shade of a weapon reloading
         this.dockGlide = 9;      // How fast the dock scrolls to the weapon in hands, the share of the way a second
+        this.dockInertia = 4;    // How fast a flicked dock slows down, per second
+        this.dockStopSpeed = 120; // A finger on a dock gliding faster than this (units a second) stops it and picks nothing
         this.coinFlight = 1.05;  // Seconds of the clip a coin flies to the counter in (UI/Effects/Fly.anim)
         this.coinStagger = 0.07; // Seconds between the coins of one chest
         this.rollTime = 0.5;     // Seconds a counter rolls to its new value
-        this.stageStep = 152;    // Distance between the medallions of the stage track when they fit
+        this.stageStep = 128;    // Distance between the medallions of the stage track when they fit
         this.stageSize = 125;
+        this.stageScale = 0.8;   // The medallions are drawn this much smaller than their box ...
+        this.stageLift = 24;     // ... and this much higher in the track
         this.stageRing = 51;     // Outer radius of the ring of destruction round a medallion ...
         this.stageRingNow = 67;  // ... and round the bigger one of the stage in play
         this.closeTime = 0.22;   // Seconds a window takes to close
         this.drawnEm = 1.32;     // The em the fonts draw at a text height, in that height (Alegreya SC measured on the
         this.drawnEmSerif = 1.27; // screen: "Арсенал" at 40 is 198 units wide)
+        this.pauseButtonWidth = 440; // The buttons of the pause: the icon and the caption stand together in the middle,
+        this.pauseSide = 30;         // this far at least from the sides
+        this.pauseIcon = 58;
+        this.coinRoom = 122;     // The width the number of a coin plate (c_hud: 200 wide) may take right of the coin
+        this.coinTarget = 206;   // The coins fly to the coin of the plate this far from the right edge of the screen
+        this.pauseIconShift = { restart: 7 }; // The ring of the retry arrow stands left of its picture's middle
 
         this._ready = false;
         this._w = {};
@@ -62,6 +72,7 @@ GameHud = class GameHud extends o2.Component
         this._revealIndex = -1;   // The weapon to bring into view once the dock has its width
         this._dockBlocked = false;
         this._dockPress = null;
+        this._dockSpeed = 0;      // Units a second a flicked dock glides on
         this._placedWidth = -1;
         this._percent = -1;
         this._thresholds = [];
@@ -81,7 +92,7 @@ GameHud = class GameHud extends o2.Component
         this._gameTime = 0;
         this._timers = [];
         this._tweens = [];
-        this._open = { result: false, pause: false, menu: false };
+        this._open = { result: false, pause: false, menu: false, bonusShop: false };
         this._closing = {};
         this._stagesUsed = false;
         this._stagesKey = "";
@@ -149,7 +160,13 @@ GameHud = class GameHud extends o2.Component
             menuBgArsenal: "menu/bg arsenal", menuPaperArsenal: "menu/paper arsenal",
             menuCover: "menu/cover", menuPaperCap: "menu/paper cap",
             menuArc: "menu/top/arc", menuArcArsenal: "menu/top/arc arsenal",
-            cheats: "cheats", cheatGrid: "cheats/grid", cheatInfo: "cheats/info"
+            cheats: "cheats", cheatGrid: "cheats/grid", cheatInfo: "cheats/info",
+            bonuses: "battle/bonuses", bonusShop: "bonus shop", shopWindow: "bonus shop/window", shopTitle: "bonus shop/window/ribbon/title",
+            shopArt: "bonus shop/window/art", shopText: "bonus shop/window/text", shopHave: "bonus shop/window/have",
+            shopOne: "bonus shop/window/one", shopPack: "bonus shop/window/pack", shopPackTag: "bonus shop/window/pack/tag",
+            shopCoins: "bonus shop/window/coins", shopCoinsValue: "bonus shop/window/coins/value", shopClose: "bonus shop/window/close",
+            resultReward: "result/window/panel/reward", resultRewardLabel: "result/window/panel/reward/label",
+            menuBack: "menu/top/back"
         };
 
         for (const key in paths)
@@ -163,6 +180,7 @@ GameHud = class GameHud extends o2.Component
 
         const t = this._w.templates;
         this._templates = { card: this.Find(t, "card"), chapter: this.Find(t, "chapter"), row: this.Find(t, "row"),
+                            bonusRow: this.Find(t, "bonus row"),
                             weapon: this.Find(t, "weapon"), offer: this.Find(t, "offer"), bankRow: this.Find(t, "bank row"),
                             bankOffer: this.Find(t, "bank offer") };
 
@@ -251,6 +269,30 @@ GameHud = class GameHud extends o2.Component
         w.music.onClick = call("music", "pause");
         w.haptics.onClick = call("haptics", "pause");
         w.settings.onClick = call("settings", "menu");
+        w.menuBack.onClick = call("bankClose", "menu");
+        w.shopClose.onClick = call("bonusClose", "bonusShop");
+        w.shopOne.onClick = () => this.ShopPressed(false);
+        w.shopPack.onClick = () => this.ShopPressed(true);
+        this._bonusButtons = {};
+        const bonuses = w.bonuses.GetChildren();
+        for (let i = 0; i < bonuses.length; i++)
+        {
+            const kind = String(bonuses[i].GetName());
+            const button = bonuses[i];
+            this._bonusButtons[kind] = { button: button, count: this.Find(button, "count"), plus: this.Find(button, "plus"),
+                                         active: this.Find(button, "active"), lock: this.Find(button, "lock"),
+                                         lockLevel: this.Find(button, "lock/pill/level"), armed: false, text: "" };
+            button.onClick = () =>
+            {
+                if (this._open.bonusShop)
+                    return;
+
+                this.Replay(button, "bump");
+                if (this._handlers.bonus)
+                    this._handlers.bonus(kind);
+            };
+        }
+
         for (const dim of [w.coachDimTop, w.coachDimBottom, w.coachDimLeft, w.coachDimRight])
             dim.onClick = () => this.CoachTapped(false);
         w.coachTap.onClick = () => this.CoachTapped(true);
@@ -522,7 +564,8 @@ GameHud = class GameHud extends o2.Component
             this.Replay(parts[i].widget, parts[i].state);
     }
 
-    CloseScreen(screen, widget, parts)
+    // real - the window goes away in the real time: it closes over a paused battle
+    CloseScreen(screen, widget, parts, real)
     {
         if (!this._open[screen])
             return;
@@ -532,7 +575,7 @@ GameHud = class GameHud extends o2.Component
         for (let i = 0; i < parts.length; i++)
             parts[i].widget.SetState(parts[i].state, false);
 
-        this.HideLater(widget, this.closeTime, () => { delete this._closing[screen]; });
+        this.HideLater(widget, this.closeTime, () => { delete this._closing[screen]; }, real);
     }
 
 
@@ -557,7 +600,7 @@ GameHud = class GameHud extends o2.Component
         w.levelTitle.SetEnabled(!single);
         w.levelTitle.SetText(parts[0]);
         const name = single ? parts[0] : parts.slice(1).join(" · ");
-        this.FitText(w.levelName, name, 34, 17, 288);
+        this.FitText(w.levelName, name, 34, 17, 236);
         w.levelName.GetLayout().SetAnchorMax(new Vec2(1, single ? 1 : 0.5));
         w.levelName.GetLayout().SetOffsetMax(new Vec2(-16, single ? -8 : 6));
         this._levelText = parts[0];
@@ -663,7 +706,8 @@ GameHud = class GameHud extends o2.Component
     LayoutStages(stages, count, current, width)
     {
         const step = Math.min(this.stageStep, width/count);
-        const scale = Math.min(1, (step - 6)/this.stageSize);
+        const scale = Math.min(this.stageScale, (step - 6)/this.stageSize);
+        const lift = this.stageLift;
         const start = (width - step*count)*0.5;
         const labels = count <= 5;
         for (let i = 0; i < this._stageItems.length; i++)
@@ -677,8 +721,8 @@ GameHud = class GameHud extends o2.Component
             const stage = stages[i];
             const center = start + step*(i + 0.5);
             const layout = item.widget.GetLayout();
-            layout.SetOffsetMin(new Vec2(center - this.stageSize*0.5, -125));
-            layout.SetOffsetMax(new Vec2(center + this.stageSize*0.5, 0));
+            layout.SetOffsetMin(new Vec2(center - this.stageSize*0.5, -125 + lift));
+            layout.SetOffsetMax(new Vec2(center + this.stageSize*0.5, lift));
             if (item.scale != scale)
             {
                 item.scale = scale;
@@ -720,8 +764,8 @@ GameHud = class GameHud extends o2.Component
                 continue;
 
             const x = start + step*(i + 1);
-            arrow.GetLayout().SetOffsetMin(new Vec2(x - 9, -77));
-            arrow.GetLayout().SetOffsetMax(new Vec2(x + 9, -49));
+            arrow.GetLayout().SetOffsetMin(new Vec2(x - 8, -75 + lift));
+            arrow.GetLayout().SetOffsetMax(new Vec2(x + 8, -51 + lift));
         }
     }
 
@@ -822,6 +866,7 @@ GameHud = class GameHud extends o2.Component
 
         this._dockScroll = 0;
         this._dockTarget = null;
+        this._dockSpeed = 0;
         this._revealIndex = -1;
         this._ammo = [];
         this._selected = -1;
@@ -900,29 +945,55 @@ GameHud = class GameHud extends o2.Component
         const x = (area.GetCursorX() + 1)*0.5*width;
 
         if (pressed)
-            this._dockPress = { x: x, scroll: this._dockScroll, dragging: false };
-
-        if (this._dockPress && area.IsDown())
         {
-            const moved = x - this._dockPress.x;
-            if (Math.abs(moved) > this.dragStart)
-                this._dockPress.dragging = true;
+            this._dockPress = { x: x, scroll: this._dockScroll, dragging: false, speed: 0,
+                                stopped: Math.abs(this._dockSpeed) > this.dockStopSpeed };
+            this._dockSpeed = 0;
+        }
 
-            if (this._dockPress.dragging)
+        const press = this._dockPress;
+        if (press && area.IsDown())
+        {
+            const moved = x - press.x;
+            if (Math.abs(moved) > this.dragStart)
+                press.dragging = true;
+
+            if (press.dragging)
             {
                 this._dockTarget = null;
-                this._dockScroll = Math.min(this.GetDockRange(), Math.max(0, this._dockPress.scroll - moved));
+                const before = this._dockScroll;
+                this._dockScroll = Math.min(this.GetDockRange(), Math.max(0, press.scroll - moved));
+                if (dt > 0)
+                    press.speed = (this._dockScroll - before)/dt*0.6 + press.speed*0.4;
+
                 this.PlaceWeapons();
             }
         }
+        else if (!press && this._dockSpeed != 0)
+            this.GlideDock(dt);
 
-        if (released && this._dockPress)
+        if (released && press)
         {
-            if (!this._dockPress.dragging)
+            if (press.dragging)
+                this._dockSpeed = press.speed;
+            else if (!press.stopped)
                 this.TapDock(x);
 
             this._dockPress = null;
         }
+    }
+
+    // The dock flicked by a finger goes on and slows down; it stops dead at its ends
+    GlideDock(dt)
+    {
+        const range = this.GetDockRange();
+        const next = this._dockScroll + this._dockSpeed*dt;
+        this._dockScroll = Math.max(0, Math.min(range, next));
+        this._dockSpeed *= Math.max(0, 1 - dt*this.dockInertia);
+        if (next <= 0 || next >= range || Math.abs(this._dockSpeed) < 8)
+            this._dockSpeed = 0;
+
+        this.PlaceWeapons();
     }
 
     TapDock(x)
@@ -1005,6 +1076,7 @@ GameHud = class GameHud extends o2.Component
             target = this.dockMargin*2 + k*this.slotStep + this.slotSize - width;
 
         this._dockTarget = Math.max(0, Math.min(range, target));
+        this._dockSpeed = 0;
     }
 
     // ready - the battery may fire once reloaded; reload - the share of the reload of the weapon in hands still to go.
@@ -1058,6 +1130,191 @@ GameHud = class GameHud extends o2.Component
             for (let k = 0; k < pips.length; k++)
                 pips[k].SetEnabled(k < levels[i]);
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Bonuses
+
+    // rows - [{ kind, icon, count (-1 - free), active }] of the row over the dock; an empty list hides it. A bonus with
+    // charges shows them on its badge, an empty one a plus: a tap buys it; the armed one wears a breathing gold ring
+    SetBonuses(rows)
+    {
+        this.Init();
+        const w = this._w;
+        w.bonuses.SetEnabled(rows.length > 0);
+        for (const row of rows)
+        {
+            const item = this._bonusButtons[row.kind];
+            if (!item)
+                continue;
+
+            const empty = row.count == 0;
+            item.plus.SetEnabled(empty && !row.locked);
+            item.count.SetEnabled(!empty && !row.locked);
+            if (item.locked !== !!row.locked || item.from !== row.from)
+            {
+                item.locked = !!row.locked;
+                item.from = row.from;
+                item.lock.SetEnabled(item.locked);
+                if (item.locked)
+                    this.FitText(item.lockLevel, GameFlow.T("ур. {0}", row.from), 20, 13, 50, 1);
+            }
+
+            const text = row.count < 0 ? "∞" : String(row.count);
+            if (text != item.text)
+            {
+                const more = item.text !== "" && row.count > parseInt(item.text);
+                item.text = text;
+                item.count.SetText(text);
+                if (more)
+                    this.Replay(item.count, "bump");
+            }
+
+            if (item.armed != !!row.active)
+            {
+                item.armed = !!row.active;
+                item.active.SetEnabled(item.armed);
+                if (item.armed)
+                    this.Replay(item.active, "glow");
+            }
+        }
+
+        this.PlaceActions();
+    }
+
+    // The buttons of the actions (release the hook, set the charges off) stand at the bottom right; the column of the
+    // bonuses takes that place, they stand left of it then
+    PlaceActions()
+    {
+        const w = this._w;
+        const shift = w.bonuses.IsEnabled() ? -w.bonuses.GetTransform().GetWidth() - 12 : 0;
+        if (this._actionShift === shift)
+            return;
+
+        this._actionShift = shift;
+        for (const action of [w.release, w.detonate])
+        {
+            const layout = action.GetLayout();
+            layout.SetOffsetMin(new Vec2(-136 + shift, 250));
+            layout.SetOffsetMax(new Vec2(-16 + shift, 390));
+        }
+    }
+
+    // ready - the bonuses can be used now: between the stages (a fall, its show, the move of the battery) the column
+    // dims as the dock does
+    SetBonusesReady(ready)
+    {
+        if (this._bonusesReady === ready)
+            return;
+
+        this._bonusesReady = ready;
+        for (const kind in this._bonusButtons)
+            this._bonusButtons[kind].button.SetTransparency(ready ? 1 : this.blockedTransparency);
+    }
+
+    // The button of a bonus in the column, for the coach after its purchase
+    BonusButton(kind)
+    {
+        const item = this._bonusButtons[kind];
+        return item && this._w.bonuses.IsEnabled() ? item.button : null;
+    }
+
+    // The left edge of the column of the bonuses from the middle of the HUD when it is shown, else null
+    BonusColumnLeft(mx)
+    {
+        const w = this._w;
+        return w.bonuses.IsEnabled() ? w.bonuses.GetTransform().GetWorldRect().left - mx : null;
+    }
+
+    BumpBonus(kind)
+    {
+        const item = this._bonusButtons[kind];
+        if (item)
+            this.Replay(item.button, "bump");
+    }
+
+    // The top of the dock with the name of the weapon over it, for the coach of the field
+    DockTop()
+    {
+        return this._w.weaponName.GetTransform().GetWorldRect().top;
+    }
+
+    // The purchase window of a bonus over the paused battle (bonus shop): info - { title, text, art, have, coins,
+    // one: { count, price, affordable }, pack: { count, price, affordable, tag } }
+    ShowBonusShop(info)
+    {
+        this.Init();
+        const w = this._w;
+        this.FitText(w.shopTitle, info.title, 40, 24, 420, 1, true);
+        w.shopArt.SetImageName(info.art);
+        w.shopText.SetText(info.text);
+        w.shopHave.SetText(info.have);
+        w.shopCoinsValue.SetText(String(info.coins));
+        for (const [button, offer] of [[w.shopOne, info.one], [w.shopPack, info.pack]])
+        {
+            button.SetCaption("x" + offer.count);
+            this.Find(button, "price").SetText(String(offer.price));
+            button.SetTransparency(offer.affordable ? 1 : 0.6);
+        }
+
+        w.shopPackTag.SetEnabled(!!info.pack.tag);
+        const tag = w.shopPackTag.GetLayer("text");
+        if (tag && tag.drawable)
+            tag.drawable.text = info.pack.tag || "";
+
+        delete this._closing.bonusShop;
+        this.Cancel(w.bonusShop);
+        this._open.bonusShop = true;
+        w.bonusShop.SetEnabled(true);
+        this.Replay(w.bonusShop, "show");
+        this.UpdateAreas();
+    }
+
+    HideBonusShop()
+    {
+        const w = this._w;
+        if (!this._open.bonusShop)
+            return;
+
+        this._open.bonusShop = false;
+        this._closing.bonusShop = true;
+        w.bonusShop.SetState("show", false);
+        this.HideLater(w.bonusShop, 0.24, () => { delete this._closing.bonusShop; }, true);
+        this.UpdateAreas();
+    }
+
+    IsBonusShopShown()
+    {
+        return this._open.bonusShop;
+    }
+
+    ShopPressed(pack)
+    {
+        if (!this._open.bonusShop)
+            return;
+
+        if (this._handlers.bonusBuy)
+            this._handlers.bonusBuy(pack);
+    }
+
+    // Not enough coins for the purchase: the coins of the window flash
+    ShowBonusShopShort()
+    {
+        this.Replay(this._w.shopCoins, "take");
+    }
+
+    // The button of a weapon in the dock, for the coach of a new weapon
+    WeaponButton(index)
+    {
+        const slot = this._buttons[index];
+        return slot && slot.button.IsEnabled() ? slot.button : null;
+    }
+
+    // The buy button of a row of the offers under the result, for the coach of the upgrade
+    OfferButton(row)
+    {
+        const item = (this._offerItems || [])[row];
+        return item && item.widget.IsEnabled() ? item.buy : null;
     }
 
     // The action buttons: release the hook, set the charges off, finish a won level early
@@ -1146,12 +1403,12 @@ GameHud = class GameHud extends o2.Component
         else if (this._flights.length == 0)
             this._coinsCredited = coins;
 
-        this._w.menuCoins.SetText(String(coins));
+        this.FitCoins(this._w.menuCoins, String(coins));
 
         // The counter of the result window: a purchase there shows at once, without the roll of the level's pay
         if (this._resultRoll)
             this._resultRoll.base = null;
-        this._w.resultTopCoinsValue.SetText(String(coins));
+        this.FitCoins(this._w.resultTopCoinsValue, String(coins));
     }
 
     ShowCoins(value)
@@ -1160,8 +1417,14 @@ GameHud = class GameHud extends o2.Component
         if (text != this._coinsText)
         {
             this._coinsText = text;
-            this._w.coinsValue.SetText(text);
+            this.FitCoins(this._w.coinsValue, text);
         }
+    }
+
+    // The number of a coin plate takes the room right of the coin, smaller as it grows longer
+    FitCoins(label, text)
+    {
+        this.FitText(label, text, 30, 14, this.coinRoom);
     }
 
     // Coins fly from the point of the screen (-1..1) to the counter. A flight is a frame spanned from a point near the
@@ -1173,7 +1436,7 @@ GameHud = class GameHud extends o2.Component
         const count = Math.min(8, Math.max(3, Math.round(amount/10)));
         const halfW = this.GetWidth()*0.5;
         const halfH = this.GetHeight()*0.5;
-        const to = new Vec2(halfW - 169, halfH - 61);
+        const to = new Vec2(halfW - this.coinTarget, halfH - 61);
         let started = 0;
         for (let i = 0; i < flights.length && started < count; i++)
         {
@@ -1236,8 +1499,9 @@ GameHud = class GameHud extends o2.Component
     // Result and pause
 
     // win, stars, share - destroyed 0..1, coins - paid by the level, chests - coins of the chests, toMenu - the next
-    // button leads back to the menu; offer: null or { shots, price, affordable, note }
-    ShowResult(win, stars, share, coins, chests, toMenu, offer)
+    // button leads back to the menu; offer: null or { shots, price, affordable, note }; reward - the bonuses the level
+    // gives: [{ icon, count, name }]
+    ShowResult(win, stars, share, coins, chests, toMenu, offer, reward)
     {
         this.Init();
 
@@ -1270,6 +1534,15 @@ GameHud = class GameHud extends o2.Component
         {
             this.PlaceIn(w.resultChests, 102, y, 517, 30);
             y += 32;
+        }
+
+        const rewards = reward || [];
+        w.resultReward.SetEnabled(rewards.length > 0);
+        if (rewards.length > 0)
+        {
+            this.PlaceIn(w.resultReward, 102, y + 4, 517, 56);
+            this.ShowReward(rewards);
+            y += 62;
         }
 
         w.offer.SetEnabled(!!offer);
@@ -1326,9 +1599,45 @@ GameHud = class GameHud extends o2.Component
 
         // The pay of the level rolls into the counter of the window from what the player had before it
         const total = this._coinsTarget;
-        w.resultTopCoinsValue.SetText(String(coins > 0 ? total - coins : total));
+        this.FitCoins(w.resultTopCoinsValue, String(coins > 0 ? total - coins : total));
         this._resultRoll = coins > 0 ? { from: this._time + 0.55, coins: coins, shown: -1, base: total - coins } : null;
         this.UpdateAreas();
+    }
+
+    // "Награда:" and the bonuses with their counts, together in the middle of the row; each pops in after the window
+    ShowReward(rewards)
+    {
+        const w = this._w;
+        const unit = 26;
+        const label = GameFlow.T("Награда:");
+        w.resultRewardLabel.SetText(label);
+        const items = w.resultReward.GetChildren().filter((c) => String(c.GetName()).indexOf("item") == 0);
+        const parts = rewards.slice(0, items.length).map((r) => ({ reward: r, text: "x" + r.count + " " + r.name }));
+        const labelWidth = this.TextWidth(label, true)*unit;
+        const widths = parts.map((p) => 52 + 6 + this.TextWidth(p.text, true)*unit);
+        const total = labelWidth + widths.reduce((a, b) => a + b + 18, 0);
+        let x = 258 - total*0.5;
+        const place = (widget, left, width, half) =>
+        {
+            widget.GetLayout().SetOffsetMin(new Vec2(left, -half));
+            widget.GetLayout().SetOffsetMax(new Vec2(left + width, half));
+        };
+        place(w.resultRewardLabel, x, labelWidth + 20, 22);
+        x += labelWidth + 18;
+        for (let i = 0; i < items.length; i++)
+        {
+            items[i].SetEnabled(i < parts.length);
+            if (i >= parts.length)
+                continue;
+
+            place(items[i], x, widths[i], 28);
+            this.Find(items[i], "icon").SetImageName(parts[i].reward.icon);
+            const count = this.Find(items[i], "count");
+            count.SetText(parts[i].text);
+            place(count, 58, widths[i] - 58 + 20, 22);
+            this.Replay(items[i], "pop");
+            x += widths[i] + 18;
+        }
     }
 
     // "Монеты: +N" and the coin after it, the three together in the middle of the row (c_result)
@@ -1391,7 +1700,7 @@ GameHud = class GameHud extends o2.Component
             roll.shown = value;
             this.SetResultCoins(value);
             if (roll.base !== null)
-                this._w.resultTopCoinsValue.SetText(String(roll.base + value));
+                this.FitCoins(this._w.resultTopCoinsValue, String(roll.base + value));
         }
 
         if (k >= 1)
@@ -1441,17 +1750,18 @@ GameHud = class GameHud extends o2.Component
             const rows = [w.resume, w.restart, w.map, w.quality, w.language].filter((b) => b.IsEnabled());
             // The settings of the menu have no level plate under the buttons: a shorter window, its buttons closer to the ribbon
             const first = inBattle ? 151 : 131;
+            const left = (588 - this.pauseButtonWidth)*0.5;
             for (let i = 0; i < rows.length; i++)
             {
-                rows[i].GetLayout().SetOffsetMin(new Vec2(120, -(first + i*152.3) - 102));
-                rows[i].GetLayout().SetOffsetMax(new Vec2(464, -(first + i*152.3)));
+                rows[i].GetLayout().SetOffsetMin(new Vec2(left, -(first + i*152.3) - 102));
+                rows[i].GetLayout().SetOffsetMax(new Vec2(left + this.pauseButtonWidth, -(first + i*152.3)));
             }
 
             const toggles = [w.sound, w.music, w.haptics];
             const toggleTop = first + rows.length*152.3;
             for (let i = 0; i < toggles.length; i++)
             {
-                const x = 292 + (i - 1)*122;
+                const x = 294 + (i - 1)*124;
                 toggles[i].GetLayout().SetOffsetMin(new Vec2(x - 50, -toggleTop - 102));
                 toggles[i].GetLayout().SetOffsetMax(new Vec2(x + 50, -toggleTop));
             }
@@ -1501,11 +1811,6 @@ GameHud = class GameHud extends o2.Component
         if (retryWide)
             retryWide.SetCaption(T("Заново"));
 
-        const play = this.Find(this._actor, "templates/card/play");
-        const caption = play ? play.GetLayer("caption") : null;
-        if (caption && caption.drawable)
-            caption.drawable.text = T("Играть");
-
         if (this._open.pause)
             this.TranslatePause();
 
@@ -1526,7 +1831,21 @@ GameHud = class GameHud extends o2.Component
 
     SetQualityCaption(caption)
     {
-        this._w.quality.SetCaption(caption);
+        this.FitCaption(this._w.quality, caption);
+    }
+
+    // The gold dots of a title (its children "dot left", "dot right" in its middle): beside the text as it is drawn
+    PlaceTitleDots(label, title, maxHeight, minHeight, width)
+    {
+        const left = this.Find(label, "dot left"), right = this.Find(label, "dot right");
+        if (!left || !right)
+            return;
+
+        const half = this.DrawnWidth(title, this.FitHeight(title, maxHeight, minHeight, width, 1, true), true)*0.5 + 16;
+        left.GetLayout().SetOffsetMin(new Vec2(-half - 14, -7));
+        left.GetLayout().SetOffsetMax(new Vec2(-half, 7));
+        right.GetLayout().SetOffsetMin(new Vec2(half, -7));
+        right.GetLayout().SetOffsetMax(new Vec2(half + 14, 7));
     }
 
     TranslatePause()
@@ -1534,7 +1853,9 @@ GameHud = class GameHud extends o2.Component
         const w = this._w;
         const T = GameFlow.T;
         const inBattle = !!this._pauseInBattle;
-        w.pauseTitle.SetText(T(inBattle ? "Пауза" : "Настройки"));
+        const title = T(inBattle ? "Пауза" : "Настройки");
+        this.FitText(w.pauseTitle, title, 42, 24, 400, 1, true);
+        this.PlaceTitleDots(w.pauseTitle, title, 42, 24, 400);
         this.FitCaption(w.resume, T("Продолжить"));
         this.FitCaption(w.restart, T("Заново"));
         this.FitCaption(w.map, T("К замкам"));
@@ -1560,13 +1881,33 @@ GameHud = class GameHud extends o2.Component
         }
     }
 
-    // The caption of a settings button right of its icon: smaller when long, to stay in the button
+    // The caption of a button of the pause and its icon stand together in the middle between the flourishes at its
+    // sides; a long caption gets smaller to stay between them
     FitCaption(button, text)
     {
-        button.SetCaption(text);
-        const caption = button.GetLayer("caption");
-        if (caption && caption.drawable)
-            caption.drawable.height = this.FitHeight(text, 28, 16, 236, 1, true);
+        const caption = this.Find(button, "caption");
+        const icon = this.Find(button, "icon");
+        if (!caption || !icon)
+        {
+            button.SetCaption(text);
+            return;
+        }
+
+        const gap = 12;
+        const shift = this.pauseIconShift[String(button.GetName())] || 0;
+        const room = this.pauseButtonWidth - this.pauseSide*2 - this.pauseIcon - shift - gap;
+        const height = this.FitHeight(text, 30, 16, room, 1, true);
+        caption.SetHeight(height);
+        caption.SetText(text);
+        const width = Math.min(room, this.DrawnWidth(text, height, true));
+        const left = (this.pauseButtonWidth - (this.pauseIcon + shift + gap + width))*0.5;
+        icon.GetLayout().SetOffsetMin(new Vec2(left + shift, -25));
+        icon.GetLayout().SetOffsetMax(new Vec2(left + shift + this.pauseIcon, 33));
+
+        // The caption's box a little wider than its text, centred where the text goes
+        const middle = left + this.pauseIcon + shift + gap + width*0.5;
+        caption.GetLayout().SetOffsetMin(new Vec2(middle - width*0.5 - 14, 8));
+        caption.GetLayout().SetOffsetMax(new Vec2(middle + width*0.5 + 14, 0));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -1638,7 +1979,8 @@ GameHud = class GameHud extends o2.Component
     }
 
     // The hole of the step from the middle of the HUD: { left, bottom, right, top } round its target, over the field
-    // above the dock, or null for a card
+    // above the dock, or null for a card. The field left of the column of the bonuses; step.aim gives the box of the
+    // target on the screen (-1..1 from the middle): the hole reaches over it, wherever the camera has put it
     CoachHole(step, mx, my, halfWidth, halfHeight)
     {
         let target = typeof step.target == "function" ? step.target() : step.target;
@@ -1665,9 +2007,15 @@ GameHud = class GameHud extends o2.Component
 
         if (step.area == "field")
         {
-            const dock = this._w.weaponName.GetTransform().GetWorldRect();
-            const bottom = dock.top - my + 10;
-            return { left: -halfWidth + 20, bottom: bottom, right: halfWidth - 20, top: bottom + halfHeight*0.62 };
+            const bottom = this.DockTop() - my + 10;
+            const column = this.BonusColumnLeft(mx);
+            const right = column !== null ? Math.min(halfWidth - 20, column - 14) : halfWidth - 20;
+            let top = bottom + halfHeight*0.62;
+            const aim = step.aim ? step.aim() : null;
+            if (aim)
+                top = Math.min(halfHeight - 335, Math.max(top, aim.top*halfHeight + 100));
+
+            return { left: -halfWidth + 20, bottom: bottom, right: right, top: top };
         }
 
         return null;
@@ -1745,9 +2093,10 @@ GameHud = class GameHud extends o2.Component
         let bottom = -height*0.5 + 40;
         if (hole)
         {
+            // step.side "below" - under the hole whatever the room above it: the field over the dock is for aiming
             const gap = 26;
             const above = halfHeight - (hole.top + rim + gap), below = (hole.bottom - rim - gap) + halfHeight;
-            if (above >= height + 20 || above >= below)
+            if (step.side != "below" && (above >= height + 20 || above >= below))
                 bottom = Math.min(hole.top + rim + gap, halfHeight - 20 - height);
             else
                 bottom = Math.max(hole.bottom - rim - gap - height, -halfHeight + 20);
@@ -1756,11 +2105,12 @@ GameHud = class GameHud extends o2.Component
         this.SetCoachBox(w.coachBubble, -width*0.5, bottom, width*0.5, bottom + height);
     }
 
-    // The buy button of the row of the arsenal, for the tutorial of the upgrades
-    ShopButton(row)
+    // The buy button of the weapon (by its index in the battery) in the arsenal, for the tutorial of the upgrades
+    ShopButton(index)
     {
         const list = this._lists.arsenal;
-        return list && list.items[row] ? list.items[row].buy : null;
+        const item = list ? list.weapons.find((it) => it.id == index) : null;
+        return item ? item.buy : null;
     }
 
     // The medallions of the stage track now shown
@@ -1791,16 +2141,33 @@ GameHud = class GameHud extends o2.Component
     // ---------------------------------------------------------------------------------------------------------------
     // Menu
 
-    ShowMenu(visible)
+    ShowMenu(visible, real)
     {
         this.Init();
         const w = this._w;
         if (visible)
             this.OpenScreen("menu", w.menu, [{ widget: w.menu, state: "show" }]);
         else
-            this.CloseScreen("menu", w.menu, [{ widget: w.menu, state: "show" }]);
+            this.CloseScreen("menu", w.menu, [{ widget: w.menu, state: "show" }], real);
 
         this.UpdateAreas();
+    }
+
+    // The bank over a paused battle: the menu with the list of the bank alone - no tabs, a cross in place of the
+    // settings that leads back to the battle
+    // keepMenu - it was opened over the menu: the menu stays when it closes
+    ShowBankOver(on, keepMenu)
+    {
+        this.Init();
+        const w = this._w;
+        w.menuBack.SetEnabled(on);
+        w.settings.SetEnabled(!on);
+        w.tabs.SetEnabled(!on);
+        if (on)
+            this.ShowTab("bank");
+
+        if (!keepMenu)
+            this.ShowMenu(on, true);
     }
 
     IsMenuShown()
@@ -1857,7 +2224,7 @@ GameHud = class GameHud extends o2.Component
                 list.items.push({ widget: card, id: cards[i].id, y: y, margin: this.sideMargin, h: this.cardHeight, nameText: cards[i].name,
                                   frame: this.Find(card, "frame"), frameLocked: this.Find(card, "frame locked"),
                                   lock: this.Find(card, "lock"), padlock: this.Find(card, "padlock"), glow: this.Find(card, "glow"),
-                                  stars: this.Find(card, "stars"), play: this.Find(card, "play"), name: name,
+                                  stars: this.Find(card, "stars"), name: name,
                                   badge: this.Find(card, "badge"), preview: this.Find(card, "preview"), state: "" });
                 y += this.cardHeight + this.cardGap;
             }
@@ -1886,51 +2253,123 @@ GameHud = class GameHud extends o2.Component
         }
     }
 
-    // rows - [{ name, icon }] of the weapons
-    BuildArsenal(title, sub, rows)
+    // The arsenal: the bonuses on top (c_arsenal rows of the template "bonus row"), then the weapons for sale.
+    // bonuses - [{ kind, icon, title, info }], weapons - [{ index (of the battery), icon }]
+    BuildArsenal(bonusTitle, bonuses, weaponTitle, weapons)
     {
         this.Init();
         const parent = this._w.arsenal;
         this.DestroyChildren(parent);
-        const list = { items: [], height: 0 };
+        const list = { items: [], height: 0, weapons: [], bonuses: {} };
         let y = 0;
-        const chapter = this.Make(this._templates.chapter, parent, "chapter");
-        const titleLabel = this.Find(chapter, "title");
-        this.FitText(titleLabel, title, 40, 26, 460, 1, true);
-        this.Find(chapter, "sub").SetEnabled(false);
-        // The gold dots stand at the ends of the title (c_arsenal)
-        const half = this.DrawnWidth(title, this.FitHeight(title, 40, 26, 460, 1, true), true)*0.5 + 14;
-        this.Find(chapter, "dot left").GetLayout().SetOffsetMin(new Vec2(-half - 14, -38));
-        this.Find(chapter, "dot left").GetLayout().SetOffsetMax(new Vec2(-half, -24));
-        this.Find(chapter, "dot right").GetLayout().SetOffsetMin(new Vec2(half, -38));
-        this.Find(chapter, "dot right").GetLayout().SetOffsetMax(new Vec2(half + 14, -24));
-        this.PlaceTop(chapter, y + this.listTop - 14, 72, this.sideMargin);
-        y += this.listTop - 14 + 72;
-
-        for (let i = 0; i < rows.length; i++)
+        const header = (name, title) =>
         {
-            const row = this.Make(this._templates.row, parent, "row " + i);
-            this.PlaceTop(row, y, this.rowHeight, this.sideMargin);
-            this.Find(row, "icon").SetImageName(rows[i].icon);
-            const item = this.ShopItem(row, i, y, this.sideMargin, this.rowHeight);
-            // The buy button takes its own press (an o2 button swallows it under the finger, so the list never saw a tap
-            // on it - only a tap below the button bought); the rest of the row scrolls the list
-            const index = i;
-            item.buy.onClick = () =>
+            const chapter = this.Make(this._templates.chapter, parent, name);
+            this.FitText(this.Find(chapter, "title"), title, 40, 26, 460, 1, true);
+            this.Find(chapter, "sub").SetEnabled(false);
+            // The gold dots stand at the ends of the title (c_arsenal)
+            const half = this.DrawnWidth(title, this.FitHeight(title, 40, 26, 460, 1, true), true)*0.5 + 14;
+            this.Find(chapter, "dot left").GetLayout().SetOffsetMin(new Vec2(-half - 14, -38));
+            this.Find(chapter, "dot left").GetLayout().SetOffsetMax(new Vec2(-half, -24));
+            this.Find(chapter, "dot right").GetLayout().SetOffsetMin(new Vec2(half, -38));
+            this.Find(chapter, "dot right").GetLayout().SetOffsetMax(new Vec2(half + 14, -24));
+            this.PlaceTop(chapter, y + this.listTop - 14, 72, this.sideMargin);
+            list.items.push({ widget: chapter, id: name, y: y + this.listTop - 14, margin: this.sideMargin, h: 72 });
+            y += this.listTop - 14 + 72;
+        };
+
+        // The buy buttons take their own presses (an o2 button swallows it under the finger, so the list never saw a
+        // tap on it - only a tap below the button bought); the rest of the row scrolls the list
+        const pressed = (button, handler) =>
+        {
+            button.onClick = () =>
             {
-                if (this._tab != "arsenal" || !item.buy.IsEnabled())
+                if (this._tab != "arsenal" || !button.IsEnabled())
                     return;
 
-                this.Replay(item.buy, "bump");
-                if (this._handlers.upgrade)
-                    this._handlers.upgrade(index);
+                this.Replay(button, "bump");
+                handler();
             };
+        };
+
+        if (bonuses.length > 0)
+        {
+            header("bonuses", bonusTitle);
+            // One size of the texts for all the bonuses: the longest decides it
+            const infoWidth = this.ListItemWidth() - 381;
+            const infoHeight = Math.min(...bonuses.map((bonus) => this.FitHeight(bonus.info, 19, 14, infoWidth, 3)));
+            for (const bonus of bonuses)
+            {
+                const row = this.Make(this._templates.bonusRow, parent, "bonus " + bonus.kind);
+                this.PlaceTop(row, y, this.rowHeight, this.sideMargin);
+                this.Find(row, "slot/icon").SetImageName(bonus.icon);
+                this.FitText(this.Find(row, "title"), bonus.title, 34, 22, this.ListItemWidth() - 381, 1, true);
+                this.FitText(this.Find(row, "info"), bonus.info, infoHeight, infoHeight, infoWidth, 3);
+                const item = { widget: row, id: "bonus " + bonus.kind, y: y, margin: this.sideMargin, h: this.rowHeight,
+                               buy: this.Find(row, "buy"), badge: this.Find(row, "slot/badge"), locked: this.Find(row, "locked"),
+                               lockText: this.Find(row, "locked/text"), icon: this.Find(row, "slot/icon") };
+                pressed(item.buy, () => { if (this._handlers.bonusShop) this._handlers.bonusShop(bonus.kind); });
+                list.items.push(item);
+                list.bonuses[bonus.kind] = item;
+                y += this.rowHeight + this.rowGap;
+            }
+
+            y += 10;
+        }
+
+        header("weapons", weaponTitle);
+        for (const weapon of weapons)
+        {
+            const row = this.Make(this._templates.row, parent, "row " + weapon.index);
+            this.PlaceTop(row, y, this.rowHeight, this.sideMargin);
+            this.Find(row, "icon").SetImageName(weapon.icon);
+            const item = this.ShopItem(row, weapon.index, y, this.sideMargin, this.rowHeight);
+            pressed(item.buy, () => { if (this._handlers.upgrade) this._handlers.upgrade(weapon.index); });
             list.items.push(item);
+            list.weapons.push(item);
             y += this.rowHeight + this.rowGap;
         }
 
         list.height = y + 24;
         this._lists.arsenal = list;
+    }
+
+    // A charge of the bonus just bought in the arsenal: its badge bumps
+    BumpBonusRow(kind)
+    {
+        const list = this._lists.arsenal;
+        const item = list ? list.bonuses[kind] : null;
+        if (item && item.badge.IsEnabled())
+            this.Replay(item.badge, "bump");
+    }
+
+    // rows - for every bonus of the arsenal: { kind, count, price, affordable, locked, lockText }. The count on the badge
+    // of its picture, the price on the green button; a locked one its padlock and the level it comes in
+    ShowBonusRows(rows)
+    {
+        const list = this._lists.arsenal;
+        if (!list)
+            return;
+
+        for (const row of rows)
+        {
+            const item = list.bonuses[row.kind];
+            if (!item)
+                continue;
+
+            item.buy.SetEnabled(!row.locked);
+            item.buy.SetCaption(String(row.price));
+            item.buy.GetLayer("coin").SetEnabled(true);
+            item.buy.SetTransparency(row.affordable ? 1 : 0.6);
+            item.locked.SetEnabled(!!row.locked);
+            this.FitText(item.lockText, (row.lockText || "").replace("\n", " "), 20, 15, 175, 2, true);
+            item.badge.SetEnabled(!row.locked && row.count > 0);
+            item.badge.SetText("x" + row.count);
+            item.icon.SetTransparency(row.locked ? 0.45 : 1);
+            const layer = item.widget.GetLayer("locked");
+            if (layer)
+                layer.SetEnabled(!!row.locked);
+        }
     }
 
     // The bank: the featured offer (when there is one) and the packs of coins, each bought by its own button.
@@ -2077,8 +2516,8 @@ GameHud = class GameHud extends o2.Component
             this.ShowUpgrades(this._lastRows);
     }
 
-    // cards - by the id of the card: { stars, locked, current }. Every card shows its stars; the current one its play
-    // button, a locked one its padlock (c_menu)
+    // cards - by the id of the card: { stars, locked, current }. The current card glows (the big "to battle" button
+    // starts it), a locked one shows its padlock (c_menu)
     ShowCards(tab, cards)
     {
         const list = this._lists[tab];
@@ -2098,7 +2537,6 @@ GameHud = class GameHud extends o2.Component
                 item.frameLocked.SetEnabled(state.locked);
                 item.padlock.SetEnabled(state.locked);
                 item.glow.SetEnabled(!!state.current);
-                item.play.SetEnabled(!!state.current);
                 item.badge.SetTransparency(state.locked ? 0.6 : 1);
                 item.stars.SetEnabled(false);
                 item.widget.GetLayer("locked").SetEnabled(state.locked);
@@ -2108,7 +2546,8 @@ GameHud = class GameHud extends o2.Component
         }
     }
 
-    // rows - for every weapon: { title, info, owned, level, maxLevel, price, affordable, locked, lockText }
+    // rows - for every weapon of the arsenal, in its order: { title, info, owned, level, maxLevel, price, affordable,
+    // locked, lockText }
     ShowUpgrades(rows)
     {
         const list = this._lists.arsenal;
@@ -2116,8 +2555,8 @@ GameHud = class GameHud extends o2.Component
             return;
 
         this._lastRows = rows;
-        for (let i = 0; i < list.items.length && i < rows.length; i++)
-            this.FillShopRow(list.items[i], rows[i], false);
+        for (let i = 0; i < list.weapons.length && i < rows.length; i++)
+            this.FillShopRow(list.weapons[i], rows[i], false);
     }
 
     // A row of the shop (c_arsenal): a weapon owned shows its level and the price of its next upgrade on the green
@@ -2468,7 +2907,7 @@ GameHud = class GameHud extends o2.Component
     UpdateAreas()
     {
         const w = this._w;
-        const overlay = this._open.result || this._open.pause || w.cheats.IsEnabled() || this.IsCoachWaiting();
+        const overlay = this._open.result || this._open.pause || this._open.bonusShop || w.cheats.IsEnabled() || this.IsCoachWaiting();
         const battle = w.battle.IsEnabled() && !this._open.menu && !overlay;
         if (this._stripActor && this._stripActor.IsEnabled() != battle)
             this._stripActor.SetEnabled(battle);

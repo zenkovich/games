@@ -34,6 +34,7 @@ void Corrosion::Add(const Ref<Castle>& castle, const Vec3F& center, float radius
             mSpots.Add(Spot());
             spot = &mSpots.Last();
             spot->piece = piece;
+            spot->fumeTimer = Math::Random(0.0f, fumeTime);
         }
 
         spot->rate = Math::Max(spot->rate, rate);
@@ -66,17 +67,18 @@ void Corrosion::Update(float dt)
         castle->DamagePieceBy(spot.piece, spot.rate*dt);
     }
 
-    if (mSpots.IsEmpty())
-        return;
+    // Every eaten piece fumes by itself, the puffs of a frame limited
+    int started = 0;
+    for (auto& spot : mSpots)
+    {
+        spot.fumeTimer -= dt;
+        if (spot.fumeTimer > 0.0f || started >= fumesPerFrame)
+            continue;
 
-    mFume -= dt;
-    if (mFume > 0.0f)
-        return;
-
-    mFume = fumeTime;
-    mNextFume = (mNextFume + 1 + (int)Math::Random(0.0f, 3.0f))%mSpots.Count();
-    const Spot& spot = mSpots[mNextFume];
-    EffectPool::Play(spot.fume, castle->GetPiecePosition(spot.piece));
+        spot.fumeTimer = fumeTime*Math::Random(0.8f, 1.3f);
+        EffectPool::Play(spot.fume, castle->GetPiecePosition(spot.piece));
+        started++;
+    }
 }
 
 void Corrosion::Clear()

@@ -154,6 +154,8 @@ void Projectile::Launch(const Ref<Castle>& castle, const Vec3F& velocity)
     mChainMade = false;
     mCutsLeft = chainCuts;
     mChainTouched.clear();
+    mSpin = spin;
+    mPulls = 0;
 }
 
 bool Projectile::TakeExplosion()
@@ -255,6 +257,9 @@ void Projectile::SetPulling(bool pulling)
     mPulling = pulling && IsHooked();
     if (mPulling && !was)
         SoundBank::PlayAt("chain_pull", GetActor()->transform->GetWorldPosition());
+
+    if (was && !mPulling && ++mPulls >= pullsToRelease && pullsToRelease > 0)
+        Unhook();
 }
 
 bool Projectile::IsPulling() const
@@ -378,6 +383,9 @@ void Projectile::OnUpdate(float dt)
 
         mVelocity = PhysicsUtils::VectorToWorld(b3Body_GetLinearVelocity(body->GetBodyId()));
 
+        if (spinDecay > 0.0f && mHit)
+            KeepSpinning(dt);
+
         if (powered)
             UpdateEngine(dt);
         else if (faceCourse && !mHit)
@@ -430,6 +438,23 @@ void Projectile::UpdateEngine(float dt)
     mVelocity = direction*thrust;
     b3Body_SetLinearVelocity(id, PhysicsUtils::VectorToPhysics(mVelocity));
     FaceVelocity();
+}
+
+// A disc spins on by inertia after its hits, the spin around its own axis dying down; the rest of its turning is the
+// physics': it bounces and tumbles freely
+void Projectile::KeepSpinning(float dt)
+{
+    auto body = DynamicCast<RigidBody3D>(GetActor());
+    b3BodyId id = body->GetBodyId();
+    mSpin *= std::exp(-spinDecay*dt);
+    if (Math::Abs(mSpin) < 1.0f)
+        return;
+
+    Vec3F axis = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, 1.0f);
+    b3Vec3 current = b3Body_GetAngularVelocity(id);
+    Vec3F turning(current.x, current.y, current.z);
+    Vec3F kept = turning + axis*(mSpin - turning.Dot(axis));
+    b3Body_SetAngularVelocity(id, b3Vec3{ kept.x, kept.y, kept.z });
 }
 
 void Projectile::FaceVelocity()
@@ -490,7 +515,7 @@ void Projectile::UpdateHarpoon(float dt)
         return;
     }
 
-    mRopeLeft -= dt*(mPulling ? 0.25f : 1.0f);
+    mRopeLeft -= dt;
     if (mRopeLeft <= 0.0f)
     {
         Unhook();
@@ -498,7 +523,7 @@ void Projectile::UpdateHarpoon(float dt)
     }
 
     // Pulled harder than it holds, a single weld tears out
-    if (!B3_IS_NULL(mStick) && b3Joint_IsValid(mStick))
+    if (!B3_IS_NULL(mStick) && b3Joint_IsValid(mStick) && !IsHeldFree(OtherBody(mStick, id)))
     {
         b3Vec3 force = b3Joint_GetConstraintForce(mStick);
         if (force.x*force.x + force.y*force.y + force.z*force.z > holdForce*holdForce)
@@ -547,9 +572,11 @@ void Projectile::UpdateHarpoon(float dt)
 
 void Projectile::TearTeeth()
 {
+    auto body = DynamicCast<RigidBody3D>(GetActor());
+    b3BodyId id = body->GetBodyId();
     for (auto& tooth : mTeeth)
     {
-        if (B3_IS_NULL(tooth) || !b3Joint_IsValid(tooth))
+        if (B3_IS_NULL(tooth) || !b3Joint_IsValid(tooth) || IsHeldFree(OtherBody(tooth, id)))
             continue;
 
         b3Vec3 force = b3Joint_GetConstraintForce(tooth);
@@ -559,6 +586,46 @@ void Projectile::TearTeeth()
             tooth = {};
         }
     }
+}
+
+bool Projectile::IsHeldFree(b3BodyId body) const
+{
+    if (B3_IS_NULL(body) || !b3Body_IsValid(body) || b3Body_GetType(body) != b3_dynamicBody)
+        return false;
+
+    b3JointId joints[32];
+    int count = b3Body_GetJoints(body, joints, 32);
+    if (count >= 32)
+        return false;
+
+    auto mine = [&](b3JointId joint)
+    {
+        auto same = [&](b3JointId other) { return !B3_IS_NULL(other) && B3_ID_EQUALS(other, joint); };
+        if (same(mStick))
+            return true;
+
+        for (auto& tooth : mTeeth)
+        {
+            if (same(tooth))
+                return true;
+        }
+
+        for (auto& grab : mGrabs)
+        {
+            if (same(grab))
+                return true;
+        }
+
+        return false;
+    };
+
+    for (int i = 0; i < count; i++)
+    {
+        if (!mine(joints[i]))
+            return false;
+    }
+
+    return true;
 }
 
 void Projectile::Unhook()
@@ -667,7 +734,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
     if (explosionRadius > 0.0f)
     {
         if (castle)
-            castle->Explode(point, explosionRadius, explosionDamage, explosionImpulse);
+            castle->Explode(point - Vec3F(0.0f, 0.0f, blastDepth), explosionRadius, explosionDamage, explosionImpulse);
 
         EffectPool::Play(explosionEffect, point);
         float flash = shockwaveRadius > 0.0f ? 4.0f : 2.6f;
@@ -693,7 +760,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
     if (bounced)
     {
         b3BodyId id = body->GetBodyId();
-        Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, spin);
+        Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, mSpin);
         b3Body_SetAngularVelocity(id, b3Vec3{ spinVelocity.x, spinVelocity.y, spinVelocity.z });
     }
     else if (cut)
@@ -703,7 +770,7 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
 
         b3BodyId id = body->GetBodyId();
         b3Body_SetLinearVelocity(id, PhysicsUtils::VectorToPhysics(mVelocity));
-        Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, spin);
+        Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, mSpin);
         b3Body_SetAngularVelocity(id, b3Vec3{ spinVelocity.x, spinVelocity.y, spinVelocity.z });
     }
     else
@@ -750,6 +817,7 @@ void Projectile::Stick(b3BodyId other, bool otherValid, const Vec3F& point)
     if (harpoon)
     {
         mRopeLeft = ropeTime;
+        mPulls = 0;
         mHookDistance = (mRopeAnchor - point).Length();
     }
 

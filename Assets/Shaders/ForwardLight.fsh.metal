@@ -197,8 +197,10 @@ static float3 finish(constant P& p, float3 color, float3 position, float3 normal
 {
     float distance = length(p.u_view[0].xyz - position);
     float fog = clamp((distance - p.u_view[0].w)/max(p.u_view[1].w - p.u_view[0].w, 1.0), 0.0, 1.0)*p.u_misc[1].x;
-    fog = max(fog, smoothstep(p.u_look[1].z, p.u_look[1].w, distance));
-    float3 haze = mix(p.u_view[1].rgb, p.u_view[1].rgb*float3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7);
+    float horizon = smoothstep(p.u_look[1].z, p.u_look[1].w, distance);
+    fog = max(fog, horizon);
+    // The haze greens the ground near, the far land goes into the plain haze of the horizon the sky melts into
+    float3 haze = mix(p.u_view[1].rgb, p.u_view[1].rgb*float3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7*(1.0 - horizon));
     color = mix(color, haze, fog);
     return mix(grade(p, color, pixel), p.u_aim[2].rgb, aimMark(p, position));
 }

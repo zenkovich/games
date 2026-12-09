@@ -119,6 +119,8 @@ public:
 //
 // The pieces are not actors. Each is a body of the Box3D world made directly, and all of them are drawn
 // by this component in a few meshes it keeps in world space
+class TornadoFunnel;
+
 class Castle: public Component
 {
 public:
@@ -218,6 +220,35 @@ public:
     float emberGlow = 1.0f;       // Brightness of the glowing coal of burning wood @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> impactDust; // Puff of dust where a big piece hits the ground; Effects/GroundDust.proto when empty @SERIALIZABLE @EDITOR_PROPERTY
+
+    // The bonuses: the saboteur's charges inside a stage and the tornado
+    float sabotageRadius = 230.0f;   // Each of the three charges, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageDamage = 14.0f;    // @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageImpulse = 2.4f;    // @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageDelay = 0.6f;      // Seconds before the first one goes off ... @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageInterval = 0.45f;  // ... and between them @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageHeight = 0.22f;    // Share of a structure's height the charges are laid at @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> tornadoEffect; // The funnel mesh, its lightnings and the dust; its child `funnel` is turned around the axis @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> ashEffect;     // Falls where a burnt out piece crumbles @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<Mesh3DAsset> barrelModel;  // The powder barrels are drawn with this model of the props, Z up, one unit high @SERIALIZABLE @EDITOR_PROPERTY
+    int   maxLooseProps = 90;           // Props of the yards and of the land near the field the shots move and break @SERIALIZABLE @EDITOR_PROPERTY
+    float loosePropStrength = 1.4f;     // Damage that breaks a prop into chips @SERIALIZABLE @EDITOR_PROPERTY
+    float loosePropDensity = 1.2f;      // Heavier than boards: crates and sacks are full @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoTime = 6.5f;     // Seconds a tornado rages @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoRadius = 300.0f; // Radius it grips the pieces in at the ground, wider up @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoHeight = 1300.0f; // Its height: up there the pieces are flung out @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoSwirl = 1300.0f; // Speed the pieces are whirled around at, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoPull = 600.0f;   // ... drawn in at @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoLift = 1500.0f;  // ... and lifted at near the ground @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoFling = 1350.0f; // Speed they are flung out at from its top @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoGrip = 3.5f;     // How fast the pieces take those speeds, a second @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoDamage = 5.0f;   // Damage a second to a piece at its axis @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoSpin = 6.5f;     // Radians a second the dust around the funnel turns @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoBolts = 2.4f;    // Lightnings a second in the storm cloud and out of it @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoBoltDamage = 3.0f; // Damage of a lightning to the piece it strikes @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoBoltIgnite = 0.35f; // Chance of a lightning to set a piece it strikes on fire @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoDebris = 18.0f;  // Chips torn up from the ground round its foot a second @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoStorm = 1.0f;    // How dark the storm it brings makes the world, 0..1 @SERIALIZABLE @EDITOR_PROPERTY
     float dustSpeed = 3.5f;       // A piece hitting the ground faster than this, meters a second, raises dust @SERIALIZABLE @EDITOR_PROPERTY
     float dustInterval = 0.08f;   // Seconds between two puffs of dust at least @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -386,7 +417,7 @@ public:
     // Returns the hits on the stages waiting for their turn since the last call @SCRIPTABLE
     int TakeProtectedHits();
 
-    // Returns the shots into the walls framing the site since the last call @SCRIPTABLE
+    // Returns the shots into the walls framing the site since the last call; a shot counts once @SCRIPTABLE
     int TakeHardHits();
 
     // Returns the number of the pieces frozen as rubble @SCRIPTABLE
@@ -450,6 +481,44 @@ public:
     // Returns where the world point is seen through the view camera: x and y from -1 to 1, z the depth
     Vec3F ViewPoint(const Vec3F& point) const;
 
+    // The saboteur: three charges laid inside the stage's heaviest structures, low, go off one after another; false when
+    // nothing of the stage stands @SCRIPTABLE
+    bool Sabotage(int stage);
+
+    // A tornado sweeps through the stage for tornadoTime: it whirls the pieces it reaches around, lifts them, flings
+    // them out from its top and wears down what still stands; false when one rages already @SCRIPTABLE
+    bool SummonTornado(int stage);
+
+    // Returns true while a tornado rages @SCRIPTABLE
+    bool IsTornadoActive() const;
+
+    // A prop of the land near the field becomes a body the shots, the blasts and the pieces move: drawn with its model,
+    // placed by the palette, never damaged and never counted in the destruction; false when there are enough of them or
+    // its place is taken (IsPropSpotFree). The model stands Z up one unit high at the point, turned by the yaw, scaled
+    bool AddLooseProp(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale);
+
+    // A loose prop of the land the scenery gives for the level: the castle keeps it and puts it again whenever it is
+    // built anew for the same level (a retry); false as AddLooseProp
+    bool AddSceneryProp(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale);
+
+    // Forgets the loose props of the land given for the last level and takes them away
+    void ClearSceneryProps();
+
+    // The stretches where the road to the gate crosses water or a ditch deeper than a man: for each the bank before it
+    // and the bank after it, on the ground, in pairs; the scenery lays drawbridges over them
+    void GetRoadGaps(std::vector<Vec3F>& banks) const;
+
+    // Returns true where a prop of the model, put the way AddLooseProp puts it, would stand clear of the pieces of the
+    // castle and keep apart from the other loose props
+    bool IsPropSpotFree(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale) const;
+
+    // A check of the loose props for the tests, as JSON: {"count", "moved" - away from where they were put, "inPieces" -
+    // standing in a piece of the castle, "pressed" - pairs standing in each other} @SCRIPTABLE
+    String AuditLooseProps() const;
+
+    // Returns the loose props as JSON: [{"x":0,"y":0,"z":0}], where they stand now @SCRIPTABLE
+    String GetLooseProps() const;
+
     // Damages the pieces around the point and pushes them away, as a blast does; world units @SCRIPTABLE
     void ExplodeAt(float x, float y, float z, float radius, float damage, float impulse);
 
@@ -487,7 +556,7 @@ public:
     // Sets the flammable pieces around the point on fire
     void Ignite(const Vec3F& center, float radius);
 
-    // Makes the structures of the stage blink golden twice: where to aim next @SCRIPTABLE
+    // Makes the structures of the stage blink green twice: where to aim next @SCRIPTABLE
     void FlashStage(int stage);
 
     // Sets the flammable pieces around the point on fire; world units @SCRIPTABLE
@@ -598,6 +667,9 @@ private:
         bool     counted = false;
         bool     burning = false;
         bool     fixed = false;
+        bool     ashen = false;    // Burnt out: it crumbles to ash where it lies
+        bool     loose = false;    // A prop: moved and broken by anything, never counted
+        bool     scenery = false;  // ... given by the scenery for the level
         bool     charred = false;
         bool     decor = false;
         bool     rubble = false;  // Frozen for good as a heap of a taken stage
@@ -767,6 +839,28 @@ private:
     Vector<Debris> mDebris; // Pool of chips: bodies made once, switched on and off
     Vector<Flag>   mFlags;
     Vector<Blast>  mBlasts; // Explosions set off and waiting for their moment
+
+    // A tornado sweeping through a stage
+    struct Tornado
+    {
+        bool       active = false;
+        int        stage = 0;
+        float      time = 0.0f;
+        float      angle = 0.0f;
+        float      fading = -1.0f; // Seconds since it ended, while its funnel dies down
+        float      boltTimer = 0.0f;
+        float      debrisTimer = 0.0f;
+        float      storm = 0.0f;
+        float      centerX = 0.0f; // Its way, taken from the stage when it came: a fallen stage has no bounds
+        float      halfWidth = 0.0f;
+        float      front = 0.0f;
+        float      back = 0.0f;
+        Vec3F      position;
+        Ref<Actor> view;
+
+        bool operator==(const Tornado& other) const { return false; }
+    };
+    Tornado mTornado;
     Vector<int>    mCollapsing; // Pieces of the taken stages slumping and not frozen yet
     Vector<int>    mVanishing;  // Rubble trimmed off the heaps, shrinking away
     Vector<int>    mBurning;
@@ -805,6 +899,33 @@ private:
     std::vector<RectF>       mTiles;       // Parts of the texture the tiles of the strip take
 
     Ref<Mesh> mDebrisMesh;
+    Ref<Mesh> mPropMesh;                // The pieces drawn with models of the props, in the spaces of their bodies
+    std::vector<Vertex>      mPropVertices; // ... their vertices and triangles, kept to add props to
+    std::vector<VertexIndex> mPropIndexes;
+    bool      mPropMeshDirty = false;
+    int       mLooseProps = 0;
+
+    // The dressing of the yards kept by BuildDecor, made loose props once the pieces of the castle are built
+    // The box of a prop of the model put at the point: its middle and half extents in its own turn
+    static void PropBox(const Mesh3DAsset& model, const Vec3F& at, float yaw, const Vec3F& scale, Vec3F& center, Vec3F& half);
+
+    // The box in the world of a piece as it stands now
+    void PieceBounds(const Piece& piece, Vec3F& low, Vec3F& high) const;
+
+    // Returns true when the point is on the road or a path of the site, or nearer to it than the margin
+    bool IsOnGroundWay(const Vec2F& at, float margin) const;
+
+    struct PendingProp
+    {
+        const Mesh3DAsset* model = nullptr;
+        Vec3F position;
+        float yaw = 0.0f;
+        Vec3F scale;
+
+        bool operator==(const PendingProp& other) const { return false; }
+    };
+    std::vector<PendingProp> mPendingProps;
+    std::vector<PendingProp> mSceneryProps; // The scenery's for this level, put after the yards' on every build
     Ref<Mesh> mClothMesh;
     Ref<Mesh> mSkinMesh;                // The bending members of steel: their vertices are moved in the world
     Ref<RenderDataBuffer> mPalette;     // Four elements a piece the vertex shader places it by: the rows of its turn and
@@ -817,6 +938,7 @@ private:
     int       mRubbleCount = 0;
     int       mProtectedHits = 0;
     int       mHardHits = 0;         // Shots into the framing walls since they were taken
+    std::vector<uint64_t> mHardHitters; // Bodies of the shots counted in mHardHits: a shot counts once, however it bounces
     int       mHardPart = -1;        // The framing wall glowing after a hit ...
     float     mHardFlashEnd = -1.0f; // ... till this time
     float     mHardGlow = 0.0f;
@@ -972,10 +1094,42 @@ private:
     bool SplitPiece(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity, const Vec3F& spin);
     int  SpawnFragment(const Piece& parent, const Vec3F& half, const Vec3F& position, const b3Quat& rotation,
                        const Vec3F& velocity, const Vec3F& spin, int cutAxis, float cutSide);
-    void SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale);
+    int  SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale); // The last chip, -1 for none
     int  TakeDebris();
     void UpdateDebris(float dt);
     void UpdateBlasts(float dt);
+
+    // Moves the tornado along its way through the stage and grips the pieces it reaches
+    void UpdateTornado(float dt);
+
+    // Removes the tornado and its funnel at once
+    void ClearTornado();
+
+    // Plays the lightnings of the tornado's funnel
+    void StrikeTornadoBolts(TornadoFunnel& funnel, float strength, float dt);
+
+    // Tears chips up from the ground round the tornado's foot and whirls every chip it reaches
+    void WhirlTornadoDebris(float strength, float dt);
+
+    // The velocity the tornado wants of a body at the point: round it, in, up and out at its top; zero out of its reach
+    Vec3F TornadoWind(const Vec3F& point, float strength, float& falloff) const;
+
+    // A piece burnt out crumbles to ash where it lies: it shrinks away while a little ash falls from it
+    void CrumbleToAsh(int index);
+
+    // Appends the model fitted into the box, in the space of the body of the piece, to the vertices of mPropMesh
+    void AddPropModel(const Mesh3DAsset& model, const Vec3F& boxMin, const Vec3F& boxMax, int piece);
+
+    // Makes mPropMesh of the vertices gathered
+    void MakePropMesh();
+
+    // Adds the shape of a chest between the corners of its box to the vertices of the piece being built
+    void AddChest(std::vector<UInt>& indexes, const Vec3F& min, const Vec3F& max, const Color4& color,
+                  const CastleGeometry::Look& look);
+
+    // The powder barrels get the model of the props instead of their prisms: their triangles in the chunks fold away and
+    // the model fitted to each one goes into mPropMesh, placed by the palette like the rest
+    void BuildPropMesh();
     void UpdateCollapse();
     void FreezePiece(int index);
     void MoveToRubbleChunk(Piece& piece);
@@ -1189,6 +1343,33 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.6f).NAME(fireBudget);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(emberGlow);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(impactDust);
+    FIELD().PUBLIC().DEFAULT_VALUE(230.0f).NAME(sabotageRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(sabotageDamage);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.4f).NAME(sabotageImpulse);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(sabotageDelay);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(sabotageInterval);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.22f).NAME(sabotageHeight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(tornadoEffect);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(ashEffect);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(barrelModel);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90).NAME(maxLooseProps);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.4f).NAME(loosePropStrength);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(loosePropDensity);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6.5f).NAME(tornadoTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(tornadoRadius);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1300.0f).NAME(tornadoHeight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1300.0f).NAME(tornadoSwirl);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(600.0f).NAME(tornadoPull);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1500.0f).NAME(tornadoLift);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1350.0f).NAME(tornadoFling);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.5f).NAME(tornadoGrip);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5.0f).NAME(tornadoDamage);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6.5f).NAME(tornadoSpin);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.4f).NAME(tornadoBolts);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(tornadoBoltDamage);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(tornadoBoltIgnite);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(18.0f).NAME(tornadoDebris);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(tornadoStorm);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.5f).NAME(dustSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.08f).NAME(dustInterval);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(themes);
@@ -1252,6 +1433,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mDebris);
     FIELD().PRIVATE().NAME(mFlags);
     FIELD().PRIVATE().NAME(mBlasts);
+    FIELD().PRIVATE().NAME(mTornado);
     FIELD().PRIVATE().NAME(mCollapsing);
     FIELD().PRIVATE().NAME(mVanishing);
     FIELD().PRIVATE().NAME(mBurning);
@@ -1280,6 +1462,13 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mSplinterMesh);
     FIELD().PRIVATE().NAME(mTiles);
     FIELD().PRIVATE().NAME(mDebrisMesh);
+    FIELD().PRIVATE().NAME(mPropMesh);
+    FIELD().PRIVATE().NAME(mPropVertices);
+    FIELD().PRIVATE().NAME(mPropIndexes);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPropMeshDirty);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLooseProps);
+    FIELD().PRIVATE().NAME(mPendingProps);
+    FIELD().PRIVATE().NAME(mSceneryProps);
     FIELD().PRIVATE().NAME(mClothMesh);
     FIELD().PRIVATE().NAME(mSkinMesh);
     FIELD().PRIVATE().NAME(mPalette);
@@ -1291,6 +1480,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mRubbleCount);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mProtectedHits);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mHardHits);
+    FIELD().PRIVATE().NAME(mHardHitters);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mHardPart);
     FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mHardFlashEnd);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mHardGlow);
@@ -1405,6 +1595,16 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetChestsLeft);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, ProjectToView, float, float, float);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, ViewPoint, const Vec3F&);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, Sabotage, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, SummonTornado, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsTornadoActive);
+    FUNCTION().PUBLIC().SIGNATURE(bool, AddLooseProp, const Mesh3DAsset*, const Vec3F&, float, const Vec3F&);
+    FUNCTION().PUBLIC().SIGNATURE(bool, AddSceneryProp, const Mesh3DAsset*, const Vec3F&, float, const Vec3F&);
+    FUNCTION().PUBLIC().SIGNATURE(void, ClearSceneryProps);
+    FUNCTION().PUBLIC().SIGNATURE(void, GetRoadGaps, std::vector<Vec3F>&);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsPropSpotFree, const Mesh3DAsset*, const Vec3F&, float, const Vec3F&);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, AuditLooseProps);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetLooseProps);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, ExplodeAt, float, float, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, WakeAll);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, StartSweep, int, int);
@@ -1435,6 +1635,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE(void, FindPieces, const Vec3F&, float, Vector<int>&);
     FUNCTION().PUBLIC().SIGNATURE(SceneDrawableCategory, GetSceneDrawableCategory);
     FUNCTION().PUBLIC().SIGNATURE(bool, Get3DDrawableBounds, AABB&);
+    FUNCTION().PRIVATE().SIGNATURE_STATIC(void, PropBox, const Mesh3DAsset&, const Vec3F&, float, const Vec3F&, Vec3F&, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, PieceBounds, const Piece&, Vec3F&, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(bool, IsOnGroundWay, const Vec2F&, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnStart);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnFixedUpdate, float);
@@ -1510,10 +1713,20 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, DamagePiece, int, float);
     FUNCTION().PRIVATE().SIGNATURE(bool, SplitPiece, const Piece&, const b3WorldTransform&, const Vec3F&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(int, SpawnFragment, const Piece&, const Vec3F&, const Vec3F&, const b3Quat&, const Vec3F&, const Vec3F&, int, float);
-    FUNCTION().PRIVATE().SIGNATURE(void, SpawnDebris, const Piece&, const Vec3F&, int, float);
+    FUNCTION().PRIVATE().SIGNATURE(int, SpawnDebris, const Piece&, const Vec3F&, int, float);
     FUNCTION().PRIVATE().SIGNATURE(int, TakeDebris);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateDebris, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateBlasts, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateTornado, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, ClearTornado);
+    FUNCTION().PRIVATE().SIGNATURE(void, StrikeTornadoBolts, TornadoFunnel&, float, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, WhirlTornadoDebris, float, float);
+    FUNCTION().PRIVATE().SIGNATURE(Vec3F, TornadoWind, const Vec3F&, float, float&);
+    FUNCTION().PRIVATE().SIGNATURE(void, CrumbleToAsh, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, AddPropModel, const Mesh3DAsset&, const Vec3F&, const Vec3F&, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, MakePropMesh);
+    FUNCTION().PRIVATE().SIGNATURE(void, AddChest, std::vector<UInt>&, const Vec3F&, const Vec3F&, const Color4&, const CastleGeometry::Look&);
+    FUNCTION().PRIVATE().SIGNATURE(void, BuildPropMesh);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateCollapse);
     FUNCTION().PRIVATE().SIGNATURE(void, FreezePiece, int);
     FUNCTION().PRIVATE().SIGNATURE(void, MoveToRubbleChunk, Piece&);

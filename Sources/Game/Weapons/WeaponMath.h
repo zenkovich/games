@@ -43,6 +43,10 @@ namespace WeaponMath
     // farther as well. around and away are the two randoms 0..1 it is picked by
     Vec3F PickMiss(const Vec3F& muzzle, const Vec3F& target, float error, float around, float away);
 
+    // Least launch speed that reaches a point this far along the ground and this high above the muzzle under the
+    // gravity, with a margin: at it a high and a low arc both exist
+    float ReachSpeed(float distance, float height, float gravity);
+
     // Radius of the aim mark: where the shot may land - the error of the weapon and the scatter of the projectiles of
     // one shot at the distance - never smaller than the minimum, so the mark stays in sight
     float MarkRadius(float error, float spreadDegrees, float distance, float minimum);

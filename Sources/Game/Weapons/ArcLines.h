@@ -24,6 +24,8 @@ public:
     float  flicker = 22.0f;    // New shapes a second @SERIALIZABLE @EDITOR_PROPERTY
     float  forkChance = 0.5f;  // Chance of a bolt to throw a short fork @SERIALIZABLE @EDITOR_PROPERTY
     int    maxArcs = 32;       // @SERIALIZABLE @EDITOR_PROPERTY
+    bool   natural = false;    // Bolts of a storm: one jagged shape branching on its way, struck twice and gone; no flicker of the shape @SERIALIZABLE @EDITOR_PROPERTY
+    int    branches = 3;       // Branches of a natural bolt @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Shows a bolt between the points for the time; scale makes it wider
@@ -57,6 +59,7 @@ private:
 
         std::vector<Vec3F> points;
         std::vector<Vec3F> fork;
+        std::vector<std::vector<Vec3F>> limbs; // The branches of a natural bolt, the thinner ones last
 
         bool operator==(const Arc& other) const { return false; }
     };
@@ -72,6 +75,7 @@ private:
     void OnDraw() override;
 
     void Reshape(Arc& arc);
+    void ShapeNatural(Arc& arc);
     void Rebuild();
     void AddStrip(const std::vector<Vec3F>& points, float halfWidth, const Color4& color, const RectF& tile,
                   UInt& vertex, UInt& index, Vec3F& low, Vec3F& high);
@@ -97,6 +101,8 @@ CLASS_FIELDS_META(ArcLines)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(22.0f).NAME(flicker);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.5f).NAME(forkChance);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(32).NAME(maxArcs);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(natural);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3).NAME(branches);
     FIELD().PRIVATE().NAME(mArcs);
     FIELD().PRIVATE().NAME(mMesh);
     FIELD().PRIVATE().NAME(mEye);
@@ -116,6 +122,7 @@ CLASS_METHODS_META(ArcLines)
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);
     FUNCTION().PRIVATE().SIGNATURE(void, Reshape, Arc&);
+    FUNCTION().PRIVATE().SIGNATURE(void, ShapeNatural, Arc&);
     FUNCTION().PRIVATE().SIGNATURE(void, Rebuild);
     FUNCTION().PRIVATE().SIGNATURE(void, AddStrip, const std::vector<Vec3F>&, float, const Color4&, const RectF&, UInt&, UInt&, Vec3F&, Vec3F&);
 }

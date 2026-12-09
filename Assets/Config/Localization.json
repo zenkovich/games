@@ -2553,6 +2553,182 @@
    "de": "Sonderangebot",
    "fr": "Offre spéciale",
    "it": "Offerta speciale"
+  },
+  "Диверсант": {
+   "en": "Saboteur",
+   "es": "Saboteador",
+   "pt": "Sabotador",
+   "de": "Saboteur",
+   "fr": "Saboteur",
+   "it": "Sabotatore"
+  },
+  "Смерч": {
+   "en": "Tornado",
+   "es": "Tornado",
+   "pt": "Tornado",
+   "de": "Tornado",
+   "fr": "Tornade",
+   "it": "Tornado"
+  },
+  "Три подрыва внутри этапа: он рушится изнутри": {
+   "en": "Three blasts inside the stage bring it down from within",
+   "es": "Tres explosiones dentro de la etapa la derrumban desde dentro",
+   "pt": "Três explosões dentro da etapa a derrubam por dentro",
+   "de": "Drei Sprengungen im Abschnitt bringen ihn von innen zu Fall",
+   "fr": "Trois explosions dans l'étape la font s'effondrer de l'intérieur",
+   "it": "Tre esplosioni dentro la fase la fanno crollare dall'interno"
+  },
+  "Смерч кружит по замку, рвёт и затягивает его части": {
+   "en": "A tornado whirls through the castle, tearing off and sucking in its parts",
+   "es": "Un tornado gira por el castillo, arranca sus partes y las absorbe",
+   "pt": "Um tornado gira pelo castelo, arranca suas partes e as suga",
+   "de": "Ein Tornado wirbelt durch die Burg, reißt Teile heraus und saugt sie ein",
+   "fr": "Une tornade tourbillonne dans le château, arrache et aspire ses morceaux",
+   "it": "Un tornado vortica nel castello, strappa e risucchia i suoi pezzi"
+  },
+  "Один выстрел ядерной бомбой: стирает квартал": {
+   "en": "One nuke shot: wipes out a whole block",
+   "es": "Un disparo nuclear: arrasa una manzana entera",
+   "pt": "Um disparo nuclear: arrasa um quarteirão inteiro",
+   "de": "Ein Atomschuss: radiert einen ganzen Block aus",
+   "fr": "Un tir nucléaire : rase tout un quartier",
+   "it": "Un colpo atomico: rade al suolo un isolato"
+  },
+  "Сейчас нельзя": {
+   "en": "Not now",
+   "es": "Ahora no",
+   "pt": "Agora não",
+   "de": "Gerade nicht",
+   "fr": "Pas maintenant",
+   "it": "Non ora"
+  },
+  "{0}!": {
+   "en": "{0}!",
+   "es": "¡{0}!",
+   "pt": "{0}!",
+   "de": "{0}!",
+   "fr": "{0} !",
+   "it": "{0}!"
+  },
+  "Смерч ещё бушует": {
+   "en": "The tornado is still raging",
+   "es": "El tornado aún arrasa",
+   "pt": "O tornado ainda está ativo",
+   "de": "Der Tornado tobt noch",
+   "fr": "La tornade fait encore rage",
+   "it": "Il tornado infuria ancora"
+  },
+  "Сейчас у тебя: {0}": {
+   "en": "You have: {0}",
+   "es": "Tienes: {0}",
+   "pt": "Você tem: {0}",
+   "de": "Du hast: {0}",
+   "fr": "Tu en as : {0}",
+   "it": "Ne hai: {0}"
+  },
+  "Выгода {0}%": {
+   "en": "Save {0}%",
+   "es": "Ahorra {0}%",
+   "pt": "Economize {0}%",
+   "de": "{0}% sparen",
+   "fr": "Économie {0} %",
+   "it": "Risparmi {0}%"
+  },
+  "+{0} · {1}": {
+   "en": "+{0} · {1}",
+   "es": "+{0} · {1}",
+   "pt": "+{0} · {1}",
+   "de": "+{0} · {1}",
+   "fr": "+{0} · {1}",
+   "it": "+{0} · {1}"
+  },
+  "+{0} снаряда: {1}": {
+   "en": "+{0} shells: {1}",
+   "es": "+{0} proyectiles: {1}",
+   "pt": "+{0} projéteis: {1}",
+   "de": "+{0} Geschosse: {1}",
+   "fr": "+{0} obus : {1}",
+   "it": "+{0} proiettili: {1}"
+  },
+  "Нажми на него, чтобы взять в руки": {
+   "en": "Tap it to take it in hand",
+   "es": "Tócala para tomarla",
+   "pt": "Toque nela para empunhá-la",
+   "de": "Tippe darauf, um sie zu nehmen",
+   "fr": "Touche-la pour la prendre en main",
+   "it": "Toccala per prenderla in mano"
+  },
+  "Теперь выстрели: потяни, прицелься и отпусти": {
+   "en": "Now fire it: pull back, aim and release",
+   "es": "Ahora dispara: tira, apunta y suelta",
+   "pt": "Agora atire: puxe, mire e solte",
+   "de": "Jetzt feuern: ziehen, zielen und loslassen",
+   "fr": "Maintenant tire : tire en arrière, vise et relâche",
+   "it": "Ora spara: tira, mira e rilascia"
+  },
+  "Улучшение": {
+   "en": "Upgrade",
+   "es": "Mejora",
+   "pt": "Melhoria",
+   "de": "Verbesserung",
+   "fr": "Amélioration",
+   "it": "Potenziamento"
+  },
+  "Монет хватает на улучшение. Нажми: сильнее удар, точнее и больше выстрелов": {
+   "en": "You have enough coins for an upgrade. Tap it: harder hits, better aim and more shots",
+   "es": "Tienes monedas para una mejora. Tócala: golpes más fuertes, más precisión y más disparos",
+   "pt": "Você tem moedas para uma melhoria. Toque: golpes mais fortes, mais precisão e mais disparos",
+   "de": "Die Münzen reichen für eine Verbesserung. Tippe: härtere Treffer, genaueres Zielen, mehr Schüsse",
+   "fr": "Tu as assez de pièces pour une amélioration. Touche : coups plus forts, plus précis et plus de tirs",
+   "it": "Hai abbastanza monete per un potenziamento. Tocca: colpi più forti, più precisi e più colpi"
+  },
+  "Награда:": {
+   "en": "Reward:",
+   "es": "Premio:",
+   "pt": "Prêmio:",
+   "de": "Belohnung:",
+   "fr": "Récompense :",
+   "it": "Premio:"
+  },
+  "Нажми, чтобы применить": {
+   "en": "Tap to use",
+   "es": "Toca para usar",
+   "pt": "Toque para usar",
+   "de": "Tippe zum Einsetzen",
+   "fr": "Touche pour utiliser",
+   "it": "Tocca per usare"
+  },
+  "Не хватает монет: {0}": {
+   "en": "Coins needed: {0}",
+   "es": "Faltan monedas: {0}",
+   "pt": "Faltam moedas: {0}",
+   "de": "Es fehlen Münzen: {0}",
+   "fr": "Pièces manquantes : {0}",
+   "it": "Monete mancanti: {0}"
+  },
+  "Бонусы": {
+   "en": "Bonuses",
+   "es": "Bonus",
+   "pt": "Bônus",
+   "de": "Boni",
+   "fr": "Bonus",
+   "it": "Bonus"
+  },
+  "Новый бонус: {0}!": {
+   "en": "New bonus: {0}!",
+   "es": "¡Nuevo bonus: {0}!",
+   "pt": "Novo bônus: {0}!",
+   "de": "Neuer Bonus: {0}!",
+   "fr": "Nouveau bonus : {0} !",
+   "it": "Nuovo bonus: {0}!"
+  },
+  "Держи в подарок — нажми, чтобы применить": {
+   "en": "Here's one as a gift — tap to use it",
+   "es": "Te regalamos uno — toca para usarlo",
+   "pt": "Ganhe um de presente — toque para usar",
+   "de": "Einer als Geschenk — tippe zum Einsetzen",
+   "fr": "En voici un offert — touche pour l'utiliser",
+   "it": "Eccone uno in regalo — tocca per usarlo"
   }
  }
 }
