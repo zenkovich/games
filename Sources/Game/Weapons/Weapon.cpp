@@ -63,9 +63,13 @@ Vec3F Weapon::AimAt(const Vec3F& direction)
     owner->transform->SetRotation(yawRotation);
     Vec3F result = owner->transform->GetWorldPosition();
 
+    // An arm keeps its own swing; the shot leaves it where it stops against the beam
+    if (HasArm())
+        pitchRotation = ArmRotation(armThrow);
+
     if (auto pivot = pitchPivot.Get())
     {
-        pivot->transform->SetRotation(pitchRotation);
+        pivot->transform->SetRotation(HasArm() ? ArmRotation(GetArmAngle()) : pitchRotation);
         result += yawRotation*pivot->transform->GetPosition();
 
         if (auto muzzleActor = muzzle.Get())
@@ -80,6 +84,9 @@ void Weapon::PlayFire(const Vec3F& muzzlePosition, const Quat& heading)
     auto animation = GetActor()->GetComponent<AnimationComponent>();
     if (animation && animation->GetState(fireAnimation))
         animation->RewindAndPlay(fireAnimation);
+
+    if (HasArm())
+        mArmTime = 0.0f;
 
     EffectPool::Play(fireEffect, muzzlePosition, heading);
 }
@@ -124,8 +131,58 @@ void Weapon::Stream(const WeaponAim& aim, float dt)
 void Weapon::EndStream()
 {}
 
+bool Weapon::HasArm() const
+{
+    return armRest != armThrow;
+}
+
+// Accelerating over from cocked to the beam, a damped bounce off it, a moment at rest there, then wound back, slow at
+// both ends, to be cocked by the end of the reload
+float Weapon::GetArmAngle() const
+{
+    if (!HasArm() || mArmTime < 0.0f)
+        return armRest;
+
+    float swing = Math::Max(armSwingTime, 0.02f);
+    if (mArmTime < swing)
+    {
+        float share = mArmTime/swing;
+        return Math::Lerp(armRest, armThrow, share*share);
+    }
+
+    float after = mArmTime - swing;
+    float back = armRest > armThrow ? 1.0f : -1.0f;
+    float bounce = armBounce*std::exp(-after*9.0f)*Math::Abs(std::sin(after*Math::PI()/0.16f));
+    float hold = 0.25f;
+    float rewind = Math::Max(reloadTime - swing - hold - 0.05f, 0.25f);
+    float wound = Math::Clamp01((after - hold)/rewind);
+    wound = wound*wound*(3.0f - 2.0f*wound);
+    return Math::Lerp(armThrow, armRest, wound) + back*bounce*(1.0f - wound);
+}
+
+Quat Weapon::ArmRotation(float angle) const
+{
+    return Quat::FromAxisAngle(Vec3F(1.0f, 0.0f, 0.0f), Math::Deg2rad(angle))*
+        Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), Math::Deg2rad(armRoll));
+}
+
 void Weapon::UpdateWeapon(float dt, const Vec3F& eye)
 {
+    if (HasArm())
+    {
+        if (mArmTime >= 0.0f)
+        {
+            mArmTime += dt;
+            if (mArmTime > Math::Max(armSwingTime, 0.02f) + Math::Max(reloadTime, 0.6f) + 0.3f)
+                mArmTime = -1.0f;
+
+            SceneLighting::MarkShadowsDirty();
+        }
+
+        if (auto pivot = pitchPivot.Get())
+            pivot->transform->SetRotation(ArmRotation(GetArmAngle()));
+    }
+
     if (!mSpinning)
         mSpin = Math::Max(idleSpin, mSpin - dt/Math::Max(spinDown, 0.01f));
 

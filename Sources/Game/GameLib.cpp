@@ -3,6 +3,7 @@ extern void __RegisterEnum__CastleMaterialInfo__Fracture();
 extern void __RegisterEnum__CastleArchitect__Layout();
 extern void __RegisterEnum__CastleArchitect__Role();
 extern void __RegisterEnum__CastleArchitect__Top();
+extern void __RegisterEnum__CastleArchitect__Footprint();
 extern void __RegisterEnum__CastlePieceDef__Kind();
 extern void __RegisterEnum__CastlePieceDef__Shape();
 extern void __RegisterEnum__CastleJointDef__Kind();
@@ -48,6 +49,7 @@ extern void InitializeTypesGameLib()
     __RegisterEnum__CastleArchitect__Layout();
     __RegisterEnum__CastleArchitect__Role();
     __RegisterEnum__CastleArchitect__Top();
+    __RegisterEnum__CastleArchitect__Footprint();
     __RegisterEnum__CastlePieceDef__Kind();
     __RegisterEnum__CastlePieceDef__Shape();
     __RegisterEnum__CastleJointDef__Kind();

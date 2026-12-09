@@ -12,9 +12,9 @@ using namespace o2;
 class Castle;
 
 // The fire of a flamethrower as it flies: drops of burning fuel thrown from the nozzle fall under the gravity and
-// only what they reach burns. Each drop is drawn as a tongue of flame turned to the eye, stretched along its way,
-// widening and cooling as it flies; where it hits it sticks for a moment as a flame licking the surface, sets the
-// pieces it touches on fire and gives what it hits a little push
+// only what they reach burns. The drops are not seen: a jet of tube shells - a hot core, a body and a skin of ragged
+// tongues - is drawn around their way, widening and cooling to its front; where a drop hits it sticks for a moment as
+// a cone of flame licking the surface, sets the pieces it touches on fire and gives what it hits a little push
 class FlameStream: public Component
 {
 public:
@@ -24,8 +24,8 @@ public:
     float rate = 60.0f;          // Drops a second while it pours @SERIALIZABLE @EDITOR_PROPERTY
     float gravityScale = 0.45f;  // Share of the gravity the drops fall with @SERIALIZABLE @EDITOR_PROPERTY
     float spread = 3.0f;         // Degrees the drops stray from the nozzle's line @SERIALIZABLE @EDITOR_PROPERTY
-    float startSize = 40.0f;     // Width of a tongue at the nozzle ... @SERIALIZABLE @EDITOR_PROPERTY
-    float endSize = 220.0f;      // ... and at the end of its way @SERIALIZABLE @EDITOR_PROPERTY
+    float startSize = 50.0f;     // Width of a tongue at the nozzle ... @SERIALIZABLE @EDITOR_PROPERTY
+    float endSize = 340.0f;      // ... and at the end of its way @SERIALIZABLE @EDITOR_PROPERTY
     float stickTime = 0.4f;      // Seconds a drop burns where it hit @SERIALIZABLE @EDITOR_PROPERTY
     float contactRadius = 45.0f; // Flammable pieces this close to where a drop hits catch fire @SERIALIZABLE @EDITOR_PROPERTY
     float push = 0.15f;          // Kilograms of fuel in a drop: it pushes what it hits by its momentum @SERIALIZABLE @EDITOR_PROPERTY
@@ -73,6 +73,8 @@ private:
         float seed = 0.0f;
         float size = 20.0f;
         float heat = 1.0f;
+        float born = 0.0f; // When it left the nozzle: the noise of the jet rides with it
+        int   burst = 0;   // The pouring it is of: the jet breaks between two
 
         bool operator==(const Drop& other) const { return false; }
     };
@@ -80,6 +82,8 @@ private:
 private:
     Vector<Drop>     mDrops;
     bool             mPouring = false;
+    bool             mPouredNow = false;
+    int              mBurst = 0;
     Vec3F            mNozzle;
     Vec3F            mVelocity;
     float            mRange = 1000.0f;
@@ -109,6 +113,13 @@ private:
     void Hit(Drop& drop, const Vec3F& point, const Vec3F& normal, b3ShapeId shape);
     bool EnsureMaterial();
     void Rebuild();
+    void AddJet(const Vector<Vec3F>& points, const Vector<Vec3F>& looks, const Vec3F& eye, UInt& vertex, UInt& index,
+                Vec3F& low, Vec3F& high);
+    void AddTongue(const Drop& drop, const Vec3F& eye, UInt& vertex, UInt& index, Vec3F& low, Vec3F& high);
+    void AddRing(const Vec3F& center, const Vec3F& normal, const Vec3F& binormal, const Vec3F& tangent, float radius,
+                 int segments, float shell, float heat, float along, float mark, float phase, const Vec3F& eye,
+                 UInt& vertex, Vec3F& low, Vec3F& high);
+    void JoinRings(UInt first, int rings, int segments, UInt& index);
 
     REF_COUNTERABLE_IMPL(Component);
 };
@@ -126,8 +137,8 @@ CLASS_FIELDS_META(FlameStream)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(60.0f).NAME(rate);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(gravityScale);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(spread);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(40.0f).NAME(startSize);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(220.0f).NAME(endSize);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(50.0f).NAME(startSize);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(340.0f).NAME(endSize);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.4f).NAME(stickTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(45.0f).NAME(contactRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.15f).NAME(push);
@@ -138,6 +149,8 @@ CLASS_FIELDS_META(FlameStream)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160).NAME(maxDrops);
     FIELD().PRIVATE().NAME(mDrops);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPouring);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPouredNow);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mBurst);
     FIELD().PRIVATE().NAME(mNozzle);
     FIELD().PRIVATE().NAME(mVelocity);
     FIELD().PRIVATE().DEFAULT_VALUE(1000.0f).NAME(mRange);
@@ -177,6 +190,10 @@ CLASS_METHODS_META(FlameStream)
     FUNCTION().PRIVATE().SIGNATURE(void, Hit, Drop&, const Vec3F&, const Vec3F&, b3ShapeId);
     FUNCTION().PRIVATE().SIGNATURE(bool, EnsureMaterial);
     FUNCTION().PRIVATE().SIGNATURE(void, Rebuild);
+    FUNCTION().PRIVATE().SIGNATURE(void, AddJet, const Vector<Vec3F>&, const Vector<Vec3F>&, const Vec3F&, UInt&, UInt&, Vec3F&, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, AddTongue, const Drop&, const Vec3F&, UInt&, UInt&, Vec3F&, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, AddRing, const Vec3F&, const Vec3F&, const Vec3F&, const Vec3F&, float, int, float, float, float, float, float, const Vec3F&, UInt&, Vec3F&, Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(void, JoinRings, UInt, int, int, UInt&);
 }
 END_META;
 // --- END META ---

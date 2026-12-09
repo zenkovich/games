@@ -1,10 +1,11 @@
 #version 300 es
 precision highp float;
 
-// A tongue of the flamethrower's fire, added over the picture: narrow at its head, wide and torn by a running noise
-// in its tail, white-yellow where it is hot and thick, orange, then dark red at its ragged edges and as it cools. The
-// vertex alpha is its heat; u runs across it, v from the head to the tail; the normal holds its seed, whether it is
-// stuck licking a surface and its brightness
+// The flamethrower's jet, added over the picture: tube shells around the way of the fuel - a hot core, a body and an
+// outer skin of ragged tongues - cut by a noise that rides with the fuel and runs ahead of it. The vertex colour: r -
+// the shell (0 core, 0.5 body, 1 skin), g - how the surface faces the eye across the jet (its silhouette fades), a -
+// the heat. u - around, v - from the nozzle to the front (or from the foot of a tongue to its tip); the normal holds
+// the point of the noise
 in vec4 v_color;
 in vec2 v_texCoords;
 in vec3 v_noise;
@@ -33,22 +34,27 @@ float noise(vec3 x)
 
 void main()
 {
-    float across = v_texCoords.x;
+    float time = u_flame[0].x;
+    float shell = v_color.r;
+    float facing = v_color.g;
+    float heat = clamp(v_color.a, 0.0, 1.0);
     float along = v_texCoords.y;
-    float seed = v_noise.x*37.0;
 
-    float width = mix(0.45, 1.0, smoothstep(0.0, 0.55, along));
-    vec2 shape = vec2(across/width, (along - 0.42)*2.0);
-    vec3 q = vec3(across*1.7 + seed, along*2.6 - u_flame[0].x*4.5, seed*0.37 + u_flame[0].x*0.8);
-    float n = noise(q)*0.55 + noise(q*2.3 + 4.1)*0.3 + noise(q*5.3 + 9.7)*0.15;
+    vec3 q = v_noise + vec3(time*0.35, -time*0.25, time*2.4);
+    float n = noise(q)*0.55 + noise(q*2.13 + vec3(4.1, 1.7, 7.3))*0.3 + noise(q*4.7 + vec3(9.7, 3.1, 2.3))*0.15;
 
-    float body = 1.0 - smoothstep(0.3, 1.0, length(shape) + (n - 0.5)*0.85);
-    float heat = clamp(v_color.a, 0.0, 1.0)*body*(0.75 + 0.5*n);
+    // The core is nearly whole, the body torn into tongues, the skin only its ragged licks
+    float threshold = mix(mix(0.22, 0.5, shell), mix(0.6, 0.8, shell), 1.0 - heat);
+    float density = smoothstep(threshold - 0.1, threshold + 0.12, n);
 
-    vec3 color = mix(vec3(0.32, 0.05, 0.02), vec3(1.0, 0.38, 0.06), smoothstep(0.05, 0.4, heat));
-    color = mix(color, vec3(1.0, 0.72, 0.26), smoothstep(0.45, 0.8, heat));
-    color = mix(color, vec3(1.0, 0.97, 0.82), smoothstep(0.86, 1.0, heat));
+    float edge = smoothstep(0.0, 0.55, facing);
+    float ends = smoothstep(0.0, 0.08, along)*(1.0 - smoothstep(0.72, 1.0, along + (n - 0.5)*0.35));
+    float temperature = clamp(heat*(1.02 - shell*0.45)*(0.6 + 0.6*density) + (n - 0.5)*0.2, 0.0, 1.0);
 
-    float alpha = body*clamp(v_color.a*1.6, 0.0, 1.0)*v_noise.z;
-    o_color = vec4(color, alpha);
+    vec3 color = mix(vec3(0.42, 0.06, 0.02), vec3(1.0, 0.36, 0.05), smoothstep(0.1, 0.42, temperature));
+    color = mix(color, vec3(1.0, 0.7, 0.22), smoothstep(0.45, 0.75, temperature));
+    color = mix(color, vec3(1.0, 0.95, 0.78), smoothstep(0.82, 1.0, temperature));
+
+    float strength = mix(0.55, 0.42, shell);
+    o_color = vec4(color, density*edge*ends*strength*clamp(heat*1.5, 0.0, 1.0));
 }

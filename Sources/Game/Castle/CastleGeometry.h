@@ -50,6 +50,11 @@ namespace CastleGeometry
     void AddPrism(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
                   const Color4& color, const Look& look, float tileSize, bool wrap = false);
 
+    // Adds a block: an upright prism of points as AddPrism takes them, its every face drawn as a face of a box. The
+    // faces looking along outward stand out by the relief
+    void AddBlock(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
+                  const Vec3F& outward, float relief, const Color4& color, const Look& look);
+
     // Adds a thin plate: points are the corners of its outer face, counter-clockwise seen from outside;
     // the plate goes thickness deep under them. The outer face carries the tile at its world size
     void AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,

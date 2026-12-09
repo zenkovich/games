@@ -44,6 +44,7 @@ public:
     int   upgrade = 0;            // Level of the upgrade, 0..4 @SERIALIZABLE @EDITOR_PROPERTY
     float damageGrowth = 0.25f;   // Damage added by every level, share of the base @SERIALIZABLE @EDITOR_PROPERTY
     float reachGrowth = 0.1f;     // Radius of the blasts and the shocks added by every level @SERIALIZABLE @EDITOR_PROPERTY
+    float impulseGrowth = 0.0f;   // Push of the blasts and the shocks added by every level, share of the base @SERIALIZABLE @EDITOR_PROPERTY
     float aimError = 0.0f;        // How far from the aimed point a shot may land, world units; the upgrades make it less @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> projectile; // Projectile prototype: a RigidBody3D with a Projectile component @SERIALIZABLE @EDITOR_PROPERTY
@@ -60,6 +61,12 @@ public:
     float spinDown = 1.2f;    // Seconds the spin takes to die down @SERIALIZABLE @EDITOR_PROPERTY
 
     String fireAnimation = String("fire"); // State of the weapon's AnimationComponent played on a shot @SERIALIZABLE @EDITOR_PROPERTY
+
+    float armRest = 0.0f;        // A throwing arm cocked, degrees around X from along +Y; differing from armThrow the pitch pivot is the arm, not the aim @SERIALIZABLE @EDITOR_PROPERTY
+    float armThrow = 0.0f;       // The arm against the beam: the shot leaves it here @SERIALIZABLE @EDITOR_PROPERTY
+    float armRoll = 0.0f;        // The arm turned around its length, degrees: its cup open up when cocked and along the swing @SERIALIZABLE @EDITOR_PROPERTY
+    float armSwingTime = 0.11f;  // Seconds of the swing from cocked to the beam @SERIALIZABLE @EDITOR_PROPERTY
+    float armBounce = 14.0f;     // Degrees it bounces back off the beam @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Returns the name shown in the HUD @SCRIPTABLE
@@ -105,8 +112,17 @@ public:
     // Called when the burst of a held weapon is over
     virtual void EndStream();
 
-    // Called every frame while the weapon is in hands: the spinner slows down, the effects fade
+    // Called every frame while the weapon is in hands: the spinner slows down, the effects fade, the arm winds back
     virtual void UpdateWeapon(float dt, const Vec3F& eye);
+
+    // Returns true when the pitch pivot is a throwing arm
+    bool HasArm() const;
+
+    // Returns the angle of the arm now, degrees
+    float GetArmAngle() const;
+
+    // Returns the turn of the arm at the angle, degrees: its swing and its roll
+    Quat ArmRotation(float angle) const;
 
     SERIALIZABLE(Weapon);
     CLONEABLE_REF(Weapon);
@@ -117,6 +133,7 @@ protected:
     float mSpin = 0.0f;
     float mSpinAngle = 0.0f;
     bool  mSpinning = false; // Spun up this frame
+    float mArmTime = -1.0f;  // Seconds since the arm was let go; below zero while it lies cocked
 
 protected:
     void OnStart() override;
@@ -148,6 +165,7 @@ CLASS_FIELDS_META(Weapon)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(upgrade);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.25f).NAME(damageGrowth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.1f).NAME(reachGrowth);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(impulseGrowth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(aimError);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(projectile);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fireEffect);
@@ -160,11 +178,17 @@ CLASS_FIELDS_META(Weapon)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(idleSpin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(spinDown);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(String("fire")).NAME(fireAnimation);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(armRest);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(armThrow);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(armRoll);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.11f).NAME(armSwingTime);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(armBounce);
     FIELD().PROTECTED().DEFAULT_VALUE(0).NAME(mAmmoLeft);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mStarted);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mSpin);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mSpinAngle);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mSpinning);
+    FIELD().PROTECTED().DEFAULT_VALUE(-1.0f).NAME(mArmTime);
 }
 END_META;
 CLASS_METHODS_META(Weapon)
@@ -186,6 +210,9 @@ CLASS_METHODS_META(Weapon)
     FUNCTION().PUBLIC().SIGNATURE(void, Stream, const WeaponAim&, float);
     FUNCTION().PUBLIC().SIGNATURE(void, EndStream);
     FUNCTION().PUBLIC().SIGNATURE(void, UpdateWeapon, float, const Vec3F&);
+    FUNCTION().PUBLIC().SIGNATURE(bool, HasArm);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetArmAngle);
+    FUNCTION().PUBLIC().SIGNATURE(Quat, ArmRotation, float);
     FUNCTION().PROTECTED().SIGNATURE(void, OnStart);
 }
 END_META;

@@ -967,7 +967,7 @@ Ref<Projectile> WeaponController::LaunchShot(const ActorAsset* source, const Vec
         return nullptr;
 
     if (auto weapon = GetWeapon(mSelected))
-        shot.projectile->SetUpgrade(weapon->upgrade, weapon->damageGrowth, weapon->reachGrowth);
+        shot.projectile->SetUpgrade(weapon->upgrade, weapon->damageGrowth, weapon->reachGrowth, weapon->impulseGrowth);
 
     shot.projectile->Launch(castle.GetRef(), velocity);
     mShots.Add(shot);
@@ -1017,7 +1017,10 @@ void WeaponController::UpdateProjectiles()
                 wave.cloudDelay = projectile->cloudDelay;
                 wave.cloudHeight = projectile->cloudHeight;
                 mWaves.Add(wave);
-                mBlastSlow = blastSlowTime;
+
+                // Only a blast to shake the whole field slows the world: a rocket's wave does not
+                if (wave.radius > 1500.0f)
+                    mBlastSlow = blastSlowTime;
             }
         }
 

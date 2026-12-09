@@ -9,6 +9,9 @@
 #include "o2/Scripts/ScriptEngine.h"
 #include "o2/Utils/Bitmap/Bitmap.h"
 #include "o2/Utils/Debug/Debug.h"
+#if defined(O2_PROFILER_ENABLED)
+#include "o2/Utils/Debug/Profiling/ProfilerOverlay.h"
+#endif
 #include "o2/Utils/FileSystem/FileSystem.h"
 
 #include <cstdio>
@@ -180,6 +183,16 @@ namespace ScenarioPlayer
                     actor->SetEnabled(on != 0);
                 else
                     o2Debug.LogError(String("CC_ENABLE no actor ") + String(path.c_str()));
+            }
+            else if (command == "profiler")
+            {
+                // "profiler 1": shows the engine's profiler panel, as the long tap in the corner does
+                int on = 1;
+                words >> on;
+#if defined(O2_PROFILER_ENABLED)
+                if (auto overlay = ProfilerOverlay::InstancePtr())
+                    overlay->SetVisible(on != 0);
+#endif
             }
             else if (command == "frames")
                 words >> framesLeft;

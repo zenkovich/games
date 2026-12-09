@@ -760,6 +760,15 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
                         stage.roof = i;
                 }
             }
+            else if (key == "shape")
+            {
+                const char* shapes[] = { "rect", "hex", "oct", "round" };
+                for (int i = 0; i < 4; i++)
+                {
+                    if (value == shapes[i])
+                        stage.shape = (CastleArchitect::Footprint)i;
+                }
+            }
             else if (key == "wall")
             {
                 int material = MaterialByName(value);
@@ -1948,8 +1957,25 @@ float Castle::PieceWeight(const CastlePieceDef& def) const
     {
         case Shape::Box: return def.size.x*def.size.y*def.size.z/cube*(def.kind == Kind::Glass ? 0.5f : 1.0f);
         case Shape::Slab: return def.size.x*def.size.y*def.size.z/cube*2.0f;
-        default: return def.size.x*def.size.y*def.size.z*0.4f/cube;
+        default: break;
     }
+
+    // A block of a polygonal wall weighs as much as it is: its outline from above times its height
+    if (def.style == CastlePieceDef::blockStyle)
+    {
+        int count = def.points.Count()/2;
+        float area = 0.0f;
+        for (int i = 0; i < count; i++)
+        {
+            const Vec3F& a = def.points[i];
+            const Vec3F& b = def.points[(i + 1)%count];
+            area += a.x*b.y - a.y*b.x;
+        }
+
+        return Math::Abs(area)*0.5f*def.size.z/cube;
+    }
+
+    return def.size.x*def.size.y*def.size.z*0.4f/cube;
 }
 
 // Part of the texture a tile of the strip takes; the picture itself may be a part of an atlas page
@@ -2669,6 +2695,8 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
             for (auto& point : def.points)
                 hullPoints.Add(point - normal*def.size.z);
         }
+        else if (def.style == CastlePieceDef::blockStyle)
+            CastleGeometry::AddBlock(mVertices, indexes, def.points, def.outward, def.relief, piece.color, look);
         else
         {
             bool wrap = def.kind == Kind::Explosive || (def.kind == Kind::Metal && def.style == 2);
@@ -3630,9 +3658,9 @@ void Castle::BreakPiece(int index)
     {
         Blast blast;
         blast.position = piece.position;
-        blast.radius = material.explosionRadius;
-        blast.damage = material.explosionDamage;
-        blast.impulse = material.explosionImpulse;
+        blast.radius = material.explosionRadius*(0.55f + 0.45f*mBlastScale);
+        blast.damage = material.explosionDamage*mBlastScale;
+        blast.impulse = material.explosionImpulse*mBlastScale;
         blast.ignite = material.igniteShare;
         blast.delay = chainDelay;
         mBlasts.Add(blast);
@@ -3654,8 +3682,11 @@ void Castle::BreakPiece(int index)
     }
 
     // A prop breaks into chips only: its halves would be boards, not the thing it was
-    bool split = !burntOut && !piece.loose && material.fracture == Fracture::Split && piece.half.SqrLength() > 0.0f &&
-        piece.reach*2.0f >= material.splitSize*unit && SplitPiece(piece, transform, velocity, spin);
+    bool block = index < mBlueprint.pieces.Count() && mBlueprint.pieces[index].shape == Shape::Prism &&
+        mBlueprint.pieces[index].style == CastlePieceDef::blockStyle;
+    bool split = !burntOut && !piece.loose && material.fracture == Fracture::Split && (piece.half.SqrLength() > 0.0f || block) &&
+        piece.reach*2.0f >= material.splitSize*unit &&
+        (block ? SplitBlock(index, piece, transform, velocity, spin) : SplitPiece(piece, transform, velocity, spin));
 
     int chips = piece.loose ? material.chips + 2 : material.chips;
     if (split)
@@ -3697,6 +3728,161 @@ bool Castle::SplitPiece(const Piece& piece, const b3WorldTransform& transform, c
     }
 
     return true;
+}
+
+// Halves a block of a polygonal wall across its longest reach at a random place, as SplitPiece halves a box; a block
+// of more corners than a fragment's slot holds crumbles
+bool Castle::SplitBlock(int index, const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity, const Vec3F& spin)
+{
+    const CastlePieceDef& def = mBlueprint.pieces[index];
+    int count = def.points.Count()/2;
+    if (mFragmentChunk < 0 || mFreeSlots.size() < 2 || count < 3 || count > 6)
+        return false;
+
+    Vector<Vec2F> outline;
+    for (int i = 0; i < count; i++)
+        outline.Add(Vec2F(def.points[i].x, def.points[i].y));
+
+    Vec2F axis(1.0f, 0.0f);
+    float longest = 0.0f;
+    for (int i = 0; i < count; i++)
+    {
+        for (int j = i + 1; j < count; j++)
+        {
+            Vec2F delta = outline[j] - outline[i];
+            if (delta.SqrLength() > longest)
+            {
+                longest = delta.SqrLength();
+                axis = delta.Normalized();
+            }
+        }
+    }
+
+    float low = 1e9f, high = -1e9f;
+    for (auto& point : outline)
+    {
+        low = Math::Min(low, point.Dot(axis));
+        high = Math::Max(high, point.Dot(axis));
+    }
+
+    float cut = Math::Lerp(low, high, Math::Random(0.36f, 0.64f));
+    float bottom = def.points[0].z;
+    float top = def.points[count].z;
+    Rotation rotation(transform.q);
+    Vec3F origin = PhysicsUtils::PointToWorld(transform.p);
+    Vec3F direction = rotation*Vec3F(axis.x, axis.y, 0.0f);
+
+    mStats.splits++;
+    for (int part = 0; part < 2; part++)
+    {
+        // The side of the cut the part keeps, half a world unit off it as a box's halves part
+        float side = part == 0 ? -1.0f : 1.0f;
+        float limit = cut + side*0.5f;
+        Vector<Vec2F> half;
+        for (int i = 0; i < count; i++)
+        {
+            Vec2F a = outline[i];
+            Vec2F b = outline[(i + 1)%count];
+            float da = (a.Dot(axis) - limit)*side;
+            float db = (b.Dot(axis) - limit)*side;
+            if (da >= 0.0f)
+                half.Add(a);
+
+            if ((da >= 0.0f) != (db >= 0.0f))
+                half.Add(a + (b - a)*(da/(da - db)));
+        }
+
+        if (half.Count() < 3)
+            continue;
+
+        Vec2F center;
+        for (auto& point : half)
+            center += point*(1.0f/(float)half.Count());
+
+        Vector<Vec3F> points;
+        for (int ring = 0; ring < 2; ring++)
+        {
+            for (auto& point : half)
+                points.Add(Vec3F(point.x - center.x, point.y - center.y, ring == 0 ? bottom : top));
+        }
+
+        Vec3F position = origin + rotation*Vec3F(center.x, center.y, 0.0f);
+        Vec3F push = direction*(side*fragmentPush);
+        Vec3F twist = spin + Vec3F(RandomSigned(), RandomSigned(), RandomSigned())*2.0f;
+        CarryFire(piece, SpawnBlockFragment(piece, def, points, position, transform.q, velocity + push, twist));
+    }
+
+    return true;
+}
+
+// A half of a broken block in a slot of the mesh of fragments, a block itself
+int Castle::SpawnBlockFragment(const Piece& parent, const CastlePieceDef& def, const Vector<Vec3F>& points, const Vec3F& position,
+                               const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin)
+{
+    Vec3F min(1e9f, 1e9f, 1e9f), max(-1e9f, -1e9f, -1e9f);
+    for (auto& point : points)
+    {
+        min = Vec3F(Math::Min(min.x, point.x), Math::Min(min.y, point.y), Math::Min(min.z, point.z));
+        max = Vec3F(Math::Max(max.x, point.x), Math::Max(max.y, point.y), Math::Max(max.z, point.z));
+    }
+
+    Vec3F size = max - min;
+    if (mFreeSlots.empty() || size.x <= 2.0f || size.y <= 2.0f || size.z <= 2.0f)
+        return -1;
+
+    const CastleMaterialInfo& material = MaterialOf(parent.material);
+    float toPhysics = 1.0f/PhysicsUtils::Scale();
+    std::vector<b3Vec3> hullPoints;
+    Vec3F center;
+    for (auto& point : points)
+    {
+        hullPoints.push_back(b3Vec3{ point.x*toPhysics, point.y*toPhysics, point.z*toPhysics });
+        center += point*(1.0f/(float)points.Count());
+    }
+
+    b3HullData* hull = b3CreateHull(hullPoints.data(), (int)hullPoints.size(), (int)hullPoints.size());
+    if (!hull)
+        return -1;
+
+    b3BodyDef bodyDef = b3DefaultBodyDef();
+    bodyDef.type = b3_dynamicBody;
+    bodyDef.position = PhysicsUtils::ToPhysics(position);
+    bodyDef.rotation = rotation;
+    bodyDef.linearVelocity = PhysicsUtils::VectorToPhysics(velocity);
+    bodyDef.angularVelocity = b3Vec3{ spin.x, spin.y, spin.z };
+    bodyDef.angularDamping = 0.05f;
+    bodyDef.sleepThreshold = sleepSpeed;
+
+    Piece piece;
+    piece.body = b3CreateBody(o2Physics3D.GetWorldId(), &bodyDef);
+    piece.material = parent.material;
+    piece.kind = parent.kind;
+    piece.stage = parent.stage;
+    piece.home = position;
+    piece.center = center;
+    piece.position = position + Rotation(rotation)*center;
+    piece.reach = Math::Max(size.x, Math::Max(size.y, size.z))*0.5f;
+    piece.weight = 0.0f;
+    piece.counted = true;
+    piece.color = parent.color;
+    piece.tile = parent.tile;
+    piece.shade = parent.shade;
+    piece.awake = true;
+
+    piece.strength = material.strength*Math::Clamp(0.6f + 0.4f*piece.reach/unit, 0.5f, 2.5f);
+    piece.damage = Math::Min(parent.damage*fragmentDamage, piece.strength*0.8f);
+    piece.cracked = piece.damage > piece.strength*material.crack;
+
+    b3ShapeDef shapeDef = MakeShapeDef(material.density, material.friction, material.restitution, PhysicsLayers::Piece,
+                                       PhysicsLayers::All, true);
+    b3CreateHullShape(piece.body, &shapeDef, hull);
+    b3DestroyHull(hull);
+
+    std::vector<UInt> indexes;
+    piece.sourceVertex = (int)mVertices.size();
+    CastleGeometry::AddBlock(mVertices, indexes, points, def.outward, def.relief, piece.color, LookOfPiece(piece.material, piece.tile));
+    piece.vertexCount = (int)mVertices.size() - piece.sourceVertex;
+    return PlaceFragment(piece, indexes);
 }
 
 // A piece split off a broken one, in a slot of the mesh of fragments; wood gets splinters on the end it broke at
@@ -6454,6 +6640,11 @@ void Castle::SetQuality(int quality)
     fireBudget = fireBudgets[q];
     splinterTeeth = teeth[q];
     maxFragments = fragments[q];
+}
+
+void Castle::SetBlastScale(float scale)
+{
+    mBlastScale = Math::Clamp(scale, 0.05f, 4.0f);
 }
 
 float Castle::TakeRumble()

@@ -37,6 +37,10 @@ public:
     static const int rolesCount = 13;
     enum class Top { Battlements, Overhang, Cone, Pyramid, Gable, Flat, Sawtooth };
 
+    // Plan of the towers and houses: a rectangle, or a regular polygon with a flat side to the front - a hexagon, an
+    // octagon, a drum of ten or twelve sides
+    enum class Footprint { Rect, Hex, Oct, Round };
+
     struct StagePlan
     {
         Layout layout = Layout::Keep;
@@ -45,6 +49,7 @@ public:
         float  height = 1.0f;   // Scale of the heights
         int    wall = CastleMaterials::Stone;
         int    roof = -1;       // Top of the towers and houses as Top; -1 by seed
+        Footprint shape = Footprint::Rect; // Of the towers and houses of the tower and house layouts
         float  glass = 0.5f;    // Chance of glass in a window
         float  iron = 0.0f;     // Chance of iron bands, bars and gates
         int    floors = 0;      // Storeys of an office or a skyscraper; 0 by the layout
@@ -97,6 +102,49 @@ private:
         bool  tight = false;  // Touches another tower: nothing may hang over its footprint
         float windows = 0.5f; // Chance of a window per face per storey
         int   storey = 4;     // Courses between the floors of the frame
+        int   sides = 0;      // A regular polygon of so many sides, sx across its flats; 0 the rectangle
+    };
+
+    // A regular polygon: side 0 faces the front (-Y), the sides go counter-clockwise seen from above; corner k is
+    // between the sides k and k + 1. Along a side is measured from its middle towards its corner
+    struct Ring
+    {
+        Vec2F center;
+        int   sides = 6;
+        float apothem = 3.0f; // Of the outer face
+
+        float Slope() const;                                      // Along per apothem from the middle of a side to its corner
+        Vec2F Normal(int side) const;
+        Vec2F Tangent(int side) const;
+        Vec2F Corner(int corner, float apothem) const;
+        Vec2F At(int side, float along, float apothem) const;
+        Vector<Vec2F> Outline(float apothem) const;               // Counter-clockwise from above
+        bool  Contains(const Vec2F& point, float apothem) const;
+    };
+
+    // A hole in a side of a polygonal wall: along its side and courses from its base
+    struct RingOpening
+    {
+        int   side = 0;
+        float a0 = 0.0f;
+        float a1 = 0.0f;
+        int   k0 = 0;
+        int   k1 = 0;
+    };
+
+    // A piece of a polygonal wall, with what its ties need: the course, the span along its side, the inner face
+    struct RingStone
+    {
+        int   piece = -1;
+        int   side = 0;
+        int   course = 0;
+        float from = 0.0f;
+        float to = 0.0f;
+        float z0 = 0.0f;
+        float z1 = 0.0f;
+        Vec2F innerA;
+        Vec2F innerB;
+        bool  lintel = false;
     };
 
     struct WallPlan
@@ -235,9 +283,35 @@ private:
     Vector<int> ComposeRun(int length, int origin, const Vector<int>& prevJoints);
 
     int  EmitFrame(int x0, int y0, int sx, int sy, float z0, int courses, int storey, int support);
-    int  EmitStorey(float ix0, float iy0, float ix1, float iy1, float z, float height, int support);
+    int  EmitStorey(float ix0, float iy0, float ix1, float iy1, float z, float height, int support,
+                    const Vector<Vec2F>* floor = nullptr);
     void EmitTop(const TowerPlan& tower, int x0, int y0, int sx, int sy, float z, int plate, bool tight);
     void EmitRoof(bool cone, float cx, float cy, float halfX, float halfY, float z, int plate, bool flag, bool tight);
+    void EmitHipRoof(float cx, float cy, float z, float apex, const Vector<Vec3F>& rims, const Vector<float>& eaves,
+                     const Vector<Vec3F>& cap, int plate, bool flag);
+
+    Ring MakeRing(const TowerPlan& plan) const;
+    void EmitRingTower(const TowerPlan& tower);
+    void EmitRingHouse(const TowerPlan& house);
+    void EmitRingPlankHouse(const TowerPlan& house);
+    Vector<RingOpening> MakeRingOpenings(const TowerPlan& tower, const Ring& ring, int courses, bool door);
+    void EmitRing(const Ring& ring, float z0, int courses, const Vector<RingOpening>& openings, bool plinth, bool cornice,
+                  Vector<RingStone>& stones);
+    void EmitRingDoor(const Ring& ring, const RingOpening& door, int material);
+    void EmitRingGlass(const Ring& ring, const Vector<RingOpening>& openings, float z0);
+    int  EmitRingFrame(const Ring& ring, float z0, int courses, int storey, int support, const Vector<RingStone>& stones);
+    void EmitRingTop(const TowerPlan& tower, const Ring& ring, float z, int plate, const Vector<RingStone>& stones);
+    void EmitRingRoof(const Ring& ring, float z, int plate, bool flag, bool low);
+    void EmitRingMerlons(const Ring& ring, float z);
+    int  AddRingBlock(const Ring& ring, int side, float from, float to, bool wedgeStart, bool wedgeEnd, float inner,
+                      float outer, float z, float height, float gap, CastlePieceDef::Kind kind, int material, int tint,
+                      float strength);
+    int  AddRingBrick(const Ring& ring, int side, float from, float to, bool wedgeStart, bool wedgeEnd, float z, int look);
+    int  AddFloor(const Vector<Vec2F>& outline, float z, float thickness, int tint, float strength);
+    int  AddUpright(const Vector<Vec2F>& outline, float z, float height, CastlePieceDef::Kind kind, int material, int tint,
+                    float strength);
+    void TieStones(const Vector<RingStone>& stones, std::vector<bool>& tied, int wood, float z0, float z1, const Vec2F* post,
+                   float spacing);
     void EmitGableRoof(float x0, float y0, float x1, float y1, float z, int plate, bool flag);
     void EmitMerlons(int x0, int y0, int sx, int sy, float z);
     void EmitMerlonRow(bool alongX, int a0, int a1, int c, float z, int face);
@@ -257,6 +331,7 @@ private:
                  bool bendable, int tint = 0, const Vec3F& up = Vec3F(0.0f, 0.0f, 1.0f));
     int  BeamPiece(const Beam& beam, const Vec3F& point) const;
     int  AddBrick(bool alongX, float from, float to, float c, float z, int face, int look);
+    void SetRelief(int brick, int look);
     int  AddBarrel(const Vec3F& base, bool crate);
     void AddJoint(int pieceA, int pieceB, const Vec3F& anchor, float strength,
                   CastleJointDef::Kind kind = CastleJointDef::Kind::Weld);
@@ -282,4 +357,6 @@ PRE_ENUM_META(CastleArchitect::Layout);
 PRE_ENUM_META(CastleArchitect::Role);
 
 PRE_ENUM_META(CastleArchitect::Top);
+
+PRE_ENUM_META(CastleArchitect::Footprint);
 // --- END META ---

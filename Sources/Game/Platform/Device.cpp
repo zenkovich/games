@@ -56,5 +56,14 @@ namespace Device
     void SetFrameRate(int fps)
     {
     }
+
+    int GetFrameRate()
+    {
+        return 0;
+    }
+
+    void KeepAwake(bool awake)
+    {
+    }
 }
 #endif

@@ -24,4 +24,10 @@ namespace Device
 
     // Caps the frames per second the screen is drawn at (iOS; elsewhere nothing happens)
     void SetFrameRate(int fps);
+
+    // Returns the frames a second asked of the display: 0 - as fast as it goes
+    int GetFrameRate();
+
+    // Keeps the screen on and the phone unlocked while the game is in front (iOS)
+    void KeepAwake(bool awake);
 }

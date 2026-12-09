@@ -92,7 +92,7 @@ GameFlow = class GameFlow extends o2.Component
         this.autoWindow = 3.0;       // Seconds of the battle the frame time is averaged over
         this.slowFrame = 1/42;       // Average frame time that steps the quality down
         this.heatCheck = 2.0;        // Seconds between the looks at how hot the device runs
-        this.hotFrameRate = 30;      // Frames per second of a device in the serious or critical thermal state
+        this.hotFrameRate = 30;      // Frames per second of a device in the critical thermal state
         this.qualityNames = ["низкое", "среднее", "высокое"];
 
         this.rumbleShake = 60;       // Weight by speed of the falling pieces that shakes the camera
@@ -158,6 +158,8 @@ GameFlow = class GameFlow extends o2.Component
         this.bonusIcons = { saboteur: "UI/Bonus/bonus_saboteur.png", tornado: "UI/Bonus/bonus_tornado.png", nuke: "UI/icon_nuke.png" };
         this.bonusArt = { saboteur: "UI/Bonus/art_saboteur.png", tornado: "UI/Bonus/art_tornado.png", nuke: "UI/Bonus/art_nuke.png" };
         this.offerCoachDelay = 1.3;  // Seconds the victory window shows before its offer is taught
+        this.bonusCoachDelay = 3.0;  // Seconds of a calm battle after a shot before a new bonus is taught ...
+        this.bonusCoachAfterWeapon = 5.0; // ... and after the tutorial of a new weapon in the same battle
         this.bankReturnDelay = 0.9;  // Seconds the bank over a battle stays after a purchase that pays for the bonus
         this.playsKey = "castlecrush2.plays"; // The records of the plays in the localStorage of a browser
         this.playsCapBrowser = 2000; // Records kept there at most, the oldest go
@@ -408,7 +410,7 @@ GameFlow = class GameFlow extends o2.Component
         this.UpdateLoot();
         this.UpdateHud();
         this.UpdateBonuses(dt);
-        this.UpdateLearning();
+        this.UpdateLearning(realDt);
         if (this._state != "intro" && this._state != "won" && this._state != "lost")
             this.UpdateFalls(realDt);
 
@@ -880,6 +882,8 @@ GameFlow = class GameFlow extends o2.Component
         const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
 
         SlowReset(this._director);
+        // The powder of an early level goes off weaker: its key "blast"
+        this._castle.SetBlastScale(entry && entry.level.blast !== undefined ? entry.level.blast : 1);
         if (entry)
             this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round));
         else
@@ -2519,7 +2523,8 @@ GameFlow = class GameFlow extends o2.Component
     QualityCaption()
     {
         const T = GameFlow.T;
-        return T("Графика: {0}", T(this._qualityMode == "auto" ? "авто" : this.qualityNames[this._quality]));
+        return T("Графика: {0}", this._qualityMode == "auto" ?
+            T("авто") + " (" + T(this.qualityNames[this.DrawnQuality()]) + ")" : T(this.qualityNames[this._quality]));
     }
 
     // The captions of the setting buttons (the graphics, the language) and the states of the toggles (the sound, the
@@ -2798,8 +2803,10 @@ GameFlow = class GameFlow extends o2.Component
             this.Coach({ name: "select", title: T("Орудия"), target: () => this._hud.WeaponButtons(), wait: false,
                          text: T("Здесь все твои орудия. Нажми на любое, чтобы выстрелить им") });
 
+        // A new bonus waits for a calm moment of the battle: see UpdateBonusCoach
+        this._coachCalm = 0;
+        this._weaponTaught = false;
         this.WeaponTutorials();
-        this.BonusTutorials();
     }
 
     // Every bonus open and not announced yet: its button in the column is lit with what it does; without charges it gets
@@ -2873,11 +2880,13 @@ GameFlow = class GameFlow extends o2.Component
         const how = { harpoon: "Держи палец — лебёдка тянет, тап по орудию отпускает", cluster: "Тапни в полёте — снаряд разлетится",
                       mine: "Мины липнут к стенам: жми «Взорвать»", gatling: "Держи палец — орудие бьёт очередью",
                       flamethrower: "Держи палец — струя огня" };
+        this._weaponTaught = true;
         this.Coach({ name: "pick_" + title, title: T("Новое орудие: {0}!", name), icon: "UI/icon_" + title + ".png", wait: false,
+                     hideBonuses: true,
                      target: () => this._hud.WeaponButton(index), show: () => this._hud.RevealSlot(index),
                      text: T(this.descriptions[title] || "") + ". " + T("Нажми на него, чтобы взять в руки") });
 
-        const fire = { name: "fire_" + title, area: "field", free: true, wait: false, index: index, side: "below",
+        const fire = { name: "fire_" + title, area: "field", free: true, wait: false, index: index, side: "below", hideBonuses: true,
                        aim: () => this.AimBox(),
                        text: T("Теперь выстрели: потяни, прицелься и отпусти") + (how[title] ? ". " + T(how[title]) : "") };
         fire.show = () =>
@@ -2918,16 +2927,20 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // The steps of a new weapon end by the player's own doing: it is in the hands, then its shot has gone
-    UpdateLearning()
+    UpdateLearning(realDt)
     {
         const step = this._coaching;
         if (!step)
         {
             if (this._state == "play" && this._coachQueue.length == 0 && this.NewWeapon() >= 0)
                 this.WeaponTutorials();
+            else
+                this.UpdateBonusCoach(realDt);
 
             return;
         }
+
+        this._coachCalm = 0;
 
         if (step.name.indexOf("pick_") == 0)
         {
@@ -2937,6 +2950,30 @@ GameFlow = class GameFlow extends o2.Component
         }
         else if (step.name.indexOf("fire_") == 0 && step.ammo !== undefined && this._weapons.GetAmmo(step.index) < step.ammo)
             this.EndCoach(step.name);
+    }
+
+    // A bonus opened and not taught yet comes after the player has shot in the battle and it has gone calm for a while:
+    // no shot in the air, no move, no show - longer after the tutorial of a new weapon, so the two never run together
+    UpdateBonusCoach(realDt)
+    {
+        if (this._mode != "campaign" || this._state != "play" || this._coachQueue.length > 0)
+            return;
+
+        const w = this._weapons;
+        const busy = this._paused || this._move || w.GetShotsFired() == 0 || w.IsFollowingShot() || w.IsBursting() ||
+            w.GetFlyingProjectiles() - w.GetArmedCharges() > 0 || (this._director && this._director.IsShowPlaying());
+        if (busy)
+        {
+            this._coachCalm = 0;
+            return;
+        }
+
+        this._coachCalm = (this._coachCalm || 0) + realDt;
+        if (this._coachCalm < (this._weaponTaught ? this.bonusCoachAfterWeapon : this.bonusCoachDelay))
+            return;
+
+        if (this.bonusKinds.some((kind) => this.BonusOpen(kind) && !this.TutorialDone("bonus_new_" + kind)))
+            this.BonusTutorials();
     }
 
     // The victory window of an early level teaches the upgrade of its offer, once the window has come in: the hole over
@@ -3422,7 +3459,7 @@ GameFlow = class GameFlow extends o2.Component
     ApplyQuality(quality)
     {
         this._quality = Math.max(0, Math.min(2, quality));
-        this._castle.SetQuality(Math.min(this._quality, this._heatCap));
+        this._castle.SetQuality(this.DrawnQuality());
         this._frameSum = 0;
         this._frameCount = 0;
     }
@@ -3435,8 +3472,19 @@ GameFlow = class GameFlow extends o2.Component
         this.WriteProgress(progress);
     }
 
-    // A hot device draws less until it cools down: the fair thermal state caps the quality at the medium, the serious
-    // and the critical ones at the low and the frame rate at hotFrameRate. The chosen quality is kept as it is
+    // The quality drawn now: the player's own choice as it is, the auto one under the cap of the heat; a critically hot
+    // device draws the low one whatever was chosen
+    DrawnQuality()
+    {
+        if (this._qualityMode == "auto")
+            return Math.min(this._quality, this._heatCap);
+
+        return this._heatCap == 0 ? 0 : this._quality;
+    }
+
+    // A hot device draws less until it cools down, keeping its 60 frames: the serious thermal state draws the 3D view
+    // smaller with softer shadows (and caps the auto quality at the medium); only the critical one draws the low quality
+    // at hotFrameRate. The fair state is how a phone runs a game: nothing changes
     UpdateHeat(realDt)
     {
         if (!this._look || !this._castle)
@@ -3448,13 +3496,14 @@ GameFlow = class GameFlow extends o2.Component
 
         this._heatTimer = this.heatCheck;
         const state = this._look.GetThermalState();
-        const cap = state >= 2 ? 0 : state == 1 ? 1 : 2;
+        const cap = state >= 3 ? 0 : state == 2 ? 1 : 2;
         if (cap == this._heatCap)
             return;
 
         this._heatCap = cap;
-        this._castle.SetQuality(Math.min(this._quality, cap));
-        this._look.SetFrameRate(state >= 2 ? this.hotFrameRate : 60);
+        this._castle.SetQuality(this.DrawnQuality());
+        this._look.SetHeatRelief(state >= 2 ? 1 : 0);
+        this._look.SetFrameRate(state >= 3 ? this.hotFrameRate : 60);
         this._frameSum = 0;
         this._frameCount = 0;
         print("GameFlow: thermal state " + state + ", the quality is capped at " + cap);
@@ -3630,11 +3679,12 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // How far from the aimed point a shot of a weapon at the upgrade level lands, world units; a weapon of the shop may
-    // be less accurate than the rest by its own scale
+    // have its own errors by the level (the cannon is accurate from the start, the lobbing ones never quite) and a scale
     AimError(level, title)
     {
-        const errors = this.UpgradeConfig().aimError || [];
-        const scale = title ? ((this._shop[title] || {}).aim || 1) : 1;
+        const item = title ? (this._shop[title] || {}) : {};
+        const errors = item.aimError || this.UpgradeConfig().aimError || [];
+        const scale = item.aim || 1;
         return errors.length ? errors[Math.min(Math.max(level, 0), errors.length - 1)]*scale : 0;
     }
 

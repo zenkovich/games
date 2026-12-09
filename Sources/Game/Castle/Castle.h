@@ -368,6 +368,10 @@ public:
     // placed; the kit and the fragments change with the next castle @SCRIPTABLE
     void SetQuality(int quality);
 
+    // Sets how strong the powder of the castle goes off: the barrels and the crates of an early level blow up weaker,
+    // 1 - as their materials say @SCRIPTABLE
+    void SetBlastScale(float scale);
+
     // Returns how hard the pieces have hit the ground and each other since the last call: weight by speed @SCRIPTABLE
     float TakeRumble();
 
@@ -959,6 +963,7 @@ private:
     int         mWater = 0;             // 0 none, 1 moat, 2 river, 3 lakes
     float       mTrees = 1.0f;          // Density of the kit of the level
     float       mRocks = 1.0f;
+    float       mBlastScale = 1.0f;
     float       mRumble = 0.0f;
     Vector<Ref<Mesh>> mDecorMeshes;    // Casters first
     Vector<AABB>      mDecorBounds;    // Of every mesh: a mesh is a patch of the land, the ones out of the view are not drawn
@@ -1100,6 +1105,9 @@ private:
     bool SplitPiece(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity, const Vec3F& spin);
     int  SpawnFragment(const Piece& parent, const Vec3F& half, const Vec3F& position, const b3Quat& rotation,
                        const Vec3F& velocity, const Vec3F& spin, int cutAxis, float cutSide);
+    bool SplitBlock(int index, const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity, const Vec3F& spin);
+    int  SpawnBlockFragment(const Piece& parent, const CastlePieceDef& def, const Vector<Vec3F>& points, const Vec3F& position,
+                            const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin);
     int  SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale); // The last chip, -1 for none
     int  TakeDebris();
     void UpdateDebris(float dt);
@@ -1500,6 +1508,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mWater);
     FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mTrees);
     FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mRocks);
+    FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mBlastScale);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRumble);
     FIELD().PRIVATE().NAME(mDecorMeshes);
     FIELD().PRIVATE().NAME(mDecorBounds);
@@ -1569,6 +1578,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetStageBase, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsStageAcross, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetQuality, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetBlastScale, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, TakeRumble);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetGroundHeight, float, float);
     FUNCTION().PUBLIC().SIGNATURE(bool, GetTerrainRect, Vec2F&, Vec2F&);
@@ -1722,6 +1732,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, DamagePiece, int, float);
     FUNCTION().PRIVATE().SIGNATURE(bool, SplitPiece, const Piece&, const b3WorldTransform&, const Vec3F&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(int, SpawnFragment, const Piece&, const Vec3F&, const Vec3F&, const b3Quat&, const Vec3F&, const Vec3F&, int, float);
+    FUNCTION().PRIVATE().SIGNATURE(bool, SplitBlock, int, const Piece&, const b3WorldTransform&, const Vec3F&, const Vec3F&);
+    FUNCTION().PRIVATE().SIGNATURE(int, SpawnBlockFragment, const Piece&, const CastlePieceDef&, const Vector<Vec3F>&, const Vec3F&, const b3Quat&, const Vec3F&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(int, SpawnDebris, const Piece&, const Vec3F&, int, float);
     FUNCTION().PRIVATE().SIGNATURE(int, TakeDebris);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateDebris, float);

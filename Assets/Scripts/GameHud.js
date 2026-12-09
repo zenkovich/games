@@ -1155,7 +1155,8 @@ GameHud = class GameHud extends o2.Component
     {
         this.Init();
         const w = this._w;
-        w.bonuses.SetEnabled(rows.length > 0);
+        this._bonusRows = rows.length;
+        w.bonuses.SetEnabled(rows.length > 0 && !this._bonusesHidden);
         for (const row of rows)
         {
             const item = this._bonusButtons[row.kind];
@@ -1193,6 +1194,18 @@ GameHud = class GameHud extends o2.Component
             }
         }
 
+        this.PlaceActions();
+    }
+
+    // The column of the bonuses steps aside while a tutorial of a weapon has the screen: its hole spans the whole field
+    SetBonusesHidden(hidden)
+    {
+        this.Init();
+        if (this._bonusesHidden === hidden)
+            return;
+
+        this._bonusesHidden = hidden;
+        this._w.bonuses.SetEnabled(!hidden && (this._bonusRows || 0) > 0);
         this.PlaceActions();
     }
 
@@ -1958,6 +1971,7 @@ GameHud = class GameHud extends o2.Component
         w.coachText.SetText(step.text || "");
         w.coachNext.SetEnabled(!!step.wait);
         w.coachNext.SetText(T("Нажми, чтобы продолжить"));
+        this.SetBonusesHidden(!!step.hideBonuses);
         this.PlaceCoach();
         this.Replay(w.coach, "show");
         this.UpdateAreas();
@@ -1970,6 +1984,7 @@ GameHud = class GameHud extends o2.Component
 
         this._coach = null;
         this._w.coach.SetEnabled(false);
+        this.SetBonusesHidden(false);
         this.UpdateAreas();
     }
 
@@ -2404,7 +2419,7 @@ GameHud = class GameHud extends o2.Component
             this.FitText(item.lockText, (row.lockText || "").replace("\n", " "), 20, 15, 175, 2, true);
             item.badge.SetEnabled(!row.locked && row.count > 0);
             item.badge.SetText("x" + row.count);
-            item.icon.SetTransparency(row.locked ? 0.45 : 1);
+            item.icon.SetTransparency(row.locked ? 0.8 : 1);
             const layer = item.widget.GetLayer("locked");
             if (layer)
                 layer.SetEnabled(!!row.locked);

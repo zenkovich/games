@@ -420,6 +420,7 @@ int SceneLighting::GetQuality()
 namespace
 {
     Vec2I lastTarget;
+    int   heatRelief = 0;
     float scaleOverride = 0.0f;
 }
 
@@ -437,8 +438,8 @@ float SceneLighting::GetRenderScale(const Vec2I& target)
     // A realme 8 (Mali-G57 MC2): high 31-36 fps, medium 60
     const float pixels[3] = { 300000.0f, 420000.0f, 680000.0f };
 #elif defined(PLATFORM_IOS)
-    // An iPhone 12 Pro (1170x2532): high 60 fps on a cool phone, ~30 hot; the low one half the size, not mush
-    const float pixels[3] = { 750000.0f, 900000.0f, 1600000.0f };
+    // An iPhone 12 Pro (1170x2532): high 60 fps on a cool phone; a little less than it could, so it heats slower
+    const float pixels[3] = { 750000.0f, 900000.0f, 1400000.0f };
 #else
     // Desktops and browsers draw the high quality at the full size
     const float pixels[3] = { 900000.0f, 1600000.0f, 1.0e9f };
@@ -448,7 +449,8 @@ float SceneLighting::GetRenderScale(const Vec2I& target)
         return scaleOverride;
 
     float area = (float)Math::Max(target.x, 1)*(float)Math::Max(target.y, 1);
-    return Math::Min(scales[quality], std::sqrt(pixels[quality]/area));
+    float relief = heatRelief > 0 ? 0.8f : 1.0f;
+    return Math::Min(scales[quality], std::sqrt(pixels[quality]/area))*relief;
 }
 
 float SceneLighting::GetRenderScale()
@@ -462,10 +464,28 @@ int SceneLighting::GetShadowMapSize()
     return sizes[quality];
 }
 
+namespace
+{
+    int samplesOverride = 0;
+}
+
+void SceneLighting::SetShadowSamplesOverride(int samples)
+{
+    samplesOverride = Math::Max(samples, 0);
+}
+
+void SceneLighting::SetHeatRelief(int level)
+{
+    heatRelief = Math::Clamp(level, 0, 1);
+}
+
 int SceneLighting::GetShadowSamples()
 {
     const int samples[3] = { 1, 4, 12 };
-    return samples[quality];
+    if (samplesOverride > 0)
+        return samplesOverride;
+
+    return heatRelief > 0 ? Math::Min(samples[quality], 4) : samples[quality];
 }
 
 float SceneLighting::GetShadowInterval()

@@ -254,6 +254,37 @@ int WorldLook::SetPassEnabled(const String& name, bool enabled)
     return found;
 }
 
+bool WorldLook::SetLightTweak(const String& name, float value)
+{
+    if (name == "samples")
+    {
+        SceneLighting::SetShadowSamplesOverride((int)value);
+        return true;
+    }
+
+    auto camera = DynamicCast<CameraActor>(GetActor());
+    Ref<RenderPipeline> pipeline = camera ? camera->GetRenderPipeline() : nullptr;
+    Ref<ForwardScenePass> pass = pipeline ? pipeline->GetPass<ForwardScenePass>() : nullptr;
+    if (!pass)
+        return false;
+
+    if (name == "clouds")
+        pass->cloudShadows = value;
+    else if (name == "noise")
+        pass->groundNoise = value;
+    else if (name == "specular")
+        pass->specular = value;
+    else
+        return false;
+
+    return true;
+}
+
+void WorldLook::SetHeatRelief(int level)
+{
+    SceneLighting::SetHeatRelief(level);
+}
+
 void WorldLook::SetRenderScaleOverride(float scale)
 {
     SceneLighting::SetRenderScaleOverride(scale);

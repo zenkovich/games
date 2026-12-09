@@ -168,7 +168,7 @@ public:
 
     // Makes the shot stronger by the upgrade level of its weapon: the damage and the reach grow by the shares
     // per level, a level of two adds a piece to pierce and a bomblet
-    void SetUpgrade(int level, float damageGrowth, float reachGrowth);
+    void SetUpgrade(int level, float damageGrowth, float reachGrowth, float impulseGrowth = 0.0f);
 
     SERIALIZABLE(Projectile);
     CLONEABLE_REF(Projectile);
@@ -230,6 +230,9 @@ private:
     float mBaseCorrodeDamage = 0.0f;
     float mBaseCorrodeRadius = 0.0f;
     float mBaseShockwaveImpulse = 0.0f;
+    float mBaseShockImpulse = 0.0f;
+    float mUpgradePush = 0.0f; // What the upgrades add to the push: the hit of a shot flashes the brighter
+    float mBaseExplosionImpulse = 0.0f;
     int   mBasePierce = 0;
     int   mBaseClusterCount = 0;
 
@@ -382,6 +385,9 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseCorrodeDamage);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseCorrodeRadius);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseShockwaveImpulse);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseShockImpulse);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mUpgradePush);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseExplosionImpulse);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mBasePierce);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mBaseClusterCount);
 }
@@ -413,7 +419,7 @@ CLASS_METHODS_META(Projectile)
     FUNCTION().PUBLIC().SIGNATURE(void, Detonate);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, GetPosition);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, GetVelocity);
-    FUNCTION().PUBLIC().SIGNATURE(void, SetUpgrade, int, float, float);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetUpgrade, int, float, float, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnFixedUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, ProcessHits);

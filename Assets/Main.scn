@@ -2455,8 +2455,9 @@
                                                     "muzzleSpeed": 2900.0,
                                                     "reloadTime": 0.6,
                                                     "mId": 4648389135365162159,
-                                                    "damageGrowth": 0.35,
-                                                    "reachGrowth": 0.15
+                                                    "damageGrowth": 0.5,
+                                                    "reachGrowth": 0.2,
+                                                    "impulseGrowth": 0.3
                                                 }
                                             },
                                             {
@@ -2937,6 +2938,9 @@
                                                     "muzzleSpeed": 1750.0,
                                                     "highArc": true,
                                                     "reloadTime": 1.0,
+                                                    "armRest": 155.0,
+                                                    "armThrow": 58.0,
+                                                    "armRoll": 180.0,
                                                     "loaded": {
                                                         "ID": 1598427989018828965
                                                     },
@@ -18156,10 +18160,10 @@
                                                                                             "Type": "o2::Sprite",
                                                                                             "Value": {
                                                                                                 "mColor": {
-                                                                                                    "r": 24,
-                                                                                                    "g": 30,
-                                                                                                    "b": 52,
-                                                                                                    "a": 120
+                                                                                                    "r": 165,
+                                                                                                    "g": 170,
+                                                                                                    "b": 185,
+                                                                                                    "a": 255
                                                                                                 },
                                                                                                 "mImageAsset": {
                                                                                                     "id": "8e9b3abffe85c7f1c4a91dd9f2ac2723",
@@ -18911,10 +18915,10 @@
                                                                                             "Type": "o2::Sprite",
                                                                                             "Value": {
                                                                                                 "mColor": {
-                                                                                                    "r": 24,
-                                                                                                    "g": 30,
-                                                                                                    "b": 52,
-                                                                                                    "a": 120
+                                                                                                    "r": 165,
+                                                                                                    "g": 170,
+                                                                                                    "b": 185,
+                                                                                                    "a": 255
                                                                                                 },
                                                                                                 "mImageAsset": {
                                                                                                     "id": "907df6f6dea475e0674959b8b8da6161",
@@ -19666,10 +19670,10 @@
                                                                                             "Type": "o2::Sprite",
                                                                                             "Value": {
                                                                                                 "mColor": {
-                                                                                                    "r": 24,
-                                                                                                    "g": 30,
-                                                                                                    "b": 52,
-                                                                                                    "a": 120
+                                                                                                    "r": 165,
+                                                                                                    "g": 170,
+                                                                                                    "b": 185,
+                                                                                                    "a": 255
                                                                                                 },
                                                                                                 "mImageAsset": {
                                                                                                     "id": "631f202e9616185927cf2cce0759e78a",

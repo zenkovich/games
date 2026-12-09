@@ -156,6 +156,13 @@ namespace SceneLighting
 
     // Forces the share of the target's side the 3D frame is drawn at, 0 gives it back to the quality: for measuring
     void SetRenderScaleOverride(float scale);
+
+    // Forces the samples of the shadow's edge; 0 gives them back to the quality: for measuring
+    void SetShadowSamplesOverride(int samples);
+
+    // A hot device keeps its frame rate drawing less: 1 - the 3D view at a smaller share of the screen and the shadow's
+    // edge of fewer samples, 0 - as the quality says
+    void SetHeatRelief(int level);
     float GetRenderScale();
     float GetShadowInterval();
     float GetParticleShare();

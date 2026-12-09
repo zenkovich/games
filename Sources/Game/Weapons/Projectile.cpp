@@ -306,7 +306,7 @@ Vec3F Projectile::GetVelocity() const
     return mVelocity;
 }
 
-void Projectile::SetUpgrade(int level, float damageGrowth, float reachGrowth)
+void Projectile::SetUpgrade(int level, float damageGrowth, float reachGrowth, float impulseGrowth)
 {
     if (!mHasBase)
     {
@@ -322,11 +322,15 @@ void Projectile::SetUpgrade(int level, float damageGrowth, float reachGrowth)
         mBaseCorrodeDamage = corrodeDamage;
         mBaseCorrodeRadius = corrodeRadius;
         mBaseShockwaveImpulse = shockwaveImpulse;
+        mBaseShockImpulse = shockImpulse;
+        mBaseExplosionImpulse = explosionImpulse;
     }
 
     level = Math::Clamp(level, 0, 4);
     float damage = 1.0f + damageGrowth*(float)level;
     float reach = 1.0f + reachGrowth*(float)level;
+    float push = 1.0f + impulseGrowth*(float)level;
+    mUpgradePush = push - 1.0f;
 
     shockDamage = mBaseShockDamage*damage;
     shockRadius = mBaseShockRadius*reach;
@@ -339,6 +343,8 @@ void Projectile::SetUpgrade(int level, float damageGrowth, float reachGrowth)
     corrodeDamage = mBaseCorrodeDamage*damage;
     corrodeRadius = mBaseCorrodeRadius*reach;
     shockwaveImpulse = mBaseShockwaveImpulse*damage;
+    shockImpulse = mBaseShockImpulse*push;
+    explosionImpulse = mBaseExplosionImpulse*push;
 }
 
 void Projectile::OnUpdate(float dt)
@@ -705,6 +711,14 @@ void Projectile::OnHit(b3BodyId other, bool otherValid, const Vec3F& point)
 
         if (castle && shockRadius > 0.0f)
             castle->Explode(point, shockRadius, shockDamage, shockImpulse);
+
+        // An upgraded ball bursts on its hit: the more upgrades, the brighter
+        if (mUpgradePush > 0.0f && shockRadius > 0.0f && explosionRadius <= 0.0f)
+        {
+            SceneLighting::AddFlash(point + Vec3F(0.0f, 0.0f, 40.0f), shockRadius*(1.6f + mUpgradePush), Color4(255, 190, 110, 255),
+                                    0.5f + mUpgradePush*0.9f, 0.3f, false);
+            SceneLighting::AddScorch(point, shockRadius*0.3f*mUpgradePush);
+        }
 
         if (castle && igniteRadius > 0.0f)
         {

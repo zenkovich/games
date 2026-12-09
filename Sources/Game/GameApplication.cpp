@@ -9,6 +9,7 @@
 #include "o2libs/o2libs.h"
 #include "Debug/PerfMeter.h"
 #include "Debug/ScenarioPlayer.h"
+#include "Platform/Device.h"
 #include "Platform/SplashCover.h"
 #include "o2/Scripts/ScriptEngine.h"
 
@@ -31,6 +32,9 @@ GameApplication::GameApplication(RefCounter* refCounter):
 
 void GameApplication::OnStarted()
 {
+	// A game is watched, not touched all the time: the phone must not lock in the middle of a battle
+	Device::KeepAwake(true);
+
 	// A portrait phone screen; CC_DEVICE=iphone12 gives the size and the safe area of an iPhone 12 for the checks
 	o2Application.SetWindowSize(Vec2I(450, 975));
 	// CC_DEVICE gives the size and the safe area (left, bottom, right, top, points) of a device for the checks

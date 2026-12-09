@@ -60,13 +60,26 @@
    "price": 0,
    "shots": 0,
    "upgrade": 60,
-   "aim": 1.4
+   "aimError": [
+    34,
+    28,
+    23,
+    18,
+    14
+   ]
   },
   "catapult": {
    "from": 3,
    "price": 120,
    "shots": 1,
-   "upgrade": 80
+   "upgrade": 80,
+   "aimError": [
+    130,
+    100,
+    80,
+    66,
+    56
+   ]
   },
   "ballista": {
    "from": 5,
@@ -78,7 +91,14 @@
    "from": 8,
    "price": 380,
    "shots": 1,
-   "upgrade": 140
+   "upgrade": 140,
+   "aimError": [
+    130,
+    100,
+    80,
+    66,
+    56
+   ]
   },
   "harpoon": {
    "from": 11,
@@ -90,7 +110,14 @@
    "from": 14,
    "price": 700,
    "shots": 1,
-   "upgrade": 200
+   "upgrade": 200,
+   "aimError": [
+    130,
+    100,
+    80,
+    66,
+    56
+   ]
   },
   "rocket": {
    "from": 18,
@@ -102,7 +129,14 @@
    "from": 22,
    "price": 1150,
    "shots": 1,
-   "upgrade": 280
+   "upgrade": 280,
+   "aimError": [
+    130,
+    100,
+    80,
+    66,
+    56
+   ]
   },
   "mine": {
    "from": 30,
@@ -144,7 +178,14 @@
    "from": 71,
    "price": 9900,
    "shots": 1,
-   "upgrade": 1430
+   "upgrade": 1430,
+   "aimError": [
+    130,
+    100,
+    80,
+    66,
+    56
+   ]
   },
   "saw": {
    "from": 78,
@@ -169,9 +210,9 @@
  ],
  "bonuses": {
   "from": {
-   "saboteur": 3,
-   "tornado": 6,
-   "nuke": 9
+   "saboteur": 2,
+   "tornado": 7,
+   "nuke": 10
   },
   "gift": 1,
   "price": {
@@ -217,8 +258,8 @@
        "role": "main",
        "width": 8,
        "wall": "planks",
+       "barrels": 3,
        "chests": 1,
-       "barrels": 1,
        "loot": 13
       }
      ]
@@ -231,16 +272,17 @@
     0.15,
     0.35
    ],
-   "shots": 8.1
+   "shots": 10.6,
+   "blast": 0.4
   },
   {
    "name": "Хутор за плетнём",
    "terrain": "field",
    "stages": [
     {
-     "name": "Плетень",
+     "name": "Забор",
      "kind": "wall",
-     "fall": "Частокол пал!",
+     "fall": "Забор снесён!",
      "parts": [
       {
        "layout": "palisade",
@@ -286,17 +328,106 @@
      ]
     },
     {
-     "name": "Вышка",
-     "kind": "defense",
-     "fall": "Вышка рухнула!",
+     "name": "Изба",
+     "kind": "keep",
+     "fall": "",
      "parts": [
       {
-       "layout": "tower",
-       "role": "watch",
+       "layout": "house",
+       "role": "main",
+       "width": 9,
+       "wall": "planks",
+       "barrels": 3,
+       "chests": 1,
+       "loot": 14
+      }
+     ]
+    }
+   ],
+   "cannon": 10,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "shots": 17.5,
+   "blast": 0.42
+  },
+  {
+   "name": "Сторожевая вышка",
+   "terrain": "hilltop",
+   "stages": [
+    {
+     "name": "Дозор",
+     "kind": "defense",
+     "fall": "Дозор сметён!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "front",
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 1.15
+       "height": 1.6,
+       "barrels": 1,
+       "gap": 18,
+       "shape": "hex",
+       "rise": 5
+      }
+     ]
+    },
+    {
+     "name": "Забор",
+     "kind": "wall",
+     "fall": "Забор снесён!",
+     "parts": [
+      {
+       "layout": "palisade",
+       "role": "outer",
+       "width": 10,
+       "wall": "planks",
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900,
+       "rise": 5
       }
      ]
     },
@@ -310,110 +441,9 @@
        "role": "main",
        "width": 9,
        "wall": "planks",
+       "barrels": 3,
        "chests": 1,
-       "crates": 2,
-       "loot": 14
-      }
-     ]
-    }
-   ],
-   "cannon": 10,
-   "goal": 0.7,
-   "stars": [
-    0,
-    0.15,
-    0.35
-   ],
-   "shots": 16.7
-  },
-  {
-   "name": "Сторожевая вышка",
-   "terrain": "hilltop",
-   "stages": [
-    {
-     "name": "Частокол",
-     "kind": "wall",
-     "fall": "Частокол пал!",
-     "parts": [
-      {
-       "layout": "palisade",
-       "role": "outer",
-       "width": 12,
-       "wall": "planks",
-       "rise": 5
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900,
-       "rise": 5
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900,
-       "rise": 5
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900,
-       "rise": 5
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900,
-       "rise": 5
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900,
-       "rise": 5
-      }
-     ]
-    },
-    {
-     "name": "Вышка",
-     "kind": "defense",
-     "fall": "Вышка рухнула!",
-     "parts": [
-      {
-       "layout": "tower",
-       "role": "watch",
-       "width": 5,
-       "wall": "planks",
-       "roof": "cone",
-       "height": 1.0,
-       "rise": 5
-      }
-     ]
-    },
-    {
-     "name": "Пороховой склад",
-     "kind": "keep",
-     "fall": "",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "main",
-       "width": 9,
-       "wall": "planks",
-       "roof": "gable",
-       "crates": 5,
-       "barrels": 1,
-       "chests": 1,
+       "crates": 1,
        "rise": 5,
        "loot": 16
       }
@@ -427,7 +457,8 @@
     0.15,
     0.35
    ],
-   "shots": 11.5
+   "shots": 20.3,
+   "blast": 0.44
   },
   {
    "name": "Застава у брода",
@@ -435,9 +466,401 @@
    "water": "river",
    "stages": [
     {
+     "name": "Забор",
+     "kind": "wall",
+     "fall": "Забор снесён!",
+     "parts": [
+      {
+       "layout": "palisade",
+       "role": "outer",
+       "width": 12,
+       "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      }
+     ]
+    },
+    {
+     "name": "Вышка",
+     "kind": "defense",
+     "fall": "Вышка рухнула!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "watch",
+       "width": 5,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.8900000000000001,
+       "barrels": 1,
+       "shape": "oct"
+      }
+     ]
+    },
+    {
+     "name": "Избы",
+     "kind": "buildings",
+     "fall": "Избы разрушены!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "row",
+       "width": 6,
+       "wall": "planks",
+       "barrels": 2
+      },
+      {
+       "layout": "house",
+       "role": "row",
+       "width": 6,
+       "wall": "planks",
+       "barrels": 2
+      }
+     ]
+    },
+    {
+     "name": "Изба",
+     "kind": "keep",
+     "fall": "",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "main",
+       "width": 10,
+       "wall": "planks",
+       "barrels": 3,
+       "chests": 1,
+       "loot": 17
+      }
+     ]
+    }
+   ],
+   "cannon": 10,
+   "goal": 0.62,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "shots": 27.2,
+   "blast": 0.47
+  },
+  {
+   "name": "Лесной острог",
+   "terrain": "field",
+   "trees": 1.8,
+   "stages": [
+    {
+     "name": "Дозоры",
+     "kind": "defense",
+     "fall": "Дозоры сметены!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "front",
+       "width": 5,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.6,
+       "barrels": 1,
+       "gap": 18,
+       "shape": "round"
+      },
+      {
+       "layout": "house",
+       "role": "front",
+       "width": 5,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.6,
+       "barrels": 1,
+       "gap": 18,
+       "shape": "round"
+      }
+     ]
+    },
+    {
+     "name": "Забор",
+     "kind": "wall",
+     "fall": "Забор снесён!",
+     "parts": [
+      {
+       "layout": "palisade",
+       "role": "outer",
+       "width": 12,
+       "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      }
+     ]
+    },
+    {
+     "name": "Амбары",
+     "kind": "buildings",
+     "fall": "Амбары разрушены!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "aside",
+       "width": 9,
+       "wall": "planks",
+       "roof": "gable",
+       "barrels": 2
+      },
+      {
+       "layout": "house",
+       "role": "aside",
+       "width": 9,
+       "wall": "planks",
+       "roof": "gable",
+       "barrels": 2
+      }
+     ]
+    },
+    {
+     "name": "Изба",
+     "kind": "keep",
+     "fall": "",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "main",
+       "width": 10,
+       "wall": "planks",
+       "barrels": 3,
+       "chests": 1,
+       "loot": 18
+      }
+     ]
+    }
+   ],
+   "cannon": 11,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "shots": 32.5,
+   "blast": 0.49
+  },
+  {
+   "name": "Мельничный двор",
+   "terrain": "hillfort",
+   "stages": [
+    {
+     "name": "Забор",
+     "kind": "wall",
+     "fall": "Забор снесён!",
+     "parts": [
+      {
+       "layout": "palisade",
+       "role": "outer",
+       "width": 12,
+       "wall": "planks"
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      },
+      {
+       "layout": "palisade",
+       "role": "enclosure",
+       "wall": "planks",
+       "height": 1.0,
+       "budget": 900
+      }
+     ]
+    },
+    {
+     "name": "Избы",
+     "kind": "buildings",
+     "fall": "Избы разрушены!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "row",
+       "width": 6,
+       "wall": "planks",
+       "barrels": 2
+      },
+      {
+       "layout": "house",
+       "role": "row",
+       "width": 6,
+       "wall": "planks",
+       "barrels": 2
+      }
+     ]
+    },
+    {
      "name": "Частокол",
      "kind": "wall",
      "fall": "Частокол пал!",
+     "parts": [
+      {
+       "layout": "palisade",
+       "role": "inner",
+       "width": 10,
+       "wall": "planks",
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "innerenclosure",
+       "wall": "planks",
+       "height": 0.9,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "innerenclosure",
+       "wall": "planks",
+       "height": 0.9,
+       "budget": 900,
+       "rise": 7
+      },
+      {
+       "layout": "palisade",
+       "role": "innerenclosure",
+       "wall": "planks",
+       "height": 0.9,
+       "budget": 900,
+       "rise": 7
+      }
+     ]
+    },
+    {
+     "name": "Терем",
+     "kind": "keep",
+     "fall": "",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "main",
+       "width": 7,
+       "wall": "planks",
+       "roof": "pyramid",
+       "height": 1.53,
+       "barrels": 2,
+       "chests": 1,
+       "shape": "oct",
+       "rise": 7,
+       "loot": 19
+      }
+     ]
+    }
+   ],
+   "cannon": 12,
+   "goal": 0.6,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "shots": 24.0,
+   "blast": 0.51
+  },
+  {
+   "name": "Охотничий стан",
+   "terrain": "field",
+   "trees": 2.0,
+   "stages": [
+    {
+     "name": "Забор",
+     "kind": "wall",
+     "fall": "Забор снесён!",
      "parts": [
       {
        "layout": "palisade",
@@ -488,378 +911,24 @@
      "fall": "Вышки рухнули!",
      "parts": [
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "watch",
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 1.05
+       "height": 1.62,
+       "barrels": 1,
+       "shape": "hex"
       },
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "watch",
        "width": 5,
        "wall": "planks",
        "roof": "cone",
-       "height": 1.05
-      }
-     ]
-    },
-    {
-     "name": "Избы",
-     "kind": "buildings",
-     "fall": "Избы разрушены!",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 6,
-       "wall": "planks",
-       "barrels": 1
-      },
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 6,
-       "wall": "planks",
-       "barrels": 1
-      }
-     ]
-    },
-    {
-     "name": "Терем",
-     "kind": "keep",
-     "fall": "",
-     "parts": [
-      {
-       "layout": "tower",
-       "role": "main",
-       "width": 6,
-       "wall": "planks",
-       "roof": "pyramid",
-       "height": 0.9,
-       "chests": 1,
-       "loot": 17
-      }
-     ]
-    }
-   ],
-   "cannon": 10,
-   "goal": 0.62,
-   "stars": [
-    0,
-    0.15,
-    0.35
-   ],
-   "shots": 15.3
-  },
-  {
-   "name": "Лесной острог",
-   "terrain": "field",
-   "trees": 1.8,
-   "stages": [
-    {
-     "name": "Частокол",
-     "kind": "wall",
-     "fall": "Частокол пал!",
-     "parts": [
-      {
-       "layout": "palisade",
-       "role": "outer",
-       "width": 12,
-       "wall": "planks"
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      }
-     ]
-    },
-    {
-     "name": "Башни",
-     "kind": "defense",
-     "fall": "Башни рухнули!",
-     "parts": [
-      {
-       "layout": "tower",
-       "role": "flank",
-       "width": 5,
-       "wall": "planks",
-       "roof": "cone",
-       "height": 0.85
-      },
-      {
-       "layout": "tower",
-       "role": "flank",
-       "width": 5,
-       "wall": "planks",
-       "roof": "cone",
-       "height": 0.85
-      }
-     ]
-    },
-    {
-     "name": "Амбары",
-     "kind": "buildings",
-     "fall": "Амбары разрушены!",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 7,
-       "wall": "planks",
-       "roof": "gable"
-      },
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 7,
-       "wall": "planks",
-       "roof": "gable"
-      }
-     ]
-    },
-    {
-     "name": "Терем",
-     "kind": "keep",
-     "fall": "",
-     "parts": [
-      {
-       "layout": "tower",
-       "role": "main",
-       "width": 6,
-       "wall": "planks",
-       "roof": "pyramid",
-       "height": 1.05,
-       "chests": 1,
-       "loot": 18
-      }
-     ]
-    }
-   ],
-   "cannon": 11,
-   "goal": 0.7,
-   "stars": [
-    0,
-    0.15,
-    0.35
-   ],
-   "shots": 16.9
-  },
-  {
-   "name": "Мельничный двор",
-   "terrain": "hillfort",
-   "stages": [
-    {
-     "name": "Частокол",
-     "kind": "wall",
-     "fall": "Частокол пал!",
-     "parts": [
-      {
-       "layout": "palisade",
-       "role": "outer",
-       "width": 12,
-       "wall": "planks"
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      }
-     ]
-    },
-    {
-     "name": "Избы",
-     "kind": "buildings",
-     "fall": "Избы разрушены!",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 6,
-       "wall": "planks"
-      },
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 6,
-       "wall": "planks"
-      }
-     ]
-    },
-    {
-     "name": "Амбары",
-     "kind": "buildings",
-     "fall": "Амбары разрушены!",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 7,
-       "wall": "planks",
-       "roof": "gable"
-      },
-      {
-       "layout": "house",
-       "role": "row",
-       "width": 7,
-       "wall": "planks",
-       "roof": "gable"
-      }
-     ]
-    },
-    {
-     "name": "Изба",
-     "kind": "keep",
-     "fall": "",
-     "parts": [
-      {
-       "layout": "house",
-       "role": "main",
-       "width": 10,
-       "wall": "planks",
-       "chests": 1,
-       "rise": 7,
-       "loot": 19
-      }
-     ]
-    }
-   ],
-   "cannon": 12,
-   "goal": 0.6,
-   "stars": [
-    0,
-    0.15,
-    0.35
-   ],
-   "shots": 16.6
-  },
-  {
-   "name": "Охотничий стан",
-   "terrain": "field",
-   "trees": 2.0,
-   "stages": [
-    {
-     "name": "Частокол",
-     "kind": "wall",
-     "fall": "Частокол пал!",
-     "parts": [
-      {
-       "layout": "palisade",
-       "role": "outer",
-       "width": 12,
-       "wall": "planks"
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      },
-      {
-       "layout": "palisade",
-       "role": "enclosure",
-       "wall": "planks",
-       "height": 1.0,
-       "budget": 900
-      }
-     ]
-    },
-    {
-     "name": "Вышка",
-     "kind": "defense",
-     "fall": "Вышка рухнула!",
-     "parts": [
-      {
-       "layout": "tower",
-       "role": "watch",
-       "width": 5,
-       "wall": "planks",
-       "roof": "cone",
-       "height": 0.9
+       "height": 1.62,
+       "barrels": 1,
+       "shape": "hex"
       }
      ]
     },
@@ -874,8 +943,8 @@
        "width": 7,
        "wall": "planks",
        "roof": "gable",
-       "crates": 4,
-       "barrels": 1
+       "barrels": 2,
+       "crates": 1
       },
       {
        "layout": "house",
@@ -883,23 +952,22 @@
        "width": 7,
        "wall": "planks",
        "roof": "gable",
-       "crates": 4,
-       "barrels": 1
+       "barrels": 2,
+       "crates": 1
       }
      ]
     },
     {
-     "name": "Терем",
+     "name": "Изба",
      "kind": "keep",
      "fall": "",
      "parts": [
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "main",
-       "width": 6,
+       "width": 11,
        "wall": "planks",
-       "roof": "pyramid",
-       "height": 0.8,
+       "barrels": 3,
        "chests": 1,
        "loot": 20
       }
@@ -913,21 +981,41 @@
     0.15,
     0.35
    ],
-   "shots": 14.9
+   "shots": 27.2,
+   "blast": 0.53
   },
   {
    "name": "Пограничный острог",
    "terrain": "ridge",
    "stages": [
     {
-     "name": "Частокол",
+     "name": "Дозор",
+     "kind": "defense",
+     "fall": "Дозор сметён!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "front",
+       "width": 5,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.6,
+       "barrels": 1,
+       "gap": 18,
+       "shape": "hex",
+       "rise": 6
+      }
+     ]
+    },
+    {
+     "name": "Забор",
      "kind": "wall",
-     "fall": "Частокол пал!",
+     "fall": "Забор снесён!",
      "parts": [
       {
        "layout": "palisade",
        "role": "outer",
-       "width": 12,
+       "width": 14,
        "wall": "planks",
        "rise": 6
       },
@@ -979,21 +1067,25 @@
      "fall": "Башни рухнули!",
      "parts": [
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "flank",
        "width": 5,
-       "wall": "adobe",
-       "roof": "pyramid",
-       "height": 0.75,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.4249999999999998,
+       "barrels": 1,
+       "shape": "round",
        "rise": 6
       },
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "flank",
        "width": 5,
-       "wall": "adobe",
-       "roof": "pyramid",
-       "height": 0.75,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.4249999999999998,
+       "barrels": 1,
+       "shape": "round",
        "rise": 6
       }
      ]
@@ -1007,31 +1099,35 @@
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "adobe",
+       "wall": "planks",
+       "barrels": 2,
        "rise": 6
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
-       "wall": "adobe",
+       "wall": "planks",
+       "barrels": 2,
        "rise": 6
       }
      ]
     },
     {
-     "name": "Башня",
+     "name": "Терем",
      "kind": "keep",
      "fall": "",
      "parts": [
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "main",
        "width": 7,
-       "wall": "adobe",
+       "wall": "planks",
        "roof": "pyramid",
-       "height": 0.9,
+       "height": 1.53,
+       "barrels": 2,
        "chests": 1,
+       "shape": "hex",
        "rise": 6,
        "loot": 22
       }
@@ -1045,16 +1141,17 @@
     0.15,
     0.35
    ],
-   "shots": 17.6
+   "shots": 33.8,
+   "blast": 0.56
   },
   {
    "name": "Деревня на холмах",
    "terrain": "hilltop",
    "stages": [
     {
-     "name": "Частокол",
+     "name": "Забор",
      "kind": "wall",
-     "fall": "Частокол пал!",
+     "fall": "Забор снесён!",
      "parts": [
       {
        "layout": "palisade",
@@ -1106,24 +1203,24 @@
      ]
     },
     {
-     "name": "Дома",
+     "name": "Избы",
      "kind": "buildings",
-     "fall": "Дома разрушены!",
+     "fall": "Избы разрушены!",
      "parts": [
       {
        "layout": "house",
        "role": "row",
-       "width": 7,
-       "wall": "adobe",
-       "barrels": 1,
+       "width": 6,
+       "wall": "planks",
+       "barrels": 2,
        "rise": 6
       },
       {
        "layout": "house",
        "role": "row",
-       "width": 7,
-       "wall": "adobe",
-       "barrels": 1,
+       "width": 6,
+       "wall": "planks",
+       "barrels": 2,
        "rise": 6
       }
      ]
@@ -1135,22 +1232,22 @@
      "parts": [
       {
        "layout": "house",
-       "role": "row",
-       "width": 7,
+       "role": "aside",
+       "width": 9,
        "wall": "planks",
        "roof": "gable",
-       "crates": 3,
-       "barrels": 0,
+       "barrels": 2,
+       "crates": 1,
        "rise": 6
       },
       {
        "layout": "house",
-       "role": "row",
-       "width": 7,
+       "role": "aside",
+       "width": 9,
        "wall": "planks",
        "roof": "gable",
-       "crates": 3,
-       "barrels": 0,
+       "barrels": 2,
+       "crates": 1,
        "rise": 6
       }
      ]
@@ -1163,9 +1260,11 @@
       {
        "layout": "house",
        "role": "main",
-       "width": 11,
-       "wall": "adobe",
+       "width": 9,
+       "wall": "planks",
+       "barrels": 3,
        "chests": 2,
+       "shape": "oct",
        "rise": 6,
        "loot": 23
       }
@@ -1179,16 +1278,46 @@
     0.15,
     0.35
    ],
-   "shots": 17.7
+   "shots": 26.8,
+   "blast": 0.58
   },
   {
    "name": "Деревянная крепость",
    "terrain": "mountain",
    "stages": [
     {
-     "name": "Частокол",
+     "name": "Дозоры",
+     "kind": "defense",
+     "fall": "Дозоры сметены!",
+     "parts": [
+      {
+       "layout": "house",
+       "role": "front",
+       "width": 5,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.6,
+       "barrels": 1,
+       "gap": 18,
+       "shape": "hex"
+      },
+      {
+       "layout": "house",
+       "role": "front",
+       "width": 5,
+       "wall": "planks",
+       "roof": "cone",
+       "height": 1.6,
+       "barrels": 1,
+       "gap": 18,
+       "shape": "hex"
+      }
+     ]
+    },
+    {
+     "name": "Забор",
      "kind": "wall",
-     "fall": "Частокол пал!",
+     "fall": "Забор снесён!",
      "parts": [
       {
        "layout": "palisade",
@@ -1245,47 +1374,26 @@
      "fall": "Башни рухнули!",
      "parts": [
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "flank",
        "width": 6,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.85,
+       "height": 1.615,
+       "barrels": 1,
+       "shape": "oct",
        "rise": 2
       },
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "flank",
        "width": 6,
        "wall": "planks",
        "roof": "cone",
-       "height": 0.85,
+       "height": 1.615,
+       "barrels": 1,
+       "shape": "oct",
        "rise": 2
-      }
-     ]
-    },
-    {
-     "name": "Вышки",
-     "kind": "defense",
-     "fall": "Вышки рухнули!",
-     "parts": [
-      {
-       "layout": "tower",
-       "role": "watch",
-       "width": 5,
-       "wall": "planks",
-       "roof": "cone",
-       "height": 0.8,
-       "rise": 5
-      },
-      {
-       "layout": "tower",
-       "role": "watch",
-       "width": 5,
-       "wall": "planks",
-       "roof": "cone",
-       "height": 0.8,
-       "rise": 5
       }
      ]
     },
@@ -1299,32 +1407,53 @@
        "role": "row",
        "width": 7,
        "wall": "planks",
-       "barrels": 1,
-       "rise": 8
+       "barrels": 2,
+       "rise": 5
       },
       {
        "layout": "house",
        "role": "row",
        "width": 7,
        "wall": "planks",
-       "barrels": 1,
-       "rise": 8
+       "barrels": 2,
+       "rise": 5
       }
      ]
     },
     {
-     "name": "Пороховой склад",
-     "kind": "buildings",
-     "fall": "",
+     "name": "Частокол",
+     "kind": "wall",
+     "fall": "Частокол пал!",
      "parts": [
       {
-       "layout": "house",
-       "role": "row",
-       "width": 10,
+       "layout": "palisade",
+       "role": "inner",
+       "width": 12,
        "wall": "planks",
-       "roof": "gable",
-       "crates": 6,
-       "barrels": 2,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "innerenclosure",
+       "wall": "planks",
+       "height": 0.9,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "innerenclosure",
+       "wall": "planks",
+       "height": 0.9,
+       "budget": 900,
+       "rise": 8
+      },
+      {
+       "layout": "palisade",
+       "role": "innerenclosure",
+       "wall": "planks",
+       "height": 0.9,
+       "budget": 900,
        "rise": 8
       }
      ]
@@ -1335,13 +1464,15 @@
      "fall": "",
      "parts": [
       {
-       "layout": "tower",
+       "layout": "house",
        "role": "main",
        "width": 7,
        "wall": "planks",
        "roof": "pyramid",
-       "height": 1.0,
+       "height": 1.7,
+       "barrels": 2,
        "chests": 2,
+       "shape": "round",
        "rise": 11,
        "loot": 36
       }
@@ -1356,7 +1487,8 @@
     0.15,
     0.35
    ],
-   "shots": 16.6
+   "shots": 33.9,
+   "blast": 0.6
   },
   {
    "name": "Глиняная деревня",
@@ -1453,7 +1585,7 @@
     0.15,
     0.35
    ],
-   "shots": 12.5
+   "shots": 26.5
   },
   {
    "name": "Сторожевой пост",
@@ -1555,7 +1687,7 @@
     0.15,
     0.35
    ],
-   "shots": 14.3
+   "shots": 24.6
   },
   {
    "name": "Каменный хутор",
@@ -1653,7 +1785,7 @@
     0.15,
     0.35
    ],
-   "shots": 22.6
+   "shots": 48.1
   },
   {
    "name": "Монастырь в долине",
@@ -1770,7 +1902,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.8
+   "shots": 62.1
   },
   {
    "name": "Острог у реки",
@@ -1889,7 +2021,7 @@
     0.15,
     0.35
    ],
-   "shots": 24.9
+   "shots": 50.7
   },
   {
    "name": "Усадьба барона",
@@ -2017,7 +2149,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.7
+   "shots": 54.4
   },
   {
    "name": "Застава на перевале",
@@ -2118,7 +2250,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.3
+   "shots": 42.3
   },
   {
    "name": "Лесной замок",
@@ -2237,7 +2369,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.2
+   "shots": 44.3
   },
   {
    "name": "Озёрная крепость",
@@ -2357,7 +2489,7 @@
     0.15,
     0.35
    ],
-   "shots": 32.1
+   "shots": 43.4
   },
   {
    "name": "Крепость на холме",
@@ -2511,7 +2643,7 @@
     0.15,
     0.35
    ],
-   "shots": 37.9
+   "shots": 48.7
   },
   {
    "name": "Гранитный форт",
@@ -2620,7 +2752,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.8
+   "shots": 37.1
   },
   {
    "name": "Монастырь на холме",
@@ -2750,7 +2882,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.4
+   "shots": 38.6
   },
   {
    "name": "Замок у пристани",
@@ -2873,7 +3005,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.8
+   "shots": 38.3
   },
   {
    "name": "Двойные ворота",
@@ -3010,7 +3142,7 @@
     0.15,
     0.35
    ],
-   "shots": 34.0
+   "shots": 42.9
   },
   {
    "name": "Цитадель в скалах",
@@ -3118,7 +3250,7 @@
     0.15,
     0.35
    ],
-   "shots": 23.7
+   "shots": 28.5
   },
   {
    "name": "Замок у брода",
@@ -3238,7 +3370,7 @@
     0.15,
     0.35
    ],
-   "shots": 28.6
+   "shots": 38.3
   },
   {
    "name": "Сторожевые холмы",
@@ -3384,7 +3516,7 @@
     0.15,
     0.35
    ],
-   "shots": 24.0
+   "shots": 33.0
   },
   {
    "name": "Рыцарский замок",
@@ -3522,7 +3654,7 @@
     0.15,
     0.35
    ],
-   "shots": 35.6
+   "shots": 43.0
   },
   {
    "name": "Северная крепость",
@@ -3655,7 +3787,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.6
+   "shots": 38.0
   },
   {
    "name": "Монастырь-крепость",
@@ -3822,7 +3954,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.8
+   "shots": 36.9
   },
   {
    "name": "Замок на озере",
@@ -3942,7 +4074,7 @@
     0.15,
     0.35
    ],
-   "shots": 24.8
+   "shots": 34.5
   },
   {
    "name": "Крепость на скале",
@@ -4065,7 +4197,7 @@
     0.15,
     0.35
    ],
-   "shots": 23.6
+   "shots": 30.8
   },
   {
    "name": "Замок с рвом",
@@ -4204,7 +4336,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.1
+   "shots": 40.4
   },
   {
    "name": "Пограничная цитадель",
@@ -4336,7 +4468,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.7
+   "shots": 32.5
   },
   {
    "name": "Порубежный замок",
@@ -4496,7 +4628,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.7
+   "shots": 38.4
   },
   {
    "name": "Горная твердыня",
@@ -4627,7 +4759,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.1
+   "shots": 34.0
   },
   {
    "name": "Замок у водопада",
@@ -4794,7 +4926,7 @@
     0.15,
     0.35
    ],
-   "shots": 28.8
+   "shots": 35.6
   },
   {
    "name": "Крепость тамплиеров",
@@ -4947,7 +5079,7 @@
     0.15,
     0.35
    ],
-   "shots": 32.8
+   "shots": 41.6
   },
   {
    "name": "Чёрная цитадель",
@@ -5110,7 +5242,7 @@
     0.15,
     0.35
    ],
-   "shots": 24.1
+   "shots": 30.4
   },
   {
    "name": "Королевский замок",
@@ -5291,7 +5423,7 @@
     0.15,
     0.35
    ],
-   "shots": 36.5
+   "shots": 49.1
   },
   {
    "name": "Кирпичный завод",
@@ -5369,7 +5501,7 @@
     0.15,
     0.35
    ],
-   "shots": 18.1
+   "shots": 22.3
   },
   {
    "name": "Водокачка",
@@ -5466,7 +5598,7 @@
     0.15,
     0.35
    ],
-   "shots": 18.4
+   "shots": 19.6
   },
   {
    "name": "Депо",
@@ -5575,7 +5707,7 @@
     0.15,
     0.35
    ],
-   "shots": 19.7
+   "shots": 26.8
   },
   {
    "name": "Товарная станция",
@@ -5702,7 +5834,7 @@
     0.15,
     0.35
    ],
-   "shots": 23.2
+   "shots": 28.2
   },
   {
    "name": "Лесопилка",
@@ -5816,7 +5948,7 @@
     0.15,
     0.35
    ],
-   "shots": 22.1
+   "shots": 27.4
   },
   {
    "name": "Угольная шахта",
@@ -5945,7 +6077,7 @@
     0.15,
     0.35
    ],
-   "shots": 21.5
+   "shots": 27.4
   },
   {
    "name": "Пороховой склад",
@@ -6067,7 +6199,7 @@
     0.15,
     0.35
    ],
-   "shots": 22.9
+   "shots": 30.1
   },
   {
    "name": "Мануфактура",
@@ -6198,7 +6330,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.9
+   "shots": 34.0
   },
   {
    "name": "Речной порт",
@@ -6328,7 +6460,7 @@
     0.15,
     0.35
    ],
-   "shots": 23.3
+   "shots": 30.1
   },
   {
    "name": "Железнодорожный узел",
@@ -6481,7 +6613,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.6
+   "shots": 37.9
   },
   {
    "name": "Литейный цех",
@@ -6589,7 +6721,7 @@
     0.15,
     0.35
    ],
-   "shots": 21.3
+   "shots": 24.1
   },
   {
    "name": "Ткацкая фабрика",
@@ -6706,7 +6838,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.0
+   "shots": 27.6
   },
   {
    "name": "Нефтебаза",
@@ -6824,7 +6956,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.0
+   "shots": 27.6
   },
   {
    "name": "Паровозное депо",
@@ -6935,7 +7067,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.2
+   "shots": 28.3
   },
   {
    "name": "Сахарный завод",
@@ -7053,7 +7185,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.2
+   "shots": 27.5
   },
   {
    "name": "Кирпичная крепость",
@@ -7208,7 +7340,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.5
+   "shots": 35.1
   },
   {
    "name": "Рудник в горах",
@@ -7337,7 +7469,7 @@
     0.15,
     0.35
    ],
-   "shots": 24.3
+   "shots": 28.9
   },
   {
    "name": "Мост через реку",
@@ -7466,7 +7598,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.1
+   "shots": 30.2
   },
   {
    "name": "Пивоварня",
@@ -7596,7 +7728,7 @@
     0.15,
     0.35
    ],
-   "shots": 28.4
+   "shots": 33.7
   },
   {
    "name": "Сталелитейный комбинат",
@@ -7750,7 +7882,7 @@
     0.15,
     0.35
    ],
-   "shots": 22.7
+   "shots": 26.3
   },
   {
    "name": "Газовый завод",
@@ -7868,7 +8000,7 @@
     0.15,
     0.35
    ],
-   "shots": 22.7
+   "shots": 26.3
   },
   {
    "name": "Верфь",
@@ -7989,7 +8121,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.8
+   "shots": 30.0
   },
   {
    "name": "Химический завод",
@@ -8148,7 +8280,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.8
+   "shots": 30.0
   },
   {
    "name": "Электростанция",
@@ -8264,7 +8396,7 @@
     0.15,
     0.35
    ],
-   "shots": 28.0
+   "shots": 31.6
   },
   {
    "name": "Элеватор",
@@ -8394,7 +8526,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.3
+   "shots": 32.2
   },
   {
    "name": "Арсенал",
@@ -8555,7 +8687,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.8
+   "shots": 31.5
   },
   {
    "name": "Завод на утёсе",
@@ -8682,7 +8814,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.0
+   "shots": 30.7
   },
   {
    "name": "Танковый завод",
@@ -8822,7 +8954,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.9
+   "shots": 33.7
   },
   {
    "name": "Портовые доки",
@@ -8970,7 +9102,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.0
+   "shots": 30.7
   },
   {
    "name": "Промзона",
@@ -9154,7 +9286,7 @@
     0.15,
     0.35
    ],
-   "shots": 34.3
+   "shots": 37.5
   },
   {
    "name": "Блокпост",
@@ -9232,7 +9364,7 @@
     0.15,
     0.35
    ],
-   "shots": 25.8
+   "shots": 19.9
   },
   {
    "name": "Бизнес-центр",
@@ -9329,7 +9461,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.8
+   "shots": 27.6
   },
   {
    "name": "Военный склад",
@@ -9460,7 +9592,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.8
+   "shots": 27.6
   },
   {
    "name": "Аэродром",
@@ -9571,7 +9703,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.0
+   "shots": 24.7
   },
   {
    "name": "Телецентр",
@@ -9702,7 +9834,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.0
+   "shots": 27.5
   },
   {
    "name": "Бункер в лесу",
@@ -9814,7 +9946,7 @@
     0.15,
     0.35
    ],
-   "shots": 26.1
+   "shots": 23.0
   },
   {
    "name": "Офисный квартал",
@@ -9930,7 +10062,7 @@
     0.15,
     0.35
    ],
-   "shots": 27.3
+   "shots": 29.9
   },
   {
    "name": "Ракетная база",
@@ -10051,7 +10183,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.0
+   "shots": 28.1
   },
   {
    "name": "Портовый терминал",
@@ -10171,7 +10303,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.0
+   "shots": 28.1
   },
   {
    "name": "Военная база",
@@ -10319,7 +10451,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.1
+   "shots": 30.2
   },
   {
    "name": "Обсерватория",
@@ -10420,7 +10552,7 @@
     0.15,
     0.35
    ],
-   "shots": 28.4
+   "shots": 25.5
   },
   {
    "name": "Технопарк",
@@ -10534,7 +10666,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.4
+   "shots": 30.1
   },
   {
    "name": "Банк",
@@ -10655,7 +10787,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.4
+   "shots": 31.4
   },
   {
    "name": "Штаб у реки",
@@ -10806,7 +10938,7 @@
     0.15,
     0.35
    ],
-   "shots": 31.9
+   "shots": 34.1
   },
   {
    "name": "Небоскрёб на холме",
@@ -10937,7 +11069,7 @@
     0.15,
     0.35
    ],
-   "shots": 29.6
+   "shots": 31.4
   },
   {
    "name": "Секретный завод",
@@ -11090,7 +11222,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.6
+   "shots": 32.7
   },
   {
    "name": "Деловой центр",
@@ -11229,7 +11361,7 @@
     0.15,
     0.35
    ],
-   "shots": 32.1
+   "shots": 34.0
   },
   {
    "name": "Укрепрайон",
@@ -11404,7 +11536,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.1
+   "shots": 31.2
   },
   {
    "name": "Морской порт",
@@ -11543,7 +11675,7 @@
     0.15,
     0.35
    ],
-   "shots": 32.3
+   "shots": 32.7
   },
   {
    "name": "Корпорация",
@@ -11719,7 +11851,7 @@
     0.15,
     0.35
    ],
-   "shots": 32.5
+   "shots": 35.2
   },
   {
    "name": "Энергоблок",
@@ -11838,7 +11970,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.5
+   "shots": 31.1
   },
   {
    "name": "Городская ратуша",
@@ -11953,7 +12085,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.5
+   "shots": 31.1
   },
   {
    "name": "Командный пункт",
@@ -12119,7 +12251,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.5
+   "shots": 31.0
   },
   {
    "name": "Биржа",
@@ -12258,7 +12390,7 @@
     0.15,
     0.35
    ],
-   "shots": 33.0
+   "shots": 33.9
   },
   {
    "name": "Горная база",
@@ -12389,7 +12521,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.7
+   "shots": 29.2
   },
   {
    "name": "Медиахолдинг",
@@ -12537,7 +12669,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.7
+   "shots": 32.2
   },
   {
    "name": "Космодром",
@@ -12690,7 +12822,7 @@
     0.15,
     0.35
    ],
-   "shots": 30.9
+   "shots": 30.8
   },
   {
    "name": "Нефтяная корпорация",
@@ -12832,7 +12964,7 @@
     0.15,
     0.35
    ],
-   "shots": 31.1
+   "shots": 32.1
   },
   {
    "name": "Цитадель будущего",
@@ -13028,7 +13160,7 @@
     0.15,
     0.35
    ],
-   "shots": 33.4
+   "shots": 34.7
   },
   {
    "name": "Последний небоскрёб",
@@ -13233,7 +13365,7 @@
     0.15,
     0.35
    ],
-   "shots": 36.4
+   "shots": 36.6
   }
  ],
  "tests": [
@@ -13545,6 +13677,97 @@
      "layout": "palisade",
      "width": 16,
      "wall": "sheet"
+    }
+   ],
+   "weapons": {},
+   "test": true
+  },
+  {
+   "name": "Шестигранная башня",
+   "terrain": "field",
+   "stages": [
+    {
+     "layout": "tower",
+     "width": 7,
+     "wall": "stone",
+     "shape": "hex",
+     "roof": "battlements",
+     "barrels": 1,
+     "crates": 2
+    }
+   ],
+   "weapons": {},
+   "test": true
+  },
+  {
+   "name": "Шестигранная изба",
+   "terrain": "field",
+   "stages": [
+    {
+     "layout": "house",
+     "width": 7,
+     "wall": "planks",
+     "shape": "hex",
+     "roof": "pyramid"
+    }
+   ],
+   "weapons": {},
+   "test": true
+  },
+  {
+   "name": "Восьмигранная башня",
+   "terrain": "field",
+   "stages": [
+    {
+     "layout": "tower",
+     "width": 7,
+     "wall": "sandstone",
+     "shape": "oct",
+     "roof": "cone",
+     "glass": 1
+    }
+   ],
+   "weapons": {},
+   "test": true
+  },
+  {
+   "name": "Круглая башня",
+   "terrain": "field",
+   "stages": [
+    {
+     "layout": "tower",
+     "width": 7,
+     "wall": "granite",
+     "shape": "round",
+     "roof": "overhang"
+    }
+   ],
+   "weapons": {},
+   "test": true
+  },
+  {
+   "name": "Восьмигранный дом",
+   "terrain": "field",
+   "stages": [
+    {
+     "layout": "house",
+     "width": 7,
+     "wall": "stone",
+     "shape": "oct"
+    }
+   ],
+   "weapons": {},
+   "test": true
+  },
+  {
+   "name": "Круглая изба",
+   "terrain": "field",
+   "stages": [
+    {
+     "layout": "house",
+     "width": 8,
+     "wall": "planks",
+     "shape": "round"
     }
    ],
    "weapons": {},

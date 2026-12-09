@@ -39,6 +39,10 @@ struct CastlePieceDef
     enum class Kind { Brick, Wood, Roof, Door, Pole, Glass, Explosive, Metal, Chest };
     enum class Shape { Box, Prism, Slab };
 
+    // Style of a piece of a polygonal wall or frame: a prism is drawn as a block, its relief on the faces looking
+    // along outward; the architect ties these pieces to the frame itself
+    static const int blockStyle = 3;
+
     Kind  kind = Kind::Brick;
     Shape shape = Shape::Box;
     int   material = CastleMaterials::Stone;
@@ -49,7 +53,8 @@ struct CastlePieceDef
     Vec3F size;                // Box extents; bounds of a prism; a slab: bounds and its thickness in z
     Vector<Vec3F> points;      // Prism: bottom ring then top ring, counter-clockwise from above;
                                // slab: corners of its outer face, counter-clockwise seen from outside
-    Vec3F outward;             // Unit normal of the face a brick shows outside of the wall, zero for the rest
+    Vec3F outward;             // Unit normal of the face a brick shows outside of the wall, zero for the rest; in
+                               // the space of a box, in the castle's for a prism
     float relief = 0.0f;       // How far that face stands out of the wall; the look only, the body stays on the grid
     int   tint = 0;            // Shade variant inside the material
     float strength = 1.0f;     // Multiplier of the material's strength
@@ -57,7 +62,8 @@ struct CastlePieceDef
     bool  fixed = false;       // Stands in the far part of a long barrier: a static body that breaks but never falls
     bool  decor = false;       // A wall round the site that only frames it: static, nothing damages it
     int   loot = 0;            // Coins a chest gives when broken or knocked out
-    int   style = 0;           // Look inside its kind: 1 an I-profile of a metal member, 2 a wrapped prism; 1 office glass
+    int   style = 0;           // Look inside its kind: 1 an I-profile of a metal member, 2 a wrapped prism; 1 office glass;
+                               // blockStyle for any kind
     int   along = -1;          // Axis of its box a segment of a metal member runs along
     float mass = 1.0f;         // Scale of the density of its material
 };

@@ -77,6 +77,14 @@ public:
     // found: for measuring what every pass costs @SCRIPTABLE
     int SetPassEnabled(const String& name, bool enabled);
 
+    // Sets a value of the forward lighting for measuring what it costs: "samples" of the shadow (0 - as the quality says),
+    // "clouds", "noise" (the patches of the grass), "specular"; returns false for an unknown name @SCRIPTABLE
+    bool SetLightTweak(const String& name, float value);
+
+    // A hot device keeps its frame rate drawing less: 1 - the 3D view smaller and softer shadows, 0 - as the quality
+    // says @SCRIPTABLE
+    void SetHeatRelief(int level);
+
     // Fades the splash of the launch out over the seconds: the first screen of the game is drawn @SCRIPTABLE
     void HideSplash(float seconds);
 
@@ -194,6 +202,8 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetName);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetRenderScaleOverride, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, SetPassEnabled, const String&, bool);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, SetLightTweak, const String&, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetHeatRelief, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, HideSplash, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetSystemLanguage);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetThermalState);

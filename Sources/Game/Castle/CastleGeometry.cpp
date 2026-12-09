@@ -243,6 +243,164 @@ void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UI
     }
 }
 
+namespace
+{
+    // A flat convex face as AddBox draws one: a rim with its normals leaning out round a middle inset by it, the tile
+    // over all of it along the longer side. Corners counter-clockwise seen from outside
+    void AddBlockFace(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& corners,
+                      const Color4& color, const CastleGeometry::Look& look)
+    {
+        int count = corners.Count();
+        Vec3F normal = PolygonNormal(corners, 0, count);
+
+        int longest = 0;
+        float longestLength = -1.0f;
+        for (int i = 0; i < count; i++)
+        {
+            float length = (corners[(i + 1)%count] - corners[i]).Length();
+            if (length > longestLength)
+            {
+                longestLength = length;
+                longest = i;
+            }
+        }
+
+        Vec3F first = (corners[(longest + 1)%count] - corners[longest]).Normalized();
+        Vec3F second = normal.Cross(first);
+        float minU = 1e9f, maxU = -1e9f, minV = 1e9f, maxV = -1e9f;
+        for (auto& corner : corners)
+        {
+            minU = Math::Min(minU, corner.Dot(first));
+            maxU = Math::Max(maxU, corner.Dot(first));
+            minV = Math::Min(minV, corner.Dot(second));
+            maxV = Math::Max(maxV, corner.Dot(second));
+        }
+
+        float width = Math::Max(maxU - minU, 1e-4f);
+        float height = Math::Max(maxV - minV, 1e-4f);
+        bool turned = height > width;
+
+        // The rim is no wider than a third of the face across its narrowest
+        Vector<Vec3F> outs;
+        float narrowest = 1e9f;
+        for (int i = 0; i < count; i++)
+        {
+            Vec3F out = (corners[(i + 1)%count] - corners[i]).Cross(normal).Normalized();
+            outs.Add(out);
+            float across = 0.0f;
+            for (auto& corner : corners)
+                across = Math::Max(across, (corners[i] - corner).Dot(out));
+
+            narrowest = Math::Min(narrowest, across);
+        }
+
+        float rim = Math::Min(look.rim, narrowest*0.3f);
+        Color4 rimColor = CastleGeometry::Shade(color, look.rimShade);
+        auto uv = [&](const Vec3F& point)
+        {
+            float u = (point.Dot(first) - minU)/width;
+            float v = (point.Dot(second) - minV)/height;
+            return turned ? TilePoint(look.tile, v, u) : TilePoint(look.tile, u, v);
+        };
+
+        UInt base = (UInt)vertices.size();
+        for (int i = 0; i < count; i++)
+        {
+            const Vec3F& corner = corners[i];
+            Vec3F lean = (corner - corners[(i + count - 1)%count]).Normalized() + (corner - corners[(i + 1)%count]).Normalized();
+            AddVertex(vertices, corner, (normal + lean*look.rimLean).Normalized(), uv(corner), rimColor);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            const Vec3F& outA = outs[(i + count - 1)%count];
+            const Vec3F& outB = outs[i];
+            Vec3F inner = corners[i] - (outA + outB)*(rim/Math::Max(1.0f + outA.Dot(outB), 0.05f));
+            AddVertex(vertices, inner, normal, uv(inner), color);
+        }
+
+        for (int i = 1; i + 1 < count; i++)
+        {
+            indexes.push_back(base + (UInt)count);
+            indexes.push_back(base + (UInt)(count + i));
+            indexes.push_back(base + (UInt)(count + i + 1));
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            UInt next = (UInt)((i + 1)%count);
+            indexes.push_back(base + (UInt)i);
+            indexes.push_back(base + next);
+            indexes.push_back(base + (UInt)count + next);
+            indexes.push_back(base + (UInt)i);
+            indexes.push_back(base + (UInt)count + next);
+            indexes.push_back(base + (UInt)(count + i));
+        }
+    }
+}
+
+void CastleGeometry::AddBlock(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
+                              const Vec3F& outward, float relief, const Color4& color, const Look& look)
+{
+    int count = points.Count()/2;
+    if (count < 3)
+        return;
+
+    // The faces looking out stand out, their corners pushed along both faces they join
+    Vector<Vec3F> moved = points;
+    if (relief > 0.0f && outward.SqrLength() > 0.25f)
+    {
+        Vector<Vec3F> normals;
+        std::vector<bool> out;
+        for (int i = 0; i < count; i++)
+        {
+            Vec3F edge = points[(i + 1)%count] - points[i];
+            Vec3F normal = Vec3F(edge.y, -edge.x, 0.0f).Normalized();
+            normals.Add(normal);
+            out.push_back(normal.Dot(outward) > 0.3f);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int before = (i + count - 1)%count;
+            Vec3F shift;
+            if (out[before] && out[i])
+                shift = (normals[before] + normals[i])*(1.0f/Math::Max(1.0f + normals[before].Dot(normals[i]), 0.05f));
+            else if (out[before])
+                shift = normals[before];
+            else if (out[i])
+                shift = normals[i];
+
+            moved[i] = moved[i] + shift*relief;
+            moved[count + i] = moved[count + i] + shift*relief;
+        }
+    }
+
+    Vector<Vec3F> face;
+    for (int i = 0; i < count; i++)
+    {
+        int next = (i + 1)%count;
+        face.Clear();
+        face.Add(moved[i]);
+        face.Add(moved[next]);
+        face.Add(moved[count + next]);
+        face.Add(moved[count + i]);
+        AddBlockFace(vertices, indexes, face, color, look);
+    }
+
+    face.Clear();
+    for (int i = 0; i < count; i++)
+        face.Add(moved[count + i]);
+
+    AddBlockFace(vertices, indexes, face, color, look);
+
+    face.Clear();
+    for (int i = count - 1; i >= 0; i--)
+        face.Add(moved[i]);
+
+    AddBlockFace(vertices, indexes, face, color, look);
+}
+
 void CastleGeometry::AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
                              float thickness, const Color4& color, const Look& look, float tileSize)
 {

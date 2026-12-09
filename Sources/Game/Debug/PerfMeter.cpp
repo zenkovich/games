@@ -3,6 +3,11 @@
 
 #include <cstdlib>
 
+#include "Platform/Device.h"
+#if defined(O2_PROFILER_ENABLED)
+#include "o2/Utils/Debug/Profiling/ProfilerOverlay.h"
+#include "o2/Utils/Debug/Profiling/ProfilerWidget.h"
+#endif
 #include "Render/SceneLighting.h"
 #include "o2/Render/Render.h"
 #include "o2/Utils/Debug/Debug.h"
@@ -35,6 +40,8 @@ namespace PerfMeter
         double vertices = 0.0;
 
         double gpu = 0.0;
+        double lastCpu = 0.0; // Seconds the processor spent on the last frame, measured whether the lines print or not
+        Clock::time_point lastStart;
 
 #if defined(O2_PROFILER_ENABLED)
         // Self times of the engine profiler's scopes summed over the window, by name
@@ -103,6 +110,38 @@ namespace PerfMeter
         }
     }
 
+    void AddProfilerMetrics()
+    {
+#if defined(O2_PROFILER_ENABLED)
+        // The panel is made when it is shown first: made at the start of the game it never shows
+        static bool added = false;
+        auto overlay = ProfilerOverlay::InstancePtr();
+        if (added || !overlay || !overlay->IsVisible())
+            return;
+
+        added = true;
+        PerfMetricSettings ms;
+        ms.goodValue = 12.0;
+        ms.badValue = 16.7;
+        overlay->AddMetric(PerfMetric("CPU ms", []() { return lastCpu*1000.0; }, ms, { 5.0, 10.0, 20.0, 40.0 }));
+
+        PerfMetricSettings heat;
+        heat.goodValue = 0.0;
+        heat.badValue = 2.0;
+        overlay->AddMetric(PerfMetric("Thermal", []() { return (double)Device::GetThermalState(); }, heat, { 3.0 }));
+
+        PerfMetricSettings cap;
+        cap.goodValue = 60.0;
+        cap.badValue = 30.0;
+        overlay->AddMetric(PerfMetric("FPS cap", []() { return (double)Device::GetFrameRate(); }, cap, { 60.0, 120.0 }));
+
+        PerfMetricSettings scale;
+        scale.goodValue = 1.0;
+        scale.badValue = 0.5;
+        overlay->AddMetric(PerfMetric("3D scale", []() { return (double)SceneLighting::GetRenderScale(); }, scale, { 1.0 }));
+#endif
+    }
+
     void SetEnabled(bool on)
     {
         enabled = on;
@@ -115,6 +154,8 @@ namespace PerfMeter
 
     void FrameStart()
     {
+        lastStart = Clock::now();
+        AddProfilerMetrics();
         if (!enabled)
             return;
 
@@ -148,9 +189,10 @@ namespace PerfMeter
         Vec2I size = o2Render.GetResolution();
         char line[640];
         snprintf(line, sizeof(line), "PERF fps=%.1f frame=%.1fms worst=%.1fms cpu=%.1fms update=%.1fms draw=%.1fms calls=%.0f "
-                 "vertices=%.0f quality=%d scale=%.2f res=%dx%d", (double)frames/window, intervals/frames*1000.0, worst*1000.0,
-                 (updates + draws)/frames*1000.0, updates/frames*1000.0, draws/frames*1000.0, calls/frames, vertices/frames,
-                 SceneLighting::GetQuality(), (double)SceneLighting::GetRenderScale(), size.x, size.y);
+                 "vertices=%.0f quality=%d scale=%.2f res=%dx%d thermal=%d cap=%d", (double)frames/window, intervals/frames*1000.0,
+                 worst*1000.0, (updates + draws)/frames*1000.0, updates/frames*1000.0, draws/frames*1000.0, calls/frames,
+                 vertices/frames, SceneLighting::GetQuality(), (double)SceneLighting::GetRenderScale(), size.x, size.y,
+                 Device::GetThermalState(), Device::GetFrameRate());
         size_t used = strlen(line);
         for (int i = 0; i < partsCount && used + 32 < sizeof(line); i++)
         {
@@ -208,6 +250,7 @@ namespace PerfMeter
 
     void FrameDrawn()
     {
+        lastCpu = Seconds(lastStart, Clock::now());
         if (!started)
             return;
 

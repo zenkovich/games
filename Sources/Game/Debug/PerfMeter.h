@@ -10,6 +10,12 @@ namespace PerfMeter
     // Prints the lines; a test scenario turns it on
     void SetEnabled(bool enabled);
 
+    // Puts the frame's own numbers on the engine's profiler panel (the long tap in the corner) the first time it opens:
+    // the processor's work on the frame, how hot the device runs, the frames a second it is capped at and the share of
+    // the screen the 3D view is drawn at - the frame time beyond the processor's is waiting for the graphics or the cap.
+    // Called every frame
+    void AddProfilerMetrics();
+
     // At the start of the update of a frame
     void FrameStart();
 

@@ -156,5 +156,21 @@ namespace Device
             o2::ApplicationPlatformWrapper::view.preferredFramesPerSecond = fps;
 #endif
     }
+
+    void KeepAwake(bool awake)
+    {
+#if defined(PLATFORM_IOS)
+        dispatch_async(dispatch_get_main_queue(), ^{ [UIApplication sharedApplication].idleTimerDisabled = awake; });
+#endif
+    }
+
+    int GetFrameRate()
+    {
+#if defined(PLATFORM_IOS)
+        if (o2::ApplicationPlatformWrapper::view)
+            return (int)o2::ApplicationPlatformWrapper::view.preferredFramesPerSecond;
+#endif
+        return 0;
+    }
 }
 #endif

@@ -54,9 +54,13 @@
                         "powered": true,
                         "thrust": 3400.0,
                         "fuel": 2.6,
-                        "explosionRadius": 170.0,
-                        "explosionDamage": 7.5,
-                        "explosionImpulse": 1.3,
+                        "explosionRadius": 250.0,
+                        "explosionDamage": 11.5,
+                        "explosionImpulse": 2.2,
+                        "blastDepth": 30.0,
+                        "shockwaveRadius": 620.0,
+                        "shockwaveImpulse": 0.55,
+                        "shockwaveTime": 0.45,
                         "explosionEffect": {
                             "id": "0523188ec60c83d609d85b5d40e1e274",
                             "path": "Effects/Explosion.proto"
