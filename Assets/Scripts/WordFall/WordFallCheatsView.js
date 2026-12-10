@@ -1,6 +1,6 @@
 globalThis.WordFallGame = globalThis.WordFallGame || {};
 
-// Читы: долгий тап по невидимой кнопке в правом верхнем углу открывает экран действий над
+// Читы: кнопка «ЧИТЫ» рядом с кнопкой языка (тап или долгий тап) открывает экран действий над
 // уровнем, ресурсами, полем, обучением, языком и сохранением игрока; отсюда же открывается редактор уровней.
 // Группы — вкладками сверху (листаются пальцем), действия группы — в прокручиваемом списке.
 // Вкладка «ПРАВИЛА» листает правила поля (WordFallCheatsView.Rules) поверх сцены и Live-ops.
@@ -28,6 +28,7 @@ WordFallCheatsView = class WordFallCheatsView extends o2.Component
         this._content = this._panel.GetChild("Content");
 
         var self = this;
+        this._toggle.onClick = function() { self.Toggle(); };
         this._toggle.onLongPress = function() { self.Toggle(); };
         if (this._langToggle)
             this._langToggle.onClick = function() { self.Close(); self.SwitchLanguage(); };

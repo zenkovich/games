@@ -98,8 +98,8 @@ WordBoard = class WordBoard
     }
 
     // Новое поле: заполнение из мешка, сид слова, препятствия и предметы уровня
-    // dictionary — для упрощённого варианта поля (config.easyBoard)
-    Fill(level, seededWord, dictionary)
+    // dictionary — для упрощённого варианта поля (config.easyBoard), levelWords — слова уровня, которые он закладывает первыми
+    Fill(level, seededWord, dictionary, levelWords)
     {
         this.selection = [];
         this.seededCells = [];
@@ -147,10 +147,10 @@ WordBoard = class WordBoard
         [level.iceCells, level.stoneCells, level.crateCells, level.chainCells, level.snowCells, level.parcelCells, level.powerupCells]
             .forEach(function(list) { list.forEach(function(cell) { self._reservedCells.push({ c: cell.c, r: cell.r }); }); });
 
-        if (seededWord)
-            this._SeedWord(seededWord);
         if (this.config.easyBoard && dictionary)
-            this._PlantEasyWords(dictionary);
+            this._PlantEasyWords(dictionary, levelWords || []);
+        if (seededWord && !this.easyWords.some(function(easy) { return easy.word == seededWord; }))
+            this._SeedWord(seededWord);
 
         var freeCell = function(cell) {
             return self.IsPlayable(cell) && !WordFallCells.Contains(self.seededCells, cell) &&
@@ -1505,10 +1505,14 @@ WordBoard = class WordBoard
     // но не бросается в глаза, как выложенное в линию
     // Клетки слова: сперва среди свободных от препятствий, а когда таких нет — среди любых
     // Упрощённый вариант поля: слова config.easyBoardWords, длинные первыми, на свободных буквах поля (не препятствия,
-    // не буквы уровня, не сид слова уровня). У слова подряд идущие adjacent букв встают одной группой соседей,
-    // остальные — поодиночке, не касаясь её и друг друга. Слово, которому не нашлось места, пропускается
-    _PlantEasyWords(dictionary)
+    // не буквы уровня). У слова подряд идущие adjacent букв встают одной группой соседей, остальные — поодиночке,
+    // не касаясь её и друг друга. Слово длины из config.easyBoardLevelWordLengths — слово уровня такой длины, пока они
+    // есть, потом из словаря. Слово, которому не нашлось места, пропускается
+    _PlantEasyWords(dictionary, levelWords)
     {
+        var levelLengths = this.config.easyBoardLevelWordLengths || [];
+        var fromLevel = levelWords.filter(function(word) { return levelLengths.indexOf(word.length) >= 0; });
+
         var specs = [];
         (this.config.easyBoardWords || []).forEach(function(spec) {
             for (var i = 0; i < (spec.count || 0); i++)
@@ -1536,7 +1540,12 @@ WordBoard = class WordBoard
             var spec = specs[s];
             free = free.filter(function(cell) { return !WordFallCells.Contains(this.easyCells, cell); }, this);
             var place = this._EasyCells(free, spec);
-            var word = place ? this._EasyWord(dictionary, spec.length, used) : "";
+            var word = "";
+            if (place)
+            {
+                var own = fromLevel.filter(function(candidate) { return candidate.length == spec.length && !used[candidate]; });
+                word = own.length > 0 ? own[0] : this._EasyWord(dictionary, spec.length, used);
+            }
             if (!word)
                 continue;
 
@@ -1622,7 +1631,8 @@ WordBoard = class WordBoard
             for (var attempt = 0; attempt < 120 && !cell; attempt++)
             {
                 var candidate = { c: this._random.NextInt(this.config.columns), r: this._random.NextInt(this.config.rows) };
-                if (WordFallCells.Contains(this.seededCells, candidate) || !this.IsPlayable(candidate))
+                if (WordFallCells.Contains(this.seededCells, candidate) || WordFallCells.Contains(this.easyCells, candidate) ||
+                    !this.IsPlayable(candidate))
                     continue;
                 if (attempt < 60 && WordFallCells.Contains(this._reservedCells, candidate))
                     continue;

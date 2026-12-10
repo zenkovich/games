@@ -104526,17 +104526,151 @@
                                                                     "y": 1.0
                                                                 },
                                                                 "offsetMin": {
-                                                                    "x": -150.0,
-                                                                    "y": -150.0
+                                                                    "x": -154.0,
+                                                                    "y": -289.48
                                                                 },
                                                                 "offsetMax": {
-                                                                    "x": 0.0,
-                                                                    "y": 0.0
+                                                                    "x": -58.0,
+                                                                    "y": -233.48
                                                                 }
                                                             },
                                                             "InternalWidgets": [],
-                                                            "Layers": [],
-                                                            "States": [],
+                                                            "Layers": [
+                                                                {
+                                                                    "Type": "o2::WidgetLayer",
+                                                                    "Value": {
+                                                                        "name": "back",
+                                                                        "mDrawable": {
+                                                                            "Type": "o2::Sprite",
+                                                                            "Value": {
+                                                                                "mImageAsset": {
+                                                                                    "id": "1c98a746cb246d2d0f98b3894b17e643",
+                                                                                    "path": "WordFall/Sprites/ui_btn_orange.png"
+                                                                                },
+                                                                                "mMode": "Sliced",
+                                                                                "mSlices": {
+                                                                                    "left": 26,
+                                                                                    "bottom": 28,
+                                                                                    "right": 26,
+                                                                                    "top": 24
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "mUID": 1541765782534556063
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "Type": "o2::WidgetLayer",
+                                                                    "Value": {
+                                                                        "layout": {
+                                                                            "mOffsetMin": {
+                                                                                "x": 0.0,
+                                                                                "y": 5.0
+                                                                            }
+                                                                        },
+                                                                        "name": "caption",
+                                                                        "mDrawable": {
+                                                                            "Type": "o2::Text",
+                                                                            "Value": {
+                                                                                "mText": "ЧИТЫ",
+                                                                                "mFontAssetId": "8d8ed66fd6814bce8878d2824c90b746",
+                                                                                "mHeight": 24,
+                                                                                "mSymbolsDistCoef": 1.0,
+                                                                                "mLinesDistanceCoef": 1.0,
+                                                                                "mVerAlign": "Middle",
+                                                                                "mHorAlign": "Middle"
+                                                                            }
+                                                                        },
+                                                                        "mUID": 290410714895493449,
+                                                                        "mDepth": 1.0
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "Type": "o2::WidgetLayer",
+                                                                    "Value": {
+                                                                        "name": "pressed",
+                                                                        "mDrawable": {
+                                                                            "Type": "o2::Sprite",
+                                                                            "Value": {
+                                                                                "mColor": {
+                                                                                    "r": 24,
+                                                                                    "g": 30,
+                                                                                    "b": 52,
+                                                                                    "a": 0
+                                                                                },
+                                                                                "mImageAsset": {
+                                                                                    "id": "1c98a746cb246d2d0f98b3894b17e643",
+                                                                                    "path": "WordFall/Sprites/ui_btn_orange.png"
+                                                                                },
+                                                                                "mMode": "Sliced",
+                                                                                "mSlices": {
+                                                                                    "left": 26,
+                                                                                    "bottom": 28,
+                                                                                    "right": 26,
+                                                                                    "top": 24
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "mUID": 7719518940160044249,
+                                                                        "mTransparency": 0.0,
+                                                                        "mDepth": 2.0
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "States": [
+                                                                {
+                                                                    "Type": "o2::WidgetState",
+                                                                    "Value": {
+                                                                        "name": "pressed",
+                                                                        "mAnimation": {
+                                                                            "instance": {
+                                                                                "Type": "o2::AnimationAsset",
+                                                                                "Value": {
+                                                                                    "animation": {
+                                                                                        "Type": "o2::AnimationClip",
+                                                                                        "Value": {
+                                                                                            "mTracks": [
+                                                                                                {
+                                                                                                    "Type": "o2::AnimationTrack<float>",
+                                                                                                    "Value": {
+                                                                                                        "path": "layer/pressed/transparency",
+                                                                                                        "curve": {
+                                                                                                            "Type": "o2::Curve",
+                                                                                                            "Value": {
+                                                                                                                "mKeys": [
+                                                                                                                    {
+                                                                                                                        "uid": 3364238492763593165,
+                                                                                                                        "rightSupportPosition": 0.024000000208616257,
+                                                                                                                        "supportsType": "Broken"
+                                                                                                                    },
+                                                                                                                    {
+                                                                                                                        "uid": 1080996914180135645,
+                                                                                                                        "value": 0.3499999940395355,
+                                                                                                                        "position": 0.05999999865889549,
+                                                                                                                        "leftSupportPosition": -0.05999999865889549,
+                                                                                                                        "supportsType": "Broken"
+                                                                                                                    }
+                                                                                                                ]
+                                                                                                            }
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            ],
+                                                                                            "mDuration": 0.05999999865889549
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "meta": {
+                                                                                "Type": "o2::DefaultAssetMeta<o2::AnimationAsset>",
+                                                                                "Value": {
+                                                                                    "mId": "7fedb1b67aeac82a913f51fd4c5c825e"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
                                                             "longPressTime": 0.8
                                                         }
                                                     },
@@ -104562,11 +104696,11 @@
                                                                     "y": 1.0
                                                                 },
                                                                 "offsetMin": {
-                                                                    "x": -208.02,
+                                                                    "x": -258.0,
                                                                     "y": -289.48
                                                                 },
                                                                 "offsetMax": {
-                                                                    "x": -112.02,
+                                                                    "x": -162.0,
                                                                     "y": -233.48
                                                                 }
                                                             },

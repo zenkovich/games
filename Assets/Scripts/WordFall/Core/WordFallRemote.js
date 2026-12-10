@@ -17,7 +17,7 @@ WordFallRemote = class WordFallRemote
     }
 
     // Правила поля из "wordfall_rules" (см. DefaultBoardConfig): values — допустимые строки, range — [мин, макс]
-    // целого, flag — true/false, words — состав упрощённого поля
+    // целого, flag — true/false, lengths — список длин слов в [мин, макс], words — состав упрощённого поля
     static get RuleFields()
     {
         return {
@@ -32,6 +32,7 @@ WordFallRemote = class WordFallRemote
             longWords: { flag: true },
             easyBoard: { flag: true },
             easyBoardWords: { words: true },
+            easyBoardLevelWordLengths: { lengths: [3, 16] },
             easyBoardFamiliarity: { range: [1, 9] }
         };
     }
@@ -73,6 +74,8 @@ WordFallRemote = class WordFallRemote
             return WordFallRemote._InRange(value, spec.range);
         if (spec.flag)
             return typeof value === "boolean";
+        if (spec.lengths)
+            return Array.isArray(value) && value.length <= 16 && value.every(function(length) { return WordFallRemote._InRange(length, spec.lengths); });
         return WordFallRemote._IsEasyBoardWords(value);
     }
 
@@ -87,7 +90,9 @@ WordFallRemote = class WordFallRemote
 
     static _CopyRule(value)
     {
-        return Array.isArray(value) ? value.map(function(spec) { return { length: spec.length, adjacent: spec.adjacent, count: spec.count }; }) : value;
+        if (!Array.isArray(value))
+            return value;
+        return value.map(function(spec) { return typeof spec === "number" ? spec : { length: spec.length, adjacent: spec.adjacent, count: spec.count }; });
     }
 
     // Конфиг поля с удалёнными значениями поверх; исходный не меняется

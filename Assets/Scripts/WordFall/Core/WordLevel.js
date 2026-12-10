@@ -81,7 +81,8 @@ WordLevel = class WordLevel
             self.board.Init(levelBoard, seed);
 
             // первое слово уровня обязано оказаться на поле — игроку проще начать
-            self.board.Fill(config, self.words.length > 0 ? self.words[0].word : "", dictionary);
+            self.board.Fill(config, self.words.length > 0 ? self.words[0].word : "", dictionary,
+                self.words.map(function(word) { return word.word; }));
         });
         this._parcelsSpawned = this.board.CountParcels();
         this._RefreshIceTasks();
