@@ -1123,6 +1123,10 @@ Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& no
 void Scenery::OnUpdate(float dt)
 {
     PerfMeter::Scope perfScope("sceneryUpd");
+    auto ground = castle.Get();
+    if (ground && ground->IsBuilding())
+        return;
+
     String signature = MakeSignature();
     if (signature != mSignature)
         Rebuild();
@@ -1159,6 +1163,7 @@ int Scenery::GetPropsCount() const
 
 void Scenery::Rebuild()
 {
+    Timer timer;
     mSignature = MakeSignature();
     mMeshes.Clear();
     mMeshBounds.Clear();
@@ -1200,7 +1205,7 @@ void Scenery::Rebuild()
     o2Debug.LogStr(String("Scenery: props ") + String(mProps) + ", bridges " + String(mBridges) + ", houses " + String(mHouses) + " at " + String((int)mHamlet.x) + "," +
                    String((int)mHamlet.y) + ", meshes " + String(mMeshes.Count()) + " (casting " +
                    String(mCasters) + "), vertices " + String((int)vertices) + ", triangles " + String((int)triangles) +
-                   ", of the models " + mModelVertices);
+                   ", of the models " + mModelVertices + ", built in " + String((int)(timer.GetDeltaTime()*1000.0f)) + " ms");
 }
 
 // Rings around the ground of the level, each a rectangle a little bigger than the last that rounds into a circle far

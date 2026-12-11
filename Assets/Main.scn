@@ -59495,6 +59495,374 @@
                                         ],
                                         "States": []
                                     }
+                                },
+                                {
+                                    "Type": "o2::Widget",
+                                    "Data": {
+                                        "mInheritDrawingDepthFromParent": true,
+                                        "mName": "loading",
+                                        "mSceneLayer": {
+                                            "Type": "o2::SceneLayer",
+                                            "Value": {
+                                                "mName": "2D"
+                                            }
+                                        },
+                                        "Id": 1784083175730094163,
+                                        "Transform": {
+                                            "anchorMin": {
+                                                "x": 0.0,
+                                                "y": 0.0
+                                            },
+                                            "anchorMax": {
+                                                "x": 1.0,
+                                                "y": 1.0
+                                            },
+                                            "offsetMin": {
+                                                "x": 0.0,
+                                                "y": 0.0
+                                            },
+                                            "offsetMax": {
+                                                "x": 0.0,
+                                                "y": 0.0
+                                            },
+                                            "pivot": {
+                                                "x": 0.5,
+                                                "y": 0.5,
+                                                "z": 0.0
+                                            }
+                                        },
+                                        "InternalWidgets": [],
+                                        "Layers": [],
+                                        "States": [
+                                            {
+                                                "Type": "o2::WidgetState",
+                                                "Value": {
+                                                    "name": "show",
+                                                    "offStateAnimationSpeed": 1.2,
+                                                    "mAnimation": {
+                                                        "id": "aa12959d24a5485d80d8c271e3108f46",
+                                                        "path": "UI/Effects/FadeIn.anim"
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "mEnabled": false,
+                                        "Children": [
+                                            {
+                                                "Type": "o2::Button",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "backdrop",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 2324498466397064483,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.0,
+                                                            "y": 0.0
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 1.0,
+                                                            "y": 1.0
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": -400.0,
+                                                            "y": -400.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 400.0,
+                                                            "y": 400.0
+                                                        },
+                                                        "pivot": {
+                                                            "x": 0.5,
+                                                            "y": 0.5,
+                                                            "z": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "image",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "id": "da87cd729cb7b755f604bdd79382ea50",
+                                                                            "path": "UI/Loading/backdrop.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 1925767211910186,
+                                                                "mDepth": 0.0
+                                                            }
+                                                        }
+                                                    ],
+                                                    "States": []
+                                                }
+                                            },
+                                            {
+                                                "Type": "o2::Image",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "pattern",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 2731964992565049400,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.0,
+                                                            "y": 0.0
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 1.0,
+                                                            "y": 1.0
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": -400.0,
+                                                            "y": -400.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 400.0,
+                                                            "y": 400.0
+                                                        },
+                                                        "pivot": {
+                                                            "x": 0.5,
+                                                            "y": 0.5,
+                                                            "z": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "image",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "id": "8fd6d6d869dd6174cac453b0a4bbcd2f",
+                                                                            "path": "UI/Loading/pattern.png"
+                                                                        },
+                                                                        "mMode": "Tiled",
+                                                                        "mTileScale": 0.5
+                                                                    }
+                                                                },
+                                                                "mUID": 3462551305572671171,
+                                                                "mDepth": 0.0
+                                                            }
+                                                        }
+                                                    ],
+                                                    "States": []
+                                                }
+                                            },
+                                            {
+                                                "Type": "o2::Image",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "logo",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 722054869592289119,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": -260.0,
+                                                            "y": 76.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 260.0,
+                                                            "y": 225.0
+                                                        },
+                                                        "pivot": {
+                                                            "x": 0.5,
+                                                            "y": 0.5,
+                                                            "z": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "image",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "id": "ea5d0b8a0d0249c73bf78f41fcbf2727",
+                                                                            "path": "UI/Loading/logo.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 1808745433289548735,
+                                                                "mDepth": 0.0
+                                                            }
+                                                        }
+                                                    ],
+                                                    "States": []
+                                                }
+                                            },
+                                            {
+                                                "Type": "o2::Image",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "spinner",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 159264972209651967,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": -56.0,
+                                                            "y": -297.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 56.0,
+                                                            "y": -185.0
+                                                        },
+                                                        "pivot": {
+                                                            "x": 0.5,
+                                                            "y": 0.5,
+                                                            "z": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "image",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Sprite",
+                                                                    "Value": {
+                                                                        "mImageAsset": {
+                                                                            "id": "30b13f1af2ecd112b23ef835a7d5fb29",
+                                                                            "path": "UI/Loading/spinner.png"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 173722118940621437,
+                                                                "mDepth": 0.0
+                                                            }
+                                                        }
+                                                    ],
+                                                    "States": [
+                                                        {
+                                                            "Type": "o2::WidgetState",
+                                                            "Value": {
+                                                                "name": "spin",
+                                                                "offStateAnimationSpeed": 1.0,
+                                                                "mAnimation": {
+                                                                    "id": "b696086e957647903e834310720b7a29",
+                                                                    "path": "UI/Effects/Spin.anim"
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "Type": "o2::Label",
+                                                "Data": {
+                                                    "mInheritDrawingDepthFromParent": true,
+                                                    "mName": "caption",
+                                                    "mSceneLayer": {
+                                                        "Type": "o2::SceneLayer",
+                                                        "Value": {
+                                                            "mName": "2D"
+                                                        }
+                                                    },
+                                                    "Id": 235254161920807425,
+                                                    "Transform": {
+                                                        "anchorMin": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "anchorMax": {
+                                                            "x": 0.5,
+                                                            "y": 0.5
+                                                        },
+                                                        "offsetMin": {
+                                                            "x": -250.0,
+                                                            "y": -373.0
+                                                        },
+                                                        "offsetMax": {
+                                                            "x": 250.0,
+                                                            "y": -323.0
+                                                        },
+                                                        "pivot": {
+                                                            "x": 0.5,
+                                                            "y": 0.5,
+                                                            "z": 0.0
+                                                        }
+                                                    },
+                                                    "InternalWidgets": [],
+                                                    "Layers": [
+                                                        {
+                                                            "Type": "o2::WidgetLayer",
+                                                            "Value": {
+                                                                "name": "text",
+                                                                "mDrawable": {
+                                                                    "Type": "o2::Text",
+                                                                    "Value": {
+                                                                        "mText": "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430...",
+                                                                        "mFontAssetId": "cb70ac8b0a78ad908bbd671b7c361e68",
+                                                                        "mHeight": 34,
+                                                                        "mSymbolsDistCoef": 1.0,
+                                                                        "mLinesDistanceCoef": 0.95,
+                                                                        "mVerAlign": "Middle",
+                                                                        "mHorAlign": "Middle",
+                                                                        "mColor": {
+                                                                            "r": 252,
+                                                                            "g": 240,
+                                                                            "b": 206,
+                                                                            "a": 255
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "mUID": 1299839484859992104,
+                                                                "mDepth": 1.0
+                                                            }
+                                                        }
+                                                    ],
+                                                    "States": []
+                                                }
+                                            }
+                                        ]
+                                    }
                                 }
                             ]
                         }

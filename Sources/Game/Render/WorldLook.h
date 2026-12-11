@@ -88,6 +88,12 @@ public:
     // Fades the splash of the launch out over the seconds: the first screen of the game is drawn @SCRIPTABLE
     void HideSplash(float seconds);
 
+    // Bakes the colors of the ground that many times faster, 1 as usual: a loading screen hides the frames @SCRIPTABLE
+    void SetGroundHurry(int times);
+
+    // Whether the ground of the level is drawn as it will stay: its colors are baked, or they are not cached @SCRIPTABLE
+    bool IsGroundSettled() const;
+
     // Returns the language the device is set to, its two letter code ("en", "ru") @SCRIPTABLE
     String GetSystemLanguage() const;
 
@@ -214,6 +220,8 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, SetLightTweak, const String&, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetHeatRelief, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, HideSplash, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetGroundHurry, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsGroundSettled);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetSystemLanguage);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetThermalState);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFrameRate, int);

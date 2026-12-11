@@ -116,8 +116,14 @@ if(APPLE)
     # Off: boost::stacktrace and utf8cpp reach the PCH here and both throw, while
     # Mach-O's unwind data costs ~1 MB against 5.4 MB for ELF's .eh_frame.
     option(O2_APPLE_NO_EXCEPTIONS "Apple release without C++ exceptions" OFF)
+    # -Oz stops inlining the vector math and outlines the hot loops: a phone spends that in the CPU of every frame
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(O2_APPLE_OPT_LEVEL "-O2" CACHE STRING "Optimization level of Apple release builds")
+    else()
+        set(O2_APPLE_OPT_LEVEL "-Oz" CACHE STRING "Optimization level of Apple release builds")
+    endif()
     if(O2_APPLE_SIZE_OPT)
-        add_compile_options($<$<CONFIG:Release>:-Oz>
+        add_compile_options($<$<CONFIG:Release>:${O2_APPLE_OPT_LEVEL}>
                             $<$<CONFIG:Release>:-fvisibility=hidden>
                             $<$<CONFIG:Release>:-fvisibility-inlines-hidden>
                             $<$<CONFIG:Release>:-flto=thin>)

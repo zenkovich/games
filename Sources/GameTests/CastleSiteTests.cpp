@@ -4,6 +4,7 @@
 #include "Castle/Castle.h"
 #include "Castle/CastleArchitect.h"
 #include "Physics/PhysicsUtils.h"
+#include "Render/SceneLighting.h"
 #include "Scene/SceneTestHelpers.h"
 #include "o2/Physics/PhysicsWorld3D.h"
 #include "o2/Scene/Scene.h"
@@ -843,4 +844,96 @@ TEST(CastleProps, LoosePropsKeepClearOfWallsAndEachOther)
     castle.BuildLevel(5, plan);
     EXPECT_EQ(ParseAudit(castle)["count"].GetInt(), 0);
     EXPECT_TRUE(castle.AddLooseProp(model.Get(), groundAt(x - 200.0f, y), 0.0f, scale));
+}
+
+// A level built a part a frame, behind the loading screen, is the same as the one built at once
+TEST(CastleStages, SteppedBuildMakesTheSameLevel)
+{
+    const char* plan = "stage=0,layout=tower,role=row,width=6,wall=stone|stage=0,layout=tower,role=row,width=6,wall=stone|"
+                       "stage=1,layout=house,role=main,width=9,wall=planks,water=river";
+
+    struct Level
+    {
+        int stages = 0, pieces = 0, loot = 0;
+        std::vector<Vec3F> positions;
+        float ground = 0.0f;
+    };
+
+    auto take = [](const Ref<Castle>& castle)
+    {
+        Level level;
+        level.stages = castle->GetStagesCount();
+        level.pieces = castle->GetPiecesCount();
+        level.loot = castle->GetLootLeft();
+        for (int i = 0; i < castle->GetPieceSlots(); i++)
+            level.positions.push_back(castle->GetPiecePosition(i));
+
+        level.ground = castle->GetGroundHeight(300.0f, 900.0f);
+        return level;
+    };
+
+    SceneCleanGuard guard;
+    Ref<Actor> actor = MakeActor("castle");
+    Ref<Castle> castle = actor->AddComponent<Castle>();
+    castle->generateOnStart = false;
+    TickFrame(0.016f);
+    castle->BuildLevel(5, plan);
+    Level once = take(castle);
+
+    castle->BeginBuildLevel(5, plan);
+    int frames = 0;
+    while (!castle->ContinueBuild())
+    {
+        EXPECT_TRUE(castle->IsBuilding());
+        frames++;
+    }
+
+    EXPECT_FALSE(castle->IsBuilding());
+    EXPECT_GE(frames, 2);
+    Level stepped = take(castle);
+
+    EXPECT_GT(once.pieces, 10);
+    EXPECT_EQ(stepped.stages, once.stages);
+    EXPECT_EQ(stepped.pieces, once.pieces);
+    EXPECT_EQ(stepped.loot, once.loot);
+    EXPECT_FLOAT_EQ(stepped.ground, once.ground);
+    ASSERT_EQ(stepped.positions.size(), once.positions.size());
+    for (size_t i = 0; i < once.positions.size(); i++)
+        EXPECT_LT((stepped.positions[i] - once.positions[i]).Length(), 0.01f) << "piece " << i;
+
+    castle->Clear();
+}
+
+// The shadow map drawn while the level was built a frame at a time misses the pieces of the castle: the frame they
+// appear in has to draw it again, even when the level is the same and its shadow focus does not change
+TEST(CastleStages, SteppedBuildRedrawsTheShadowsOfItsPieces)
+{
+    const char* plan = "stage=0,layout=tower,role=row,width=6,wall=stone|stage=1,layout=house,role=main,width=9,wall=planks";
+
+    SceneCleanGuard guard;
+    Ref<Actor> actor = MakeActor("castle");
+    Ref<Castle> castle = actor->AddComponent<Castle>();
+    castle->generateOnStart = false;
+    TickFrame(0.016f);
+    castle->BuildLevel(5, plan);
+
+    castle->BeginBuildLevel(5, plan);
+    bool redrawnWithPieces = false;
+    while (true)
+    {
+        bool done = castle->ContinueBuild();
+        bool dirty = SceneLighting::TakeShadowsDirty();
+        bool stillDirty = SceneLighting::TakeStillShadowsDirty();
+        if (castle->GetPiecesCount() > 0)
+            redrawnWithPieces = redrawnWithPieces || dirty || stillDirty;
+        else
+            redrawnWithPieces = false;
+
+        if (done)
+            break;
+    }
+
+    EXPECT_GT(castle->GetPiecesCount(), 10);
+    EXPECT_TRUE(redrawnWithPieces);
+    castle->Clear();
 }

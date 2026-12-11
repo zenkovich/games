@@ -13,6 +13,7 @@
 #include "o2/Render/Render.h"
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
+#include "o2/Utils/Jobs/JobSystem.h"
 #include "o2/Utils/System/Time/Time.h"
 
 #include <algorithm>
@@ -824,7 +825,14 @@ void Castle::Generate(int newSeed, int newLevel)
 
 void Castle::BuildLevel(int newSeed, const String& plan)
 {
+    mBuildStep = -1;
     Vector<CastleArchitect::StagePlan> plans;
+    ReadPlan(newSeed, plan, plans);
+    Build(newSeed, plans);
+}
+
+void Castle::ReadPlan(int newSeed, const String& plan, Vector<CastleArchitect::StagePlan>& plans)
+{
     int terrain = 0, water = 0;
     float trees = 1.0f, rocks = 1.0f;
     if (!ParsePlan(plan, plans, terrain, water, trees, rocks))
@@ -837,7 +845,6 @@ void Castle::BuildLevel(int newSeed, const String& plan)
     mWater = water;
     mTrees = trees;
     mRocks = rocks;
-    Build(newSeed, plans);
 }
 
 bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& plans, int& terrain, int& water,
@@ -986,8 +993,86 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
 
 void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
 {
-    if (IsSweeping() && !mSweepBuilding)
+    if (!BuildGround(newSeed, plans))
         return;
+
+    BuildDecorPart();
+    BuildStructures();
+}
+
+void Castle::BeginBuildLevel(int newSeed, const String& plan)
+{
+    Vector<CastleArchitect::StagePlan> plans;
+    ReadPlan(newSeed, plan, plans);
+    mBuildPlans.assign(plans.begin(), plans.end());
+    mBuildSeed = newSeed;
+    mBuildStep = 0;
+}
+
+bool Castle::ContinueBuild()
+{
+    if (mBuildStep < 0)
+        return true;
+
+    // A part a frame: the level laid out and its ground shaped, the rain wearing the ground on a worker thread until it
+    // is done, the ground's mesh and body, its decor, the structures on it
+    int step = mBuildStep++;
+    if (step == 0)
+    {
+        Vector<CastleArchitect::StagePlan> plans;
+        for (auto& plan : mBuildPlans)
+            plans.Add(plan);
+
+        if (!LayLevel(mBuildSeed, plans))
+            mBuildStep = -1;
+        else if (ShapeTerrain())
+            StartErosion(true);
+    }
+    else if (step == 1)
+    {
+        if (!IsErosionDone())
+        {
+            mBuildStep = step;
+            return false;
+        }
+
+        FinishErosion();
+        if (mTerrainColumns > 0)
+            FinishTerrain();
+
+        NoteBuildTime("ground", mBuildCleared);
+    }
+    else if (step == 2)
+        BuildDecorPart();
+    else if (step == 3)
+    {
+        BuildStructures();
+        mBuildStep = -1;
+        mBuildPlans.clear();
+    }
+
+    return mBuildStep < 0;
+}
+
+bool Castle::IsBuilding() const
+{
+    return mBuildStep >= 0;
+}
+
+bool Castle::BuildGround(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
+{
+    if (!LayLevel(newSeed, plans))
+        return false;
+
+    BuildTerrain();
+    NoteBuildTime("ground", mBuildCleared);
+    return true;
+}
+
+bool Castle::LayLevel(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
+{
+    if (IsSweeping() && !mSweepBuilding)
+        return false;
 
     if (mSelf != this)
         Forget();
@@ -996,10 +1081,10 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     if (newSeed != seed)
         mSceneryProps.clear();
 
-    Timer timer;
-    timer.Reset();
+    mBuildTimer.Reset();
     Clear();
-    float cleared = timer.GetTime();
+    mBuildCleared = mBuildTimer.GetTime();
+    mBuildTimes = String();
 
     seed = newSeed;
 
@@ -1046,7 +1131,24 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     }
 
     MeasureLand();
-    BuildTerrain();
+    return true;
+}
+
+void Castle::BuildDecorPart()
+{
+    float start = mBuildTimer.GetTime();
+    if (mTerrainWhole)
+    {
+        BuildDecor();
+        BuildWater();
+    }
+
+    NoteBuildTime("decor", start);
+}
+
+void Castle::BuildStructures()
+{
+    float start = mBuildTimer.GetTime();
     BuildPieces();
     BuildFragmentChunk();
     BuildJoints();
@@ -1066,6 +1168,7 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     ProtectStages();
     UpdateFocus();
     UpdateStanding();
+    SceneLighting::MarkShadowsDirty();
 
     if (settleSteps > 0)
         Settle();
@@ -1076,6 +1179,8 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
             b3Body_SetAwake(piece.body, false);
     }
 
+    NoteBuildTime("structures", start);
+
     String stages;
     for (auto& stage : mStages)
         stages += String(stages.IsEmpty() ? "" : " + ") + stage.name;
@@ -1084,7 +1189,12 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
                    ", bricks " + String(mBlueprint.bricks) + ", joints " + String(mBlueprint.joints.Count()) +
                    " of them ties " + String(mBlueprint.ties) + ", flags " + String(mFlags.Count()) + ", vertices " +
                    String((int)mVertices.size()) + ", meshes " + String(mChunks.Count()) + ", cleared in " +
-                   Milliseconds(cleared) + " built in " + Milliseconds(timer.GetTime() - cleared) + " ms");
+                   Milliseconds(mBuildCleared) + ", built in" + mBuildTimes + " ms");
+}
+
+void Castle::NoteBuildTime(const char* part, float start)
+{
+    mBuildTimes += String(" ") + part + " " + Milliseconds(mBuildTimer.GetTime() - start);
 }
 
 // Lets the fresh castle sit down on its contacts before it is shown; the places the pieces come to are their homes
@@ -5583,9 +5693,19 @@ float Castle::TerrainProfile(float x, float y, float& yard, float& clear) const
 
 void Castle::BuildTerrain()
 {
+    if (!ShapeTerrain())
+        return;
+
+    StartErosion(false);
+    FinishErosion();
+    FinishTerrain();
+}
+
+bool Castle::ShapeTerrain()
+{
     ClearTerrain();
     if (mParts.IsEmpty() || terrainCell < 10.0f)
-        return;
+        return false;
 
     float front = 1e9f, back = -1e9f;
     for (auto& part : mParts)
@@ -5603,8 +5723,7 @@ void Castle::BuildTerrain()
 
     int count = mTerrainColumns*mTerrainRows;
     mHeights.Resize(count);
-    Vector<float> yards;
-    yards.Resize(count);
+    mTerrainYards.Resize(count);
 
     for (int row = 0; row < mTerrainRows; row++)
     {
@@ -5614,15 +5733,20 @@ void Castle::BuildTerrain()
             float y = mTerrainCorner.y + terrainCell*(float)row;
             float yard = 0.0f, clear = 0.0f;
             mHeights[row*mTerrainColumns + column] = mOrigin.z + TerrainProfile(x - mOrigin.x, y - mOrigin.y, yard, clear);
-            yards[row*mTerrainColumns + column] = yard;
+            mTerrainYards[row*mTerrainColumns + column] = yard;
         }
     }
 
-    ErodeTerrain();
+    return true;
+}
+
+void Castle::FinishTerrain()
+{
     BakeGroundFields();
     BakeGroundPaint();
-    DumpTerrain(yards);
+    DumpTerrain(mTerrainYards);
 
+    int count = mTerrainColumns*mTerrainRows;
     int triangles = (mTerrainColumns - 1)*(mTerrainRows - 1)*2;
     mTerrainMesh = mmake<Mesh>(TextureRef(), (UInt)count, (UInt)triangles);
     Vertex* vertices = mTerrainMesh->GetVertices<Vertex>();
@@ -5649,7 +5773,7 @@ void Castle::BuildTerrain()
             // Grass in patches, trodden ground around the barriers, rock on the steep slopes
             float patches = ValueNoise(x/900.0f, y/900.0f, seed + 3);
             Color4 color = CastleGeometry::Shade(grassColor, 0.9f + 0.2f*patches);
-            color = MixColors(color, dirtColor, Smooth(yards[index])*0.85f);
+            color = MixColors(color, dirtColor, Smooth(mTerrainYards[index])*0.85f);
             color = MixColors(color, rockColor, Smooth((0.9f - normal.z)*4.0f));
             if (mWater > 0)
                 color = MixColors(color, decorPalette.Count() > 7 ? decorPalette[7] : dirtColor,
@@ -5772,21 +5896,24 @@ void Castle::BuildTerrain()
 
     SceneLighting::SetRoadPaved(built > 0 && wood*10 < built*4);
     SceneLighting::ClearScorches();
-
-    BuildDecor();
-    BuildWater();
+    mTerrainYards.Clear();
+    mTerrainWhole = true;
 }
 
 // Rain wears the slopes down into gullies and fans; the ground of the structures and the water keep their shapes
-void Castle::ErodeTerrain()
+void Castle::StartErosion(bool background)
 {
     int count = mTerrainColumns*mTerrainRows;
     float erosion = terrainErosion;
     if (erosion <= 0.0f || count < 36)
         return;
 
-    std::vector<float> heights(mHeights.Data(), mHeights.Data() + count);
-    std::vector<float> keep((size_t)count, 0.0f);
+    DropErosion();
+    mErosion = new TerrainErosion();
+    std::vector<float>& heights = mErosion->heights;
+    std::vector<float>& keep = mErosion->keep;
+    heights.assign(mHeights.Data(), mHeights.Data() + count);
+    keep.assign((size_t)count, 0.0f);
     for (int row = 0; row < mTerrainRows; row++)
     {
         for (int column = 0; column < mTerrainColumns; column++)
@@ -5815,11 +5942,54 @@ void Castle::ErodeTerrain()
         }
     }
 
-    TerrainShape::Erode(heights, mTerrainColumns, mTerrainRows, terrainCell, keep, (int)((float)count*erosion),
-                        seed + 977);
-    for (int i = 0; i < count; i++)
-        mHeights[i] = heights[(size_t)i];
+    TerrainErosion* work = mErosion;
+    auto rain = [work, columns = mTerrainColumns, rows = mTerrainRows, cell = terrainCell, drops = (int)((float)count*erosion),
+                 rainSeed = seed + 977]()
+    {
+        TerrainShape::Erode(work->heights, columns, rows, cell, work->keep, drops, rainSeed);
+    };
+
+    if (background)
+        mErosion->job = o2Jobs.Schedule(rain, JobPriority::High);
+    else
+        rain();
 }
+
+bool Castle::IsErosionDone() const
+{
+    return !mErosion || !mErosion->job || mErosion->job->IsDone();
+}
+
+void Castle::FinishErosion()
+{
+    if (!mErosion)
+        return;
+
+    if (mErosion->job)
+        mErosion->job->Wait();
+
+    if ((int)mErosion->heights.size() == mHeights.Count())
+    {
+        for (int i = 0; i < mHeights.Count(); i++)
+            mHeights[i] = mErosion->heights[(size_t)i];
+    }
+
+    DropErosion();
+}
+
+void Castle::DropErosion()
+{
+    if (!mErosion)
+        return;
+
+    if (mErosion->job)
+        mErosion->job->Wait();
+
+    delete mErosion;
+    mErosion = nullptr;
+}
+
+
 
 // The fields the ground shader paints the level by, one texel a point of the grid: r - the kind of grass, lush near
 // the water and dry up the hills and on the steep slopes; g - broad brighter and darker patches; b - the distance to the
@@ -7075,6 +7245,8 @@ float Castle::TakeRumble()
 
 void Castle::ClearTerrain()
 {
+    DropErosion();
+    mTerrainYards.Clear();
     if (!B3_IS_NULL(mTerrainBody) && b3Body_IsValid(mTerrainBody))
         b3DestroyBody(mTerrainBody);
 
@@ -7084,6 +7256,7 @@ void Castle::ClearTerrain()
     mTerrainBody = {};
     mTerrainData = nullptr;
     mTerrainMesh = nullptr;
+    mTerrainWhole = false;
     mTerrainPatches.Clear();
     mTerrainPatchBounds.Clear();
     mHeights.Clear();

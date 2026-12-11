@@ -1,6 +1,6 @@
 // Metal twin of Terrain.fsh: the ground painted with its tiles of the atlas by the fields the level baked - lush, meadow
 // and dry grass, trodden soil, rock along the slopes, the road of cobbles or paving, sand and wet sand at the water -
-// the materials meeting by their heights, lit
+// the materials meeting by their heights, lit; on phones baked and read back like Terrain.fsh (GROUND_BAKE, GROUND_CACHE)
 #include "ForwardLight.fsh"
 
 struct SurfaceVaryings
@@ -15,9 +15,15 @@ struct SurfaceVaryings
 struct GroundParams
 {
     FORWARD_LIGHT_PARAMS
+#if defined(GROUND_CACHE)
+    float4 u_cache[7];  // [0-5] the squares the colors are baked in (GroundCache), the finest first: xy - the corner in
+                        // the world, z - one over the side, w - baked; [6] x - one over the finest texel, y - the shift of
+                        // the square picked by the size of the pixel, z - the share of the pixel's short side in that size
+#else
     float4 u_ground[8]; // [0] x - detail, y - flowers, z - water level, w - atlas on; [1] atlas rect; [2], [3] road, tile
                         // size; [4] grass tint, levels blended; [5] fields corner, one over size; [6] paving, sand width;
                         // [7] the painted ground: corner, one over size
+#endif
 };
 
 constant float kTile = 512.0;
@@ -35,6 +41,7 @@ static float2 spots(float2 p, float chance, float size)
     return float2(id < chance ? cover : 0.0, id);
 }
 
+#if !defined(GROUND_CACHE)
 // One level of a tile, four tiles a row and two rows: the texels are kept half a texel inside, so no neighbour bleeds in
 static float4 atlasLevel(constant GroundParams& params, texture2d<float> atlas, sampler atlasSampler, float tile, float2 uv, float lod)
 {
@@ -88,33 +95,13 @@ static float segmentDistance(float2 p, float2 a, float2 b)
     return length(p - a - ab*t);
 }
 
-fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
-                               texture2d<float> u_groundTex [[texture(1)]],
-                               sampler groundSampler [[sampler(1)]],
-                               texture2d<float> u_shadowMap [[texture(2)]],
-                               sampler shadowSampler [[sampler(2)]],
-                               texture2d<float> u_fieldsTex [[texture(3)]],
-                               sampler fieldsSampler [[sampler(3)]],
-                               texture2d<float> u_paintTex [[texture(4)]],
-                               sampler paintSampler [[sampler(4)]],
-                               constant GroundParams& params [[buffer(2)]])
+// The colors of the ground painted at the point: the tiles of the atlas by the fields the level baked, unlit
+static float3 paintedAlbedo(constant GroundParams& params, texture2d<float> u_groundTex, sampler groundSampler,
+                            texture2d<float> u_fieldsTex, sampler fieldsSampler, texture2d<float> u_paintTex,
+                            sampler paintSampler, float3 color, float3 world, float3 normal)
 {
-    float3 color = input.color.rgb;
-    float2 p = input.world.xy;
+    float2 p = world.xy;
     float strength = params.u_ground[0].x;
-    float3 normal = normalize(input.normal);
-
-    if (strength <= 0.0)
-    {
-        return float4(litSurface(params, u_shadowMap, shadowSampler, color, normal, input.world, 0.0, 0.0, false,
-                                 input.position.xy), 1.0);
-    }
-
-    // The details of the ground do not show through the full haze of the distance
-    float fog = fogShare(params, input.world);
-    if (fog >= 0.999)
-        return float4(finishFogged(params, color, input.world, normal, input.position.xy, fog), 1.0);
-
     float footprint = length(fwidth(p));
     bool detailed = params.u_ground[4].w > 0.5;
 
@@ -180,7 +167,7 @@ fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
     if (water > -1e5)
     {
         float away = (fields.b - 0.5)*1200.0 + (noise(p/70.0) - 0.5)*40.0;
-        float above = input.world.z - water;
+        float above = world.z - water;
         float width = max(params.u_ground[6].y, 1.0);
         shore = (1.0 - smoothstep(width*0.55, width, away))*(1.0 - smoothstep(60.0, 120.0, above));
         wet = 1.0 - smoothstep(4.0, 34.0, min(away, above*3.0));
@@ -252,8 +239,8 @@ fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
         // The rock seen from the sides it faces: two projections fixed to the world blended by the normal, so it never
         // swims over the slope; a second scale prime to the first, in patches, breaks its repeats
         float rockScale = scale*1.25;
-        float2 sideX = float2(p.y, input.world.z)/rockScale;
-        float2 sideY = float2(p.x, input.world.z)/rockScale + float2(0.37, 0.61);
+        float2 sideX = float2(p.y, world.z)/rockScale;
+        float2 sideY = float2(p.x, world.z)/rockScale + float2(0.37, 0.61);
         float2 fpX = float2(length(dfdx(sideX)), length(dfdy(sideX)));
         float2 fpY = float2(length(dfdx(sideY)), length(dfdy(sideY)));
         float4 stone = float4(0.0);
@@ -317,7 +304,7 @@ fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
         float3 grass = color*mix(float3(0.9, 1.0, 0.94), float3(1.08, 1.04, 0.84), broad);
         grass *= 1.0 + ((middle - 0.5)*0.22 + (fine - 0.5)*0.14*fineFade)*strength;
         float3 soil = color*(1.0 + ((middle - 0.5)*0.26 + (fine - 0.5)*0.12*fineFade)*strength);
-        float layers = sin(input.world.z/26.0 + noise(p/90.0)*5.0);
+        float layers = sin(world.z/26.0 + noise(p/90.0)*5.0);
         float3 stoneBands = color*(1.0 + (layers*0.07 + (middle - 0.5)*0.16)*strength);
         albedo = grass*green + soil*dirt + stoneBands*rock;
         albedo = mix(albedo, float3(0.62, 0.55, 0.44)*(0.9 + middle*0.2), max(max(path, worn)*0.8, verge));
@@ -326,7 +313,116 @@ fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
 
     // Wet sand at the very edge goes darker and cooler, as the shallow water's own color under it
     albedo = mix(albedo, albedo*float3(0.6, 0.62, 0.64), wet);
+    return albedo;
+}
+#endif
+
+#if defined(GROUND_CACHE)
+static float3 readSquare(constant GroundParams& params, int index, float2 p,
+                         texture2d<float> u_cache0, texture2d<float> u_cache1, texture2d<float> u_cache2,
+                         texture2d<float> u_cache3, texture2d<float> u_cache4, texture2d<float> u_cache5, sampler cacheSampler)
+{
+    float2 uv = p*params.u_cache[index].z;
+    if (index == 0)
+        return u_cache0.sample(cacheSampler, uv, level(0.0)).rgb;
+    if (index == 1)
+        return u_cache1.sample(cacheSampler, uv, level(0.0)).rgb;
+    if (index == 2)
+        return u_cache2.sample(cacheSampler, uv, level(0.0)).rgb;
+    if (index == 3)
+        return u_cache3.sample(cacheSampler, uv, level(0.0)).rgb;
+    if (index == 4)
+        return u_cache4.sample(cacheSampler, uv, level(0.0)).rgb;
+    return u_cache5.sample(cacheSampler, uv, level(0.0)).rgb;
+}
+
+// How deep inside the baked square the point is, in shares of its side; below zero - out of it or not baked
+static float insideSquare(constant GroundParams& params, int index, float2 p)
+{
+    float4 square = params.u_cache[index];
+    float2 at = (p - square.xy)*square.z;
+    float2 edge = min(at, 1.0 - at);
+    return square.w > 0.5 ? min(edge.x, edge.y) - 2.0/1024.0 : -1.0;
+}
+#endif
+
+fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
+#if defined(GROUND_CACHE)
+                               texture2d<float> u_cache0 [[texture(1)]],
+                               sampler cacheSampler0 [[sampler(1)]],
+                               texture2d<float> u_cache1 [[texture(2)]],
+                               sampler cacheSampler1 [[sampler(2)]],
+                               texture2d<float> u_cache2 [[texture(3)]],
+                               sampler cacheSampler2 [[sampler(3)]],
+                               texture2d<float> u_cache3 [[texture(4)]],
+                               sampler cacheSampler3 [[sampler(4)]],
+                               texture2d<float> u_cache4 [[texture(5)]],
+                               sampler cacheSampler4 [[sampler(5)]],
+                               texture2d<float> u_cache5 [[texture(6)]],
+                               sampler cacheSampler5 [[sampler(6)]],
+                               texture2d<float> u_shadowMap [[texture(7)]],
+                               sampler shadowSampler [[sampler(7)]],
+#else
+                               texture2d<float> u_groundTex [[texture(1)]],
+                               sampler groundSampler [[sampler(1)]],
+                               texture2d<float> u_shadowMap [[texture(2)]],
+                               sampler shadowSampler [[sampler(2)]],
+                               texture2d<float> u_fieldsTex [[texture(3)]],
+                               sampler fieldsSampler [[sampler(3)]],
+                               texture2d<float> u_paintTex [[texture(4)]],
+                               sampler paintSampler [[sampler(4)]],
+#endif
+                               constant GroundParams& params [[buffer(2)]])
+{
+    float3 color = input.color.rgb;
+    float2 p = input.world.xy;
+    float3 normal = normalize(input.normal);
+
+#if defined(GROUND_BAKE)
+    return float4(paintedAlbedo(params, u_groundTex, groundSampler, u_fieldsTex, fieldsSampler, u_paintTex, paintSampler,
+                                color, input.world, normal), 1.0);
+#else
+#if !defined(GROUND_CACHE)
+    if (params.u_ground[0].x <= 0.0)
+    {
+        return float4(litSurface(params, u_shadowMap, shadowSampler, color, normal, input.world, 0.0, 0.0, false,
+                                 input.position.xy), 1.0);
+    }
+#endif
+
+    // The details of the ground do not show through the full haze of the distance
+    float fog = fogShare(params, input.world);
+    if (fog >= 0.999)
+        return float4(finishFogged(params, color, input.world, normal, input.position.xy, fog), 1.0);
+
+#if defined(GROUND_CACHE)
+    // The baked colors: the square whose texel matches the pixel, blended into the next coarser one by the size of the
+    // pixel and at the edge of the square; a coarser one where the square is not baked over the point yet. A pixel on
+    // the ground far ahead is long along the look and short across it: its size leans to the short side by the share
+    float2 sides = float2(length(dfdx(p)), length(dfdy(p)))*params.u_cache[6].x;
+    float2 logs = log2(max(sides, float2(1e-4)));
+    float lodLevel = clamp(mix(max(logs.x, logs.y), min(logs.x, logs.y), params.u_cache[6].z) + params.u_cache[6].y, 0.0, 5.0);
+    int index = int(lodLevel);
+    float blend = lodLevel - float(index);
+    float edge = insideSquare(params, index, p);
+    for (int i = 0; i < 5 && edge <= 0.0; i++)
+    {
+        index++;
+        blend = 0.0;
+        edge = insideSquare(params, index, p);
+    }
+
+    float3 albedo = readSquare(params, index, p, u_cache0, u_cache1, u_cache2, u_cache3, u_cache4, u_cache5, cacheSampler0);
+    float coarser = max(blend, 1.0 - smoothstep(0.0, 0.04, edge));
+    if (index < 5 && coarser > 0.01 && insideSquare(params, index + 1, p) > 0.0)
+        albedo = mix(albedo, readSquare(params, index + 1, p, u_cache0, u_cache1, u_cache2, u_cache3, u_cache4, u_cache5,
+                                        cacheSampler0), coarser);
+#else
+    float3 albedo = paintedAlbedo(params, u_groundTex, groundSampler, u_fieldsTex, fieldsSampler, u_paintTex, paintSampler,
+                                  color, input.world, normal);
+#endif
 
     return float4(litSurface(params, u_shadowMap, shadowSampler, albedo, normal, input.world, 0.0, 0.0, false,
                              input.position.xy), 1.0);
+#endif
 }

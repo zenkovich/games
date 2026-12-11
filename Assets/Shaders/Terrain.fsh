@@ -8,7 +8,7 @@ precision mediump float;
 // grass over the sand - not in flat fades. Lush, meadow and dry grass, each turned its own way so the tiles never line
 // up; cobbles or paving on the road with gravelled edges; dry sand along the water, wet and dark at its very edge. The
 // web has no mip-maps: every tile keeps its smaller levels below it and the level is picked by the pixel's footprint.
-// On Android the colors are baked from above around the view (GroundCache): GROUND_BAKE paints them, GROUND_CACHE reads
+// On phones the colors are baked from above around the view (GroundCache): GROUND_BAKE paints them, GROUND_CACHE reads
 // them back and only lights them
 in vec4 v_color;
 in highp vec2 v_texCoords;

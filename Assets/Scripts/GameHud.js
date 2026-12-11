@@ -98,7 +98,7 @@ GameHud = class GameHud extends o2.Component
         this._gameTime = 0;
         this._timers = [];
         this._tweens = [];
-        this._open = { result: false, pause: false, menu: false, bonusShop: false };
+        this._open = { result: false, pause: false, menu: false, bonusShop: false, loading: false };
         this._closing = {};
         this._stagesUsed = false;
         this._stagesKey = "";
@@ -173,7 +173,8 @@ GameHud = class GameHud extends o2.Component
             shopOne: "bonus shop/window/one", shopPack: "bonus shop/window/pack", shopPackTag: "bonus shop/window/pack/tag",
             shopCoins: "bonus shop/window/coins", shopCoinsValue: "bonus shop/window/coins/value", shopClose: "bonus shop/window/close",
             resultReward: "result/window/panel/reward", resultRewardLabel: "result/window/panel/reward/label",
-            menuBack: "menu/top/back", fps: "fps"
+            menuBack: "menu/top/back", fps: "fps",
+            loading: "loading", loadingSpinner: "loading/spinner", loadingCaption: "loading/caption"
         };
 
         for (const key in paths)
@@ -630,6 +631,35 @@ GameHud = class GameHud extends o2.Component
         this.HideLater(widget, this.closeTime, () => { delete this._closing[screen]; }, real);
     }
 
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Loading
+
+    // The loading screen over everything while a level is built: it fades in, its arc turns until it fades out
+    ShowLoading(visible)
+    {
+        this.Init();
+        const w = this._w;
+        if (!w.loading)
+            return;
+
+        if (visible)
+        {
+            if (w.loadingCaption)
+                w.loadingCaption.SetText(GameFlow.T("Загрузка..."));
+
+            this.OpenScreen("loading", w.loading, [{ widget: w.loading, state: "show" }, { widget: w.loadingSpinner, state: "spin" }]);
+        }
+        else
+            this.CloseScreen("loading", w.loading, [{ widget: w.loading, state: "show" }], true);
+    }
+
+    // Whether the loading screen covers the screen whole: shown and faded in
+    IsLoadingCovering()
+    {
+        const w = this._w;
+        return !!(w.loading && this._open.loading && w.loading.GetTransparency() >= 0.999);
+    }
 
     // ---------------------------------------------------------------------------------------------------------------
     // Battle HUD

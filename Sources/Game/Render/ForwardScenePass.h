@@ -54,8 +54,8 @@ public:
     float  groundFlowers = 1.0f;    // Share of the flowers in the grass @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ImageAsset> groundTexture; // Painted tiles of the ground side by side - grass, dirt, rock, cobbles - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
     float  groundTile = 520.0f;     // World units a tile of the grass covers; the others are scaled to it @SERIALIZABLE @EDITOR_PROPERTY
-    bool   groundCache = true;      // Bakes the colors of the ground around the view and only lights them (Android) @SERIALIZABLE @EDITOR_PROPERTY
-    float  groundCacheShift = -0.8f; // Shift of the baked square read by the size of a pixel: below zero sharper (Android) @SERIALIZABLE @EDITOR_PROPERTY
+    bool   groundCache = true;      // Bakes the colors of the ground around the view and only lights them (phones) @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundCacheShift = -0.8f; // Shift of the baked square read by the size of a pixel: below zero sharper (phones) @SERIALIZABLE @EDITOR_PROPERTY
     float  groundCacheAcross = 0.3f; // Share of a pixel's short side in that size: 0 - by its long side, softer and steady; 1 - by the short one, crisp and shimmering @SERIALIZABLE @EDITOR_PROPERTY
     float  groundSand = 170.0f;     // Width of the strip of sand along the water, world units @SERIALIZABLE @EDITOR_PROPERTY
     Color4 grassTint = Color4(255, 255, 255, 255); // Multiplies the grass: the season and the light of the level @SERIALIZABLE @EDITOR_PROPERTY
@@ -130,6 +130,12 @@ public:
     // Returns the grading of the frame, the values of u_grade[5]
     const Vector<float>& GetGrade() const;
 
+    // Bakes the ground cache that many times faster: behind a loading screen nobody sees the frames it costs
+    void SetGroundCacheHurry(int times);
+
+    // Whether the ground is drawn as it will stay: the cache holds the ground of the level, or it is not used
+    bool IsGroundSettled() const;
+
     SERIALIZABLE(ForwardScenePass);
     CLONEABLE_REF(ForwardScenePass);
 
@@ -174,6 +180,8 @@ private:
     Vector<float> mGroundCacheOf;     // The u_ground the cache holds the ground of
     int           mGroundCacheVersion = -1; // ... and the version of the level's ground
     bool          mCacheBound = false; // The squares are given to the cached ground
+    bool          mCacheWanted = false; // The ground is drawn from the cache when it is ready
+    int           mCacheHurry = 1;      // Times the texels a frame bakes
     Vector<float> mCacheValues;       // u_cache of this frame
 
     Ref<Material>               mSky;          // The dome of the sky
@@ -374,6 +382,8 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().NAME(mGroundCacheOf);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mGroundCacheVersion);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mCacheBound);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mCacheWanted);
+    FIELD().PRIVATE().DEFAULT_VALUE(1).NAME(mCacheHurry);
     FIELD().PRIVATE().NAME(mCacheValues);
     FIELD().PRIVATE().NAME(mSky);
     FIELD().PRIVATE().NAME(mSkyParam);
@@ -404,6 +414,8 @@ CLASS_METHODS_META(ForwardScenePass)
     FUNCTION().PUBLIC().SIGNATURE(void, Execute, RenderPassContext&);
     FUNCTION().PUBLIC().SIGNATURE(void, PresentFrame, RenderPassContext&);
     FUNCTION().PUBLIC().SIGNATURE(const Vector<float>&, GetGrade);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetGroundCacheHurry, int);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsGroundSettled);
     FUNCTION().PRIVATE().SIGNATURE(bool, EnsureMaterials);
     FUNCTION().PRIVATE().SIGNATURE(LitMaterial, MakeLit, const Ref<Shader>&, const AssetRef<BinaryAsset>&, const Vector<String>&, const String&, int, Ref<ShaderParamFloatVector>*, const Vector<String>&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateValues, RenderPassContext&);

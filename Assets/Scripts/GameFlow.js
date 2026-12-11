@@ -201,6 +201,11 @@ GameFlow = class GameFlow extends o2.Component
         this.tapGrace = 0.5;         // Seconds of that moment
         this.splashFrames = 6;       // Frames of the game drawn under the splash of the launch before it fades ...
         this.splashFade = 0.35;      // ... over these seconds
+        this.loadingMinSeconds = 0.6;    // The loading screen stays at least this long: no flash of it
+        this.loadingMaxSeconds = 8;      // ... and waits for the ground no longer than this
+        this.loadingSettleFrames = 3;    // Frames drawn after the build before the ground counts as settled
+        this.loadingBakeHurry = 4;       // Times faster the colors of the ground are baked behind it
+        this._loading = null;        // The level being built behind the loading screen
         this._ammoTotal = 0;         // Shots of the level, the ones bought after a defeat too
         this._stars = [0, 0.15, 0.35];
         this._goal = 0.4;
@@ -392,6 +397,12 @@ GameFlow = class GameFlow extends o2.Component
         }
         else if (this._hardHint > 0)
             this._hardHint -= realDt;
+
+        if (this._loading)
+        {
+            this.UpdateLoading(realDt);
+            return;
+        }
 
         if (this._cheats || this._paused || this._hud.IsMenuShown())
             return;
@@ -910,11 +921,88 @@ GameFlow = class GameFlow extends o2.Component
         this._castle.SetFireSpread(fire[0], fire[1], fire[2]);
         // A bonus castle's structures behind wait for their turn untouched: the stray shots and debris pass them by
         this._castle.SetProtectAhead(!!(entry && entry.level.protect));
+
+        // A level is built a part a frame behind the loading screen; the first one of a launch at once, under the splash
+        if (entry && !this._booting && typeof this._castle.BeginBuildLevel == "function")
+        {
+            this._loading = { entry: entry, built: false, frames: 0, worst: 0, log: [], start: Date.now(), last: Date.now(),
+                              holdWorld: this._worldDrawn === false };
+            this._state = "loading";
+            this._paused = false;
+            this._weapons.ClearProjectiles();
+            this._castle.BeginBuildLevel(seed, this.PlanText(entry.level, entry.round));
+            this._hud.ShowLoading(true);
+            if (this._look)
+                this._look.SetGroundHurry(this.loadingBakeHurry);
+
+            this.UpdateInput();
+            return;
+        }
+
         if (entry)
             this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round));
         else
             this._castle.Generate(seed, this._level);
 
+        this.SetUpLevel(entry);
+        this.PlayIntro();
+    }
+
+    // The castle is built a part a frame once the loading screen covers the old one; then the level is set up behind it,
+    // and it goes when the land is drawn as it will stay: the props placed and the colors of the ground baked
+    UpdateLoading(dt)
+    {
+        const loading = this._loading;
+        const now = Date.now();
+        const seconds = (now - loading.start)/1000;
+        if (loading.holdWorld && this._hud.IsLoadingCovering())
+        {
+            loading.holdWorld = false;
+            this.SetWorldDrawn(this._worldDrawn);
+        }
+
+        if (this._hud.IsLoadingCovering())
+        {
+            if (loading.covered === undefined)
+                loading.covered = now - loading.start;
+
+            loading.worst = Math.max(loading.worst, (now - loading.last)/1000);
+            loading.log.push(now - loading.last);
+        }
+
+        loading.last = now;
+        if (!loading.built)
+        {
+            if (!this._hud.IsLoadingCovering() || !this._castle.ContinueBuild())
+                return;
+
+            loading.built = true;
+            loading.buildTime = seconds;
+            this.SetUpLevel(loading.entry);
+            return;
+        }
+
+        loading.frames++;
+        const settled = !this._look || this._look.IsGroundSettled();
+        if (seconds < this.loadingMaxSeconds &&
+            (loading.frames < this.loadingSettleFrames || !settled || seconds < this.loadingMinSeconds))
+            return;
+
+        print("Level loaded in " + seconds.toFixed(2) + " s, built in " + loading.buildTime.toFixed(2) + " s, covered in " + loading.covered + " ms, the longest frame " +
+              loading.worst.toFixed(3) + " s" + (settled ? "" : ", the ground not settled") + ", frames ms " + loading.log.join(" "));
+        this._loading = null;
+        if (this._look)
+            this._look.SetGroundHurry(1);
+
+        this._hud.ShowLoading(false);
+        this._timer = 0;
+        this.PlayIntro();
+        this.UpdateInput();
+    }
+
+    // What the level holds once its castle is built: its shots and goals, the stages, the HUD, its look
+    SetUpLevel(entry)
+    {
         this._cannonShots = entry && entry.level.cannon !== undefined ? entry.level.cannon : 5;
         this._shotBudget = entry && entry.level.shots !== undefined ? entry.level.shots :
             this._cannonShots*((this._config.ammo || {}).budgetScale || 1);
@@ -979,7 +1067,6 @@ GameFlow = class GameFlow extends o2.Component
         this.UpdateInput();
 
         this.ApplyLook(entry);
-        this.PlayIntro();
     }
 
     Play()
@@ -1250,7 +1337,7 @@ GameFlow = class GameFlow extends o2.Component
     // The camera sweeps in over the whole site from high above it and lands behind the battery
     PlayIntro()
     {
-        if (!this._director || this._hud.IsMenuShown() || this._booting)
+        if (!this._director || this._hud.IsMenuShown() || this._booting || this._loading)
             return;
 
         this.Music("music_battle");
@@ -2605,15 +2692,23 @@ GameFlow = class GameFlow extends o2.Component
         this.MenuTutorials();
     }
 
-    // The menu covers the whole screen: the 3D camera stops drawing under it
+    // The menu covers the whole screen: the 3D camera stops drawing under it. A level loaded from the menu has its world
+    // drawn once the loading screen covers it: the first frames of the world compile its shaders
     SetWorldDrawn(drawn)
     {
+        this._worldDrawn = drawn;
+        if (drawn && this._loading && this._loading.holdWorld)
+            return;
+
         if (this._director)
             this._director.SetDrawn(drawn);
     }
 
     Pause(on)
     {
+        if (on && this._loading)
+            return;
+
         if (this._hud.IsMenuShown())
         {
             this._hud.ShowPause(on, false, this.SettingsCaptions());

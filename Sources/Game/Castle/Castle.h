@@ -14,6 +14,7 @@
 #include <functional>
 #include <vector>
 #include "o2/Utils/System/Time/Timer.h"
+#include "o2/Utils/Jobs/Job.h"
 
 #include "Castle/CastleArchitect.h"
 #include "Castle/CastleBlueprint.h"
@@ -120,6 +121,14 @@ public:
 // The pieces are not actors. Each is a body of the Box3D world made directly, and all of them are drawn
 // by this component in a few meshes it keeps in world space
 class TornadoFunnel;
+
+// The heights of a level's ground worn by the rain on a worker thread, while the loading screen turns
+struct TerrainErosion
+{
+    std::vector<float> heights;
+    std::vector<float> keep;
+    SharedRef<Job>     job;
+};
 
 class Castle: public Component
 {
@@ -330,6 +339,16 @@ public:
     // of the barrier along the line of fire, units; without it a barrier stands its gap before the next one); the
     // ground of the level: terrain, water, trees, rocks @SCRIPTABLE
     void BuildLevel(int newSeed, const String& plan);
+
+    // Starts building a level from its plan as BuildLevel does, a part at a time: every ContinueBuild makes the next
+    // part (the ground, its decor, the structures), so a loading screen keeps moving between them @SCRIPTABLE
+    void BeginBuildLevel(int newSeed, const String& plan);
+
+    // Makes the next part of the level begun by BeginBuildLevel; returns true when it is whole @SCRIPTABLE
+    bool ContinueBuild();
+
+    // Returns true while a level begun by BeginBuildLevel is not whole yet @SCRIPTABLE
+    bool IsBuilding() const;
 
     // Removes the castle @SCRIPTABLE
     void Clear();
@@ -1038,6 +1057,9 @@ private:
     Ref<Mesh>   mWaterMesh;
     std::vector<b3BodyId> mDecorBodies;
     Ref<Mesh>   mTerrainMesh;
+    bool        mTerrainWhole = false; // The ground is built to its end: its decor and water go on it
+    Vector<float>   mTerrainYards;          // How much of a yard every point of the ground is, while it is built
+    TerrainErosion* mErosion = nullptr;     // The rain wearing the ground being built
     Vector<Ref<Mesh>> mTerrainPatches; // The ground cut in patches: the ones out of the view are not drawn
     Vector<AABB>      mTerrainPatchBounds;
     b3BodyId    mTerrainBody = {};
@@ -1071,6 +1093,13 @@ private:
     Stats  mStats;
     Timer  mFrameTimer;
 
+    int    mBuildStep = -1;    // The next part of a level built a part at a time; -1 - none is being built
+    int    mBuildSeed = 0;
+    std::vector<CastleArchitect::StagePlan> mBuildPlans;
+    Timer  mBuildTimer;        // The time the parts of the level take, for the log
+    float  mBuildCleared = 0.0f;
+    String mBuildTimes;
+
     int   mProjectSubsteps = 0; // Sub-steps of the project settings, given back when the castle goes
 
     int   mSweepIndex = -1;
@@ -1102,6 +1131,12 @@ private:
     void SetDefaultMaterials();
 
     void Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans);
+    void ReadPlan(int newSeed, const String& plan, Vector<CastleArchitect::StagePlan>& plans);
+    bool BuildGround(int newSeed, const Vector<CastleArchitect::StagePlan>& plans);
+    bool LayLevel(int newSeed, const Vector<CastleArchitect::StagePlan>& plans);
+    void BuildDecorPart();
+    void BuildStructures();
+    void NoteBuildTime(const char* part, float start);
     void BuildPieces();
     void BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>& indexes);
     void BuildChunks(const std::vector<int>& firstIndexes, const std::vector<UInt>& indexes);
@@ -1122,9 +1157,14 @@ private:
     void RetilePiece(Piece& piece, int tile);
 
     void BuildTerrain();
+    bool ShapeTerrain();
+    void StartErosion(bool background);
+    bool IsErosionDone() const;
+    void FinishErosion();
+    void DropErosion();
+    void FinishTerrain();
     void ClearTerrain();
     float TerrainProfile(float x, float y, float& yard, float& clear) const;
-    void ErodeTerrain();
     void BakeGroundFields();
     void BakeGroundPaint();
     std::vector<std::vector<Vec2F>> mGroundWays; // The road and the paths painted on the ground, world points
@@ -1613,6 +1653,9 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mWaterMesh);
     FIELD().PRIVATE().NAME(mDecorBodies);
     FIELD().PRIVATE().NAME(mTerrainMesh);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mTerrainWhole);
+    FIELD().PRIVATE().NAME(mTerrainYards);
+    FIELD().PRIVATE().DEFAULT_VALUE(nullptr).NAME(mErosion);
     FIELD().PRIVATE().NAME(mTerrainPatches);
     FIELD().PRIVATE().NAME(mTerrainPatchBounds);
     FIELD().PRIVATE().NAME(mTerrainBody);
@@ -1641,6 +1684,12 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mDrawTime);
     FIELD().PRIVATE().NAME(mStats);
     FIELD().PRIVATE().NAME(mFrameTimer);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mBuildStep);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mBuildSeed);
+    FIELD().PRIVATE().NAME(mBuildPlans);
+    FIELD().PRIVATE().NAME(mBuildTimer);
+    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBuildCleared);
+    FIELD().PRIVATE().NAME(mBuildTimes);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mProjectSubsteps);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mSweepIndex);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mSweepBuilding);
@@ -1664,6 +1713,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().CONSTRUCTOR();
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, Generate, int, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, BuildLevel, int, const String&);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, BeginBuildLevel, int, const String&);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, ContinueBuild);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsBuilding);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, Clear);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetDestruction);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetStagesCount);
@@ -1779,6 +1831,12 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, Forget);
     FUNCTION().PRIVATE().SIGNATURE(void, SetDefaultMaterials);
     FUNCTION().PRIVATE().SIGNATURE(void, Build, int, const Vector<CastleArchitect::StagePlan>&);
+    FUNCTION().PRIVATE().SIGNATURE(void, ReadPlan, int, const String&, Vector<CastleArchitect::StagePlan>&);
+    FUNCTION().PRIVATE().SIGNATURE(bool, BuildGround, int, const Vector<CastleArchitect::StagePlan>&);
+    FUNCTION().PRIVATE().SIGNATURE(bool, LayLevel, int, const Vector<CastleArchitect::StagePlan>&);
+    FUNCTION().PRIVATE().SIGNATURE(void, BuildDecorPart);
+    FUNCTION().PRIVATE().SIGNATURE(void, BuildStructures);
+    FUNCTION().PRIVATE().SIGNATURE(void, NoteBuildTime, const char*, float);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildPieces);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildPiece, int, const CastlePieceDef&, std::vector<UInt>&);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildChunks, const std::vector<int>&, const std::vector<UInt>&);
@@ -1797,9 +1855,14 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(bool, IsWood, int);
     FUNCTION().PRIVATE().SIGNATURE(void, RetilePiece, Piece&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildTerrain);
+    FUNCTION().PRIVATE().SIGNATURE(bool, ShapeTerrain);
+    FUNCTION().PRIVATE().SIGNATURE(void, StartErosion, bool);
+    FUNCTION().PRIVATE().SIGNATURE(bool, IsErosionDone);
+    FUNCTION().PRIVATE().SIGNATURE(void, FinishErosion);
+    FUNCTION().PRIVATE().SIGNATURE(void, DropErosion);
+    FUNCTION().PRIVATE().SIGNATURE(void, FinishTerrain);
     FUNCTION().PRIVATE().SIGNATURE(void, ClearTerrain);
     FUNCTION().PRIVATE().SIGNATURE(float, TerrainProfile, float, float, float&, float&);
-    FUNCTION().PRIVATE().SIGNATURE(void, ErodeTerrain);
     FUNCTION().PRIVATE().SIGNATURE(void, BakeGroundFields);
     FUNCTION().PRIVATE().SIGNATURE(void, BakeGroundPaint);
     FUNCTION().PRIVATE().SIGNATURE(void, DumpTerrain, const Vector<float>&);

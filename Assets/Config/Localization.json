@@ -3321,6 +3321,14 @@
    "de": "Jede Bonusburg einmal",
    "fr": "Chaque château bonus une fois",
    "it": "Ogni castello bonus una volta"
+  },
+  "Загрузка...": {
+   "en": "Loading...",
+   "es": "Cargando...",
+   "pt": "Carregando...",
+   "de": "Wird geladen...",
+   "fr": "Chargement...",
+   "it": "Caricamento..."
   }
  }
 }

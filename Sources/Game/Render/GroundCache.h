@@ -54,8 +54,9 @@ public:
 
     // Follows the view: the squares are laid ahead of the eye along the look, the coarsest one over the middle of the
     // whole ground; the strips they move onto are baked by drawing the ground from above with the bake material and
-    // copied into place. finest is the world size of the finest texel
-    void Update(const Vec3F& eye, const Vec3F& look, const Vec2F& groundMiddle, float finest, const Ref<Material>& bake);
+    // copied into place, no more texels a frame than texels. finest is the world size of the finest texel
+    void Update(const Vec3F& eye, const Vec3F& look, const Vec2F& groundMiddle, float finest, const Ref<Material>& bake,
+                int texels = budget);
 
     // Whether the shader may read the squares: all of them were baked since the last reset, and the coarsest still is
     bool IsReady() const;

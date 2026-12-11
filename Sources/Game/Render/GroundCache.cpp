@@ -117,7 +117,7 @@ void GroundCache::Reset()
 }
 
 void GroundCache::Update(const Vec3F& eye, const Vec3F& look, const Vec2F& groundMiddle, float finest,
-                         const Ref<Material>& bake)
+                         const Ref<Material>& bake, int texels)
 {
     mQuads.Clear();
     if (!bake)
@@ -146,7 +146,7 @@ void GroundCache::Update(const Vec3F& eye, const Vec3F& look, const Vec2F& groun
     Vec2F ahead(look.x, look.y);
     ahead = ahead.Length() > 0.1f ? ahead.Normalized() : Vec2F();
 
-    int left = budget;
+    int left = texels;
     Vector<Strip> strips;
     for (int i = 0; i < rings && left > 0; i++)
     {

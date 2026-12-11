@@ -270,7 +270,7 @@ bool ForwardScenePass::EnsureMaterials()
         mSplinter = MakeLit(pieceVertex, splinterFragmentShader, {}, "u_burn", 2, nullptr);
     mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8, &mGroundParam);
     mWater = MakeLit(surfaceVertex, waterFragmentShader, {}, String(), 0, nullptr);
-#if defined(PLATFORM_ANDROID)
+#if defined(PLATFORM_ANDROID) || defined(PLATFORM_IOS)
     // Painting the ground is most of a phone's frame: its colors are baked around the view and only lit each frame
     mGroundBake = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8,
                           &mGroundBakeParam, { "GROUND_BAKE" });
@@ -627,7 +627,8 @@ void ForwardScenePass::UpdateGroundCache(RenderPassContext& context, const Textu
     bool painted = groundCache && groundTexture && mGroundBound && groundDetail > 0.0f && mGroundValues.Count() > 0;
     Vec2F fieldsCorner, fieldsSize;
     bool hasGround = SceneLighting::GetGroundFields(fieldsCorner, fieldsSize) && fieldsSize.x > 1.0f;
-    if (!painted || !hasGround)
+    mCacheWanted = painted && hasGround;
+    if (!mCacheWanted)
     {
         SceneLighting::SetTerrainMaterial(mTerrain.material);
         return;
@@ -645,7 +646,8 @@ void ForwardScenePass::UpdateGroundCache(RenderPassContext& context, const Textu
     Vec3F eye = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
     Quat rotation = context.cameraActor ? context.cameraActor->transform->GetWorldRotation() : context.camera.GetRotation();
     float finest = Math::Max(groundTile, 10.0f)/512.0f;
-    mGroundCache.Update(eye, rotation*Vec3F(0.0f, 0.0f, -1.0f), fieldsCorner + fieldsSize*0.5f, finest, mGroundBake.material);
+    mGroundCache.Update(eye, rotation*Vec3F(0.0f, 0.0f, -1.0f), fieldsCorner + fieldsSize*0.5f, finest, mGroundBake.material,
+                        GroundCache::budget*Math::Max(mCacheHurry, 1));
 
     if (!mCacheBound && mGroundCache.GetTexture(GroundCache::rings - 1))
     {
@@ -661,6 +663,16 @@ void ForwardScenePass::UpdateGroundCache(RenderPassContext& context, const Textu
     Apply(mGroundCached, shadowMap);
 
     SceneLighting::SetTerrainMaterial(mCacheBound && mGroundCache.IsReady() ? mGroundCached.material : mTerrain.material);
+}
+
+void ForwardScenePass::SetGroundCacheHurry(int times)
+{
+    mCacheHurry = Math::Max(times, 1);
+}
+
+bool ForwardScenePass::IsGroundSettled() const
+{
+    return !mCacheWanted || (mGroundCache.IsReady() && mGroundCacheVersion == SceneLighting::GetGroundVersion());
 }
 
 // The pixels the scene is drawn in: the screen's, or the smaller frame's of a lower quality; scaled - the frame is smaller

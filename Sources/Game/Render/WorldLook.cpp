@@ -255,6 +255,13 @@ int WorldLook::SetPassEnabled(const String& name, bool enabled)
     return found;
 }
 
+static Ref<ForwardScenePass> ScenePassOf(const Component& look)
+{
+    auto camera = DynamicCast<CameraActor>(look.GetActor());
+    Ref<RenderPipeline> pipeline = camera ? camera->GetRenderPipeline() : nullptr;
+    return pipeline ? pipeline->GetPass<ForwardScenePass>() : nullptr;
+}
+
 bool WorldLook::SetLightTweak(const String& name, float value)
 {
     if (name == "samples")
@@ -269,9 +276,7 @@ bool WorldLook::SetLightTweak(const String& name, float value)
         return true;
     }
 
-    auto camera = DynamicCast<CameraActor>(GetActor());
-    Ref<RenderPipeline> pipeline = camera ? camera->GetRenderPipeline() : nullptr;
-    Ref<ForwardScenePass> pass = pipeline ? pipeline->GetPass<ForwardScenePass>() : nullptr;
+    Ref<ForwardScenePass> pass = ScenePassOf(*this);
     if (!pass)
         return false;
 
@@ -306,6 +311,18 @@ void WorldLook::SetRenderScaleOverride(float scale)
 void WorldLook::HideSplash(float seconds)
 {
     SplashCover::Hide(seconds);
+}
+
+void WorldLook::SetGroundHurry(int times)
+{
+    if (auto pass = ScenePassOf(*this))
+        pass->SetGroundCacheHurry(times);
+}
+
+bool WorldLook::IsGroundSettled() const
+{
+    auto pass = ScenePassOf(*this);
+    return !pass || pass->IsGroundSettled();
 }
 
 bool WorldLook::IsFreshRun() const
