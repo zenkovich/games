@@ -3,6 +3,7 @@
 
 #include "o2/Utils/Math/Math.h"
 
+#include <array>
 #include <cmath>
 
 namespace
@@ -59,6 +60,8 @@ void FlagCloth::Create(const Vec3F& top, const Vec3F& along, float width, float 
         thread.a = a;
         thread.b = b;
         thread.length = (mPoints[a] - mPoints[b]).Length();
+        thread.heldA = a%columns == 0;
+        thread.heldB = b%columns == 0;
         mThreads.push_back(thread);
     };
 
@@ -130,43 +133,63 @@ void FlagCloth::Step(float dt, float time, const Wind& wind)
     float blow = mLoose ? 0.15f : 1.0f;
     float squared = dt*dt;
 
-    for (int row = 0; row < rows; row++)
+    // The ripple of a point is the sine of its column's phase shifted by its row: one sine and cosine a column
+    static const auto rowShifts = []
     {
-        for (int column = 0; column < columns; column++)
+        std::array<Vec2F, rows> shifts;
+        for (int row = 0; row < rows; row++)
+            shifts[row] = Vec2F(std::cos((float)row*0.35f), std::sin((float)row*0.35f));
+
+        return shifts;
+    }();
+
+    for (int column = 0; column < columns; column++)
+    {
+        if (column == 0 && !mLoose)
         {
-            int index = Index(column, row);
-            if (column == 0 && !mLoose)
+            for (int row = 0; row < rows; row++)
             {
-                mPoints[index] = mPins[row];
-                mPrevious[index] = mPins[row];
-                continue;
+                mPoints[Index(0, row)] = mPins[row];
+                mPrevious[Index(0, row)] = mPins[row];
             }
 
-            float u = (float)column/(float)(columns - 1);
-            float wave = std::sin(time*11.0f - u*7.5f + mPhase + (float)row*0.35f);
-            float lift = std::cos(time*7.0f - u*5.0f + mPhase*1.7f);
+            continue;
+        }
 
-            Vec3F force = wind.direction*(pull*blow) + side*(wave*wind.flutter*u*blow) +
-                Vec3F(0.0f, 0.0f, lift*wind.flutter*0.25f*u*blow - wind.gravity);
+        float u = (float)column/(float)(columns - 1);
+        float phase = time*11.0f - u*7.5f + mPhase;
+        float sine = std::sin(phase);
+        float cosine = std::cos(phase);
+        float lift = std::cos(time*7.0f - u*5.0f + mPhase*1.7f);
+
+        Vec3F steady = (wind.direction*(pull*blow) +
+                        Vec3F(0.0f, 0.0f, lift*wind.flutter*0.25f*u*blow - wind.gravity))*squared;
+        Vec3F ripple = side*(wind.flutter*u*blow*squared);
+
+        for (int row = 0; row < rows; row++)
+        {
+            int index = Index(column, row);
+            float wave = sine*rowShifts[row].x + cosine*rowShifts[row].y;
 
             Vec3F position = mPoints[index];
-            mPoints[index] = position + (position - mPrevious[index])*wind.damping + force*squared;
+            mPoints[index] = position + (position - mPrevious[index])*wind.damping + steady + ripple*wave;
             mPrevious[index] = position;
         }
     }
 
     for (int pass = 0; pass < 3; pass++)
     {
-        for (auto& thread : mThreads)
+        for (const auto& thread : mThreads)
         {
             Vec3F delta = mPoints[thread.b] - mPoints[thread.a];
-            float length = delta.Length();
-            if (length < 0.0001f)
+            float squaredLength = delta.SqrLength();
+            if (squaredLength < 0.0001f*0.0001f)
                 continue;
 
+            float length = std::sqrt(squaredLength);
             Vec3F shift = delta*(0.5f*(length - thread.length)/length);
-            bool heldA = !mLoose && thread.a%columns == 0;
-            bool heldB = !mLoose && thread.b%columns == 0;
+            bool heldA = !mLoose && thread.heldA;
+            bool heldB = !mLoose && thread.heldB;
 
             if (heldA && heldB)
                 continue;

@@ -466,6 +466,7 @@ void Castle::OnRemoveFromScene()
         if (mGroundShown)
         {
             SceneLighting::SetGroundDraw(Function<void()>());
+            SceneLighting::SetGroundBake(Function<int(const Ref<Material>&, const Vec2F&, const Vec2F&)>());
             SceneLighting::SetCutPropsDraw(this, Function<void()>());
         }
 
@@ -662,6 +663,10 @@ void Castle::OnDraw()
         {
             mGroundShown = true;
             SceneLighting::SetGroundDraw([this]() { DrawGround(); });
+            SceneLighting::SetGroundBake([this](const Ref<Material>& material, const Vec2F& low, const Vec2F& high)
+            {
+                return BakeGround(material, low, high);
+            });
             SceneLighting::SetCutPropsDraw(this, [this]()
             {
                 if (mSelf == this && mDrawnFrame == o2Time.GetCurrentFrame() && SceneLighting::GetPropsSolidMaterial())
@@ -736,6 +741,29 @@ void Castle::DrawGround()
 
         mWaterMesh->Draw();
     }
+}
+
+// The patches of the ground over the world rectangle drawn with the material, for GroundCache to bake their colors
+int Castle::BakeGround(const Ref<Material>& material, const Vec2F& low, const Vec2F& high)
+{
+    if (mSelf != this || !mTerrainMesh)
+        return -1;
+
+    int drawn = 0;
+    for (int i = 0; i < mTerrainPatches.Count(); i++)
+    {
+        const AABB& bounds = mTerrainPatchBounds[i];
+        if (bounds.max.x < low.x || bounds.min.x > high.x || bounds.max.y < low.y || bounds.min.y > high.y)
+            continue;
+
+        Ref<Material> own = mTerrainPatches[i]->GetMaterial();
+        mTerrainPatches[i]->SetMaterial(material);
+        mTerrainPatches[i]->Draw();
+        mTerrainPatches[i]->SetMaterial(own);
+        drawn++;
+    }
+
+    return drawn;
 }
 
 // The glass pieces again, see-through over the frame drawn behind them: called by the scene pass after the sky

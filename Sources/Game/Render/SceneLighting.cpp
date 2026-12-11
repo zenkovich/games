@@ -46,6 +46,8 @@ namespace
     Ref<Material> glassMaterial;
     Function<void()> glassDraw;
     Function<void()> groundDraw;
+    Function<int(const Ref<Material>&, const Vec2F&, const Vec2F&)> groundBake;
+    int groundVersion = 0;
     struct CutPropsDraw
     {
         const void*      owner = nullptr;
@@ -242,6 +244,21 @@ void SceneLighting::DrawGround()
 {
     if (!groundDraw.IsEmpty())
         groundDraw();
+}
+
+void SceneLighting::SetGroundBake(const Function<int(const Ref<Material>&, const Vec2F&, const Vec2F&)>& bake)
+{
+    groundBake = bake;
+}
+
+int SceneLighting::BakeGround(const Ref<Material>& material, const Vec2F& low, const Vec2F& high)
+{
+    return groundBake.IsEmpty() ? -1 : groundBake(material, low, high);
+}
+
+int SceneLighting::GetGroundVersion()
+{
+    return groundVersion;
 }
 
 void SceneLighting::SetCutPropsDraw(const void* owner, const Function<void()>& draw)
@@ -453,6 +470,7 @@ void SceneLighting::SetGroundFields(const TextureRef& texture, const Vec2F& corn
     groundFields = texture;
     groundFieldsCorner = corner;
     groundFieldsSize = size;
+    groundVersion++;
 }
 
 const TextureRef& SceneLighting::GetGroundFields(Vec2F& corner, Vec2F& size)
@@ -467,6 +485,7 @@ void SceneLighting::SetGroundPaint(const TextureRef& texture, const Vec2F& corne
     groundPaint = texture;
     groundPaintCorner = corner;
     groundPaintSize = size;
+    groundVersion++;
 }
 
 const TextureRef& SceneLighting::GetGroundPaint(Vec2F& corner, Vec2F& size)
@@ -511,7 +530,7 @@ float SceneLighting::GetRenderScale(const Vec2I& target)
     // five times a 450x975 window. The budgets are per platform; the auto quality steps down where frames are slow
     const float scales[3] = { 0.62f, 0.8f, 1.0f };
 #if defined(PLATFORM_ANDROID)
-    // A realme 8 (Mali-G57 MC2): high 31-36 fps, medium 60
+    // A realme 8 (Helio G95, Mali-G76 MC4) is at the 0.5 floor in both: the medium and the high differ by their shadows
     const float pixels[3] = { 300000.0f, 420000.0f, 680000.0f };
 #elif defined(PLATFORM_IOS)
     // An iPhone 12 Pro (1170x2532): high 60 fps on a cool phone; a little less than it could, so it heats slower
@@ -522,11 +541,11 @@ float SceneLighting::GetRenderScale(const Vec2I& target)
 #endif
     lastTarget = target;
     if (scaleOverride > 0.0f)
-        return scaleOverride;
+        return Math::Max(scaleOverride, minRenderScale);
 
     float area = (float)Math::Max(target.x, 1)*(float)Math::Max(target.y, 1);
     float relief = heatRelief > 0 ? 0.8f : 1.0f;
-    return Math::Min(scales[quality], std::sqrt(pixels[quality]/area))*relief;
+    return Math::Max(Math::Min(scales[quality], std::sqrt(pixels[quality]/area))*relief, minRenderScale);
 }
 
 float SceneLighting::GetRenderScale()
@@ -534,10 +553,25 @@ float SceneLighting::GetRenderScale()
     return GetRenderScale(lastTarget.x > 0 ? lastTarget : Vec2I(450, 975));
 }
 
+namespace
+{
+    int mapSizeOverride = 0;
+}
+
+void SceneLighting::SetShadowMapSizeOverride(int size)
+{
+    mapSizeOverride = Math::Max(size, 0);
+}
+
 int SceneLighting::GetShadowMapSize()
 {
+#if defined(PLATFORM_ANDROID)
+    // A realme 8 draws a battle of the high quality 2 ms faster with the map at 1024
+    const int sizes[3] = { 768, 1024, 1024 };
+#else
     const int sizes[3] = { 768, 1024, 2048 };
-    return sizes[quality];
+#endif
+    return mapSizeOverride > 0 ? mapSizeOverride : sizes[quality];
 }
 
 namespace

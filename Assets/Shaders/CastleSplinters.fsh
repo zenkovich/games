@@ -1,15 +1,15 @@
 #version 300 es
-precision highp float;
+precision mediump float;
 
 // The splinters on the broken ends of wood: cards of torn fibers lit as the pieces are, cut out by the alpha of their
 // texture - no blending, the depth stays exact
 in vec4 v_color;
-in vec2 v_texCoords;
+in highp vec2 v_texCoords;
 in vec3 v_normal;
-in vec3 v_worldPos;
+in highp vec3 v_worldPos;
 
 uniform sampler2D u_texture;
-uniform vec4 u_burn[2];
+uniform highp vec4 u_burn[2];
 
 out vec4 o_color;
 

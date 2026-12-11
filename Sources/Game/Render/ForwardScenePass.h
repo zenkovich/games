@@ -5,6 +5,7 @@
 #include "o2/Render/Meshes/Mesh.h"
 #include "o2/Render/Pipeline/RenderPass.h"
 #include "o2/Render/Resources/Material.h"
+#include "Render/GroundCache.h"
 
 using namespace o2;
 
@@ -53,6 +54,9 @@ public:
     float  groundFlowers = 1.0f;    // Share of the flowers in the grass @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ImageAsset> groundTexture; // Painted tiles of the ground side by side - grass, dirt, rock, cobbles - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
     float  groundTile = 520.0f;     // World units a tile of the grass covers; the others are scaled to it @SERIALIZABLE @EDITOR_PROPERTY
+    bool   groundCache = true;      // Bakes the colors of the ground around the view and only lights them (Android) @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundCacheShift = -0.8f; // Shift of the baked square read by the size of a pixel: below zero sharper (Android) @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundCacheAcross = 0.3f; // Share of a pixel's short side in that size: 0 - by its long side, softer and steady; 1 - by the short one, crisp and shimmering @SERIALIZABLE @EDITOR_PROPERTY
     float  groundSand = 170.0f;     // Width of the strip of sand along the water, world units @SERIALIZABLE @EDITOR_PROPERTY
     Color4 grassTint = Color4(255, 255, 255, 255); // Multiplies the grass: the season and the light of the level @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ImageAsset> propsTexture; // Grey tiles of the props' grain - bark, leaves, rock, planks, roof tiles... - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
@@ -147,14 +151,30 @@ private:
     LitMaterial mPropsSolid; // ... of the tiles without holes, nothing cut out
     LitMaterial mSurface;    // Everything else, the override of the scene's drawing
     LitMaterial mGlass;      // The see-through glass of the castle pieces
+    LitMaterial mGroundBake; // The colors of the ground alone, from above: baked into the cache (Android)
+    LitMaterial mGroundCached; // The ground lit with its colors read from the cache (Android)
 
     Ref<ShaderParamFloatVector> mGroundParam;    // u_ground of the ground
+    Ref<ShaderParamFloatVector> mGroundBakeParam; // ... and of the bake
+    Ref<ShaderParamFloatVector> mCacheParam;     // u_cache of the cached ground
     Ref<ShaderParamFloatVector> mPropsParam;     // u_props of the props
     Ref<ShaderParamFloatVector> mPropsSolidParam; // ... and of the solid ones
     Ref<ShaderParamFloatVector> mPiecePropsParam; // ... and of the pieces drawn with models of the props
     Ref<ShaderParamFloatVector> mGlassParam;     // u_glass of the glass
     TextureRef                  mBlank;          // Bound as the shadow map when there are no shadows
     TextureRef                  mNoise;          // Random values for the noise of the GL shaders, a different one in each channel
+    TextureRef                  mGradeTable;      // The tone of the grading by the color for the GL shaders (gradeByTable)
+    Ref<Material>               mGradeTableMaker; // Draws it
+    Ref<ShaderParamFloatVector> mGradeTableParam; // u_grade of the maker
+    Ref<Mesh>                   mGradeTableQuad;  // The quad it is drawn with
+    Vector<float>               mGradeTableOf;    // The grading it holds
+
+    GroundCache   mGroundCache;       // The colors of the ground baked around the view
+    Vector<float> mGroundValues;      // u_ground of this frame
+    Vector<float> mGroundCacheOf;     // The u_ground the cache holds the ground of
+    int           mGroundCacheVersion = -1; // ... and the version of the level's ground
+    bool          mCacheBound = false; // The squares are given to the cached ground
+    Vector<float> mCacheValues;       // u_cache of this frame
 
     Ref<Material>               mSky;          // The dome of the sky
     Ref<ShaderParamFloatVector> mSkyParam;     // u_sky
@@ -192,11 +212,17 @@ private:
     // Fills mValues and mGrade for this frame
     void UpdateValues(RenderPassContext& context);
 
+    // Draws the table of the grading's tone again when the grading changed: the exposure and the vignette are not in it
+    void UpdateGradeTable();
+
     // Gives this frame's lighting to a lit material
     void Apply(const LitMaterial& lit, const TextureRef& shadowMap);
 
     // Updates the parameters of the castle's own materials: the ground and the burning pieces
     void UpdateCastleParams();
+
+    // Bakes the ground's colors around the view and gives the ground the cached material once they are all there
+    void UpdateGroundCache(RenderPassContext& context, const TextureRef& shadowMap);
 
     // Makes the dome of the sky
     void BuildDome();
@@ -265,6 +291,9 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(groundFlowers);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(groundTexture);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(520.0f).NAME(groundTile);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(groundCache);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(-0.8f).NAME(groundCacheShift);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.3f).NAME(groundCacheAcross);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(170.0f).NAME(groundSand);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(grassTint);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsTexture);
@@ -324,13 +353,28 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().NAME(mPropsSolid);
     FIELD().PRIVATE().NAME(mSurface);
     FIELD().PRIVATE().NAME(mGlass);
+    FIELD().PRIVATE().NAME(mGroundBake);
+    FIELD().PRIVATE().NAME(mGroundCached);
     FIELD().PRIVATE().NAME(mGroundParam);
+    FIELD().PRIVATE().NAME(mGroundBakeParam);
+    FIELD().PRIVATE().NAME(mCacheParam);
     FIELD().PRIVATE().NAME(mPropsParam);
     FIELD().PRIVATE().NAME(mPropsSolidParam);
     FIELD().PRIVATE().NAME(mPiecePropsParam);
     FIELD().PRIVATE().NAME(mGlassParam);
     FIELD().PRIVATE().NAME(mBlank);
     FIELD().PRIVATE().NAME(mNoise);
+    FIELD().PRIVATE().NAME(mGradeTable);
+    FIELD().PRIVATE().NAME(mGradeTableMaker);
+    FIELD().PRIVATE().NAME(mGradeTableParam);
+    FIELD().PRIVATE().NAME(mGradeTableQuad);
+    FIELD().PRIVATE().NAME(mGradeTableOf);
+    FIELD().PRIVATE().NAME(mGroundCache);
+    FIELD().PRIVATE().NAME(mGroundValues);
+    FIELD().PRIVATE().NAME(mGroundCacheOf);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mGroundCacheVersion);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mCacheBound);
+    FIELD().PRIVATE().NAME(mCacheValues);
     FIELD().PRIVATE().NAME(mSky);
     FIELD().PRIVATE().NAME(mSkyParam);
     FIELD().PRIVATE().NAME(mSkyGradeParam);
@@ -363,8 +407,10 @@ CLASS_METHODS_META(ForwardScenePass)
     FUNCTION().PRIVATE().SIGNATURE(bool, EnsureMaterials);
     FUNCTION().PRIVATE().SIGNATURE(LitMaterial, MakeLit, const Ref<Shader>&, const AssetRef<BinaryAsset>&, const Vector<String>&, const String&, int, Ref<ShaderParamFloatVector>*, const Vector<String>&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateValues, RenderPassContext&);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateGradeTable);
     FUNCTION().PRIVATE().SIGNATURE(void, Apply, const LitMaterial&, const TextureRef&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateCastleParams);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateGroundCache, RenderPassContext&, const TextureRef&);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildDome);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawSky, RenderPassContext&);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawGlass, RenderPassContext&);

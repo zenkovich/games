@@ -77,10 +77,12 @@ if(ANDROID)
     # Release only — AGP names that config RelWithDebInfo, and Debug must keep its
     # symbols and its build speed.
     option(O2_ANDROID_SIZE_OPT "Hide non-exported symbols and GC unused sections" ON)
+    # -Oz stops inlining the vector math and outlines the hot loops, which costs the CPU of every frame
+    set(O2_ANDROID_OPT_LEVEL "-O2" CACHE STRING "Optimization level of Android release builds")
     if(O2_ANDROID_SIZE_OPT AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
         add_compile_options(-fvisibility=hidden -fvisibility-inlines-hidden
                             -ffunction-sections -fdata-sections
-                            -Oz -g0)
+                            ${O2_ANDROID_OPT_LEVEL} -g0)
 
         # The engine's try/catch is all in its WebAssembly-only sources.
         option(O2_ANDROID_NO_EXCEPTIONS "Compile without C++ exceptions" ON)

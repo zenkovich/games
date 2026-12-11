@@ -165,8 +165,11 @@ namespace SceneLighting
     void SetQuality(int quality);
     int  GetQuality();
 
+    // The smallest share of the target's side the 3D frame is drawn at: below it the picture turns to blocks
+    constexpr float minRenderScale = 0.5f;
+
     // The share of the target's side the 3D frame is drawn at: the quality's share, and no more pixels than the
-    // quality allows - a phone's big screen gets a smaller share, a small window all of it
+    // quality allows - a phone's big screen gets a smaller share, a small window all of it; never below minRenderScale
     float GetRenderScale(const Vec2I& target);
 
     // Forces the share of the target's side the 3D frame is drawn at, 0 gives it back to the quality: for measuring
@@ -174,6 +177,9 @@ namespace SceneLighting
 
     // Forces the samples of the shadow's edge; 0 gives them back to the quality: for measuring
     void SetShadowSamplesOverride(int samples);
+
+    // Forces the side of the shadow map; 0 gives it back to the quality: for measuring
+    void SetShadowMapSizeOverride(int size);
 
     // A hot device keeps its frame rate drawing less: 1 - the 3D view at a smaller share of the screen and the shadow's
     // edge of fewer samples, 0 - as the quality says
@@ -225,6 +231,15 @@ namespace SceneLighting
     // the costly ground shader. The castle gives the way to draw it, an empty function when it is gone
     void SetGroundDraw(const Function<void()>& draw);
     void DrawGround();
+
+    // The ground of the world rectangle drawn from above with the material, for its colors to be baked (GroundCache):
+    // returns the patches drawn, -1 while there is no ground. The castle gives the way to draw it, an empty function
+    // when it is gone
+    void SetGroundBake(const Function<int(const Ref<Material>&, const Vec2F&, const Vec2F&)>& bake);
+    int BakeGround(const Ref<Material>& material, const Vec2F& low, const Vec2F& high);
+
+    // Grows every time the ground a level baked changes: its fields or its paint
+    int GetGroundVersion();
 
     // The props with cut-out leaves: drawn by the scene pass after the rest of the opaque world and before the ground,
     // so the solid ones hide pixels from them first. An owner gives its way to draw them, an empty function takes it off

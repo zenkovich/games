@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include <gtest/gtest.h>
 
+#include "Platform/Device.h"
 #include "Render/SceneLighting.h"
 #include "Render/SoftParticlesPass.h"
 
@@ -60,4 +61,45 @@ TEST(SceneLighting, FireLightsComeAfterFlashes)
         EXPECT_FALSE(glows[i - 1].start < 0.0f && glows[i].start >= 0.0f);
 
     SceneLighting::SetFireLights({}, 300.0f, Color4::White(), 1.0f);
+}
+
+TEST(SceneLighting, RenderScaleNeverGoesBelowHalf)
+{
+    int quality = SceneLighting::GetQuality();
+    SceneLighting::SetQuality(0);
+    SceneLighting::SetHeatRelief(1);
+
+    EXPECT_GE(SceneLighting::GetRenderScale(Vec2I(8000, 16000)), SceneLighting::minRenderScale);
+
+    SceneLighting::SetRenderScaleOverride(0.3f);
+    EXPECT_GE(SceneLighting::GetRenderScale(Vec2I(1080, 2400)), SceneLighting::minRenderScale);
+
+    SceneLighting::SetRenderScaleOverride(0.0f);
+    SceneLighting::SetHeatRelief(0);
+    SceneLighting::SetQuality(quality);
+}
+
+TEST(Device, HighHeadroomIsSeriousWhateverTheStatus)
+{
+    EXPECT_EQ(Device::ThermalStateOf(0, NAN, 0), 0);
+    EXPECT_EQ(Device::ThermalStateOf(1, 0.5f, 0), 1);
+    EXPECT_EQ(Device::ThermalStateOf(0, 0.84f, 0), 0);
+    EXPECT_EQ(Device::ThermalStateOf(0, Device::seriousHeadroom, 0), 2);
+    EXPECT_EQ(Device::ThermalStateOf(1, 1.2f, 1), 2);
+    EXPECT_EQ(Device::ThermalStateOf(2, NAN, 0), 2);
+    EXPECT_EQ(Device::ThermalStateOf(5, 0.1f, 0), 3);
+}
+
+TEST(Device, SeriousHeadroomHoldsTillThePhoneCools)
+{
+    int state = Device::ThermalStateOf(0, 0.86f, 0);
+    EXPECT_EQ(state, 2);
+    state = Device::ThermalStateOf(0, 0.80f, state);
+    EXPECT_EQ(state, 2);
+    state = Device::ThermalStateOf(0, 0.84f, state);
+    EXPECT_EQ(state, 2);
+    state = Device::ThermalStateOf(0, 0.77f, state);
+    EXPECT_EQ(state, 0);
+    EXPECT_EQ(Device::ThermalStateOf(0, 0.80f, state), 0);
+    EXPECT_EQ(Device::ThermalStateOf(0, NAN, 2), 0);
 }

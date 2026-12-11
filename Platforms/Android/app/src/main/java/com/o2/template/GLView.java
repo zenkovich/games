@@ -1,6 +1,7 @@
 package com.o2.template;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.AssetManager;
 import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
@@ -19,12 +20,17 @@ public final class GLView extends GLSurfaceView {
     private final AssetManager assetManager;
     private final String       dataPath;
 
+    // The engine starts once a process, its textures, buffers and shaders made in the first EGL context
+    private static boolean nativeStarted = false;
+    private static boolean contextLost   = false;
+
     public GLView(Context context, AssetManager assetManager, String dataPath) {
         super(context);
         this.assetManager = assetManager;
         this.dataPath     = dataPath;
 
         setEGLContextClientVersion(2);
+        setPreserveEGLContextOnPause(true);
         setRenderer(new Renderer());
         setRenderMode(RENDERMODE_CONTINUOUSLY);
     }
@@ -79,27 +85,38 @@ public final class GLView extends GLSurfaceView {
         return super.onTouchEvent(event);
     }
 
-    private final class Renderer implements GLSurfaceView.Renderer {
-        private boolean initialized = false;
+    // A new context after the engine started (the system recreated the activity, the GPU was reset): the engine's GL
+    // objects died with the old one, so the game starts over in a new process instead of drawing black
+    private void restartProcess() {
+        Context context = getContext();
+        Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            context.startActivity(intent);
+        }
+        Runtime.getRuntime().exit(0);
+    }
 
+    private final class Renderer implements GLSurfaceView.Renderer {
         @Override
         public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-            // Context was just (re)created — the native side will (re)initialize in
-            // onSurfaceChanged when we know the viewport dimensions.
-            initialized = false;
+            if (nativeStarted && !contextLost) {
+                contextLost = true;
+                post(GLView.this::restartProcess);
+            }
         }
 
         @Override
         public void onSurfaceChanged(GL10 gl, int width, int height) {
-            if (!initialized) {
+            if (!nativeStarted) {
                 NativeBridge.init(GLView.this.getContext(), assetManager, dataPath, width, height);
-                initialized = true;
+                nativeStarted = true;
             }
         }
 
         @Override
         public void onDrawFrame(GL10 gl) {
-            if (initialized) {
+            if (nativeStarted && !contextLost) {
                 NativeBridge.step();
             }
         }

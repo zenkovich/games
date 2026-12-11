@@ -104,6 +104,7 @@ ForwardScenePass::ForwardScenePass(const ForwardScenePass& other):
     aimFill(other.aimFill), waterColor(other.waterColor), waveSize(other.waveSize),
     shoreFoam(other.shoreFoam), shadowFlipY(other.shadowFlipY), groundDetail(other.groundDetail),
     groundFlowers(other.groundFlowers), groundTexture(other.groundTexture), groundTile(other.groundTile),
+    groundCache(other.groundCache), groundCacheShift(other.groundCacheShift), groundCacheAcross(other.groundCacheAcross),
     grassTint(other.grassTint), propsTexture(other.propsTexture),
     skyTexture(other.skyTexture), hillsTexture(other.hillsTexture),
     skyHeight(other.skyHeight), skyWraps(other.skyWraps), hillsWraps(other.hillsWraps), hillsRise(other.hillsRise),
@@ -137,6 +138,7 @@ ForwardScenePass::~ForwardScenePass()
     giveBack(mSplinter, SceneLighting::GetSplinterMaterial, SceneLighting::SetSplinterMaterial);
     giveBack(mPieceProps, SceneLighting::GetPiecePropsMaterial, SceneLighting::SetPiecePropsMaterial);
     giveBack(mTerrain, SceneLighting::GetTerrainMaterial, SceneLighting::SetTerrainMaterial);
+    giveBack(mGroundCached, SceneLighting::GetTerrainMaterial, SceneLighting::SetTerrainMaterial);
     giveBack(mWater, SceneLighting::GetWaterMaterial, SceneLighting::SetWaterMaterial);
     giveBack(mProps, SceneLighting::GetPropsMaterial, SceneLighting::SetPropsMaterial);
     giveBack(mPropsSolid, SceneLighting::GetPropsSolidMaterial, SceneLighting::SetPropsSolidMaterial);
@@ -176,6 +178,10 @@ ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& verte
     TextureSampler noiseSampler;
     noiseSampler.samplerUniformName = "u_noiseTex";
     material->AddTextureSampler(noiseSampler);
+
+    TextureSampler gradeSampler;
+    gradeSampler.samplerUniformName = "u_gradeTable";
+    material->AddTextureSampler(gradeSampler);
 #endif
 
     for (int i = 0; i < kLightCount; i++)
@@ -197,6 +203,7 @@ ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& verte
 
 #if !defined(PLATFORM_MAC) && !defined(PLATFORM_IOS)
     material->SetSamplerTextureOverride("u_noiseTex", mNoise);
+    material->SetSamplerTextureOverride("u_gradeTable", mGradeTable);
 #endif
 
     lit.material = material;
@@ -235,6 +242,27 @@ bool ForwardScenePass::EnsureMaterials()
     auto surfaceVertex = SceneLighting::CompileShader(surfaceVertexShader, Shader::Type::Vertex);
     auto pieceVertex = SceneLighting::CompileShader(pieceVertexShader, Shader::Type::Vertex);
 
+#if !defined(PLATFORM_MAC) && !defined(PLATFORM_IOS)
+    // The grading's tone costs a phone more than all the rest of the lighting: the shaders read it from a table
+    mGradeTable = TextureRef(Vec2I(1024, 32), TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
+    mGradeTable->SetDepthKept(false);
+    auto tableFragment = surfaceVertex ? SceneLighting::CompileShader(surfaceFragmentShader, Shader::Type::Fragment,
+                                                                      { "GRADE_TABLE_MAKER" }) : nullptr;
+    if (tableFragment)
+    {
+        auto maker = mmake<Material>();
+        maker->SetVertexShader(surfaceVertex);
+        maker->SetFragmentShader(tableFragment);
+        mGradeTableParam = AddVector(maker, "u_grade", 6);
+        maker->SetBlendMode(BlendMode::Opaque);
+        if (maker->Build())
+            mGradeTableMaker = maker;
+    }
+
+    mGradeTableQuad = mmake<Mesh>(TextureRef(), 4, 2);
+    mGradeTableOf.Clear();
+#endif
+
     mSurface = MakeLit(surfaceVertex, surfaceFragmentShader, {}, String(), 0, nullptr);
     mPiece = MakeLit(pieceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
     mPiecePlain = MakeLit(surfaceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
@@ -242,6 +270,17 @@ bool ForwardScenePass::EnsureMaterials()
         mSplinter = MakeLit(pieceVertex, splinterFragmentShader, {}, "u_burn", 2, nullptr);
     mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8, &mGroundParam);
     mWater = MakeLit(surfaceVertex, waterFragmentShader, {}, String(), 0, nullptr);
+#if defined(PLATFORM_ANDROID)
+    // Painting the ground is most of a phone's frame: its colors are baked around the view and only lit each frame
+    mGroundBake = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8,
+                          &mGroundBakeParam, { "GROUND_BAKE" });
+    mGroundCached = MakeLit(surfaceVertex, terrainFragmentShader,
+                            { "u_cache0", "u_cache1", "u_cache2", "u_cache3", "u_cache4", "u_cache5" }, "u_cache",
+                            GroundCache::rings + 1, &mCacheParam, { "GROUND_CACHE" });
+    mGroundCache.Reset();
+    mCacheBound = false;
+    mGroundCacheOf.Clear();
+#endif
     if (glassVertexShader && glassFragmentShader)
     {
         auto glassVertex = SceneLighting::CompileShader(glassVertexShader, Shader::Type::Vertex);
@@ -275,6 +314,9 @@ bool ForwardScenePass::EnsureMaterials()
         if (texture)
         {
             mTerrain.material->SetSamplerTextureOverride("u_groundTex", texture);
+            if (mGroundBake.material)
+                mGroundBake.material->SetSamplerTextureOverride("u_groundTex", texture);
+
             mGroundBound = true;
         }
     }
@@ -305,7 +347,8 @@ bool ForwardScenePass::EnsureMaterials()
         mGlass.material->SetSamplerTextureOverride("u_sceneTex", mBlank);
 
     // The ground is seen from above only and the rest of these is closed or has its open parts both ways (TwoSided)
-    for (auto& material : { mPiece.material, mPieceProps.material, mTerrain.material, mProps.material, mPropsSolid.material })
+    for (auto& material : { mPiece.material, mPieceProps.material, mTerrain.material, mProps.material, mPropsSolid.material,
+                            mGroundCached.material })
     {
         if (material)
             material->SetCullMode(CullMode::Back);
@@ -313,7 +356,8 @@ bool ForwardScenePass::EnsureMaterials()
 
     // All of them write whole pixels: with no blending the GPU drops the ones hidden by later ones before shading them
     for (auto& material : { mPiece.material, mPiecePlain.material, mSplinter.material, mPieceProps.material, mTerrain.material,
-                            mWater.material, mProps.material, mPropsSolid.material, mSurface.material, mSky })
+                            mWater.material, mProps.material, mPropsSolid.material, mSurface.material, mSky,
+                            mGroundBake.material, mGroundCached.material })
     {
         if (material)
             material->SetBlendMode(BlendMode::Opaque);
@@ -423,7 +467,7 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
     {
         bool used = i < glowsCount;
         AddPoint(mValues[Glow], used ? glows[i].position : Vec3F());
-        mValues[Glow].Add(used ? Math::Max(glows[i].radius, 1.0f) : 1.0f);
+        mValues[Glow].Add(used ? Math::Max(glows[i].radius, 1.0f) : 0.0f);
         AddColor(mValues[Glow], used ? glows[i].color : Color4::Black(), used ? glows[i].intensity : 0.0f);
         mValues[Glow].Add(0.0f);
         mValues[Glow].Add(used ? glows[i].start : 0.0f);
@@ -466,6 +510,36 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
     mValues[Grade] = mGrade;
 }
 
+void ForwardScenePass::UpdateGradeTable()
+{
+    if (!mGradeTableMaker || !mGradeTable || mGrade.Count() < 24)
+        return;
+
+    // [0] the exposure and [20-23] the frame's size and the vignette are applied over the table
+    bool same = mGradeTableOf.Count() == mGrade.Count();
+    for (int i = 1; same && i < 20; i++)
+        same = mGradeTableOf[i] == mGrade[i];
+
+    if (same)
+        return;
+
+    mGradeTableOf = mGrade;
+    mGradeTableParam->SetValue(mGrade);
+    mGradeTableMaker->InvalidateHash();
+
+    Vec2I size = mGradeTable->GetSize();
+    FillQuad(mGradeTableQuad, size, false);
+
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+    o2Render.SetDepthTestEnabled(false);
+    o2Render.PushRenderTargets({ mGradeTable });
+    o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+    o2Render.SetOverrideMaterial(mGradeTableMaker);
+    mGradeTableQuad->Draw();
+    o2Render.SetOverrideMaterial(previousOverride);
+    o2Render.PopRenderTargets();
+}
+
 void ForwardScenePass::Apply(const LitMaterial& lit, const TextureRef& shadowMap)
 {
     if (!lit.material)
@@ -499,8 +573,15 @@ void ForwardScenePass::UpdateCastleParams()
     TextureRef fieldsBound = hasFields ? fields : mBlank;
     if (fieldsBound != mFieldsBound)
     {
-        mTerrain.material->SetSamplerTextureOverride("u_fieldsTex", fieldsBound);
-        mTerrain.material->InvalidateHash();
+        for (auto& material : { mTerrain.material, mGroundBake.material })
+        {
+            if (material)
+            {
+                material->SetSamplerTextureOverride("u_fieldsTex", fieldsBound);
+                material->InvalidateHash();
+            }
+        }
+
         mFieldsBound = fieldsBound;
     }
 
@@ -510,12 +591,19 @@ void ForwardScenePass::UpdateCastleParams()
     TextureRef paintBound = hasPaint ? paint : mBlank;
     if (paintBound != mPaintBound)
     {
-        mTerrain.material->SetSamplerTextureOverride("u_paintTex", paintBound);
-        mTerrain.material->InvalidateHash();
+        for (auto& material : { mTerrain.material, mGroundBake.material })
+        {
+            if (material)
+            {
+                material->SetSamplerTextureOverride("u_paintTex", paintBound);
+                material->InvalidateHash();
+            }
+        }
+
         mPaintBound = paintBound;
     }
 
-    mGroundParam->SetValue({ detail, groundFlowers, water ? level : -1e6f, textured ? 1.0f : 0.0f,
+    mGroundValues = Vector<float>({ detail, groundFlowers, water ? level : -1e6f, textured ? 1.0f : 0.0f,
                              rect.left, rect.top, rect.right, rect.bottom,
                              start.x, start.y, gate.x, gate.y,
                              end.x, end.y, road, Math::Max(groundTile, 10.0f),
@@ -523,6 +611,56 @@ void ForwardScenePass::UpdateCastleParams()
                              fieldsCorner.x, fieldsCorner.y, hasFields ? 1.0f/fieldsSize.x : 0.0f, hasFields ? 1.0f/fieldsSize.y : 0.0f,
                              SceneLighting::IsRoadPaved() ? 1.0f : 0.0f, groundSand, 0.0f, 0.0f,
                              paintCorner.x, paintCorner.y, hasPaint ? 1.0f/paintSize.x : 0.0f, hasPaint ? 1.0f/paintSize.y : 0.0f });
+    mGroundParam->SetValue(mGroundValues);
+    if (mGroundBakeParam)
+    {
+        mGroundBakeParam->SetValue(mGroundValues);
+        mGroundBake.material->InvalidateHash();
+    }
+}
+
+void ForwardScenePass::UpdateGroundCache(RenderPassContext& context, const TextureRef& shadowMap)
+{
+    if (!mGroundBake.material || !mGroundCached.material || !mTerrain.material)
+        return;
+
+    bool painted = groundCache && groundTexture && mGroundBound && groundDetail > 0.0f && mGroundValues.Count() > 0;
+    Vec2F fieldsCorner, fieldsSize;
+    bool hasGround = SceneLighting::GetGroundFields(fieldsCorner, fieldsSize) && fieldsSize.x > 1.0f;
+    if (!painted || !hasGround)
+    {
+        SceneLighting::SetTerrainMaterial(mTerrain.material);
+        return;
+    }
+
+    // Baked anew when what the ground is painted by changes: the level, the quality, the textures
+    int version = SceneLighting::GetGroundVersion();
+    if (version != mGroundCacheVersion || mGroundValues != mGroundCacheOf)
+    {
+        mGroundCache.Reset();
+        mGroundCacheVersion = version;
+        mGroundCacheOf = mGroundValues;
+    }
+
+    Vec3F eye = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
+    Quat rotation = context.cameraActor ? context.cameraActor->transform->GetWorldRotation() : context.camera.GetRotation();
+    float finest = Math::Max(groundTile, 10.0f)/512.0f;
+    mGroundCache.Update(eye, rotation*Vec3F(0.0f, 0.0f, -1.0f), fieldsCorner + fieldsSize*0.5f, finest, mGroundBake.material);
+
+    if (!mCacheBound && mGroundCache.GetTexture(GroundCache::rings - 1))
+    {
+        const char* names[GroundCache::rings] = { "u_cache0", "u_cache1", "u_cache2", "u_cache3", "u_cache4", "u_cache5" };
+        for (int i = 0; i < GroundCache::rings; i++)
+            mGroundCached.material->SetSamplerTextureOverride(names[i], mGroundCache.GetTexture(i));
+
+        mCacheBound = true;
+    }
+
+    mGroundCache.FillValues(mCacheValues, groundCacheShift, Math::Clamp01(groundCacheAcross));
+    mCacheParam->SetValue(mCacheValues);
+    Apply(mGroundCached, shadowMap);
+
+    SceneLighting::SetTerrainMaterial(mCacheBound && mGroundCache.IsReady() ? mGroundCached.material : mTerrain.material);
 }
 
 // The pixels the scene is drawn in: the screen's, or the smaller frame's of a lower quality; scaled - the frame is smaller
@@ -533,7 +671,7 @@ Vec2I ForwardScenePass::DrawnSize(bool& scaled) const
     TextureRef current = o2Render.GetRenderTexture();
     float density = current ? 1.0f : Math::Max(o2Integration.GetGraphicsScale(), 1.0f);
     Vec2I pixels = current ? current->GetSize() : Vec2I((int)((float)target.x*density), (int)((float)target.y*density));
-    float scale = Math::Clamp(SceneLighting::GetRenderScale(pixels), 0.25f, 1.0f);
+    float scale = Math::Clamp(SceneLighting::GetRenderScale(pixels), SceneLighting::minRenderScale, 1.0f);
     scaled = scale <= 0.999f && target.x >= 2 && target.y >= 2;
     if (!scaled)
         return pixels;
@@ -723,6 +861,7 @@ void ForwardScenePass::Execute(RenderPassContext& context)
 
     UpdateValues(context);
     UpdateCastleParams();
+    UpdateGradeTable();
 
     // The scene, its particles and the interface are drawn into the screen in one pass: its depth is not stored
     o2Render.SetBackBufferDepthKept(false);
@@ -735,6 +874,7 @@ void ForwardScenePass::Execute(RenderPassContext& context)
     if (mSplinter.material)
         Apply(mSplinter, shadowMap);
     Apply(mTerrain, shadowMap);
+    UpdateGroundCache(context, shadowMap);
     Apply(mWater, shadowMap);
     Apply(mProps, shadowMap);
     Apply(mPropsSolid, shadowMap);

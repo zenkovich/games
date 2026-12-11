@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include "Device.h"
 
+#include <cmath>
 #include <cstdlib>
 
 #if !defined(PLATFORM_IOS) && !defined(PLATFORM_MAC)
@@ -12,6 +13,8 @@
 namespace
 {
     std::atomic<int> thermalStatus{ 0 };
+    std::atomic<float> thermalHeadroom{ NAN };
+    std::atomic<int> thermalState{ 0 };
     float displayRate = 60.0f;
     int   frameRate = 60;
     int   swapInterval = 1;
@@ -60,9 +63,7 @@ namespace Device
             return atoi(forced);
 
 #if defined(PLATFORM_ANDROID)
-        // Light is how a phone runs a game, moderate throttles it, severe and above are critical
-        int status = thermalStatus.load();
-        return status >= 3 ? 3 : status;
+        return thermalState.load();
 #else
         return 0;
 #endif
@@ -89,6 +90,24 @@ namespace Device
     {
 #if defined(PLATFORM_ANDROID)
         thermalStatus = status;
+        thermalState = ThermalStateOf(status, thermalHeadroom.load(), thermalState.load());
+#endif
+    }
+
+    void SetPlatformThermalHeadroom(float headroom)
+    {
+#if defined(PLATFORM_ANDROID)
+        thermalHeadroom = headroom;
+        thermalState = ThermalStateOf(thermalStatus.load(), headroom, thermalState.load());
+#endif
+    }
+
+    float GetThermalHeadroom()
+    {
+#if defined(PLATFORM_ANDROID)
+        return thermalHeadroom.load();
+#else
+        return NAN;
 #endif
     }
 

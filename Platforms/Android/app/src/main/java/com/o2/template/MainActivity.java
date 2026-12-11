@@ -4,6 +4,8 @@ import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.view.Display;
 import android.view.RoundedCorner;
@@ -21,6 +23,17 @@ public final class MainActivity extends AppCompatActivity {
     private GLView glView;
     private PowerManager.OnThermalStatusChangedListener thermalListener;
     private DisplayManager.DisplayListener displayListener;
+    private final Handler headroomHandler = new Handler(Looper.getMainLooper());
+    // Some phones keep the thermal status at none while they throttle: the headroom tells how close they are
+    private final Runnable headroomPoll = new Runnable() {
+        @Override public void run() {
+            if (Build.VERSION.SDK_INT >= 30) {
+                final float headroom = ((PowerManager)getSystemService(Context.POWER_SERVICE)).getThermalHeadroom(10);
+                glView.queueEvent(() -> NativeBridge.thermalHeadroom(headroom));
+            }
+            headroomHandler.postDelayed(this, 2000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,6 +139,7 @@ public final class MainActivity extends AppCompatActivity {
             ((PowerManager)getSystemService(Context.POWER_SERVICE)).removeThermalStatusListener(thermalListener);
         if (displayListener != null)
             ((DisplayManager)getSystemService(Context.DISPLAY_SERVICE)).unregisterDisplayListener(displayListener);
+        headroomHandler.removeCallbacks(headroomPoll);
         NativeBridge.pause();
         glView.onPause();
     }
@@ -150,5 +164,6 @@ public final class MainActivity extends AppCompatActivity {
         };
         ((DisplayManager)getSystemService(Context.DISPLAY_SERVICE)).registerDisplayListener(displayListener, null);
         reportDisplayRate();
+        headroomHandler.post(headroomPoll);
     }
 }

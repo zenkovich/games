@@ -263,6 +263,12 @@ bool WorldLook::SetLightTweak(const String& name, float value)
         return true;
     }
 
+    if (name == "shadowSize")
+    {
+        SceneLighting::SetShadowMapSizeOverride((int)value);
+        return true;
+    }
+
     auto camera = DynamicCast<CameraActor>(GetActor());
     Ref<RenderPipeline> pipeline = camera ? camera->GetRenderPipeline() : nullptr;
     Ref<ForwardScenePass> pass = pipeline ? pipeline->GetPass<ForwardScenePass>() : nullptr;
@@ -275,6 +281,12 @@ bool WorldLook::SetLightTweak(const String& name, float value)
         pass->groundNoise = value;
     else if (name == "specular")
         pass->specular = value;
+    else if (name == "groundCache")
+        pass->groundCache = value > 0.5f;
+    else if (name == "cacheShift")
+        pass->groundCacheShift = value;
+    else if (name == "cacheAcross")
+        pass->groundCacheAcross = value;
     else
         return false;
 

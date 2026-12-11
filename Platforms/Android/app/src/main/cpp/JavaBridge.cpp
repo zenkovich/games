@@ -152,6 +152,12 @@ Java_com_o2_template_NativeBridge_thermalStatus(JNIEnv* /*env*/, jclass /*clazz*
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_thermalHeadroom(JNIEnv* /*env*/, jclass /*clazz*/, jfloat headroom)
+{
+    Device::SetPlatformThermalHeadroom(headroom);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_o2_template_NativeBridge_displayRate(JNIEnv* /*env*/, jclass /*clazz*/, jfloat rate)
 {
     Device::SetPlatformDisplayRate(rate);

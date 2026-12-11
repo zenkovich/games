@@ -1,15 +1,15 @@
 #version 300 es
-precision highp float;
+precision mediump float;
 
 // The castle pieces lit. The alpha of a vertex tells how burnt the piece is: the wood scorches, the char of the char
 // tile creeps over it in patches, its cracks and some coals glow and pulse, ash settles at the end
 in vec4 v_color;
-in vec2 v_texCoords;
+in highp vec2 v_texCoords;
 in vec3 v_normal;
-in vec3 v_worldPos;
+in highp vec3 v_worldPos;
 
 uniform sampler2D u_texture;
-uniform vec4 u_burn[2]; // [0] x - time, y - left of the strip, z - width of a tile, w - the char tile;
+uniform highp vec4 u_burn[2]; // [0] x - time, y - left of the strip, z - width of a tile, w - the char tile;
                         // [1] x - bottom of the strip, y - its height, z - glow strength
 
 out vec4 o_color;
@@ -49,9 +49,9 @@ void main()
 
     if (burnt > 0.003)
     {
-        float strip = (v_texCoords.x - u_burn[0].y)/u_burn[0].z;
-        float tile = floor(strip);
-        vec2 local = vec2(strip - tile, (v_texCoords.y - u_burn[1].x)/u_burn[1].y);
+        highp float strip = (v_texCoords.x - u_burn[0].y)/u_burn[0].z;
+        highp float tile = floor(strip);
+        highp vec2 local = vec2(strip - tile, (v_texCoords.y - u_burn[1].x)/u_burn[1].y);
         vec3 charred = texture(u_texture, vec2(v_texCoords.x + (u_burn[0].w - tile)*u_burn[0].z, v_texCoords.y)).rgb;
         float charLuma = dot(charred, vec3(0.299, 0.587, 0.114));
         vec2 cells = coal(local*5.0);
@@ -65,7 +65,7 @@ void main()
         color = mix(color, vec3(0.44, 0.42, 0.4)*(0.6 + charLuma*2.0), ash*0.7);
 
         // Glowing coal: the cracks of the char breathe slowly, waves of heat go over the piece, some coals flicker
-        float time = u_burn[0].x;
+        highp float time = u_burn[0].x;
         float wave = sin(v_worldPos.x*0.013 + sin(v_worldPos.y*0.011)*2.0) + sin(v_worldPos.z*0.017 + v_worldPos.y*0.006);
         float crack = smoothstep(0.12, 0.06, charLuma);
         float hot = smoothstep(0.6, 0.95, cells.y)*smoothstep(0.55, 0.12, cells.x);

@@ -1,5 +1,5 @@
 #version 300 es
-precision highp float;
+precision mediump float;
 
 // The ground lit. The colors of its vertices tell grass, trodden soil and rock apart; the fields the level baked for its
 // ground (Castle::BakeGroundFields) tell which grass grows where, how bright the land is in broad patches, where bare
@@ -7,16 +7,18 @@ precision highp float;
 // its height in the alpha: the materials meet by their heights - the stones of the road over the soil, the blades of the
 // grass over the sand - not in flat fades. Lush, meadow and dry grass, each turned its own way so the tiles never line
 // up; cobbles or paving on the road with gravelled edges; dry sand along the water, wet and dark at its very edge. The
-// web has no mip-maps: every tile keeps its smaller levels below it and the level is picked by the pixel's footprint
+// web has no mip-maps: every tile keeps its smaller levels below it and the level is picked by the pixel's footprint.
+// On Android the colors are baked from above around the view (GroundCache): GROUND_BAKE paints them, GROUND_CACHE reads
+// them back and only lights them
 in vec4 v_color;
-in vec2 v_texCoords;
+in highp vec2 v_texCoords;
 in vec3 v_normal;
-in vec3 v_worldPos;
+in highp vec3 v_worldPos;
 
 uniform sampler2D u_groundTex;
 uniform sampler2D u_fieldsTex;
 uniform sampler2D u_paintTex;
-uniform vec4 u_ground[8]; // [0] x - strength of the details, y - flowers, z - water level, w - the atlas is there;
+uniform highp vec4 u_ground[8]; // [0] x - strength of the details, y - flowers, z - water level, w - the atlas is there;
                           // [1] the atlas in its texture: left, top, right, bottom;
                           // [2] xy - start of the road, zw - the gate; [3] xy - end of the road, z - its width,
                           //     w - world units of a grass tile; [4] rgb - tint of the grass, w - levels blended;
@@ -26,16 +28,16 @@ uniform vec4 u_ground[8]; // [0] x - strength of the details, y - flowers, z - w
 
 out vec4 o_color;
 
-const float kTile = 512.0;
-const vec2 kAtlas = vec2(2048.0, 2048.0);
+const highp float kTile = 512.0;
+const highp vec2 kAtlas = vec2(2048.0, 2048.0);
 
 #include "ForwardLight.fsh"
 
 // A round spot in some of the cells: x - how much of the spot covers the point, y - the random of its cell
-vec2 spots(vec2 p, float chance, float size)
+vec2 spots(highp vec2 p, float chance, float size)
 {
-    vec2 cell = floor(p);
-    vec2 center = cell + 0.25 + 0.5*vec2(hash(cell + 3.1), hash(cell + 7.7));
+    highp vec2 cell = floor(p);
+    highp vec2 center = cell + 0.25 + 0.5*vec2(hash(cell + 3.1), hash(cell + 7.7));
     float id = hash(cell + 11.3);
     float radius = size*(0.6 + 0.4*hash(cell + 5.9));
     float edge = max(fwidth(p.x), 0.02);
@@ -44,20 +46,20 @@ vec2 spots(vec2 p, float chance, float size)
 }
 
 // One level of a tile, four tiles a row and two rows: the texels are kept half a texel inside, so no neighbour bleeds in
-vec4 level(float tile, vec2 uv, float lod)
+vec4 level(float tile, highp vec2 uv, float lod)
 {
-    float size = kTile*exp2(-lod);
+    highp float size = kTile*exp2(-lod);
     float column = mod(tile, 4.0);
     float row = floor(tile/4.0);
-    float top = row*2.0*kTile + 2.0*kTile*(1.0 - exp2(-lod));
-    vec2 pixel = vec2(column*kTile, top) + fract(uv)*(size - 1.0) + 0.5;
-    vec2 share = pixel/kAtlas;
-    vec4 rect = u_ground[1];
+    highp float top = row*2.0*kTile + 2.0*kTile*(1.0 - exp2(-lod));
+    highp vec2 pixel = vec2(column*kTile, top) + fract(uv)*(size - 1.0) + 0.5;
+    highp vec2 share = pixel/kAtlas;
+    highp vec4 rect = u_ground[1];
     return texture(u_groundTex, vec2(mix(rect.x, rect.z, share.x), mix(rect.y, rect.w, share.y)));
 }
 
 // The tile at the world scale: two neighbouring levels blended by the size of the pixel in texels
-vec4 painted(float tile, vec2 uv, vec2 footprint)
+vec4 painted(float tile, highp vec2 uv, vec2 footprint)
 {
     float lod = clamp(log2(max(max(footprint.x, footprint.y)*kTile, 1e-4)) - 0.3, 0.0, 6.0);
     float low = floor(lod);
@@ -89,34 +91,17 @@ vec4 byHeight(vec4 a, vec4 b, float t, float depth)
     return (a*wa + b*wb)/max(wa + wb, 1e-4);
 }
 
-float segmentDistance(vec2 p, vec2 a, vec2 b)
+highp float segmentDistance(highp vec2 p, highp vec2 a, highp vec2 b)
 {
-    vec2 ab = b - a;
-    float t = clamp(dot(p - a, ab)/max(dot(ab, ab), 1.0), 0.0, 1.0);
+    highp vec2 ab = b - a;
+    highp float t = clamp(dot(p - a, ab)/max(dot(ab, ab), 1.0), 0.0, 1.0);
     return length(p - a - ab*t);
 }
 
-void main()
+// The colors of the ground at the point, unlit: its materials, the patches, the roads, the paths, the sand, the flowers
+vec3 paintedAlbedo(vec3 color, highp vec2 p, vec3 normal)
 {
-    vec3 color = v_color.rgb;
-    vec2 p = v_worldPos.xy;
     float strength = u_ground[0].x;
-    vec3 normal = normalize(v_normal);
-
-    if (strength <= 0.0)
-    {
-        o_color = vec4(litSurface(color, normal, v_worldPos, 0.0, 0.0, false), 1.0);
-        return;
-    }
-
-    // The details of the ground do not show through the full haze of the distance
-    float fog = fogShare(v_worldPos);
-    if (fog >= 0.999)
-    {
-        o_color = vec4(finishFogged(color, v_worldPos, normal, fog), 1.0);
-        return;
-    }
-
     float footprint = length(fwidth(p));
     bool detailed = u_ground[4].w > 0.5;
 
@@ -127,7 +112,7 @@ void main()
 
     // The ground painted over the site: r - the road, g - the trodden paths, b - the worn ground, a - the lush grass
     vec4 paint = vec4(0.0);
-    vec2 paintUV = (p - u_ground[7].xy)*u_ground[7].zw;
+    highp vec2 paintUV = (p - u_ground[7].xy)*u_ground[7].zw;
     bool onPaint = u_ground[7].z > 0.0 && paintUV.x > 0.0 && paintUV.y > 0.0 && paintUV.x < 1.0 && paintUV.y < 1.0;
     if (onPaint)
         paint = texture(u_paintTex, paintUV);
@@ -164,9 +149,9 @@ void main()
     }
     else if (u_ground[3].z > 0.0)
     {
-        float roadWidth = u_ground[3].z;
-        float wobble = (noise(p/240.0) - 0.5)*roadWidth*0.45 + (noise(p/57.0) - 0.5)*roadWidth*0.18;
-        float distance = min(segmentDistance(p, u_ground[2].xy, u_ground[2].zw), segmentDistance(p, u_ground[2].zw, u_ground[3].xy));
+        highp float roadWidth = u_ground[3].z;
+        highp float wobble = (noise(p/240.0) - 0.5)*roadWidth*0.45 + (noise(p/57.0) - 0.5)*roadWidth*0.18;
+        highp float distance = min(segmentDistance(p, u_ground[2].xy, u_ground[2].zw), segmentDistance(p, u_ground[2].zw, u_ground[3].xy));
         verge = (1.0 - smoothstep(roadWidth*0.3, roadWidth*0.62 + footprint, distance + wobble))*(1.0 - rock);
         road = smoothstep(0.3, 0.75, verge);
     }
@@ -176,14 +161,14 @@ void main()
     float worn = onPaint ? smoothstep(0.12, 0.9, paint.b + (grain - 0.5)*0.6 + (middle - 0.5)*0.3)*0.75 : 0.0;
 
     // The water's edge: dry sand a strip wide along it, wet and dark sand at the very edge
-    float water = u_ground[0].z;
+    highp float water = u_ground[0].z;
     float shore = 0.0;
     float wet = 0.0;
     if (water > -1e5)
     {
         float away = (fields.b - 0.5)*1200.0 + (noise(p/70.0) - 0.5)*40.0;
-        float above = v_worldPos.z - water;
-        float width = max(u_ground[6].y, 1.0);
+        highp float above = v_worldPos.z - water;
+        highp float width = max(u_ground[6].y, 1.0);
         shore = (1.0 - smoothstep(width*0.55, width, away))*(1.0 - smoothstep(60.0, 120.0, above));
         wet = 1.0 - smoothstep(4.0, 34.0, min(away, above*3.0));
     }
@@ -191,8 +176,8 @@ void main()
     vec3 albedo;
     if (u_ground[0].w > 0.5)
     {
-        float scale = u_ground[3].w;
-        vec2 uv = p/scale;
+        highp float scale = u_ground[3].w;
+        highp vec2 uv = p/scale;
         vec2 fp = vec2(length(dFdx(uv)), length(dFdy(uv)));
 
         // Lush, meadow and dry grass by the kind the level grows there, each turned its own way, meeting by height;
@@ -202,8 +187,8 @@ void main()
         float kind = mix(fields.r, 0.05, paint.a*0.55);
         if (green > 0.01 || bare > 0.01 || shore > 0.01 || path > 0.01 || worn > 0.01 || verge > 0.01)
         {
-            vec2 meadowUV = mat2(0.8, -0.6, 0.6, 0.8)*uv*0.78 + vec2(0.37, 0.71);
-            vec2 dryUV = mat2(0.92, 0.39, -0.39, 0.92)*uv*0.87 + vec2(0.11, 0.53);
+            highp vec2 meadowUV = mat2(0.8, -0.6, 0.6, 0.8)*uv*0.78 + vec2(0.37, 0.71);
+            highp vec2 dryUV = mat2(0.92, 0.39, -0.39, 0.92)*uv*0.87 + vec2(0.11, 0.53);
             if (kind < 0.5)
             {
                 float t = smoothstep(0.1, 0.4, kind);
@@ -223,7 +208,7 @@ void main()
             // three never line up, so no repeat shows
             if (detailed)
             {
-                vec2 cicadaUV = mat2(0.6, 0.8, -0.8, 0.6)*uv*0.613 + vec2(0.29, 0.83);
+                highp vec2 cicadaUV = mat2(0.6, 0.8, -0.8, 0.6)*uv*0.613 + vec2(0.29, 0.83);
                 float cicada = smoothstep(0.52, 0.78, noise(p/1310.0 + 7.1)*0.7 + noise(p/470.0 + 3.3)*0.3);
                 if (cicada > 0.01)
                     grass = byHeight(grass, painted(kind < 0.5 ? 2.0 : 0.0, cicadaUV, fp*0.613), cicada*0.6, 0.25);
@@ -253,22 +238,22 @@ void main()
 
         // The rock seen from the sides it faces: two projections fixed to the world blended by the normal, so it never
         // swims over the slope; a second scale prime to the first, in patches, breaks its repeats
-        float rockScale = scale*1.25;
-        vec2 sideX = vec2(p.y, v_worldPos.z)/rockScale;
-        vec2 sideY = vec2(p.x, v_worldPos.z)/rockScale + vec2(0.37, 0.61);
+        highp float rockScale = scale*1.25;
+        highp vec2 sideX = vec2(p.y, v_worldPos.z)/rockScale;
+        highp vec2 sideY = vec2(p.x, v_worldPos.z)/rockScale + vec2(0.37, 0.61);
         vec2 fpX = vec2(length(dFdx(sideX)), length(dFdy(sideX)));
         vec2 fpY = vec2(length(dFdx(sideY)), length(dFdy(sideY)));
         vec4 stone = vec4(0.0);
         if (rock > 0.01)
         {
-            vec2 facing = pow(abs(normal.xy) + 0.001, vec2(4.0));
+            highp vec2 facing = pow(abs(normal.xy) + 0.001, vec2(4.0));
             facing /= facing.x + facing.y;
             vec4 fromX = facing.x > 0.02 ? painted(4.0, sideX, fpX) : vec4(0.0);
             vec4 fromY = facing.y > 0.02 ? painted(4.0, sideY, fpY) : vec4(0.0);
             stone = fromX*facing.x + fromY*facing.y;
             if (detailed)
             {
-                vec2 wide = (facing.x > facing.y ? sideX : sideY)*0.381 + vec2(0.13, 0.79);
+                highp vec2 wide = (facing.x > facing.y ? sideX : sideY)*0.381 + vec2(0.13, 0.79);
                 float spread = smoothstep(0.4, 0.7, noise(p/760.0 + 2.3));
                 if (spread > 0.01)
                     stone = byHeight(stone, painted(4.0, wide, (facing.x > facing.y ? fpX : fpY)*0.381), spread*0.7, 0.3);
@@ -328,6 +313,104 @@ void main()
 
     // Wet sand at the very edge goes darker and cooler, as the shallow water's own color under it
     albedo = mix(albedo, albedo*vec3(0.6, 0.62, 0.64), wet);
+    return albedo;
+}
 
+#if defined(GROUND_CACHE)
+uniform sampler2D u_cache0;
+uniform sampler2D u_cache1;
+uniform sampler2D u_cache2;
+uniform sampler2D u_cache3;
+uniform sampler2D u_cache4;
+uniform sampler2D u_cache5;
+uniform highp vec4 u_cache[7]; // [0-5] the squares the colors are baked in (GroundCache), the finest first: xy - the
+                               // corner in the world, z - one over the side, w - baked; [6] x - one over the finest
+                               // texel, y - the shift of the square picked by the size of the pixel, z - the share of
+                               // the pixel's short side in that size
+
+vec3 readSquare(int index, highp vec2 p)
+{
+    highp vec2 uv = p*u_cache[index].z;
+    if (index == 0)
+        return textureLod(u_cache0, uv, 0.0).rgb;
+    if (index == 1)
+        return textureLod(u_cache1, uv, 0.0).rgb;
+    if (index == 2)
+        return textureLod(u_cache2, uv, 0.0).rgb;
+    if (index == 3)
+        return textureLod(u_cache3, uv, 0.0).rgb;
+    if (index == 4)
+        return textureLod(u_cache4, uv, 0.0).rgb;
+    return textureLod(u_cache5, uv, 0.0).rgb;
+}
+
+// How deep inside the baked square the point is, in shares of its side; below zero - out of it or not baked
+highp float insideSquare(int index, highp vec2 p)
+{
+    highp vec4 square = u_cache[index];
+    highp vec2 at = (p - square.xy)*square.z;
+    highp vec2 edge = min(at, 1.0 - at);
+    return square.w > 0.5 ? min(edge.x, edge.y) - 2.0/1024.0 : -1.0;
+}
+
+// The baked colors: the square whose texel matches the pixel, blended into the next coarser one by the size of the
+// pixel and at the edge of the square; a coarser one where the square is not baked over the point yet
+vec3 cachedAlbedo(highp vec2 p)
+{
+    // A pixel on the ground far ahead is long along the look and short across it: its size leans to the short side by
+    // the share, so the edges of the roads and paths across the look stay crisp
+    highp vec2 sides = vec2(length(dFdx(p)), length(dFdy(p)))*u_cache[6].x;
+    highp vec2 logs = log2(max(sides, vec2(1e-4)));
+    float level = clamp(mix(max(logs.x, logs.y), min(logs.x, logs.y), u_cache[6].z) + u_cache[6].y, 0.0, 5.0);
+    int index = int(level);
+    float blend = level - float(index);
+    highp float edge = insideSquare(index, p);
+    for (int i = 0; i < 5 && edge <= 0.0; i++)
+    {
+        index++;
+        blend = 0.0;
+        edge = insideSquare(index, p);
+    }
+
+    vec3 albedo = readSquare(index, p);
+    float coarser = max(blend, 1.0 - smoothstep(0.0, 0.04, edge));
+    if (index < 5 && coarser > 0.01 && insideSquare(index + 1, p) > 0.0)
+        albedo = mix(albedo, readSquare(index + 1, p), coarser);
+
+    return albedo;
+}
+#endif
+
+void main()
+{
+    vec3 color = v_color.rgb;
+    highp vec2 p = v_worldPos.xy;
+    vec3 normal = normalize(v_normal);
+
+#if defined(GROUND_BAKE)
+    o_color = vec4(paintedAlbedo(color, p, normal), 1.0);
+#else
+#if !defined(GROUND_CACHE)
+    if (u_ground[0].x <= 0.0)
+    {
+        o_color = vec4(litSurface(color, normal, v_worldPos, 0.0, 0.0, false), 1.0);
+        return;
+    }
+#endif
+
+    // The details of the ground do not show through the full haze of the distance
+    float fog = fogShare(v_worldPos);
+    if (fog >= 0.999)
+    {
+        o_color = vec4(finishFogged(color, v_worldPos, normal, fog), 1.0);
+        return;
+    }
+
+#if defined(GROUND_CACHE)
+    vec3 albedo = cachedAlbedo(p);
+#else
+    vec3 albedo = paintedAlbedo(color, p, normal);
+#endif
     o_color = vec4(litSurface(albedo, normal, v_worldPos, 0.0, 0.0, false), 1.0);
+#endif
 }

@@ -1093,6 +1093,9 @@ private:
     void OnDraw() override;
     void DrawGlass();
     void DrawGround();
+
+    // The patches of the ground over the world rectangle drawn with the material, for their colors to be baked
+    int BakeGround(const Ref<Material>& material, const Vec2F& low, const Vec2F& high);
     void DrawDecor(const Ref<Material>& material, int count, int cut);
     void OnRemoveFromScene() override;
     void Forget();
@@ -1770,6 +1773,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawGlass);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawGround);
+    FUNCTION().PRIVATE().SIGNATURE(int, BakeGround, const Ref<Material>&, const Vec2F&, const Vec2F&);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawDecor, const Ref<Material>&, int, int);
     FUNCTION().PRIVATE().SIGNATURE(void, OnRemoveFromScene);
     FUNCTION().PRIVATE().SIGNATURE(void, Forget);

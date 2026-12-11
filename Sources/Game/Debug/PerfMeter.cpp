@@ -282,6 +282,9 @@ namespace PerfMeter
                  vertices/frames, SceneLighting::GetQuality(), (double)SceneLighting::GetRenderScale(), size.x, size.y,
                  Device::GetThermalState(), Device::GetFrameRate());
         size_t used = strlen(line);
+#if defined(PLATFORM_ANDROID)
+        used += (size_t)snprintf(line + used, sizeof(line) - used, " headroom=%.2f", (double)Device::GetThermalHeadroom());
+#endif
         for (int i = 0; i < partsCount && used + 32 < sizeof(line); i++)
         {
             used += (size_t)snprintf(line + used, sizeof(line) - used, " %s=%.1f", partNames[i], partSums[i]/frames*1000.0);

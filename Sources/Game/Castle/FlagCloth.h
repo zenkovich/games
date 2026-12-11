@@ -59,6 +59,8 @@ private:
         int   a = 0;
         int   b = 0;
         float length = 0.0f;
+        bool  heldA = false; // The end is on the hoist edge, held by the pole while the cloth is on it
+        bool  heldB = false;
     };
 
 private:

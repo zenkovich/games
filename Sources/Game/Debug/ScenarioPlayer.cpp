@@ -202,6 +202,50 @@ namespace ScenarioPlayer
                 else
                     o2Debug.LogError(String("CC_ENABLE no actor ") + String(path.c_str()));
             }
+            else if (command == "census")
+            {
+                // "census": logs how many actors and components every branch of the scene holds, to see what the
+                // updates of the scene walk through
+                struct Counts { int actors = 0, enabled = 0, components = 0; };
+                Function<void(const Ref<Actor>&, Counts&)> count = [&](const Ref<Actor>& actor, Counts& counts)
+                {
+                    counts.actors++;
+                    counts.enabled += actor->IsEnabledInHierarchy() ? 1 : 0;
+                    counts.components += actor->GetComponents().Count();
+                    for (auto& child : actor->GetChildren())
+                        count(child, counts);
+                };
+
+                Counts all;
+                for (auto& root : o2Scene.GetRootActors())
+                {
+                    Vector<Ref<Actor>> branches = root->GetChildren();
+                    branches.Insert(root, 0);
+                    for (int i = 0; i < branches.Count(); i++)
+                    {
+                        Counts counts;
+                        if (i == 0)
+                        {
+                            counts.actors = 1;
+                            counts.enabled = root->IsEnabledInHierarchy() ? 1 : 0;
+                            counts.components = root->GetComponents().Count();
+                        }
+                        else
+                            count(branches[i], counts);
+
+                        all.actors += counts.actors;
+                        all.enabled += counts.enabled;
+                        all.components += counts.components;
+                        if (counts.actors >= 20)
+                            o2Debug.Log(String("CC_CENSUS ") + root->GetName() + "/" + branches[i]->GetName() + " actors=" +
+                                        String(counts.actors) + " enabled=" + String(counts.enabled) + " components=" +
+                                        String(counts.components));
+                    }
+                }
+
+                o2Debug.Log(String("CC_CENSUS all actors=") + String(all.actors) + " enabled=" + String(all.enabled) +
+                            " components=" + String(all.components));
+            }
             else if (command == "profiler")
             {
                 // "profiler 1": shows the engine's profiler panel, as the long tap in the corner does
