@@ -99,9 +99,10 @@ TEST_F(MainSceneUI, HasTheScreens)
 	EXPECT_TRUE(hud->GetComponent<ScriptableComponent>());
 	EXPECT_TRUE(hud->GetComponent("UiFactory"));
 
-	for (auto path : { "ui camera/hud/battle/top/pause", "ui camera/hud/battle/weapons", "ui camera/hud/result/buttons/next", "ui camera/hud/pause/window/resume",
-	                   "ui camera/hud/menu/list/content/campaign", "ui camera/hud/menu/bottom/play", "ui camera/hud/templates/card",
-	                   "ui camera/hud/templates/weapon" })
+	for (auto path : { "ui camera/hud/battle/top/pause", "ui camera/hud/battle/weapons",
+	                   "ui camera/hud/result/buttons/next", "ui camera/hud/pause/window/resume",
+	                   "ui camera/hud/menu/list/content/campaign", "ui camera/hud/menu/bottom/play",
+	                   "ui camera/hud/templates/card", "ui camera/hud/templates/weapon" })
 		EXPECT_TRUE(o2Scene.FindActor(path)) << path;
 
 	EXPECT_TRUE(o2Scene.FindActor("ui camera/list area"));
