@@ -28,8 +28,6 @@ namespace
         return preset;
     }
 
-    // The heading nearest to the given one at which the sun lights the faces turned to the battery (heading 180) at the
-    // angle at least, degrees; 0 is behind the castle
     float SunHeadingInto(float heading, float elevation, float angle)
     {
         float needed = std::sin(Math::Deg2rad(angle))/Math::Max(std::cos(Math::Deg2rad(elevation)), 0.01f);
@@ -177,7 +175,8 @@ namespace
 
     Color4 Scaled(const Color4& color, float scale)
     {
-        return Color4((int)Math::Clamp((float)color.r*scale, 0.0f, 255.0f), (int)Math::Clamp((float)color.g*scale, 0.0f, 255.0f),
+        return Color4((int)Math::Clamp((float)color.r*scale, 0.0f, 255.0f),
+                      (int)Math::Clamp((float)color.g*scale, 0.0f, 255.0f),
                       (int)Math::Clamp((float)color.b*scale, 0.0f, 255.0f), color.a);
     }
 }

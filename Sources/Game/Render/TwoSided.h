@@ -6,13 +6,10 @@
 #include <unordered_map>
 #include <vector>
 
-// The scene is drawn with the back faces culled, which is only right for closed surfaces: a part of a mesh that is
-// not closed - a card of leaves, a blade of grass, a fence of one plane - gets its triangles once more the other way
-// round and shows from both sides as before. A part is closed when every edge of it is met once each way
+// Back faces are culled, so parts that are not closed (leaf cards, grass) get reversed triangles to show both sides
 namespace TwoSided
 {
-    // Returns for each triangle from firstIndex on whether it belongs to a part that is not closed. position(vertex)
-    // returns a pointer to its three coordinates; points of the same coordinates are one point
+    // Per triangle from firstIndex: is it in a part with an edge not met once each way; position(vertex) gives xyz
     template<typename TVertex, typename TIndex, typename TPosition>
     std::vector<bool> FindOpen(const std::vector<TVertex>& vertices, const std::vector<TIndex>& indexes,
                                size_t firstIndex, TPosition position)
@@ -123,8 +120,7 @@ namespace TwoSided
         return open;
     }
 
-    // Adds the triangles of the parts that are not closed once more the other way round, each right after its own: the
-    // GPU takes their corners from the ones it has just placed. Returns how many
+    // Adds reversed copies of open parts' triangles, each right after its own (GPU reads placed corners); returns count
     template<typename TVertex, typename TIndex, typename TPosition>
     size_t AddBackFaces(const std::vector<TVertex>& vertices, std::vector<TIndex>& indexes, size_t firstIndex,
                         TPosition position)

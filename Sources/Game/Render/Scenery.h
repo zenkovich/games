@@ -7,10 +7,6 @@
 
 using namespace o2;
 
-// Normals of a model made smooth: the faces meeting at a point share one normal unless they meet at an edge sharper
-// than the crease, degrees. Turns the facets of a low poly model into soft rounded shading
-Vector<Vec3F> SmoothNormals(const Vector<Vec3F>& points, const Vector<Vec3F>& normals, const Vector<UInt>& indices, float crease);
-
 // An imported model of the scenery, painted with its own tiles of the props atlas: what it is for and its sizes
 class SceneryModel: public ISerializable
 {
@@ -18,7 +14,7 @@ public:
     AssetRef<Mesh3DAsset> model; // One unit high, Z up @SERIALIZABLE
     AssetRef<Mesh3DAsset> lod1;  // Lighter, for the distance ... @SERIALIZABLE
     AssetRef<Mesh3DAsset> lod2;  // ... and the lightest far away @SERIALIZABLE
-    String role;                 // tree, pine, bush, rock, pebble, grass, flowers, plant, barrel, crate, farmcrate, cart, stall, bucket, bag, bench, dummy, anvil @SERIALIZABLE
+    String role;                 // tree, pine, bush, rock, pebble, grass, flowers, plant, barrel, ... @SERIALIZABLE
     float  sizeMin = 100.0f;     // Height, world units @SERIALIZABLE
     float  sizeMax = 100.0f;     // @SERIALIZABLE
     float  weight = 1.0f;        // Chance against the other models of its role @SERIALIZABLE
@@ -28,11 +24,7 @@ public:
     SERIALIZABLE(SceneryModel);
 };
 
-// The land around the castle: the far ground that goes on in rolling hills out to the horizon, where the haze takes
-// it, and the props that fill the world - groves and lone trees, bushes, rocks, tufts of grass and flowers, farmsteads
-// with haystacks, a cart, wood piles, barrels and crates, a well, fenced paddocks and crop fields, fences and a signpost
-// along the road. All of it is made of smooth rounded shapes in a few baked meshes; nothing stands on the prepared
-// ground of the stages, on the road or in the line of fire. It is made anew whenever the castle builds a new level
+// The land around the castle: far hills to the horizon plus baked props; nothing stands on stages, road or line of fire
 class Scenery: public Component
 {
 public:
@@ -41,13 +33,13 @@ public:
     float horizonHills = 750.0f;     // Height of the hills at the far edge of the land @SERIALIZABLE @EDITOR_PROPERTY
     int   horizonSides = 128;        // Points around each ring of the far land @SERIALIZABLE @EDITOR_PROPERTY
     float density = 1.0f;            // Share of the props placed @SERIALIZABLE @EDITOR_PROPERTY
-    float fieldMargin = 450.0f;      // The line of fire is kept free this far to the sides of the stages @SERIALIZABLE @EDITOR_PROPERTY
-    float fieldBack = 5200.0f;       // ... and this far before the first one, where the battery stands @SERIALIZABLE @EDITOR_PROPERTY
-    float lodNear = 1400.0f;         // Farther than this from the field the models are the lighter ones ... @SERIALIZABLE @EDITOR_PROPERTY
+    float fieldMargin = 450.0f;      // Line of fire kept free this far beside the stages @SERIALIZABLE @EDITOR_PROPERTY
+    float fieldBack = 5200.0f;       // ... and this far before the first one @SERIALIZABLE @EDITOR_PROPERTY
+    float lodNear = 1400.0f;         // Beyond this from the field the lighter models ... @SERIALIZABLE @EDITOR_PROPERTY
     float lodFar = 2800.0f;          // ... and the lightest past this @SERIALIZABLE @EDITOR_PROPERTY
-    float looseReach = 1600.0f;      // The small props this close to the field are bodies the shots move @SERIALIZABLE @EDITOR_PROPERTY
+    float looseReach = 1600.0f;      // Small props this close to the field are bodies @SERIALIZABLE @EDITOR_PROPERTY
 
-    Vector<SceneryModel> models;     // The imported models: trees, bushes, rocks, plants, the things of the farms @SERIALIZABLE @EDITOR_PROPERTY
+    Vector<SceneryModel> models;     // The imported models by role @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Makes the land and the props anew for the castle as it stands now @SCRIPTABLE
@@ -88,10 +80,12 @@ private:
 
     // The meshes with holes and the far land, by the scene pass after the rest of the opaque world
     void DrawLate();
+    // Draws the first count meshes in view by the material: all (cut -1), solid (0) or with holes (1)
     void DrawMeshes(const Ref<Material>& material, int count, int cut);
 
     String MakeSignature() const;
     String MakeLevelKey() const;
+    // Rings of far hills around the ground: a rectangle rounding into a circle, rolling up towards the haze
     void BuildHorizon(Castle* ground, const Vec2F& min, const Vec2F& max);
     void BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max);
 

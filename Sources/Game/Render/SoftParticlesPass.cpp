@@ -21,7 +21,6 @@
 
 namespace
 {
-    // A stable random number of a particle, 0..1
     float ParticleRandom(int index, float lifetime, int salt)
     {
         UInt h = (UInt)index*73856093u ^ (UInt)(lifetime*4096.0f)*19349663u ^ (UInt)salt*83492791u;
@@ -68,7 +67,8 @@ bool SoftParticlesPass::EnsureSoft()
     if (!vertex || !fragment)
         return false;
 
-    auto make = [&](BlendMode mode, Ref<ShaderParamFloatVector>& params, Ref<ShaderParamFloatVector>& grade) -> Ref<Material>
+    auto make = [&](BlendMode mode, Ref<ShaderParamFloatVector>& params,
+                    Ref<ShaderParamFloatVector>& grade) -> Ref<Material>
     {
         auto material = mmake<Material>();
         material->SetVertexShader(vertex);
@@ -97,7 +97,8 @@ bool SoftParticlesPass::EnsureSoft()
     mSoftAdd = make(BlendMode::Add, mSoftAddParams, mSoftAddGrade);
     if (!mSoftBlend || !mSoftAdd)
     {
-        o2Debug.LogError("SoftParticlesPass: the particles shader is not linked, the particles are drawn over everything");
+        o2Debug.LogError(
+            "SoftParticlesPass: the particles shader is not linked, the particles are drawn over everything");
         mSoftBlend = nullptr;
         mSoftAdd = nullptr;
         return false;
@@ -172,7 +173,8 @@ void SoftParticlesPass::Execute(RenderPassContext& context)
     if (!Render::IsSingletonInitialzed() || !Scene::IsSingletonInitialzed())
         return;
 
-    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
+    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition()
+                                       : context.camera.GetPosition();
     CollectItems(context, camera);
     if (mItems.IsEmpty())
         return;
@@ -230,8 +232,8 @@ void SoftParticlesPass::Execute(RenderPassContext& context)
     if (now > mLogTime)
     {
         mLogTime = now + 10.0f;
-        o2Debug.LogStr(String("SoftParticlesPass: shaded ") + String(soft ? 1 : 0) + ", emitters " + String(mItems.Count()) +
-                       ", particles " + String(particles));
+        o2Debug.LogStr(String("SoftParticlesPass: shaded ") + String(soft ? 1 : 0) + ", emitters " +
+                       String(mItems.Count()) + ", particles " + String(particles));
     }
 }
 
@@ -304,7 +306,8 @@ void SoftParticlesPass::DrawEmitter(const Item& item, const Ref<Material>& mater
         for (int index : mOrder)
             mDepths[(size_t)index] = (particles[index].position - camera).SqrLength();
 
-        std::sort(mOrder.begin(), mOrder.end(), [this](int a, int b) { return mDepths[(size_t)a] > mDepths[(size_t)b]; });
+        std::sort(mOrder.begin(), mOrder.end(),
+                  [this](int a, int b) { return mDepths[(size_t)a] > mDepths[(size_t)b]; });
     }
 
     mVertices.resize(mOrder.size()*4);
@@ -347,7 +350,7 @@ void SoftParticlesPass::DrawEmitter(const Item& item, const Ref<Material>& mater
         Vec3F xv = xAxis*half.x;
         Vec3F yv = yAxis*half.y;
 
-        // A particle counts nearer to the camera by the bias of its look: flames born inside a burning plank show on its face
+        // The look's bias counts a particle nearer: flames born inside a burning plank show on its face
         Vec3F o = particle.position;
         if (depthBias > 0.0f)
         {

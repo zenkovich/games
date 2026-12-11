@@ -74,7 +74,6 @@ void ChainLinks::OnDraw()
         mMesh->Draw();
 }
 
-// Every link is a flattened torus along the chain, turned a quarter round from its neighbours
 void ChainLinks::Rebuild()
 {
     Vec3F from, to;

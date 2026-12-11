@@ -22,7 +22,6 @@ namespace
         return point.p;
     }
 
-    // A unit cube of shared corners, its faces counter-clockwise from outside
     void AddCube(std::vector<Point>& points, std::vector<UInt>& indexes, float x)
     {
         UInt base = (UInt)points.size();
@@ -123,8 +122,7 @@ TEST(TwoSided, StartsFromTheFirstIndex)
     EXPECT_EQ(indexes.size(), 39u);
 }
 
-// The castle pieces are drawn with their back faces culled: every shape of them turns its faces the way its normals
-// look and is closed but for the seams of the round ones and the bases the splinters and the pointed tops stand on
+// Pieces are drawn back-face culled: every shape faces its normals and is closed (round seams, splinter bases excepted)
 TEST(TwoSided, CastleShapesFaceOut)
 {
     CastleGeometry::Look look;
@@ -139,17 +137,28 @@ TEST(TwoSided, CastleShapesFaceOut)
 
     typedef std::function<void(std::vector<PieceVertex>&, std::vector<UInt>&)> Make;
     std::vector<std::tuple<String, Make, bool>> shapes = {
-        { "box", [&](auto& v, auto& i) { CastleGeometry::AddBox(v, i, Vec3F(0, 0, 0), Vec3F(100, 30, 50), color, look); }, true },
+        { "box", [&](auto& v, auto& i)
+                 { CastleGeometry::AddBox(v, i, Vec3F(0, 0, 0), Vec3F(100, 30, 50), color, look); }, true },
         { "prism", [&](auto& v, auto& i) { CastleGeometry::AddPrism(v, i, square, color, look, 100.0f); }, true },
         { "spike", [&](auto& v, auto& i) { CastleGeometry::AddPrism(v, i, spike, color, look, 100.0f); }, true },
-        { "block", [&](auto& v, auto& i) { CastleGeometry::AddBlock(v, i, square, Vec3F(0, -1, 0), 3.0f, color, look); }, true },
+        { "block", [&](auto& v, auto& i)
+                   { CastleGeometry::AddBlock(v, i, square, Vec3F(0, -1, 0), 3.0f, color, look); }, true },
         { "slab", [&](auto& v, auto& i) { CastleGeometry::AddSlab(v, i, slab, 8.0f, color, look, 100.0f); }, true },
-        { "profile", [&](auto& v, auto& i) { CastleGeometry::AddProfile(v, i, Vec3F(0, 0, 0), Vec3F(200, 20, 30), 2, 0, color, look); }, true },
-        { "shard", [&](auto& v, auto& i) { CastleGeometry::AddShard(v, i, shard, Vec2F(), Vec3F(1, 0, 0), Vec3F(0, 0, 1), 2.0f, Vec2F(50, 50), color, look); }, true },
-        { "cylinder", [&](auto& v, auto& i) { CastleGeometry::AddCylinder(v, i, Vec3F(0, 0, 0), 30.0f, 80.0f, 12, color, look); }, true },
-        { "ball", [&](auto& v, auto& i) { CastleGeometry::AddBall(v, i, Vec3F(0, 0, 0), 30.0f, 10, 0.3f, 7, color, look); }, true },
-        { "pointed", [&](auto& v, auto& i) { CastleGeometry::AddPointedTop(v, i, Vec3F(0, 0, 0), Vec3F(100, 30, 50), 40.0f, color, look); }, false },
-        { "splinters", [&](auto& v, auto& i) { CastleGeometry::AddSplinters(v, i, Vec3F(50, 10, 10), 0, 1.0f, 6, color, look); }, false },
+        { "profile", [&](auto& v, auto& i)
+                     { CastleGeometry::AddProfile(v, i, Vec3F(0, 0, 0), Vec3F(200, 20, 30), 2, 0, color,
+                                                  look); }, true },
+        { "shard", [&](auto& v, auto& i)
+                   { CastleGeometry::AddShard(v, i, shard, Vec2F(), Vec3F(1, 0, 0), Vec3F(0, 0, 1), 2.0f,
+                                              Vec2F(50, 50), color, look); }, true },
+        { "cylinder", [&](auto& v, auto& i)
+                      { CastleGeometry::AddCylinder(v, i, Vec3F(0, 0, 0), 30.0f, 80.0f, 12, color, look); }, true },
+        { "ball", [&](auto& v, auto& i)
+                  { CastleGeometry::AddBall(v, i, Vec3F(0, 0, 0), 30.0f, 10, 0.3f, 7, color, look); }, true },
+        { "pointed", [&](auto& v, auto& i)
+                     { CastleGeometry::AddPointedTop(v, i, Vec3F(0, 0, 0), Vec3F(100, 30, 50), 40.0f, color,
+                                                     look); }, false },
+        { "splinters", [&](auto& v, auto& i)
+                       { CastleGeometry::AddSplinters(v, i, Vec3F(50, 10, 10), 0, 1.0f, 6, color, look); }, false },
     };
 
     for (auto& shape : shapes)

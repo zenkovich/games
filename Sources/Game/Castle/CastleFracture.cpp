@@ -79,7 +79,8 @@ Vec2F CastleFracture::Centroid(const Vector<Vec2F>& polygon)
 Vector<Vec2F> CastleFracture::ConvexHull(const Vector<Vec2F>& source)
 {
     Vector<Vec2F> points = source;
-    std::sort(points.begin(), points.end(), [](const Vec2F& a, const Vec2F& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    std::sort(points.begin(), points.end(),
+              [](const Vec2F& a, const Vec2F& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
 
     Vector<Vec2F> unique;
     for (auto& point : points)
@@ -149,8 +150,8 @@ Vector<Vec2F> CastleFracture::Clip(const Vector<Vec2F>& subject, const Vector<Ve
     return output;
 }
 
-Vector<CastleFracture::Cell> CastleFracture::Radial(const Vector<Vec2F>& outline, const Vec2F& impact, int rays, int rings,
-                                                    UInt seed, float firstRing, float growth, float minArea)
+Vector<CastleFracture::Cell> CastleFracture::Radial(const Vector<Vec2F>& outline, const Vec2F& impact, int rays,
+                                                    int rings, UInt seed, float firstRing, float growth, float minArea)
 {
     Vector<Cell> cells;
     if (outline.Count() < 3)

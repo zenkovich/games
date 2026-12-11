@@ -7,9 +7,7 @@
 
 using namespace o2;
 
-// Dashed line of the flight of the aimed shot: dashes along the path running towards the target, turned
-// to face the camera, fading in at the muzzle and out at the end. Drawn over the scene with the
-// transparent 3D content
+// Dashed line of the aimed shot's flight, facing the camera, fading in at the muzzle; drawn with transparent 3D content
 class TrajectoryLine: public Component
 {
 public:

@@ -39,8 +39,6 @@ namespace ScenarioPlayer
         Vec2F  cursor;
         int    tapRelease = 0; // Frames till a tap lets go
 
-        // The cursor at the middle of the actor under the path: its world rect against the one of the outermost actor
-        // above it, which spans the screen (the camera of the HUD)
         bool WidgetPoint(const std::string& path, Vec2F& point, Vec2F shift = Vec2F())
         {
             // The first name of the path is found at any depth, the rest under it
@@ -54,7 +52,8 @@ namespace ScenarioPlayer
                     break;
             }
 
-            Ref<Actor> actor = root && slash != std::string::npos ? root->GetChild(String(path.substr(slash + 1).c_str())) : root;
+            Ref<Actor> actor = root && slash != std::string::npos ?
+                root->GetChild(String(path.substr(slash + 1).c_str())) : root;
             if (!actor || !root)
                 return false;
 
@@ -76,10 +75,9 @@ namespace ScenarioPlayer
         }
     }
 
-    // On Android there is no environment to set: the host pushes the scenario into the app's own external files
-    // folder, /sdcard/Android/data/<package>/files/cc_scenario.txt; it is taken away once read, so it plays once
     std::string FindScenario()
     {
+        // Android has no environment: the host pushes files/cc_scenario.txt, removed once read
         const char* path = getenv("CC_SCENARIO");
         if (path && *path)
             return path;
@@ -204,8 +202,7 @@ namespace ScenarioPlayer
             }
             else if (command == "census")
             {
-                // "census": logs how many actors and components every branch of the scene holds, to see what the
-                // updates of the scene walk through
+                // "census": logs the actor and component counts of every scene branch
                 struct Counts { int actors = 0, enabled = 0, components = 0; };
                 Function<void(const Ref<Actor>&, Counts&)> count = [&](const Ref<Actor>& actor, Counts& counts)
                 {
@@ -237,9 +234,9 @@ namespace ScenarioPlayer
                         all.enabled += counts.enabled;
                         all.components += counts.components;
                         if (counts.actors >= 20)
-                            o2Debug.Log(String("CC_CENSUS ") + root->GetName() + "/" + branches[i]->GetName() + " actors=" +
-                                        String(counts.actors) + " enabled=" + String(counts.enabled) + " components=" +
-                                        String(counts.components));
+                            o2Debug.Log(String("CC_CENSUS ") + root->GetName() + "/" + branches[i]->GetName() +
+                                        " actors=" + String(counts.actors) + " enabled=" + String(counts.enabled) +
+                                        " components=" + String(counts.components));
                     }
                 }
 
@@ -273,8 +270,7 @@ namespace ScenarioPlayer
             }
             else if (command == "fire")
             {
-                // A press in the middle of the view: the aim stands a fifth of the half height above the finger,
-                // so it lands on the stage the battery frames; a little to either side each time
+                // Press in the middle of the view, the aim a fifth of the half height above the finger, sways per shot
                 Vec2F screen = (Vec2F)o2Render.GetResolution();
                 static int shot = 0;
                 float side = (float)((shot++ % 5) - 2)*0.06f;
@@ -286,11 +282,11 @@ namespace ScenarioPlayer
             }
             else if (command == "aimjs")
             {
-                // "aimjs CODE": a bot in the script says where to press and for how long - "x y seconds" across the view
-                // from its middle, -1..1, y up - or nothing to skip; the finger is lifted after the seconds
+                // "aimjs CODE": the script returns "x y seconds" (view-centered -1..1, y up) or nothing to skip
                 std::string code;
                 std::getline(words, code);
-                String result = o2Scripts.Eval(String("var flow = GameFlow.instance; ") + String(code.c_str())).ToString();
+                String result = o2Scripts.Eval(String("var flow = GameFlow.instance; ") +
+                                               String(code.c_str())).ToString();
                 std::istringstream values(result.Data());
                 float x = 0.0f, y = 0.0f, hold = 0.0f;
                 if (values >> x >> y >> hold)
@@ -305,8 +301,7 @@ namespace ScenarioPlayer
             }
             else if (command == "tap")
             {
-                // A finger on the widget under the path, names may have spaces: "hud/menu/list/content/arsenal/row 3/buy"
-                // "tap PATH | X Y": off the middle by the shares of the widget's size (-0.5..0.5)
+                // "tap PATH | X Y": a finger on the widget (names may have spaces), off its middle by size shares
                 std::string path;
                 std::getline(words, path);
                 path.erase(0, path.find_first_not_of(' '));
@@ -350,8 +345,7 @@ namespace ScenarioPlayer
                 o2Debug.Log(String("CC_SNAP ") + String(name.c_str()));
                 waitLeft = after;
 
-                // Where the host has no screenshot tool of its own (a Mac run with no window to see) the game saves
-                // its next frame into CC_SNAP_DIR
+                // With no host screenshot tool the game saves its next frame into CC_SNAP_DIR
                 const char* folder = getenv("CC_SNAP_DIR");
                 if (folder && *folder)
                 {
@@ -361,8 +355,7 @@ namespace ScenarioPlayer
                         if (!bitmap)
                             return;
 
-                        // A video's frame is written while the next ones play, a few at a time; under a temporary
-                        // name, so a run stopped meanwhile leaves no half-written frame
+                        // Video frames are written in the background, at most 8 at once, under a temporary name
                         while (savingSnaps.load() >= 8)
                             std::this_thread::sleep_for(std::chrono::milliseconds(2));
 

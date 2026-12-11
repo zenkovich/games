@@ -8,6 +8,30 @@
                 "y": 2048
             },
             "border": 2
+        },
+        "ios": {
+            "Type": "o2::AtlasAsset::PlatformMeta",
+            "Value": {
+                "maxSize": {
+                    "x": 2048,
+                    "y": 2048
+                },
+                "compression": "ASTC4x4",
+                "quality": 60,
+                "border": 4
+            }
+        },
+        "android": {
+            "Type": "o2::AtlasAsset::PlatformMeta",
+            "Value": {
+                "maxSize": {
+                    "x": 2048,
+                    "y": 2048
+                },
+                "compression": "ASTC4x4",
+                "quality": 60,
+                "border": 4
+            }
         }
     }
 }

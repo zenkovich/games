@@ -5,8 +5,7 @@
 
 namespace
 {
-    // A quick second press is a press too, not a double click that would drop it - the tap that splits a cluster
-    // shot right after the shot; in the slow motion the clock of the double clicks runs slow and stretches that window
+    // A quick second press stays a press, not a double click (cluster split tap); slow motion stretches that window
     class PressArea: public CursorEventsArea
     {
     public:
@@ -35,7 +34,6 @@ AimArea& AimArea::operator=(const AimArea& other)
     return *this;
 }
 
-// Every instance listens by itself: the callbacks of a copied listener would report to the original
 void AimArea::InitArea()
 {
     auto area = mmake<PressArea>();

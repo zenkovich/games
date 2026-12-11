@@ -96,7 +96,8 @@ namespace WeaponMath
             return Vec3F();
 
         Vec3F way = (target - muzzle).Normalized();
-        Vec3F side = Math::Abs(way.z) < 0.95f ? way.Cross(Vec3F(0.0f, 0.0f, 1.0f)).Normalized() : Vec3F(1.0f, 0.0f, 0.0f);
+        Vec3F side = Math::Abs(way.z) < 0.95f ? way.Cross(Vec3F(0.0f, 0.0f, 1.0f)).Normalized() :
+                                                Vec3F(1.0f, 0.0f, 0.0f);
         Vec3F up = side.Cross(way);
         float angle = around*Math::PI()*2.0f;
         return (side*std::cos(angle) + up*std::sin(angle))*(error*std::sqrt(Math::Clamp01(away)));

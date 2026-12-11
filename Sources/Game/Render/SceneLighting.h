@@ -14,9 +14,7 @@
 
 using namespace o2;
 
-// What the game tells the render passes of the 3D camera: the parts of the world the shadows must be
-// sharp in, when the shadows have to be drawn again, and the aim mark the lighting pass lays over
-// whatever is under it
+// What the game tells the 3D camera's render passes: shadow focus, aim mark, lights, materials
 namespace SceneLighting
 {
     const int castlePart = 0;
@@ -49,8 +47,7 @@ namespace SceneLighting
 
     bool IsDrawingShadows();
 
-    // Which casters the shadow pass draws: all, those staying put through a level (the land's kit and props) into
-    // a map of their own, or the rest over its copy
+    // Which casters the shadow pass draws: all, the static ones into their own map, or the rest over its copy
     enum class ShadowLayer { All, Still, Moving };
 
     void SetShadowLayer(ShadowLayer layer);
@@ -80,12 +77,11 @@ namespace SceneLighting
 
     const int maxGlows = 4;
 
-    // Flares a light up for a moment: an explosion, a shot; a big one sends a shockwave over the frame too, unless it
-    // is a light without a blast (a lightning)
+    // Flares a light up for a moment (explosion, shot); a big one sends a shockwave too unless wave is false
     void AddFlash(const Vec3F& position, float radius, const Color4& color, float intensity, float duration,
                   bool wave = true);
 
-    // How much a storm darkens the world: 0 - none, 1 - the darkest; the sky closes up and dims, the sun weakens
+    // How much a storm darkens the world: 0 none, 1 darkest (sky dims, sun weakens)
     void SetStorm(float amount);
     float GetStorm();
 
@@ -141,8 +137,7 @@ namespace SceneLighting
     void SetWater(bool enabled, float level);
     bool GetWater(float& level);
 
-    // The road the ground shader paints: from the far field to the gate, and on through the castle to its heart;
-    // a width of zero takes it away
+    // The road the ground shader paints: far field to gate to the castle's heart; width 0 removes it
     void SetRoad(const Vec2F& start, const Vec2F& gate, const Vec2F& end, float width);
     float GetRoad(Vec2F& start, Vec2F& gate, Vec2F& end);
 
@@ -150,26 +145,22 @@ namespace SceneLighting
     void SetRoadPaved(bool paved);
     bool IsRoadPaved();
 
-    // The fields a level baked for its ground over the world rectangle from corner by size (Castle::BakeGroundFields):
-    // the kind of grass, the broad brightness, the distance to the water's edge, the bare soil; an empty texture - none
+    // Baked ground fields over the rectangle (Castle::BakeGroundFields): grass kind, brightness, water edge, soil
     void SetGroundFields(const TextureRef& texture, const Vec2F& corner, const Vec2F& size);
     const TextureRef& GetGroundFields(Vec2F& corner, Vec2F& size);
 
-    // The ground painted over the site and the way to it (Castle::BakeGroundPaint): the road, the paths, the worn and
-    // bare ground, the lush grass; an empty texture - none
+    // Baked ground paint over the site (Castle::BakeGroundPaint): road, paths, worn and bare ground, lush grass
     void SetGroundPaint(const TextureRef& texture, const Vec2F& corner, const Vec2F& size);
     const TextureRef& GetGroundPaint(Vec2F& corner, Vec2F& size);
 
-    // 0 low, 1 medium, 2 high: the size of the frame and of the shadow map, the softness of the shadows and how often
-    // moving casters redraw them, the glow, the shading of the corners and the details of the ground
+    // 0 low, 1 medium, 2 high: frame and shadow map size, shadow softness and rate, glow, vignette, ground detail
     void SetQuality(int quality);
     int  GetQuality();
 
     // The smallest share of the target's side the 3D frame is drawn at: below it the picture turns to blocks
     constexpr float minRenderScale = 0.5f;
 
-    // The share of the target's side the 3D frame is drawn at: the quality's share, and no more pixels than the
-    // quality allows - a phone's big screen gets a smaller share, a small window all of it; never below minRenderScale
+    // The share of the target's side the 3D frame is drawn at: by quality and its pixel cap, not below minRenderScale
     float GetRenderScale(const Vec2I& target);
 
     // Forces the share of the target's side the 3D frame is drawn at, 0 gives it back to the quality: for measuring
@@ -181,8 +172,7 @@ namespace SceneLighting
     // Forces the side of the shadow map; 0 gives it back to the quality: for measuring
     void SetShadowMapSizeOverride(int size);
 
-    // A hot device keeps its frame rate drawing less: 1 - the 3D view at a smaller share of the screen and the shadow's
-    // edge of fewer samples, 0 - as the quality says
+    // A hot device draws less: 1 = smaller 3D view and fewer shadow samples, 0 = by quality
     void SetHeatRelief(int level);
     float GetRenderScale();
     float GetShadowInterval();
@@ -195,16 +185,13 @@ namespace SceneLighting
     void SetViewPoint(const Vec3F& point);
     const Vec3F& GetViewPoint();
 
-    // Whether any of the box can be seen by the camera the render draws with now: the parts of the land out of the
-    // view are not sent to draw
+    // Whether any of the box can be seen by the camera drawing now, so unseen land parts are not drawn
     bool IsVisible(const AABB& box);
 
-    // Orders the indices of the boxes by their nearest point to the camera, the nearest first: drawn so, what they hide
-    // is not shaded
+    // Orders box indices nearest first, so what they hide is not shaded
     void SortNearFirst(Vector<int>& indices, const Vector<AABB>& boxes);
 
-    // The lit material of the castle pieces placed by the vertex data (their vertices in the space of their bodies):
-    // the char and the glowing coal of the burning wood. Null while the scene pass has not made it
+    // Lit material of castle pieces placed by vertex data (body-space vertices), with char and coal; null until made
     void SetPieceMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPieceMaterial();
 
@@ -216,33 +203,27 @@ namespace SceneLighting
     void SetSplinterMaterial(const Ref<Material>& material);
     const Ref<Material>& GetSplinterMaterial();
 
-    // The castle's pieces drawn with models of the props - the powder barrels: placed by the palette, painted with the
-    // props atlas
+    // Material of castle pieces drawn with prop models (powder barrels): palette-placed, props atlas
     void SetPiecePropsMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPiecePropsMaterial();
 
-    // The see-through glass of the castle pieces: drawn by the scene pass after the sky, over a copy of the frame it
-    // bends. The castle gives the way to draw it while it has glass, an empty function when it has none
+    // See-through glass, drawn after the sky over a copy of the frame it bends; the castle sets it, empty when none
     void SetGlassDraw(const Function<void()>& draw);
     bool HasGlass();
     void DrawGlass();
 
-    // The ground: drawn by the scene pass after the rest of the opaque world, so what stands on it hides its pixels from
-    // the costly ground shader. The castle gives the way to draw it, an empty function when it is gone
+    // The ground, drawn after the rest of the opaque world so it skips hidden pixels; the castle sets it, empty if gone
     void SetGroundDraw(const Function<void()>& draw);
     void DrawGround();
 
-    // The ground of the world rectangle drawn from above with the material, for its colors to be baked (GroundCache):
-    // returns the patches drawn, -1 while there is no ground. The castle gives the way to draw it, an empty function
-    // when it is gone
+    // Draws the ground rectangle from above with the material to bake (GroundCache); returns patches, -1 w/o ground
     void SetGroundBake(const Function<int(const Ref<Material>&, const Vec2F&, const Vec2F&)>& bake);
     int BakeGround(const Ref<Material>& material, const Vec2F& low, const Vec2F& high);
 
     // Grows every time the ground a level baked changes: its fields or its paint
     int GetGroundVersion();
 
-    // The props with cut-out leaves: drawn by the scene pass after the rest of the opaque world and before the ground,
-    // so the solid ones hide pixels from them first. An owner gives its way to draw them, an empty function takes it off
+    // Props with cut-out leaves, drawn after the opaque world and before the ground; an owner sets it, empty removes it
     void SetCutPropsDraw(const void* owner, const Function<void()>& draw);
     void DrawCutProps();
 
@@ -262,13 +243,11 @@ namespace SceneLighting
     void SetWaterMaterial(const Ref<Material>& material);
     const Ref<Material>& GetWaterMaterial();
 
-    // The lit material of the props painted with the tiles of the props atlas; null when it is not there. A vertex
-    // picks its tile by u: PropsU(tile, across) and v = along, in repeats of the tile
+    // Lit props material over atlas tiles; null when absent; a vertex picks its tile by u = PropsU(...), v = along
     void SetPropsMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPropsMaterial();
 
-    // The same props material without the cut-out, for the props of the tiles that have no holes; null when it is not
-    // there. A fragment that may be discarded keeps the GPU from hiding the surfaces behind it before they are shaded
+    // The props material without cut-out for hole-free tiles (discard blocks early occlusion); null if absent
     void SetPropsSolidMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPropsSolidMaterial();
 
@@ -297,13 +276,11 @@ namespace SceneLighting
         return tile >= 19 && tile <= 23;
     }
 
-    // Compiles a shader from the text of the asset; null and a line in the log when it fails. A line
-    // `#include "Name.fsh"` takes in the text of Shaders/Name.fsh (its Metal twin on Metal). Each of the defines is a
-    // `#define` at the top
-    Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type, const Vector<String>& defines = {});
+    // Compiles an asset's shader (null and a log line on failure); `#include "Name.fsh"` takes in Shaders/Name.fsh
+    Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type,
+                              const Vector<String>& defines = {});
 
-    // Returns the part of its texture the image takes, in texture coordinates: the whole of it for a
-    // picture of its own, a piece of the page for a picture packed into an atlas
+    // Returns the part of its texture the image takes, in texture coordinates (a page piece when atlas-packed)
     RectF GetTextureRect(const AssetRef<ImageAsset>& image);
 }
 // --- META ---

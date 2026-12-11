@@ -61,10 +61,7 @@ namespace PhysicsUtils
         return body && b3Body_IsValid(body->GetBodyId());
     }
 
-    // Takes the body out of the game without destroying it. Destroying a rigid body actor in a scene
-    // of hundreds of bodies costs the engine hundreds of milliseconds - a second at the worst, which
-    // is a frozen frame per broken brick. A switched off body costs nothing and comes back as a
-    // new piece, a chip or a shot
+    // Disables the body instead of destroying it: destroying one among hundreds costs the engine up to a second
     inline void RetireBody(const Ref<RigidBody3D>& body)
     {
         if (body)
@@ -105,6 +102,11 @@ namespace PhysicsUtils
             b3Shape_SetFilter(shapes[i], filter, false);
             b3Shape_EnableHitEvents(shapes[i], hitEvents);
         }
+    }
+
+    inline bool SameBody(b3BodyId a, b3BodyId b)
+    {
+        return a.index1 == b.index1 && a.generation == b.generation && a.world0 == b.world0;
     }
 
     // Box3D prepares a joint with its second body awake: a static body goes first

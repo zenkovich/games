@@ -11,7 +11,8 @@ namespace
     // The texture of a square as the GPU keeps it: every slot remembers the texel of the world baked into it last
     struct Wrapped
     {
-        std::vector<Vec2I> held = std::vector<Vec2I>((size_t)GroundCache::side*GroundCache::side, Vec2I(INT_MIN, INT_MIN));
+        std::vector<Vec2I> held = std::vector<Vec2I>((size_t)GroundCache::side*GroundCache::side,
+                                                     Vec2I(INT_MIN, INT_MIN));
 
         static int Slot(int value)
         {

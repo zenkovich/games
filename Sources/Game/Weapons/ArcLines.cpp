@@ -93,7 +93,6 @@ void ArcLines::OnDraw()
         mMesh->Draw();
 }
 
-// A new jagged shape: points strayed off the straight line, most in the middle, and maybe a short fork
 void ArcLines::Reshape(Arc& arc)
 {
     arc.reshape = 1.0f/Math::Max(flicker, 1.0f);
@@ -168,7 +167,6 @@ namespace
     }
 }
 
-// A storm's bolt: the main channel jagged at every scale, branches off it towards its end, some forked again
 void ArcLines::ShapeNatural(Arc& arc)
 {
     arc.reshape = 1000.0f;
@@ -193,7 +191,8 @@ void ArcLines::ShapeNatural(Arc& arc)
         int at = (int)Math::Random((float)last*0.12f, (float)last*0.72f);
         Vec3F start = arc.points[(size_t)at];
         float left = length*(1.0f - (float)at/(float)last);
-        Vec3F away = (direction*Math::Random(0.6f, 1.0f) + side*Math::Random(-0.9f, 0.9f) + lift*Math::Random(-0.4f, 0.4f))
+        Vec3F away = (direction*Math::Random(0.6f, 1.0f) + side*Math::Random(-0.9f, 0.9f) +
+                      lift*Math::Random(-0.4f, 0.4f))
             .Normalized();
         Vec3F end = start + away*(left*Math::Random(0.22f, 0.5f));
         std::vector<Vec3F> limb = Jag(start, end, 4, 0.3f, side, lift);
@@ -203,7 +202,8 @@ void ArcLines::ShapeNatural(Arc& arc)
         {
             Vec3F twigStart = limb[limb.size()/2];
             Vec3F twigAway = (away + side*Math::Random(-0.8f, 0.8f)).Normalized();
-            arc.limbs.push_back(Jag(twigStart, twigStart + twigAway*((end - start).Length()*0.45f), 3, 0.3f, side, lift));
+            arc.limbs.push_back(
+                Jag(twigStart, twigStart + twigAway*((end - start).Length()*0.45f), 3, 0.3f, side, lift));
         }
     }
 }
@@ -302,7 +302,8 @@ void ArcLines::Rebuild()
         {
             // Struck, nearly out, struck again down the same channel, then gone
             float t = arc.age/arc.life;
-            float strike = t < 0.15f ? 1.0f : (t < 0.25f ? 0.15f : (t < 0.42f ? 0.95f : std::pow(1.0f - (t - 0.42f)/0.58f, 1.6f)*0.9f));
+            float strike = t < 0.15f ? 1.0f :
+                (t < 0.25f ? 0.15f : (t < 0.42f ? 0.95f : std::pow(1.0f - (t - 0.42f)/0.58f, 1.6f)*0.9f));
             alpha = strike*Math::Random(0.88f, 1.0f);
         }
 

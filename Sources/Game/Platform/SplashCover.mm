@@ -31,12 +31,11 @@ namespace
     bool ShowOver(UIView* view);
 }
 
-// The window turns visible before the game loads its scene: the cover goes over it at once, so the launch screen
-// gives way to the same picture and not to an empty view
 __attribute__((constructor)) static void WatchTheWindow()
 {
     [[NSNotificationCenter defaultCenter] addObserverForName:UIWindowDidBecomeVisibleNotification object:nil queue:nil
-                                                  usingBlock:^(NSNotification* note) {
+                                                  usingBlock:^(NSNotification* note)
+    {
         UIWindow* window = (UIWindow*)note.object;
         if ([window isKindOfClass:[UIWindow class]] && window.rootViewController.view)
             ShowOver(window.rootViewController.view);

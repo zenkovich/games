@@ -8,30 +8,23 @@
 
 using namespace o2;
 
-// Moves the 3D camera away from the pose its parents give it, and back, along smooth paths: two fingers held on the
-// screen (or the right mouse button) look around the castle a little; the fly-in sweeps around the whole site and
-// lands behind the battery; the travel to the next stage rises and glides over the field while the battery drives;
-// the show of a big moment flies around the stage in slow motion. Every move eases in and out with no jump of the
-// speed, leans into its turns and breathes the field of view a little; the camera never goes under the ground.
-// Lives on the camera actor; with nothing to show it keeps the local pose it has in the scene
+// Moves the 3D camera off its scene pose and back: look-around, fly-in, travel and slow-motion show; stays above ground
 class ViewDirector: public Component
 {
 public:
-    bool  orbitEnabled = true;     // Two fingers or the right mouse button look around; off, the camera at rest is left to others (a shot it follows) @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
-    float orbitYawLimit = 38.0f;   // Degrees the look around turns at most to either side @SERIALIZABLE @EDITOR_PROPERTY
+    bool  orbitEnabled = true;     // Touch/mouse look-around; off = free cam @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
+    float orbitYawLimit = 38.0f;   // Max look-around turn to either side, degrees @SERIALIZABLE @EDITOR_PROPERTY
     float orbitPitchUp = 22.0f;    // Degrees it rises above the battery at most @SERIALIZABLE @EDITOR_PROPERTY
     float orbitPitchDown = 6.0f;   // Degrees it sinks at most @SERIALIZABLE @EDITOR_PROPERTY
     float orbitSpeed = 0.18f;      // Degrees per pixel of the fingers' move @SERIALIZABLE @EDITOR_PROPERTY
-    float orbitZoomMin = 0.7f;     // The pinch brings the camera this close at most, share of the distance @SERIALIZABLE @EDITOR_PROPERTY
-    float orbitReturn = 4.0f;      // How fast the view comes back once the fingers are off, per second @SERIALIZABLE @EDITOR_PROPERTY
+    float orbitZoomMin = 0.7f;     // Closest pinch zoom, share of the distance @SERIALIZABLE @EDITOR_PROPERTY
+    float orbitReturn = 4.0f;      // Return speed once the fingers are off, per second @SERIALIZABLE @EDITOR_PROPERTY
 
-    float bank = 0.1f;             // Roll into a turn, seconds of the turn's speed: 1 radian a second rolls by 0.1 radian @SERIALIZABLE @EDITOR_PROPERTY
-    float bankLimit = 7.0f;        // Degrees of the roll at most @SERIALIZABLE @EDITOR_PROPERTY
-    float flyInFov = 9.0f;         // Degrees the view is wider at the start of the fly-in @SERIALIZABLE @EDITOR_PROPERTY
+    float flyInFov = 9.0f;         // Degrees wider at the fly-in start @SERIALIZABLE @EDITOR_PROPERTY
     float travelFov = 5.0f;        // ... in the middle of a travel @SERIALIZABLE @EDITOR_PROPERTY
-    float hurrySeconds = 0.55f;    // A hurried fly-in, show or travel finishes in this many seconds @SERIALIZABLE @EDITOR_PROPERTY
-    float clearance = 140.0f;      // The camera keeps this high above the ground at least, away from its rest @SERIALIZABLE @EDITOR_PROPERTY
-    float clearStep = 200.0f;      // Steps the camera rises by to see over what stands between it and the stage @SERIALIZABLE @EDITOR_PROPERTY
+    float hurrySeconds = 0.55f;    // A hurried fly-in, show or travel takes this long @SERIALIZABLE @EDITOR_PROPERTY
+    float clearance = 140.0f;      // Minimum height above the ground away from rest @SERIALIZABLE @EDITOR_PROPERTY
+    float clearStep = 200.0f;      // Rise step to see over obstacles to the stage @SERIALIZABLE @EDITOR_PROPERTY
     int   clearSteps = 6;          // ... at most @SERIALIZABLE @EDITOR_PROPERTY
     float clearTime = 0.3f;        // Real seconds the rise eases over @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -41,34 +34,25 @@ public:
     // Sets the point the look around and the show turn around: the middle of the barrier in play @SCRIPTABLE
     void SetPivot(float x, float y, float z);
 
-    // Sets the box of the whole site the fly-in sweeps around: its middle on the ground, width along X, depth along
-    // Y and height @SCRIPTABLE
+    // Sets the box of the site the fly-in sweeps around: middle on the ground, width (X), depth (Y), height @SCRIPTABLE
     void SetSite(float x, float y, float z, float width, float depth, float height);
 
-    // Flies the camera around the pivot in slow motion for the real seconds and back to the rest pose: one of the
-    // shots in turn - a sweep around the stage, a low dolly up to it, a crane rising over it. swing is the degrees of
-    // the turn (its sign the side), closer the share it comes closer by, rise the degrees it rises by; slow is the
-    // speed of the game meanwhile @SCRIPTABLE
+    // Slow-motion shot around the pivot, then back to rest: swing/rise degrees, closer share of distance @SCRIPTABLE
     void PlayShow(float seconds, float swing, float closer, float rise, float slow);
 
-    // The crane of PlayShow every time: the camera rises by the degrees and stands back by -closer of the distance,
-    // never down to the ground - for a blast that wants to be seen whole @SCRIPTABLE
+    // PlayShow as a crane every time: rises by the degrees, stands back by -closer of the distance @SCRIPTABLE
     void PlayCrane(float seconds, float swing, float closer, float rise, float slow);
 
-    // Sweeps the camera in over the real seconds from high above the site to its rest pose behind the battery: it
-    // starts back times the size of the site away, risen by the degrees and turned around the site by the swing
-    // degrees (its sign the side); a press hurries it @SCRIPTABLE
+    // Sweeps in from `back` site sizes away, risen and swung, to the rest pose; a press hurries it @SCRIPTABLE
     void PlayFlyIn(float seconds, float back, float rise, float swing);
 
-    // Flies the camera while its parents travel to the next stage over the real seconds: it rises by the height and
-    // looks over the field at the point, then settles into its rest pose at the new place @SCRIPTABLE
+    // Flies the camera while its parents travel to the next stage: rises, looks at the point, settles @SCRIPTABLE
     void PlayTravel(float seconds, float rise, float lookX, float lookY, float lookZ);
 
     // Ends the show at once and gives the normal speed back @SCRIPTABLE
     void StopShow();
 
-    // The player taps through a fly-in, a show or a travel: the first tap hurries it to its end, the second skips the
-    // rest @SCRIPTABLE
+    // Tap through a fly-in, show or travel: the first tap hurries it, the second skips the rest @SCRIPTABLE
     void Hurry();
 
     // Returns true while the fly-in, the show or the travel is hurried @SCRIPTABLE
@@ -89,14 +73,13 @@ public:
     // Asks the whole game to run at the speed under the key; 1 takes the request back @SCRIPTABLE
     void SetSlowMotion(const String& key, float scale);
 
-    // Returns the real duration of the last frame, seconds: the animations of the screen go on in slow motion @SCRIPTABLE
+    // Returns the real duration of the last frame, seconds: screen animations ignore slow motion @SCRIPTABLE
     float GetRealDelta() const;
 
     // Stops the camera drawing and starts it again: a screen covers the whole view @SCRIPTABLE
     void SetDrawn(bool drawn);
 
-    // Returns where the world point is on the screen, -1..1 from left to right; aspect is the width to height of the
-    // screen @SCRIPTABLE
+    // Returns where the world point is on the screen, -1..1 from left to right; aspect = width / height @SCRIPTABLE
     float ProjectX(float x, float y, float z, float aspect) const;
 
     // Returns where the world point is on the screen, -1..1 from bottom to top @SCRIPTABLE
@@ -139,9 +122,6 @@ private:
     float mTravelRise = 0.0f;
     Vec3F mTravelLook;
 
-    float mRoll = 0.0f;       // Radians of the bank now
-    float mLastHeading = 0.0f; // Heading of the view in the last frame, to lean into the turns
-    bool  mHasHeading = false;
     float mLift = 0.0f;       // Height the camera has risen by to see over what is in the way
     float mLiftSpeed = 0.0f;
     Vec3F mLastEye;           // Where the eye was in the last frame before the rise: the rise looks ahead of its way
@@ -163,14 +143,24 @@ private:
     void UpdateMove(float realDt);
     void ApplyPose(float realDt);
     void EndMove();
-    bool PoseShow(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation, float& fov) const;
-    void PoseFlyIn(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation, float& fov) const;
-    void PoseTravel(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation, float& fov) const;
+    // Turns the rest pose around the pivot, the stage keeping its place in the frame
+    bool PoseShow(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation,
+                  float& fov) const;
+    // Goes around the middle of the site looking at the stage, lands in the rest pose over the last third
+    void PoseFlyIn(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation,
+                   float& fov) const;
+    // Rises over the way while the parents carry the rest pose to the next stage, looking ahead at it
+    void PoseTravel(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation,
+                    float& fov) const;
     Vec3F RestLook(const Vec3F& restEye, const Quat& restRotation) const;
     void KeepAboveGround(Vec3F& eye) const;
+    // Whether something stands between the eye and the point; the last quarter of the way (the stage) is not checked
     bool IsBlocked(const Vec3F& eye, const Vec3F& look) const;
+    // The height the eye has to rise by to see the point over what is in the way
     float LiftToSee(const Vec3F& eye, const Vec3F& look) const;
+    // Whether the camera in its current pose does not see the stage
     bool NeedsLift() const;
+    // Rises in steps until the stage is seen and comes back down once clear; looks ahead of its way
     void SeeOver(Vec3F& eye, Quat& rotation, float realDt);
     Vec3F ToCameraSpace(const Vec3F& world) const;
 
@@ -192,8 +182,6 @@ CLASS_FIELDS_META(ViewDirector)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.18f).NAME(orbitSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(orbitZoomMin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4.0f).NAME(orbitReturn);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.1f).NAME(bank);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7.0f).NAME(bankLimit);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(9.0f).NAME(flyInFov);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(5.0f).NAME(travelFov);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.55f).NAME(hurrySeconds);
@@ -230,9 +218,6 @@ CLASS_FIELDS_META(ViewDirector)
     FIELD().PRIVATE().DEFAULT_VALUE(0.5f).NAME(mFlyRise);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mTravelRise);
     FIELD().PRIVATE().NAME(mTravelLook);
-    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRoll);
-    FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLastHeading);
-    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasHeading);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLift);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mLiftSpeed);
     FIELD().PRIVATE().NAME(mLastEye);

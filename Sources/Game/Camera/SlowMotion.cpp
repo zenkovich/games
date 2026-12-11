@@ -55,7 +55,8 @@ namespace SlowMotion
         lastFrame = frame;
 
         auto now = std::chrono::steady_clock::now();
-        float delta = fixedDelta > 0.0f ? fixedDelta : (timed ? std::chrono::duration<float>(now - lastTime).count() : 1.0f/60.0f);
+        float delta = fixedDelta > 0.0f ? fixedDelta
+                                        : (timed ? std::chrono::duration<float>(now - lastTime).count() : 1.0f/60.0f);
         lastTime = now;
         timed = true;
 

@@ -79,7 +79,8 @@ namespace PerfMeter
             int used = snprintf(line, sizeof(line), "GPU");
             for (int i = 0; i < gpuPassesCount && used + 64 < (int)sizeof(line); i++)
             {
-                used += snprintf(line + used, sizeof(line) - used, " %s=%.2f", gpuPassNames[i], gpuPassSums[i]/frames*1000.0);
+                used += snprintf(line + used, sizeof(line) - used, " %s=%.2f", gpuPassNames[i],
+                                 gpuPassSums[i]/frames*1000.0);
                 gpuPassSums[i] = 0.0;
             }
 
@@ -121,7 +122,6 @@ namespace PerfMeter
             }
         }
 
-        // "PROF gpu=.. <scope>=<ms per frame>;..": the heaviest scopes of the window, their self time
         void PrintProfilerWindow(int frames)
         {
             int order[maxScopes];
@@ -182,12 +182,14 @@ namespace PerfMeter
         PerfMetricSettings cap;
         cap.goodValue = 60.0;
         cap.badValue = 30.0;
-        overlay->AddMetric(PerfMetric("FPS cap", []() { return (double)Device::GetFrameRate(); }, cap, { 60.0, 120.0 }));
+        overlay->AddMetric(PerfMetric("FPS cap", []() { return (double)Device::GetFrameRate(); }, cap,
+                                      { 60.0, 120.0 }));
 
         PerfMetricSettings scale;
         scale.goodValue = 1.0;
         scale.badValue = 0.5;
-        overlay->AddMetric(PerfMetric("3D scale", []() { return (double)SceneLighting::GetRenderScale(); }, scale, { 1.0 }));
+        overlay->AddMetric(PerfMetric("3D scale", []() { return (double)SceneLighting::GetRenderScale(); }, scale,
+                                      { 1.0 }));
 #endif
     }
 
@@ -276,18 +278,23 @@ namespace PerfMeter
 
         Vec2I size = o2Render.GetResolution();
         char line[640];
-        snprintf(line, sizeof(line), "PERF fps=%.1f frame=%.1fms worst=%.1fms cpu=%.1fms update=%.1fms draw=%.1fms calls=%.0f "
-                 "vertices=%.0f quality=%d scale=%.2f res=%dx%d thermal=%d cap=%d", (double)frames/window, intervals/frames*1000.0,
-                 worst*1000.0, (updates + draws)/frames*1000.0, updates/frames*1000.0, draws/frames*1000.0, calls/frames,
+        snprintf(line, sizeof(line),
+                 "PERF fps=%.1f frame=%.1fms worst=%.1fms cpu=%.1fms update=%.1fms draw=%.1fms calls=%.0f "
+                 "vertices=%.0f quality=%d scale=%.2f res=%dx%d thermal=%d cap=%d",
+                 (double)frames/window, intervals/frames*1000.0,
+                 worst*1000.0, (updates + draws)/frames*1000.0, updates/frames*1000.0, draws/frames*1000.0,
+                 calls/frames,
                  vertices/frames, SceneLighting::GetQuality(), (double)SceneLighting::GetRenderScale(), size.x, size.y,
                  Device::GetThermalState(), Device::GetFrameRate());
         size_t used = strlen(line);
 #if defined(PLATFORM_ANDROID)
-        used += (size_t)snprintf(line + used, sizeof(line) - used, " headroom=%.2f", (double)Device::GetThermalHeadroom());
+        used += (size_t)snprintf(line + used, sizeof(line) - used, " headroom=%.2f",
+                                 (double)Device::GetThermalHeadroom());
 #endif
         for (int i = 0; i < partsCount && used + 32 < sizeof(line); i++)
         {
-            used += (size_t)snprintf(line + used, sizeof(line) - used, " %s=%.1f", partNames[i], partSums[i]/frames*1000.0);
+            used += (size_t)snprintf(line + used, sizeof(line) - used, " %s=%.1f", partNames[i],
+                                     partSums[i]/frames*1000.0);
             partSums[i] = 0.0;
         }
 
@@ -323,7 +330,8 @@ namespace PerfMeter
         }
     }
 
-    Scope::Scope(const char* name): name(name), start(std::chrono::duration<double>(Clock::now().time_since_epoch()).count())
+    Scope::Scope(const char* name):
+        name(name), start(std::chrono::duration<double>(Clock::now().time_since_epoch()).count())
     {}
 
     Scope::~Scope()

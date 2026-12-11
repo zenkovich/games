@@ -9,117 +9,22 @@
 #include "o2/Scene/CameraActor.h"
 #include "o2/Scene/Component.h"
 #include "o2/Scene/Components/ParticlesEmitterComponent.h"
-#include "o2/Utils/Math/Color.h"
-
-#include <functional>
-#include <vector>
-#include "o2/Utils/System/Time/Timer.h"
 #include "o2/Utils/Jobs/Job.h"
+#include "o2/Utils/Math/Color.h"
+#include "o2/Utils/System/Time/Timer.h"
 
 #include "Castle/CastleArchitect.h"
 #include "Castle/CastleBlueprint.h"
 #include "Castle/CastleFracture.h"
 #include "Castle/CastleGeometry.h"
+#include "Castle/CastleTheme.h"
 #include "Castle/FlagCloth.h"
 
+#include <functional>
 #include <vector>
 
 using namespace o2;
 
-// A model painted with its own tiles of the props atlas (an imported one) appended to the vertices and the indexes in
-// the world: placed, turned around Z, scaled, its normals turned with it, its color the shade of white. flush starts a
-// new mesh when the gathered one would grow past the limit
-void BakeTextured(const Mesh3DAsset& model, const Vec3F& position, float yaw, const Vec3F& scale, float shade,
-                  std::vector<Vertex>& vertices, std::vector<VertexIndex>& indexes, UInt limit,
-                  const std::function<void()>& flush);
-
-// Colors of one castle look; the generator picks a theme by seed
-class CastleTheme: public ISerializable
-{
-public:
-    Color4 stoneLight = Color4(196, 190, 178, 255); // Lightest shade of ordinary bricks @SERIALIZABLE
-    Color4 stoneDark = Color4(150, 146, 142, 255);  // Darkest shade of ordinary bricks @SERIALIZABLE
-    Color4 roof = Color4(204, 62, 52, 255);         // Roof tiles @SERIALIZABLE
-    Color4 flag = Color4(226, 52, 52, 255);         // Flag cloth @SERIALIZABLE
-
-    bool operator==(const CastleTheme& other) const;
-
-    SERIALIZABLE(CastleTheme);
-};
-
-// A model of the landscape kit and where the castle places it around the barriers
-class CastleDecor: public ISerializable
-{
-public:
-    enum class Place { Forest, Rock, Cliff, Bush, Dressing, Plant };
-
-public:
-    AssetRef<Mesh3DAsset> model; // Low-poly model, Z up, one unit high; u of a face picks its color from the palette @SERIALIZABLE
-    Place place = Place::Rock;   // Forests away from the field, boulders on the slopes, cliffs along the raised ground, bushes at the edges, the yards' dressing, plants by the walls and the ways @SERIALIZABLE
-    float sizeMin = 150.0f;      // Height of the smallest, world units; a cliff block takes the height of its ground @SERIALIZABLE
-    float sizeMax = 300.0f;      // @SERIALIZABLE
-    float weight = 1.0f;         // Chance against the other models of its place @SERIALIZABLE
-    bool  collide = false;       // Stands in the way of the shots and the pieces @SERIALIZABLE
-    bool  needles = false;       // Its greens are painted with needles, not leaves: the pines and the firs @SERIALIZABLE
-    bool  textured = false;      // An imported model painted with its own tiles of the props atlas by its u and v @SERIALIZABLE
-    AssetRef<Mesh3DAsset> lod1;  // Lighter model of it farther from the field ... @SERIALIZABLE
-    AssetRef<Mesh3DAsset> lod2;  // ... and the lightest far away @SERIALIZABLE
-
-    bool operator==(const CastleDecor& other) const;
-
-    SERIALIZABLE(CastleDecor);
-};
-
-// How a material of the castle behaves and looks; the table of the castle is indexed by CastleMaterials
-class CastleMaterialInfo: public ISerializable
-{
-public:
-    enum class Fracture { Split, Crumble, Shatter, Explode };
-
-public:
-    String   name;                    // @SERIALIZABLE
-    int      tile = 0;                // Tile of the texture strip, one row of 24: 0 stone, 1 timber, 2 roof, 3 cloth, 4 planks, 5 window, 6 iron, 7 adobe, 8 powder keg, 9 crate, 10 charred wood, 11-13 boards, 14 bark, 15 grain, 16 steel, 17 rusty steel, 18 corrugated sheet, 19 concrete, 20 office glass, 21 brick, 22 dynamite and gas cylinder, 23 chest @SERIALIZABLE
-    int      tileVariants = 1;        // Tiles from the tile on the pieces pick from by their shade @SERIALIZABLE
-    int      charTile = -1;           // Tile a burnt piece turns to; -1 keeps its own @SERIALIZABLE
-    Color4   light = Color4(200, 196, 188, 255); // Lightest shade @SERIALIZABLE
-    Color4   dark = Color4(160, 156, 150, 255);  // Darkest shade @SERIALIZABLE
-    float    density = 2.0f;          // @SERIALIZABLE
-    float    friction = 0.8f;         // @SERIALIZABLE
-    float    restitution = 0.0f;      // @SERIALIZABLE
-    float    strength = 6.0f;         // Impact a piece of the size of a brick takes before it breaks @SERIALIZABLE
-    float    crack = 0.45f;           // Share of the strength lost before a piece cracks: darkens, or bends for a beam @SERIALIZABLE
-    Fracture fracture = Fracture::Split; // What a broken piece turns into @SERIALIZABLE
-    float    splitSize = 1.8f;        // A piece longer than this many grid units splits in two pieces; a shorter one crumbles @SERIALIZABLE
-    int      chips = 2;               // Chips flying off a break @SERIALIZABLE
-    float    chipScale = 1.0f;        // Size of the chips @SERIALIZABLE
-    bool     flammable = false;       // Catches fire and burns away @SERIALIZABLE
-    float    burnTime = 7.0f;         // Seconds a burning piece lasts @SERIALIZABLE
-    float    bend = 0.0f;             // Strength of the bend of a beam of two halves; zero for a stiff one @SERIALIZABLE
-    float    explosionRadius = 0.0f;  // A broken piece explodes when above zero, world units @SERIALIZABLE
-    float    explosionDamage = 0.0f;  // @SERIALIZABLE
-    float    explosionImpulse = 0.0f; // @SERIALIZABLE
-    float    igniteShare = 0.6f;      // Share of the blast radius set on fire @SERIALIZABLE
-    float    fuseScale = 1.0f;        // Scale of the fuse a burning explosive holds @SERIALIZABLE
-    float    thrust = 0.0f;           // A cracked or burning cylinder vents and flies with this push, world units a second squared @SERIALIZABLE
-    float    plastic = 0.0f;          // Scale of the yield and tear loads of the plastic joints of metal members @SERIALIZABLE
-    float    maxBend = 80.0f;         // Degrees a plastic joint bends before it tears @SERIALIZABLE
-    AssetRef<ActorAsset> breakEffect; // Played where a piece breaks @SERIALIZABLE
-
-    bool operator==(const CastleMaterialInfo& other) const;
-
-    SERIALIZABLE(CastleMaterialInfo);
-};
-
-// The enemy castle of a level: a site of structures taken stage by stage from the front, generated by seed, built of
-// pieces of different materials - masonry, timber that bends before it snaps, planks, glass, iron, roof
-// tiles, steel members and sheets on plastic joints that stay bent, concrete, explosives, chests of gold -
-// held by breakable welds. Pieces take damage from impacts, explosions and fire; a broken one splits into
-// smaller pieces, crumbles, explodes, or shatters into shards from the point it was hit at; a chest bursts
-// into coins. The destruction is counted for every structure and every stage, in play or not; a taken stage slumps
-// into a heap of rubble that freezes for good.
-//
-// The pieces are not actors. Each is a body of the Box3D world made directly, and all of them are drawn
-// by this component in a few meshes it keeps in world space
 class TornadoFunnel;
 
 // The heights of a level's ground worn by the rain on a worker thread, while the loading screen turns
@@ -130,6 +35,7 @@ struct TerrainErosion
     SharedRef<Job>     job;
 };
 
+// The enemy castle of a level: stages of breakable pieces on welds, generated by seed; drawn by this component
 class Castle: public Component
 {
 public:
@@ -138,63 +44,63 @@ public:
     bool generateOnStart = true; // Builds a castle when the scene starts @SERIALIZABLE @EDITOR_PROPERTY
 
     float unit = 50.0f;       // Grid unit of the generator, half a brick long @SERIALIZABLE @EDITOR_PROPERTY
-    float tieSpacing = 2.9f;  // Grid units between the ties of masonry to one timber; 0 leaves the masonry loose @SERIALIZABLE @EDITOR_PROPERTY
-    float reliefScale = 1.0f; // How far bricks stand out of the walls, 1 is the generator's own @SERIALIZABLE @EDITOR_PROPERTY
+    float tieSpacing = 2.9f;  // Grid units between masonry ties; 0 - loose @SERIALIZABLE @EDITOR_PROPERTY
+    float reliefScale = 1.0f; // How far bricks stand out of walls, 1 - generator's own @SERIALIZABLE @EDITOR_PROPERTY
 
-    Vector<CastleMaterialInfo> materials; // Physics and looks of the materials, by CastleMaterials @SERIALIZABLE @EDITOR_PROPERTY
+    Vector<CastleMaterialInfo> materials; // Materials, by CastleMaterials @SERIALIZABLE @EDITOR_PROPERTY
 
     bool  startAsleep = true;   // Bodies wait asleep until something hits them @SERIALIZABLE @EDITOR_PROPERTY
     float sleepSpeed = 0.15f;   // Bodies slower than this fall asleep, meters per second @SERIALIZABLE @EDITOR_PROPERTY
-    int   settleSteps = 0;      // Physics steps a fresh castle sits down on its contacts for before it is shown @SERIALIZABLE @EDITOR_PROPERTY
-    float substepRate = 240.0f; // Physics sub-steps per second kept at any frame rate; 0 leaves the project setting @SERIALIZABLE @EDITOR_PROPERTY
+    int   settleSteps = 0;      // Steps a fresh castle settles before it is shown @SERIALIZABLE @EDITOR_PROPERTY
+    float substepRate = 240.0f; // Sub-steps per second; 0 - project setting @SERIALIZABLE @EDITOR_PROPERTY
 
     float minImpact = 1.2f;         // Impacts weaker than this do no damage @SERIALIZABLE @EDITOR_PROPERTY
     float jointBreakForce = 40.0f;  // Force that tears a weld of strength 1 @SERIALIZABLE @EDITOR_PROPERTY
     float jointBreakTorque = 25.0f; // Torque that tears a weld of strength 1 @SERIALIZABLE @EDITOR_PROPERTY
-    float tieBreakForce = 24.0f;    // Force that tears a tie of masonry or sheets to timber @SERIALIZABLE @EDITOR_PROPERTY
+    float tieBreakForce = 24.0f;    // Force that tears a tie @SERIALIZABLE @EDITOR_PROPERTY
     float tieBreakTorque = 14.0f;   // Torque that tears a tie @SERIALIZABLE @EDITOR_PROPERTY
-    float tieHertz = 12.0f;         // Stiffness of a tie: the lower, the further it sags before it tears @SERIALIZABLE @EDITOR_PROPERTY
+    float tieHertz = 12.0f;         // Stiffness of a tie: the lower, the further it sags @SERIALIZABLE @EDITOR_PROPERTY
     float tieDamping = 2.0f;        // Damping ratio of a tie @SERIALIZABLE @EDITOR_PROPERTY
-    float bendYieldTorque = 14.0f;  // Torque under which a beam of bend 1 starts to bend at its middle @SERIALIZABLE @EDITOR_PROPERTY
-    float bendBreakFactor = 3.5f;   // A bent beam snaps under this many times the torque it started to bend under @SERIALIZABLE @EDITOR_PROPERTY
-    float bendBreakForce = 90.0f;   // Pull that tears the halves of a beam of bend 1 apart @SERIALIZABLE @EDITOR_PROPERTY
+    float bendYieldTorque = 14.0f;  // Torque at which a beam of bend 1 starts to bend @SERIALIZABLE @EDITOR_PROPERTY
+    float bendBreakFactor = 3.5f;   // A bent beam snaps at this times its yield torque @SERIALIZABLE @EDITOR_PROPERTY
+    float bendBreakForce = 90.0f;   // Pull that tears the halves of a bend-1 beam apart @SERIALIZABLE @EDITOR_PROPERTY
     float bendHertz = 3.0f;         // Stiffness of a bent beam: how far it gives @SERIALIZABLE @EDITOR_PROPERTY
     float bendDamping = 0.6f;       // Damping ratio of a bent beam @SERIALIZABLE @EDITOR_PROPERTY
 
-    float plasticYieldTorque = 30.0f; // Torque under which a joint of a metal member of plastic 1 starts to yield @SERIALIZABLE @EDITOR_PROPERTY
-    float plasticTearForce = 160.0f;  // Pull that tears a joint of a metal member of plastic 1 @SERIALIZABLE @EDITOR_PROPERTY
-    float plasticHertz = 3.0f;        // Stiffness of a yielding joint: how far it gives while it flows @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticYieldTorque = 30.0f; // Torque a plastic-1 joint starts to yield at @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticTearForce = 160.0f;  // Pull that tears a metal joint of plastic 1 @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticHertz = 3.0f;        // Stiffness of a yielding joint while it flows @SERIALIZABLE @EDITOR_PROPERTY
     float plasticDamping = 0.8f;      // Damping ratio of a yielding joint @SERIALIZABLE @EDITOR_PROPERTY
-    float plasticFlow = 5.0f;         // How fast a yielding joint takes its new shape for good, per second @SERIALIZABLE @EDITOR_PROPERTY
-    float plasticHarden = 1.25f;      // Every yield makes the joint this much harder to bend again @SERIALIZABLE @EDITOR_PROPERTY
-    float plasticSettle = 0.3f;       // Seconds a yielding joint stays still before it sets in its new shape @SERIALIZABLE @EDITOR_PROPERTY
-    float plasticRest = 0.4f;         // Turn speed between the members, radians a second, a yielding joint counts as still under @SERIALIZABLE @EDITOR_PROPERTY
-    float wreckedBend = 25.0f;        // Degrees a metal joint bends by for its members to count as destroyed @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticFlow = 5.0f;         // How fast a joint takes its new shape, 1/s @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticHarden = 1.25f;      // Each yield makes the joint this much stiffer @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticSettle = 0.3f;       // Seconds a joint stays still before it sets @SERIALIZABLE @EDITOR_PROPERTY
+    float plasticRest = 0.4f;         // Turn speed (rad/s) counted as still @SERIALIZABLE @EDITOR_PROPERTY
+    float wreckedBend = 25.0f;        // Bend degrees that destroy a metal member @SERIALIZABLE @EDITOR_PROPERTY
 
-    int   maxShards = 14;       // Shards a pane of glass breaks into at most; the smaller pieces fly off as glitter @SERIALIZABLE @EDITOR_PROPERTY
+    int   maxShards = 14;       // Shards a pane breaks into at most; the rest glitter @SERIALIZABLE @EDITOR_PROPERTY
     int   shardsPerFrame = 40;  // Shards made in one frame at most @SERIALIZABLE @EDITOR_PROPERTY
     float shardLifetime = 5.0f; // Seconds a shard lies before it is gone @SERIALIZABLE @EDITOR_PROPERTY
-    float shardPush = 0.45f;    // Share of the speed of the hit the shards next to its point fly on with @SERIALIZABLE @EDITOR_PROPERTY
+    float shardPush = 0.45f;    // Share of the hit speed shards near its point fly with @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> lootEffect; // Played where a chest bursts @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> ventEffect; // Puffs of a venting cylinder @SERIALIZABLE @EDITOR_PROPERTY
     int    coinsShown = 12;          // Coins flying out of a chest at most @SERIALIZABLE @EDITOR_PROPERTY
     Color4 coinColor = Color4(255, 204, 60, 255); // @SERIALIZABLE @EDITOR_PROPERTY
-    LinkRef<CameraActor> viewCamera; // Camera the points of the loot are projected through @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<CameraActor> viewCamera; // Camera the loot points are projected through @SERIALIZABLE @EDITOR_PROPERTY
 
-    float woodHertz = 25.0f;   // Stiffness of the welds of wood to wood: they give a little and spring back @SERIALIZABLE @EDITOR_PROPERTY
-    float woodDamping = 0.9f;  // Damping ratio of those welds, the viscosity of wooden frames @SERIALIZABLE @EDITOR_PROPERTY
-    float boulderBrake = 1.2f; // Damping of a boulder past the front of the site: it stops before the battery @SERIALIZABLE @EDITOR_PROPERTY
+    float woodHertz = 25.0f;   // Stiffness of wood-to-wood welds, they spring back @SERIALIZABLE @EDITOR_PROPERTY
+    float woodDamping = 0.9f;  // Damping ratio of those welds @SERIALIZABLE @EDITOR_PROPERTY
+    float boulderBrake = 1.2f; // Damping of a boulder past the site front, to stop it @SERIALIZABLE @EDITOR_PROPERTY
     float charShade = 0.7f;    // A burning piece darker than this shows charred wood @SERIALIZABLE @EDITOR_PROPERTY
     int   splinterTeeth = 12;  // Splinters on the broken end of a wooden piece @SERIALIZABLE @EDITOR_PROPERTY
 
-    float displacedDistance = 75.0f; // A piece moved further than this from its place counts as destroyed @SERIALIZABLE @EDITOR_PROPERTY
-    bool  protectAhead = false;      // The stages past the one in play stand static and take no damage until their turn; off - every hit counts @SERIALIZABLE @EDITOR_PROPERTY
-    float hardWallToughness = 4.0f; // The walls framing the site give way only to hits this many times what breaks a piece of a stage @SERIALIZABLE @EDITOR_PROPERTY
-    float hardWallFlash = 1.6f;      // Seconds a framing wall glows after a hit, telling it is not what to break @SERIALIZABLE @EDITOR_PROPERTY
+    float displacedDistance = 75.0f; // Displacement past which a piece counts destroyed @SERIALIZABLE @EDITOR_PROPERTY
+    bool  protectAhead = false;      // Later stages stand static until their turn @SERIALIZABLE @EDITOR_PROPERTY
+    float hardWallToughness = 4.0f; // Hit multiplier needed to break framing walls @SERIALIZABLE @EDITOR_PROPERTY
+    float hardWallFlash = 1.6f;      // Seconds a framing wall glows after a hit @SERIALIZABLE @EDITOR_PROPERTY
 
     int   maxFragments = 240;   // Pieces split off broken ones alive at once @SERIALIZABLE @EDITOR_PROPERTY
-    float fragmentPush = 70.0f; // Speed the halves of a split piece part with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    float fragmentPush = 70.0f; // Speed the halves of a split piece part with, units/s @SERIALIZABLE @EDITOR_PROPERTY
     float fragmentDamage = 0.35f; // Share of the damage of a piece its halves keep @SERIALIZABLE @EDITOR_PROPERTY
 
     int   maxDebris = 64;           // Chips alive at once @SERIALIZABLE @EDITOR_PROPERTY
@@ -202,22 +108,22 @@ public:
     int   debrisPerFrame = 16;      // Chips spawned in one frame at most @SERIALIZABLE @EDITOR_PROPERTY
     int   breakEffectsPerFrame = 3; // Break effects played in one frame at most @SERIALIZABLE @EDITOR_PROPERTY
 
-    float chainDelay = 0.09f;       // Seconds between an explosion and the explosions it sets off @SERIALIZABLE @EDITOR_PROPERTY
+    float chainDelay = 0.09f;       // Seconds between an explosion and those it sets off @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> explosionEffect; // Played where a barrel explodes @SERIALIZABLE @EDITOR_PROPERTY
-    float chainFuse = 0.9f;         // Seconds a bomb knocked or caught by a blast burns its fuse before it goes off; 0 - at once @SERIALIZABLE @EDITOR_PROPERTY
+    float chainFuse = 0.9f;         // Fuse seconds of a knocked bomb; 0 - at once @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> fuseEffect; // Sparks of a burning fuse @SERIALIZABLE @EDITOR_PROPERTY
 
-    float collapseSpeed = 240.0f;   // Speed the top of a taken stage slumps with, less down to its foot, world units a second @SERIALIZABLE @EDITOR_PROPERTY
-    float collapseInward = 0.35f;   // Share of that speed towards the middle of its structure, the rest scatters @SERIALIZABLE @EDITOR_PROPERTY
-    float collapseFoot = 0.25f;     // Share of the height of a structure at its foot that crumbles to dust @SERIALIZABLE @EDITOR_PROPERTY
-    float collapseCrumble = 0.3f;   // Share of the rest that crumbles too: the heap is lower than the structure @SERIALIZABLE @EDITOR_PROPERTY
-    int   collapseMaxFalling = 170; // Pieces of a taken stage that fall into the heap at most, about; the rest crumble @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseSpeed = 240.0f;   // Slump speed of a taken stage's top @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseInward = 0.35f;   // Share of that speed towards the structure's middle @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseFoot = 0.25f;     // Share of a structure's foot that turns to dust @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseCrumble = 0.3f;   // Share of the rest that crumbles too (a lower heap) @SERIALIZABLE @EDITOR_PROPERTY
+    int   collapseMaxFalling = 170; // Pieces falling into the heap, about; rest crumble @SERIALIZABLE @EDITOR_PROPERTY
     float collapseSpin = 1.6f;      // Spin of its pieces at most, radians a second @SERIALIZABLE @EDITOR_PROPERTY
-    float collapseRumble = 240.0f;  // Rumble of a collapse for the camera, see TakeRumble @SERIALIZABLE @EDITOR_PROPERTY
-    float doneHeight = 0.5f;        // A structure is down when what still stands of it is lower than this share of its height @SERIALIZABLE @EDITOR_PROPERTY
-    float rubbleSettle = 3.5f;      // Seconds after a collapse the pieces still moving freeze anyway @SERIALIZABLE @EDITOR_PROPERTY
-    float rubbleTrimHeight = 150.0f; // Frozen rubble reaching higher than this over the ground shrinks away: the heaps stay low, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float rubbleTrimSpread = 1.2f;  // Seconds the pieces trimmed off a heap go one after another over @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseRumble = 240.0f;  // Camera rumble of a collapse, see TakeRumble @SERIALIZABLE @EDITOR_PROPERTY
+    float doneHeight = 0.5f;        // Structure is down when under this height share @SERIALIZABLE @EDITOR_PROPERTY
+    float rubbleSettle = 3.5f;      // Seconds after a collapse before pieces freeze @SERIALIZABLE @EDITOR_PROPERTY
+    float rubbleTrimHeight = 150.0f; // Rubble higher than this over ground shrinks @SERIALIZABLE @EDITOR_PROPERTY
+    float rubbleTrimSpread = 1.2f;  // Seconds trimmed pieces go one after another @SERIALIZABLE @EDITOR_PROPERTY
     float rubbleVanishTime = 0.45f; // Seconds a trimmed piece shrinks to nothing in @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ActorAsset> fireEffect; // Looping flame shown on burning pieces @SERIALIZABLE @EDITOR_PROPERTY
@@ -226,12 +132,12 @@ public:
     float fireSpreadChance = 0.4f; // Chance of a try to light a flammable neighbour @SERIALIZABLE @EDITOR_PROPERTY
     float fireReach = 40.0f;      // How far around its piece a fire reaches, world units @SERIALIZABLE @EDITOR_PROPERTY
     float fuseTime = 1.3f;        // Seconds a burning barrel holds before it explodes @SERIALIZABLE @EDITOR_PROPERTY
-    float fireSpan = 120.0f;      // Length of a burning piece one flame covers; a longer one burns along all of it with more @SERIALIZABLE @EDITOR_PROPERTY
-    float fireMaxScale = 3.0f;    // The most flames of one fire a long piece gets, by the flames of a short one @SERIALIZABLE @EDITOR_PROPERTY
-    float fireBudget = 1.6f;      // Flames of all the fires shown, by maxFires short ones @SERIALIZABLE @EDITOR_PROPERTY
+    float fireSpan = 120.0f;      // Burning length one flame covers; longer gets more @SERIALIZABLE @EDITOR_PROPERTY
+    float fireMaxScale = 3.0f;    // Most flames one long piece gets, by a short's @SERIALIZABLE @EDITOR_PROPERTY
+    float fireBudget = 1.6f;      // Flames of all fires, by maxFires short ones @SERIALIZABLE @EDITOR_PROPERTY
     float emberGlow = 1.0f;       // Brightness of the glowing coal of burning wood @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<ActorAsset> impactDust; // Puff of dust where a big piece hits the ground; Effects/GroundDust.proto when empty @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> impactDust; // Ground puff; Effects/GroundDust.proto if empty @SERIALIZABLE @EDITOR_PROPERTY
 
     // The bonuses: the saboteur's charges inside a stage and the tornado
     float sabotageRadius = 190.0f;   // Each of the charges, world units @SERIALIZABLE @EDITOR_PROPERTY
@@ -239,18 +145,18 @@ public:
     float sabotageImpulse = 1.2f;    // @SERIALIZABLE @EDITOR_PROPERTY
     float sabotageDelay = 0.6f;      // Seconds before the first one goes off ... @SERIALIZABLE @EDITOR_PROPERTY
     float sabotageInterval = 0.4f;   // ... and between them, a little uneven @SERIALIZABLE @EDITOR_PROPERTY
-    float sabotageHeight = 0.22f;    // Share of a structure's height the charges are laid at @SERIALIZABLE @EDITOR_PROPERTY
-    int   sabotageCharges = 7;       // Charges laid in the stage, set off one after another @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ActorAsset> tornadoEffect; // The funnel mesh, its lightnings and the dust; its child `funnel` is turned around the axis @SERIALIZABLE @EDITOR_PROPERTY
+    float sabotageHeight = 0.22f;    // Share of a structure's height charges lie at @SERIALIZABLE @EDITOR_PROPERTY
+    int   sabotageCharges = 7;       // Charges in the stage, set off one by one @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> tornadoEffect; // Funnel, bolts, dust; its `funnel` child turns @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> ashEffect;     // Falls where a burnt out piece crumbles @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<Mesh3DAsset> barrelModel;  // The powder barrels are drawn with this model of the props, Z up, one unit high @SERIALIZABLE @EDITOR_PROPERTY
-    int   maxLooseProps = 90;           // Props of the yards and of the land near the field the shots move and break @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<Mesh3DAsset> barrelModel;  // Powder barrel model, Z up, one unit high @SERIALIZABLE @EDITOR_PROPERTY
+    int   maxLooseProps = 90;           // Props near the field the shots move and break @SERIALIZABLE @EDITOR_PROPERTY
     float loosePropStrength = 1.4f;     // Damage that breaks a prop into chips @SERIALIZABLE @EDITOR_PROPERTY
     float loosePropDensity = 1.2f;      // Heavier than boards: crates and sacks are full @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoTime = 6.5f;     // Seconds a tornado rages @SERIALIZABLE @EDITOR_PROPERTY
-    float tornadoRadius = 300.0f; // Radius it grips the pieces in at the ground, wider up @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoRadius = 300.0f; // Radius it grips pieces at the ground, wider up @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoHeight = 1300.0f; // Its height: up there the pieces are flung out @SERIALIZABLE @EDITOR_PROPERTY
-    float tornadoSwirl = 1300.0f; // Speed the pieces are whirled around at, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoSwirl = 1300.0f; // Speed pieces are whirled at, units/s @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoPull = 600.0f;   // ... drawn in at @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoLift = 1500.0f;  // ... and lifted at near the ground @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoFling = 1350.0f; // Speed they are flung out at from its top @SERIALIZABLE @EDITOR_PROPERTY
@@ -259,26 +165,26 @@ public:
     float tornadoSpin = 6.5f;     // Radians a second the dust around the funnel turns @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoBolts = 2.4f;    // Lightnings a second in the storm cloud and out of it @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoBoltDamage = 3.0f; // Damage of a lightning to the piece it strikes @SERIALIZABLE @EDITOR_PROPERTY
-    float tornadoBoltIgnite = 0.35f; // Chance of a lightning to set a piece it strikes on fire @SERIALIZABLE @EDITOR_PROPERTY
-    float tornadoDebris = 18.0f;  // Chips torn up from the ground round its foot a second @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoBoltIgnite = 0.35f; // Chance a lightning ignites the piece it strikes @SERIALIZABLE @EDITOR_PROPERTY
+    float tornadoDebris = 18.0f;  // Chips torn from the ground at its foot, per s @SERIALIZABLE @EDITOR_PROPERTY
     float tornadoStorm = 1.0f;    // How dark the storm it brings makes the world, 0..1 @SERIALIZABLE @EDITOR_PROPERTY
-    float dustSpeed = 3.5f;       // A piece hitting the ground faster than this, meters a second, raises dust @SERIALIZABLE @EDITOR_PROPERTY
+    float dustSpeed = 3.5f;       // Hit speed (m/s) above which a piece raises dust @SERIALIZABLE @EDITOR_PROPERTY
     float dustInterval = 0.08f;   // Seconds between two puffs of dust at least @SERIALIZABLE @EDITOR_PROPERTY
 
     Vector<CastleTheme> themes; // Looks the generator picks from @SERIALIZABLE @EDITOR_PROPERTY
     Color4 poleColor = Color4(230, 190, 80, 255); // Flag poles @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<ImageAsset> texture; // Strip of ten tiles side by side, tinted by the colors @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ImageAsset> splinterTexture; // Torn fibers of a broken end of wood, cut out by its alpha @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> texture; // Tile strip, ten tiles side by side, tinted @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> splinterTexture; // Torn fibers of a broken wood end, alpha cut @SERIALIZABLE @EDITOR_PROPERTY
     int splinterCards = 3;                // Crossed cards of those fibers on such an end @SERIALIZABLE @EDITOR_PROPERTY
-    float tileMargin = 0.03f;     // Part of a tile left unused at its edges against bleeding of the neighbours @SERIALIZABLE @EDITOR_PROPERTY
+    float tileMargin = 0.03f;     // Unused tile edge share against bleeding @SERIALIZABLE @EDITOR_PROPERTY
     float brickRim = 5.0f;        // Width of the darker rim of a brick face, world units @SERIALIZABLE @EDITOR_PROPERTY
     float brickRimShade = 0.74f;  // Brightness of that rim @SERIALIZABLE @EDITOR_PROPERTY
-    float brickRimLean = 0.45f;   // How far the normals of the rim lean out: shades every brick as a pillow @SERIALIZABLE @EDITOR_PROPERTY
-    float shadeJitter = 0.05f;    // Random brightness difference between bricks of one shade @SERIALIZABLE @EDITOR_PROPERTY
+    float brickRimLean = 0.45f;   // Rim normal lean: shades each brick as a pillow @SERIALIZABLE @EDITOR_PROPERTY
+    float shadeJitter = 0.05f;    // Random brightness difference between bricks @SERIALIZABLE @EDITOR_PROPERTY
     float roofTileSize = 160.0f;  // World size the roof tile covers on a sheet @SERIALIZABLE @EDITOR_PROPERTY
-    float drawMargin = 600.0f;    // How far around the castle its pieces are counted as its drawing bounds @SERIALIZABLE @EDITOR_PROPERTY
-    float shadowMargin = 500.0f;  // How far around the barriers ahead the shadows are kept sharp @SERIALIZABLE @EDITOR_PROPERTY
+    float drawMargin = 600.0f;    // Margin around the castle for its drawing bounds @SERIALIZABLE @EDITOR_PROPERTY
+    float shadowMargin = 500.0f;  // Margin around barriers ahead kept sharp in shadow @SERIALIZABLE @EDITOR_PROPERTY
 
     Vec3F windDirection = Vec3F(1.0f, 0.3f, 0.0f); // Where the flags fly @SERIALIZABLE @EDITOR_PROPERTY
     float windStrength = 900.0f;  // Pull of the wind on the cloth @SERIALIZABLE @EDITOR_PROPERTY
@@ -291,10 +197,10 @@ public:
     Color4 dirtColor = Color4(190, 172, 128, 255);  // Trodden ground around the barriers @SERIALIZABLE @EDITOR_PROPERTY
     Color4 rockColor = Color4(150, 142, 132, 255);  // Steep slopes @SERIALIZABLE @EDITOR_PROPERTY
     float  terrainCell = 150.0f;    // Grid step of the ground, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float  terrainExtent = 12000.0f; // Half width of the ground and its depth past the castle @SERIALIZABLE @EDITOR_PROPERTY
-    float  terrainSlope = 650.0f;   // Length of the slope from a raised barrier down to the field @SERIALIZABLE @EDITOR_PROPERTY
+    float  terrainExtent = 12000.0f; // Half width of the ground and depth past castle @SERIALIZABLE @EDITOR_PROPERTY
+    float  terrainSlope = 650.0f;   // Slope length from a raised barrier to the field @SERIALIZABLE @EDITOR_PROPERTY
     float  yardMargin = 300.0f;     // Flat trodden ground left around a barrier @SERIALIZABLE @EDITOR_PROPERTY
-    float  terrainErosion = 1.2f;   // Drops of rain per point of the ground grid wearing its slopes, 0 - none @SERIALIZABLE @EDITOR_PROPERTY
+    float  terrainErosion = 1.2f;   // Rain drops per ground grid point; 0 - none @SERIALIZABLE @EDITOR_PROPERTY
     float  hillHeight = 520.0f;     // Height of the hills around the field @SERIALIZABLE @EDITOR_PROPERTY
     float  hillSize = 2200.0f;      // Size of a hill @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -303,24 +209,24 @@ public:
     float  decorDensity = 1.0f;     // Share of the trees, bushes and boulders placed @SERIALIZABLE @EDITOR_PROPERTY
     float  treeSpacing = 420.0f;    // Between the trees of a forest, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  rockSpacing = 900.0f;    // Between the boulders @SERIALIZABLE @EDITOR_PROPERTY
-    float  decorLodNear = 1400.0f;  // Farther than this from the field the imported models of the kit are lighter ... @SERIALIZABLE @EDITOR_PROPERTY
+    float  decorLodNear = 1400.0f;  // Beyond this distance kit models are lighter ... @SERIALIZABLE @EDITOR_PROPERTY
     float  decorLodFar = 2800.0f;   // ... and the lightest past this @SERIALIZABLE @EDITOR_PROPERTY
-    int    decorVertexBudget = 380000; // Vertices of the landscape kit at most: past it the plants and the far rocks and woods go @SERIALIZABLE @EDITOR_PROPERTY
+    int    decorVertexBudget = 380000; // Kit vertex cap: plants and far rocks go first @SERIALIZABLE @EDITOR_PROPERTY
     float  decorReach = 6500.0f;    // How far around the barriers the kit is placed @SERIALIZABLE @EDITOR_PROPERTY
-    float  cliffRise = 120.0f;      // Raised ground this high gets cliffs along its slopes @SERIALIZABLE @EDITOR_PROPERTY
+    float  cliffRise = 120.0f;      // Raised ground this high gets cliffs on slopes @SERIALIZABLE @EDITOR_PROPERTY
     float  waterLevel = -40.0f;     // Water fills the ground lower than this @SERIALIZABLE @EDITOR_PROPERTY
     float  waterDepth = 170.0f;     // Depth of the moats, rivers and lakes @SERIALIZABLE @EDITOR_PROPERTY
     float  moatWidth = 340.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 waterColor = Color4(92, 152, 142, 255); // Of the shallows at the banks; the deep water is the lighting's @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 waterColor = Color4(92, 152, 142, 255); // Shallows; deep water is lighting's @SERIALIZABLE @EDITOR_PROPERTY
 
-    float  rumbleSpeed = 4.0f;      // Pieces hitting harder than this, meters a second, shake the camera @SERIALIZABLE @EDITOR_PROPERTY
+    float  rumbleSpeed = 4.0f;      // Hit speed (m/s) above which the camera shakes @SERIALIZABLE @EDITOR_PROPERTY
 
-    bool logStats = false; // Logs frame times, physics and drawing costs every few seconds @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
+    bool logStats = false; // Logs frame and physics costs periodically @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
 
-    int   sweepCastles = 0;        // Stability check: builds this many barriers one after another and logs how each stands; 0 is off @SERIALIZABLE @EDITOR_PROPERTY
-    int   sweepFrom = 0;           // Number of the first barrier of the check: the layouts go round by it @SERIALIZABLE @EDITOR_PROPERTY
+    int   sweepCastles = 0;        // Stability check barrier count; 0 - off @SERIALIZABLE @EDITOR_PROPERTY
+    int   sweepFrom = 0;           // First barrier of the check (layouts go round) @SERIALIZABLE @EDITOR_PROPERTY
     int   sweepFirstSeed = 1;      // Seed of the first barrier of the check @SERIALIZABLE @EDITOR_PROPERTY
-    float sweepSeconds = 5.0f;     // Simulated time each barrier of the check stands awake @SERIALIZABLE @EDITOR_PROPERTY
+    float sweepSeconds = 5.0f;     // Simulated seconds each check barrier stands awake @SERIALIZABLE @EDITOR_PROPERTY
     float sweepStep = 0.016667f;   // Physics step of the check, seconds @SERIALIZABLE @EDITOR_PROPERTY
     int   sweepSubsteps = 4;       // Sub-steps of that step @SERIALIZABLE @EDITOR_PROPERTY
     int   sweepStepsPerFrame = 12; // Steps of the check done in one frame @SERIALIZABLE @EDITOR_PROPERTY
@@ -331,17 +237,10 @@ public:
     // Builds the level of the default progression from the seed and level @SCRIPTABLE
     void Generate(int newSeed, int newLevel);
 
-    // Builds a level from its plan: barriers from the front one separated by '|', each a list of key=value
-    // separated by ',': layout (house, tower, palisade, wall, fort, keep, office, skyscraper, factory,
-    // watertower, hangar, bridge), archetype, width, height, floors, wall (stone, sandstone, adobe, granite,
-    // planks, brick, concrete, sheet), roof (battlements, overhang, cone, pyramid, gable, flat, sawtooth),
-    // glass, iron, steel, barrels, crates, dynamite, gas, chests, loot, gap, budget, span, rise, shift, y (the front
-    // of the barrier along the line of fire, units; without it a barrier stands its gap before the next one); the
-    // ground of the level: terrain, water, trees, rocks @SCRIPTABLE
+    // Builds a level from a plan: barriers split by '|', each a key=value list split by ',' @SCRIPTABLE
     void BuildLevel(int newSeed, const String& plan);
 
-    // Starts building a level from its plan as BuildLevel does, a part at a time: every ContinueBuild makes the next
-    // part (the ground, its decor, the structures), so a loading screen keeps moving between them @SCRIPTABLE
+    // Starts building a level from a plan a part at a time (ContinueBuild), keeping a loading screen moving @SCRIPTABLE
     void BeginBuildLevel(int newSeed, const String& plan);
 
     // Makes the next part of the level begun by BeginBuildLevel; returns true when it is whole @SCRIPTABLE
@@ -386,19 +285,16 @@ public:
     // Returns true when the barrier runs across the whole field @SCRIPTABLE
     bool IsStageAcross(int stage) const;
 
-    // Sets the quality: 0 low, 1 medium, 2 high - the frame, the shadows, the effects, the chips and the kit
-    // placed; the kit and the fragments change with the next castle @SCRIPTABLE
+    // Sets the quality: 0 low, 1 medium, 2 high; the kit and the fragments change with the next castle @SCRIPTABLE
     void SetQuality(int quality);
 
-    // Sets how strong the powder of the castle goes off: the barrels and the crates of an early level blow up weaker,
-    // 1 - as their materials say @SCRIPTABLE
+    // Sets how strong the powder goes off: early-level barrels blow up weaker; 1 - as materials say @SCRIPTABLE
     void SetBlastScale(float scale);
 
     // Sets the fuse of the bombs set off by a blast or a knock for the level, seconds; negative - chainFuse @SCRIPTABLE
     void SetChainFuse(float seconds);
 
-    // Sets how a fire spreads on the level: seconds between its tries, the chance of a try, its reach in world
-    // units; negative - fireSpreadTime, fireSpreadChance, fireReach @SCRIPTABLE
+    // Sets fire spread for the level: seconds between tries, chance, reach; negative - the fire* fields @SCRIPTABLE
     void SetFireSpread(float step, float chance, float reach);
 
     // Sets protectAhead: the stages past the one in play stand static and take no damage until their turn @SCRIPTABLE
@@ -422,30 +318,22 @@ public:
     // Sets off every powder barrel and crate left @SCRIPTABLE
     void DetonateExplosives();
 
-    // The charges at the foot of the stage go off: puffs of dust and flashes round its structures, a moment before it is
-    // brought down by CollapseStage @SCRIPTABLE
+    // The charges at the stage's foot go off (dust, flashes) a moment before CollapseStage brings it down @SCRIPTABLE
     void BurstStage(int stage);
 
-    // The stage is taken: its chests open, its joints let go and what stands of it slumps into a heap; the pieces
-    // freeze where they come to rest - static, never moved, damaged or updated again. Returns the seconds the
-    // collapse takes @SCRIPTABLE
+    // Takes the stage: chests open, joints let go, the rest slumps into a frozen heap; returns seconds @SCRIPTABLE
     float CollapseStage(int stage);
 
-    // Removes the rubble lying around the point within the radius, world units: the battery clears its place. Returns
-    // the pieces removed @SCRIPTABLE
+    // Removes the rubble within the radius of the point (the battery clears its place); returns the count @SCRIPTABLE
     int ClearRubbleAround(float x, float y, float radius);
 
-    // Returns the bounds of the whole site with the walls round it, as JSON {"x0","x1","y0","y1","top"}: top is the
-    // height of its highest ground @SCRIPTABLE
+    // Returns the site bounds with its walls as JSON {"x0","x1","y0","y1","top"}; top - highest ground @SCRIPTABLE
     String GetSiteBox() const;
 
-    // Returns how far the stage is knocked down, 0..1, 1 takes it: the mean over its structures of how far each is down.
-    // A structure is down when its pieces knocked out of their places weigh the goal share of it and what still stands
-    // of it is lower than doneHeight of its height @SCRIPTABLE
+    // Returns how far the stage is knocked down, 0..1: the mean over its structures, see doneHeight @SCRIPTABLE
     float GetStageProgress(int stage, float goal) const;
 
-    // Returns the pieces of the stage that count and how many of them are knocked out of their places, as JSON
-    // {"pieces":0,"knocked":0} @SCRIPTABLE
+    // Returns the counted pieces and how many are knocked out, as JSON {"pieces":0,"knocked":0} @SCRIPTABLE
     String GetStagePieces(int stage) const;
 
     // Returns the number of structures of the stage that count @SCRIPTABLE
@@ -493,25 +381,19 @@ public:
     // Returns true while the stability check runs @SCRIPTABLE
     bool IsSweeping() const;
 
-    // Returns the chests opened since the last call as JSON: the coins, the world position and where it is seen
-    // through the view camera, from -1 to 1 across the view, y up: [{"coins":25,"x":0,"y":0,"z":0,"vx":0,"vy":0}] @SCRIPTABLE
+    // Returns chests opened since the last call as JSON [{"coins","x","y","z","vx","vy"}] (vx, vy: view) @SCRIPTABLE
     String TakeLootEvents();
 
-    // Returns the chests not opened yet as JSON: [{"coins":25,"x":0,"y":0,"z":0,"vx":0,"vy":0}], see TakeLootEvents @SCRIPTABLE
+    // Returns the chests not opened yet as JSON, like TakeLootEvents @SCRIPTABLE
     String GetChests() const;
 
-    // Returns a random piece of the barrier still standing, heavier ones likelier, as JSON {"x":0,"y":0,"z":0,"vx":0,"vy":0}
-    // (see TakeLootEvents), or {} when nothing stands: where to aim for a bot or a hint @SCRIPTABLE
+    // Returns a random standing piece (heavier likelier) as JSON {"x","y","z","vx","vy"}, or {} when none @SCRIPTABLE
     String PickTarget(int stage) const;
 
-    // Returns where a good player aims at the stage, as PickTarget: a powder keg of it now and then, else the foot of its
-    // least damaged structure on the side of the battery; for the bot of a skilled player @SCRIPTABLE
+    // Returns where a good player aims, as PickTarget: a powder keg now and then, else a structure's foot @SCRIPTABLE
     String PickWeakSpot(int stage) const;
 
-    // Returns where one of the pieces of the stage of a kind stands, as PickTarget, or {} without any: "bomb", "crate"
-    // (powder), "chest", "rich" (the chest of the most coins first), "button", "ball", "wood", "timber", "front" (the
-    // nearest to the battery first), "low" (the lowest first) or any piece; the index-th of them from the left, wrapping round.
-    // For a scripted player @SCRIPTABLE
+    // Returns the index-th piece of a kind (bomb, crate, chest, rich, button, ball, wood, front, low) @SCRIPTABLE
     String PickSpot(int stage, const String& what, int index) const;
 
     // Returns the coins in the chests not opened yet @SCRIPTABLE
@@ -526,46 +408,37 @@ public:
     // Returns the number of the chests of the stage not opened yet @SCRIPTABLE
     int GetStageChestsLeft(int stage) const;
 
-    // Returns where the world point is seen through the view camera as JSON {"x":0,"y":0,"depth":0}: x and y from -1
-    // to 1 across the view from its center, y up; depth is the distance in front of the camera, below zero behind it @SCRIPTABLE
+    // Returns where a world point is seen by the view camera as JSON {"x","y","depth"}; x, y in -1..1 @SCRIPTABLE
     String ProjectToView(float x, float y, float z) const;
 
     // Returns where the world point is seen through the view camera: x and y from -1 to 1, z the depth
     Vec3F ViewPoint(const Vec3F& point) const;
 
-    // The saboteur: three charges laid inside the stage's heaviest structures, low, go off one after another; false when
-    // nothing of the stage stands @SCRIPTABLE
+    // The saboteur: charges laid low in the heaviest structures go off one by one; false if none stands @SCRIPTABLE
     bool Sabotage(int stage);
 
-    // A tornado sweeps through the stage for tornadoTime: it whirls the pieces it reaches around, lifts them, flings
-    // them out from its top and wears down what still stands; false when one rages already @SCRIPTABLE
+    // A tornado sweeps the stage for tornadoTime, whirling and flinging pieces; false if one rages @SCRIPTABLE
     bool SummonTornado(int stage);
 
     // Returns true while a tornado rages @SCRIPTABLE
     bool IsTornadoActive() const;
 
-    // A prop of the land near the field becomes a body the shots, the blasts and the pieces move: drawn with its model,
-    // placed by the palette, never damaged and never counted in the destruction; false when there are enough of them or
-    // its place is taken (IsPropSpotFree). The model stands Z up one unit high at the point, turned by the yaw, scaled
+    // Makes a land prop a body that shots and blasts move, never damaged or counted; false if full or the spot is taken
     bool AddLooseProp(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale);
 
-    // A loose prop of the land the scenery gives for the level: the castle keeps it and puts it again whenever it is
-    // built anew for the same level (a retry); false as AddLooseProp
+    // A loose prop the scenery gives for the level; kept and put again on a retry; false as AddLooseProp
     bool AddSceneryProp(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale);
 
     // Forgets the loose props of the land given for the last level and takes them away
     void ClearSceneryProps();
 
-    // The stretches where the road to the gate crosses water or a ditch deeper than a man: for each the bank before it
-    // and the bank after it, on the ground, in pairs; the scenery lays drawbridges over them
+    // Where the road crosses water or a deep ditch: pairs of banks on the ground, for the scenery's drawbridges
     void GetRoadGaps(std::vector<Vec3F>& banks) const;
 
-    // Returns true where a prop of the model, put the way AddLooseProp puts it, would stand clear of the pieces of the
-    // castle and keep apart from the other loose props
+    // Returns true where a prop put as AddLooseProp puts it stands clear of the pieces and other loose props
     bool IsPropSpotFree(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale) const;
 
-    // A check of the loose props for the tests, as JSON: {"count", "moved" - away from where they were put, "inPieces" -
-    // standing in a piece of the castle, "pressed" - pairs standing in each other} @SCRIPTABLE
+    // Loose props check for tests, JSON {"count","moved","inPieces","pressed" - pairs overlapping} @SCRIPTABLE
     String AuditLooseProps() const;
 
     // Returns the loose props as JSON: [{"x":0,"y":0,"z":0}], where they stand now @SCRIPTABLE
@@ -611,8 +484,7 @@ public:
     // Damages every piece around the center and pushes the rest away; all in world units
     void Explode(const Vec3F& center, float radius, float damage, float impulse);
 
-    // Returns the radius of the biggest explosion since the last call at least as big as the radius asked, zero for
-    // none; the nuke's show waits for it @SCRIPTABLE
+    // Returns the radius of the biggest explosion since the last call that is at least atLeast, else 0 @SCRIPTABLE
     float TakeBigBlast(float atLeast);
 
     // Pushes the bodies around the center away without damaging them
@@ -630,9 +502,9 @@ public:
     // Returns the number of pieces burning now @SCRIPTABLE
     int GetBurningCount() const;
 
-    // Welds the pieces around the point next to the piece of the body to the holder: a harpoon drags them out
-    // together. The welds are added to the list; returns their number
-    int GrabAround(b3BodyId holder, b3BodyId body, const Vec3F& point, float radius, int count, std::vector<b3JointId>& joints);
+    // Welds the pieces around the point next to the body's piece to the holder (a harpoon); returns the weld count
+    int GrabAround(b3BodyId holder, b3BodyId body, const Vec3F& point, float radius, int count,
+                   std::vector<b3JointId>& joints);
 
     // Returns the number of indexes of the pieces; the pieces split off broken ones take new indexes
     int GetPieceSlots() const;
@@ -704,7 +576,7 @@ private:
         int      meshOffset = 0;   // First of its vertices in the mesh of its chunk
         int      firstIndex = 0;   // First of its triangles' indexes in the mesh of its chunk
         int      indexCount = 0;
-        int      skinMeshOffset = -1; // First of its vertices in the mesh of the bending members, -1 when the palette places it
+        int      skinMeshOffset = -1; // First vertex in the bending members' mesh, -1 when the palette places it
         int      slot = -1;        // Slot of a split off piece in the mesh of fragments
         int      bendJoint = -1;
         int      plastic[2] = { -1, -1 }; // Plastic joints of a segment of a metal member
@@ -956,8 +828,7 @@ private:
     std::vector<b3BodyId>   mShardBodies; // Bodies of shards gone, switched off and waiting for the next ones
     std::vector<float>      mStandingBins; // Weight still standing of every structure by heights, of this frame
 
-    // The landform under the site: its raised grounds (the structures standing at one height and the yard between
-    // them), the outer line and the bounds of the site
+    // The landform under the site: its raised grounds, the outer line and the bounds of the site
     struct Plateau
     {
         float x0 = 0.0f, x1 = 0.0f, y0 = 0.0f, y1 = 0.0f, base = 0.0f;
@@ -988,9 +859,9 @@ private:
     int       mLooseProps = 0;
     float     mBigBlast = 0.0f;
 
-    // The dressing of the yards kept by BuildDecor, made loose props once the pieces of the castle are built
     // The box of a prop of the model put at the point: its middle and half extents in its own turn
-    static void PropBox(const Mesh3DAsset& model, const Vec3F& at, float yaw, const Vec3F& scale, Vec3F& center, Vec3F& half);
+    static void PropBox(const Mesh3DAsset& model, const Vec3F& at, float yaw, const Vec3F& scale, Vec3F& center,
+                        Vec3F& half);
 
     // The box in the world of a piece as it stands now
     void PieceBounds(const Piece& piece, Vec3F& low, Vec3F& high) const;
@@ -1007,12 +878,11 @@ private:
 
         bool operator==(const PendingProp& other) const { return false; }
     };
-    std::vector<PendingProp> mPendingProps;
+    std::vector<PendingProp> mPendingProps; // Dressing of the yards from BuildDecor, made loose props after the pieces
     std::vector<PendingProp> mSceneryProps; // The scenery's for this level, put after the yards' on every build
     Ref<Mesh> mClothMesh;
     Ref<Mesh> mSkinMesh;                // The bending members of steel: their vertices are moved in the world
-    Ref<RenderDataBuffer> mPalette;     // Four elements a piece the vertex shader places it by: the rows of its turn and
-                                        // scale with its place, then its shade and how burnt it is
+    Ref<RenderDataBuffer> mPalette;     // Four elements a piece: turn+scale rows with its place, shade, burn level
     bool      mPaletteDirty = false;    // The palette has changed since it was sent to draw
     int       mFragmentChunk = -1;
     bool      mHasGlass = false;      // Some pieces are of glass: the scene pass draws them see-through
@@ -1025,7 +895,7 @@ private:
     int       mRubbleCount = 0;
     int       mProtectedHits = 0;
     int       mHardHits = 0;         // Shots into the framing walls since they were taken
-    std::vector<uint64_t> mHardHitters; // Bodies of the shots counted in mHardHits: a shot counts once, however it bounces
+    std::vector<uint64_t> mHardHitters; // Bodies of the shots counted in mHardHits: one count each
     int       mHardPart = -1;        // The framing wall glowing after a hit ...
     float     mHardFlashEnd = -1.0f; // ... till this time
     float     mHardGlow = 0.0f;
@@ -1035,8 +905,7 @@ private:
     b3BodyId mAnchor = {};      // Static body the posts are welded to
     bool     mHasAnchor = false;
 
-    int         mTerrain = 0;           // 0 field, 1 terraces, 2 cliff, 3 hills, 4 mounds, 5 valley; the landforms the site
-                                        // stands on: 6 hilltop, 7 ridge, 8 crag, 9 mountain, 10 pass, 11 banks, 12 hillfort
+    int         mTerrain = 0;           // 0 field, 1 terraces, 2 cliff, 3 hills, 4 mounds, 5 valley, 6-12 landforms
     int         mWater = 0;             // 0 none, 1 moat, 2 river, 3 lakes
     float       mTrees = 1.0f;          // Density of the kit of the level
     float       mRocks = 1.0f;
@@ -1051,8 +920,8 @@ private:
     std::vector<uint64_t> mTriggerShots; // Shots that set off a button: one each, however they bounce
     float       mRumble = 0.0f;
     Vector<Ref<Mesh>> mDecorMeshes;    // Casters first
-    Vector<AABB>      mDecorBounds;    // Of every mesh: a mesh is a patch of the land, the ones out of the view are not drawn
-    Vector<int>       mDecorCut;       // Of every mesh: 1 when its tiles have holes, drawn by the cut-out material after the rest
+    Vector<AABB>      mDecorBounds;    // Of every mesh: a patch of the land, not drawn out of the view
+    Vector<int>       mDecorCut;       // Of every mesh: 1 when its tiles have holes, drawn by the cut-out material
     int         mDecorCasters = 0;
     Ref<Mesh>   mWaterMesh;
     std::vector<b3BodyId> mDecorBodies;
@@ -1081,7 +950,7 @@ private:
     int    mFlashStage = -1;      // The stage blinking now, and since when
     float  mFlashStart = 0.0f;
     float  mStageGlow = 0.0f;
-    float  mDebrisWood = 0.0f;    // The breaks of the last moments by their sizes: the rustle and the crumble of the debris
+    float  mDebrisWood = 0.0f;    // Recent breaks by size: the rustle and crumble of the debris
     float  mDebrisStone = 0.0f;
     Vec3F  mDebrisSpot;
     float  mLastRustle = -1.0f;
@@ -1118,13 +987,20 @@ private:
 private:
     void OnStart() override;
     void OnUpdate(float dt) override;
+    // Events of every physics step: a frame may hold several of them
     void OnFixedUpdate(float dt) override;
     void OnDraw() override;
+
+    // Draws the glass pieces again, see-through over the frame behind them, after the sky
     void DrawGlass();
+
+    // Draws the ground and the water over it after the opaque world: only their pixels in sight are shaded
     void DrawGround();
 
     // The patches of the ground over the world rectangle drawn with the material, for their colors to be baked
     int BakeGround(const Ref<Material>& material, const Vec2F& low, const Vec2F& high);
+
+    // Draws the decor meshes of the first count in view by the material: all (cut -1), solid (0) or with holes (1)
     void DrawDecor(const Ref<Material>& material, int count, int cut);
     void OnRemoveFromScene() override;
     void Forget();
@@ -1139,96 +1015,179 @@ private:
     void NoteBuildTime(const char* part, float start);
     void BuildPieces();
     void BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>& indexes);
+
+    // Splits the pieces between meshes and fills them with the pieces standing in their places
     void BuildChunks(const std::vector<int>& firstIndexes, const std::vector<UInt>& indexes);
+
+    // One mesh of vertex and triangle slots for pieces split off broken ones, filled when a piece takes a slot
     void BuildFragmentChunk();
     void BuildJoints();
     void BuildFlags();
     void FillCloth();
+
+    // Lets the fresh castle sit down on its contacts before it is shown; where the pieces come to rest is home
     void Settle();
 
     const CastleMaterialInfo& MaterialOf(int material) const;
     Color4 PieceColor(const CastlePieceDef& def) const;
     float  PieceWeight(const CastlePieceDef& def) const;
+
+    // Part of the texture a tile of the strip takes; the picture itself may be a part of an atlas page
     RectF  TileRect(int tile) const;
-    CastleGeometry::Look LookOf(int material) const;
     CastleGeometry::Look LookOfPiece(int material, int tile) const;
     b3BodyId MakeBody(const Vec3F& position, const Quat& rotation, bool fixed);
     bool IsWood(int material) const;
+
+    // Paints the piece with another tile of the strip: its texture coordinates move by the distance between the tiles
     void RetilePiece(Piece& piece, int tile);
 
     void BuildTerrain();
     bool ShapeTerrain();
+
+    // Rain wears the slopes down into gullies and fans; the ground of the structures and the water keep their shapes
     void StartErosion(bool background);
     bool IsErosionDone() const;
     void FinishErosion();
     void DropErosion();
     void FinishTerrain();
     void ClearTerrain();
+
+    // Ground height: pads under the barriers, hills, water dug out; yard - how trodden, clear - distance from hills
     float TerrainProfile(float x, float y, float& yard, float& clear) const;
+
+    // Ground shader fields, a texel per grid point: r grass kind, g broad patches, b water distance, a bare soil
     void BakeGroundFields();
+
+    // Ground paint in fine texels for the shader: r road, g paths to the doors, b worn ground, a lush grass by walls
     void BakeGroundPaint();
     std::vector<std::vector<Vec2F>> mGroundWays; // The road and the paths painted on the ground, world points
     std::vector<float>              mGroundWayWidths;
+
+    // Writes the ground into the folder of CC_TERRAIN_DUMP for Work/castle/terrain/render.py
     void DumpTerrain(const Vector<float>& yards) const;
+
+    // The landform under the site: raised grounds at one height, the outer line, the site bounds with framing walls
     void MeasureLand();
     float LandformHeight(float x, float y) const;
+
+    // Height of the raised grounds: each flat at its height, slopes down by the landform (hill, ridge, crag, bank)
     float LandPlateaus(float x, float y) const;
+
+    // Half width of a pass or a mountain hollow at the depth: closed by the outer walls, wider towards the battery
     float LandEdge(float y, float side) const;
     void BuildDecor();
+
+    // Water lies over the whole ground at its level and shows where the ground is dug lower
     void BuildWater();
 
+    // Moves the vertices of awake pieces (and once more of just-sleeping ones); a piece far from its place is destroyed
     void SyncPieces();
+
+    // Places a piece by its palette elements; a bending steel member moves its own vertices in the world
     void WritePiece(Piece& piece, const b3WorldTransform& transform, float scale = 1.0f);
+
+    // Writes a piece's vertices in its body space for the palette: a normal's length is one more than its index
     void WriteLocal(Vertex* out, const Piece& piece, int index);
+
+    // Writes the turn rows scaled about the pivot with the place in w: world = turn*local*scale + place
     void WritePalette(int index, const b3WorldTransform& transform, const Vec3F& pivot, float scale);
     void WritePaletteLook(int index);
     void HidePalette(int index);
     void EnsurePalette(int pieces);
+
+    // Steel members whose ends follow their neighbours get their own world vertices: the palette cannot bend them
     void BuildSkinMesh();
+
+    // Top of the piece over the world: its turned box, or its reach for the other shapes
     float PieceTop(const Piece& piece, const b3WorldTransform& transform) const;
+
+    // Trimmed rubble shrinks away with a puff of dust, a couple of puffs a frame at most
     void UpdateVanishing();
+
+    // Weight of what still stands of every structure and the height under which nearly all of it stands
     void UpdateStanding();
     void HidePiece(Piece& piece);
     void PaintPiece(Piece& piece, float brightness);
 
     void ProcessHits();
+
+    // Joints pulled over their thresholds at the last physics step: a bend joint yields first, the rest tear
     void ProcessJoints();
+
+    // A beam cracks at its middle: the joint of its halves softens and snaps under a few times the load that bent it
     void YieldJoint(int index);
+
+    // An overloaded metal joint goes soft and its rest shape follows the shape it is bent to
     void StartFlow(int index);
     void TearJoint(int index);
+
+    // Flowing joints keep their shape; one at rest sets stiffer, so the next along the member yields; too far - tears
     void UpdatePlastic(float dt);
+
+    // Moves the vertices at a metal segment's end to the joined segment: the member bends in one curve
     void BuildSkin(int piece, int neighbour, int joint, const Vec3F& anchor);
     void ApplySkin(const Piece& piece, Vertex* vertices);
+
+    // Cracks a pane from the hit point: far cells fly off as shards, the small ones next to it go as glitter
     bool ShatterPane(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity);
+
+    // A big shard hit hard breaks again in a few; a small one goes as glitter
     bool ShatterShard(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity);
     int  SpawnShard(const Piece& parent, const Outline& outline, const Vec3F& position, const b3Quat& rotation,
                     const Vec3F& velocity, const Vec3F& spin);
+
+    // Gives a piece split off a broken one a slot of the fragments mesh and puts it in the list of pieces
     int  PlaceFragment(Piece& piece, const std::vector<UInt>& indexes);
 
-    // Writes the splinter cards of the fragment in the slot into their mesh, placed by the piece's palette entry; none
-    // folds the slot
-    void WriteSplinterSlot(int slot, int piece, const std::vector<PieceVertex>& vertices, const std::vector<UInt>& indexes);
+    // Writes the splinter cards of the fragment in the slot into their mesh, placed by the palette entry; none folds it
+    void WriteSplinterSlot(int slot, int piece, const std::vector<PieceVertex>& vertices,
+                           const std::vector<UInt>& indexes);
+
+    // Takes a piece out without a trace (a shard that has lain long enough)
     void RemoveQuietly(int index);
+
+    // A shard's body is switched off and kept for the next shard, which gives it its own shape
     void RetireBody(Piece& piece);
     b3BodyId TakeShardBody(const Vec3F& position, const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin);
     void UpdateShards();
+
+    // A venting cylinder is pushed along its axis by the jet and spins; it bursts when the gas runs out
     void UpdateVents(float dt);
+
+    // A boulder that went through what stands at its slope's foot brakes and stops before the battery
     void UpdateBoulders();
     float GetSiteFront() const;
     void StartVent(int index);
+
+    // A button hit sets off its piece once: a cylinder vents, a bomb lights its fuse, anything else breaks
     void FireTrigger(int index);
     void OpenChest(const Piece& piece);
+
+    // Coins fly out of a burst chest and rain down; they take the pool's chips, the oldest when it is full
     void SpawnCoins(const Vec3F& position, int count);
     void DamagePiece(int index, float amount);
+
+    // Halves a box along its longest side at a random place; the halves part a little and fly on
     bool SplitPiece(const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity, const Vec3F& spin);
+
+    // A piece split off a broken one in a slot of the fragments mesh; wood gets splinters on the end it broke at
     int  SpawnFragment(const Piece& parent, const Vec3F& half, const Vec3F& position, const b3Quat& rotation,
                        const Vec3F& velocity, const Vec3F& spin, int cutAxis, float cutSide);
-    bool SplitBlock(int index, const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity, const Vec3F& spin);
-    int  SpawnBlockFragment(const Piece& parent, const CastlePieceDef& def, const Vector<Vec3F>& points, const Vec3F& position,
-                            const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin);
+
+    // Halves a polygonal wall block across its longest reach like SplitPiece; a block of too many corners crumbles
+    bool SplitBlock(int index, const Piece& piece, const b3WorldTransform& transform, const Vec3F& velocity,
+                    const Vec3F& spin);
+
+    // A half of a broken block in a slot of the fragments mesh, a block itself
+    int  SpawnBlockFragment(const Piece& parent, const CastlePieceDef& def, const Vector<Vec3F>& points,
+                            const Vec3F& position, const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin);
     int  SpawnDebris(const Piece& piece, const Vec3F& velocity, int count, float scale); // The last chip, -1 for none
+
+    // Returns a free chip of the pool, making one while it is not full; chip bodies are made once and switched
     int  TakeDebris();
     void UpdateDebris(float dt);
+
+    // Barrel explosions wait a moment, so a row of them goes off one by one
     void UpdateBlasts(float dt);
 
     // Moves the tornado along its way through the stage and grips the pieces it reaches
@@ -1237,7 +1196,7 @@ private:
     // Removes the tornado and its funnel at once
     void ClearTornado();
 
-    // Plays the lightnings of the tornado's funnel
+    // Lightnings from the cloud over the funnel and its base: a struck piece is damaged and may catch fire
     void StrikeTornadoBolts(TornadoFunnel& funnel, float strength, float dt);
 
     // Tears chips up from the ground round the tornado's foot and whirls every chip it reaches
@@ -1259,25 +1218,48 @@ private:
     void AddChest(std::vector<UInt>& indexes, const Vec3F& min, const Vec3F& max, const Color4& color,
                   const CastleGeometry::Look& look);
 
-    // The powder barrels get the model of the props instead of their prisms: their triangles in the chunks fold away and
-    // the model fitted to each one goes into mPropMesh, placed by the palette like the rest
+    // Powder barrels use the props model instead of their prisms; its fitted copy goes into mPropMesh, palette-placed
     void BuildPropMesh();
+
+    // Pieces of taken stages freeze once still, or once the settling time is over
     void UpdateCollapse();
+
+    // The piece stays drawn where it lies as a static body; a fragment moves out of its slot to the rubble meshes
     void FreezePiece(int index);
     void MoveToRubbleChunk(Piece& piece);
+
+    // The welds and ties of the stage's pieces let go; the far parts of a long barrier hold on
     void ReleaseJoints(int stage);
+
+    // Stages after the one in play stand static; their joints were made for the bodies as they will be
     void ProtectStages();
     bool IsHard(const Piece& piece) const;
     void FlashHardWall(int part);
     void UpdateHardFlash();
     void StartBurning(int index);
+
+    // Burning pieces char, spread fire to flammable neighbours and burn away; barrels go off
     void UpdateFires(float dt);
+
+    // Lights a bomb's fuse: true while it burns, false when it is no bomb or has no fuse and goes off now
     bool LightFuse(int index);
+
+    // A lit bomb sparks and blinks faster and faster, then goes off
     void UpdateFuses(float dt);
+
+    // Flames run along a burning piece's longest side within the budget; a free fire goes to the nearest burning piece
     void UpdateFireViews();
+
+    // The level is written to the alpha of the piece's own vertices too, so a repaint keeps it
     void SetBurnLevel(Piece& piece, int level);
+
+    // A piece split off a burning one burns on from where its parent was
     void CarryFire(const Piece& parent, int index);
+
+    // The pieces' shader gets the time of the glowing coal and where the char tile is
     void UpdateBurnMaterial();
+
+    // A big piece hitting the ground or a rock raises a puff of dust, a few a second at most
     void RaiseDust(int piece, const Vec3F& point, float speed);
 
     // Blinks the stage asked by FlashStage
@@ -1289,105 +1271,28 @@ private:
     // Many breaks at once sound as the rustle of the debris and the crumble of the masonry, not as many one breaks
     void UpdateDebrisNoise(float dt);
     bool IsBurnShaded() const;
+
+    // The cloth follows its pole; without the pole it falls and is gone in a while
     void UpdateFlags(float dt);
+
+    // Nothing damages, burns or grabs waiting stages (protectAhead), framing walls and what is left of taken stages
     bool IsInert(const Piece& piece) const;
     void CountDestroyed(Piece& piece);
+
+    // Keeps the shadows sharp around the barriers still ahead and where their pieces fall
     void UpdateFocus();
+
+    // Collects what the frames cost and logs it every few seconds while something is going on
     void UpdateStats(float frameTime, float updateTime);
     void UpdateSweep();
+
+    // Stability check: every barrier is built alone, woken up whole and left to stand, over all the layouts
     void StartSweepCastle();
     void FinishSweepCastle();
 
     REF_COUNTERABLE_IMPL(Component);
 };
 // --- META ---
-
-PRE_ENUM_META(CastleDecor::Place);
-
-PRE_ENUM_META(CastleMaterialInfo::Fracture);
-
-CLASS_BASES_META(CastleTheme)
-{
-    BASE_CLASS(ISerializable);
-}
-END_META;
-CLASS_FIELDS_META(CastleTheme)
-{
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(196, 190, 178, 255)).NAME(stoneLight);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(150, 146, 142, 255)).NAME(stoneDark);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(204, 62, 52, 255)).NAME(roof);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(226, 52, 52, 255)).NAME(flag);
-}
-END_META;
-CLASS_METHODS_META(CastleTheme)
-{
-}
-END_META;
-
-CLASS_BASES_META(CastleDecor)
-{
-    BASE_CLASS(ISerializable);
-}
-END_META;
-CLASS_FIELDS_META(CastleDecor)
-{
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(model);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Place::Rock).NAME(place);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(150.0f).NAME(sizeMin);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(sizeMax);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(weight);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(collide);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(needles);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(textured);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod1);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod2);
-}
-END_META;
-CLASS_METHODS_META(CastleDecor)
-{
-}
-END_META;
-
-CLASS_BASES_META(CastleMaterialInfo)
-{
-    BASE_CLASS(ISerializable);
-}
-END_META;
-CLASS_FIELDS_META(CastleMaterialInfo)
-{
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(name);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(tile);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1).NAME(tileVariants);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(-1).NAME(charTile);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(200, 196, 188, 255)).NAME(light);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(160, 156, 150, 255)).NAME(dark);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2.0f).NAME(density);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.8f).NAME(friction);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(restitution);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(6.0f).NAME(strength);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.45f).NAME(crack);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Fracture::Split).NAME(fracture);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.8f).NAME(splitSize);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2).NAME(chips);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(chipScale);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(flammable);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(7.0f).NAME(burnTime);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(bend);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionRadius);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionDamage);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(explosionImpulse);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.6f).NAME(igniteShare);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(fuseScale);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(thrust);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(plastic);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(80.0f).NAME(maxBend);
-    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(breakEffect);
-}
-END_META;
-CLASS_METHODS_META(CastleMaterialInfo)
-{
-}
-END_META;
 
 CLASS_BASES_META(Castle)
 {
@@ -1849,7 +1754,6 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(Color4, PieceColor, const CastlePieceDef&);
     FUNCTION().PRIVATE().SIGNATURE(float, PieceWeight, const CastlePieceDef&);
     FUNCTION().PRIVATE().SIGNATURE(RectF, TileRect, int);
-    FUNCTION().PRIVATE().SIGNATURE(CastleGeometry::Look, LookOf, int);
     FUNCTION().PRIVATE().SIGNATURE(CastleGeometry::Look, LookOfPiece, int, int);
     FUNCTION().PRIVATE().SIGNATURE(b3BodyId, MakeBody, const Vec3F&, const Quat&, bool);
     FUNCTION().PRIVATE().SIGNATURE(bool, IsWood, int);

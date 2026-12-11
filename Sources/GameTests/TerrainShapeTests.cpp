@@ -62,7 +62,8 @@ TEST(TerrainShape, NoiseStaysInRange)
         float ridged = TerrainShape::Ridged(x, y, 5);
         ASSERT_GE(ridged, 0.0f);
         ASSERT_LE(ridged, 1.0f);
-        ASSERT_LE((TerrainShape::Warp(x*100.0f, y*100.0f, 300.0f, 50.0f, 1) - Vec2F(x*100.0f, y*100.0f)).Length(), 50.01f);
+        ASSERT_LE((TerrainShape::Warp(x*100.0f, y*100.0f, 300.0f, 50.0f, 1) - Vec2F(x*100.0f, y*100.0f)).Length(),
+                  50.01f);
     }
 
     EXPECT_LT(low, -0.4f);

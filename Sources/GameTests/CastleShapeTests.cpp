@@ -30,7 +30,6 @@ namespace
         return architect.Build(seed, plans, CastleArchitect::Settings());
     }
 
-    // The outline from above of an upright piece: a box turned about z or a prism
     Vector<Vec2F> Outline(const CastlePieceDef& piece)
     {
         Vector<Vec2F> result;
@@ -63,7 +62,6 @@ namespace
         return Math::Abs(area)*0.5f;
     }
 
-    // How deep two convex outlines cut into each other, zero when apart
     float Penetration(const Vector<Vec2F>& a, const Vector<Vec2F>& b)
     {
         float least = 1e9f;
@@ -108,8 +106,8 @@ TEST(CastleShapes, PlanTakesTheShape)
     Vector<CastleArchitect::StagePlan> plans;
     int terrain = 0, water = 0;
     float trees = 1.0f, rocks = 1.0f;
-    ASSERT_TRUE(Castle::ParsePlan("layout=tower,shape=hex|layout=house,shape=OCT|layout=house,shape=round|layout=tower", plans,
-                                  terrain, water, trees, rocks));
+    ASSERT_TRUE(Castle::ParsePlan("layout=tower,shape=hex|layout=house,shape=OCT|layout=house,shape=round|layout=tower",
+                                  plans, terrain, water, trees, rocks));
     ASSERT_EQ(plans.Count(), 4);
     EXPECT_EQ(plans[0].shape, CastleArchitect::Footprint::Hex);
     EXPECT_EQ(plans[1].shape, CastleArchitect::Footprint::Oct);
@@ -117,14 +115,14 @@ TEST(CastleShapes, PlanTakesTheShape)
     EXPECT_EQ(plans[3].shape, CastleArchitect::Footprint::Rect);
 }
 
-// The courses of a polygonal wall fill the ring: their blocks never cut into each other and leave only the mortar
-// between them; a polygonal tower costs about what a square one of its width does
+// Polygonal wall courses fill the ring without blocks cutting into each other; a polygon tower costs about a square one
 TEST(CastleShapes, PolygonalWallsCloseAndStayInBudget)
 {
     const float unit = CastleArchitect::Settings().unit;
     for (const char* shape : { "hex", "oct", "round" })
     {
-        for (const char* kind : { "layout=tower,width=7,wall=stone,roof=battlements", "layout=tower,width=6,wall=stone,roof=cone",
+        for (const char* kind : { "layout=tower,width=7,wall=stone,roof=battlements",
+                                  "layout=tower,width=6,wall=stone,roof=cone",
                                   "layout=house,width=7,wall=stone", "layout=house,width=7,wall=planks" })
         {
             String plan = String(kind) + ",shape=" + shape;
@@ -132,8 +130,8 @@ TEST(CastleShapes, PolygonalWallsCloseAndStayInBudget)
             CastleBlueprint polygon = BuildPlanText(plan);
             CastleBlueprint square = BuildPlanText(kind);
             Counts p = CountOf(polygon), s = CountOf(square);
-            printf("%-60s pieces %4d (square %4d) bricks %3d (%3d) joints %4d (%4d) prisms %3d\n", plan.Data(), p.pieces, s.pieces,
-                   p.bricks, s.bricks, p.joints, s.joints, p.prisms);
+            printf("%-60s pieces %4d (square %4d) bricks %3d (%3d) joints %4d (%4d) prisms %3d\n", plan.Data(),
+                   p.pieces, s.pieces, p.bricks, s.bricks, p.joints, s.joints, p.prisms);
 
             EXPECT_GT(p.prisms, 4);
             EXPECT_LT(p.pieces, s.pieces*1.35f + 20);
@@ -151,9 +149,10 @@ TEST(CastleShapes, PolygonalWallsCloseAndStayInBudget)
             for (int i = 0; i < polygon.pieces.Count(); i++)
             {
                 const CastlePieceDef& piece = polygon.pieces[i];
-                EXPECT_FALSE(std::isnan(piece.position.x) || std::isnan(piece.position.y) || std::isnan(piece.position.z));
-                if (piece.style == CastlePieceDef::blockStyle && (piece.kind == Kind::Brick || piece.material == M::Planks) &&
-                    piece.kind != Kind::Door)
+                EXPECT_FALSE(std::isnan(piece.position.x) || std::isnan(piece.position.y) ||
+                             std::isnan(piece.position.z));
+                if (piece.style == CastlePieceDef::blockStyle &&
+                    (piece.kind == Kind::Brick || piece.material == M::Planks) && piece.kind != Kind::Door)
                     blocks.Add(i);
             }
 
@@ -166,7 +165,8 @@ TEST(CastleShapes, PolygonalWallsCloseAndStayInBudget)
                 for (int b = a + 1; b < blocks.Count(); b++)
                 {
                     const CastlePieceDef& second = polygon.pieces[blocks[b]];
-                    float lowB = second.shape == Shape::Box ? second.position.z - second.size.z*0.5f : second.position.z;
+                    float lowB = second.shape == Shape::Box ? second.position.z - second.size.z*0.5f
+                                                            : second.position.z;
                     float highA = lowA + first.size.z, highB = lowB + second.size.z;
                     if (Math::Min(highA, highB) - Math::Max(lowA, lowB) < unit*0.05f)
                         continue;
@@ -218,8 +218,8 @@ TEST(CastleShapes, PolygonalWallsCloseAndStayInBudget)
     int inside = 0;
     for (auto& piece : tower.pieces)
     {
-        if (piece.material == M::Powder && piece.position.x > min.x && piece.position.x < max.x && piece.position.y > min.y &&
-            piece.position.y < max.y)
+        if (piece.material == M::Powder && piece.position.x > min.x && piece.position.x < max.x &&
+            piece.position.y > min.y && piece.position.y < max.y)
             inside++;
     }
 
@@ -270,8 +270,7 @@ namespace
     };
 }
 
-// Polygonal towers and houses stand still as built, all awake; a block round a corner splits, a blast at the foot
-// breaks them, a house of boards burns down
+// Polygonal towers and houses stand awake; a corner block splits, a blast at the foot breaks them, boards burn
 TEST(CastleShapes, PolygonsStandBreakAndBurn)
 {
     const float unit = CastleArchitect::Settings().unit;
@@ -347,14 +346,16 @@ TEST(CastleShapes, PolygonsStandBreakAndBurn)
     }
 }
 
-// The odd structures of the bonus levels stand still awake with their bombs inside; a bomb shot goes off at once and
-// lights the fuses of the ones near it, which go off later, one by one
+// Bonus-level structures stand awake with bombs inside; a shot bomb goes off and fuse-lights nearby ones one by one
 TEST(CastleNovelty, StandAwakeAndBombsGoOffByFuses)
 {
     const float unit = CastleArchitect::Settings().unit;
-    for (const char* plan : { "layout=jenga,crates=2,dynamite=1,chests=2", "layout=cards,width=10,crates=2,dynamite=2,chests=1",
-                              "layout=dominoes,width=10,dynamite=3,chests=2", "layout=henge,width=10,crates=1,dynamite=4,chests=2",
-                              "layout=rocket,barrels=2,crates=1,chests=2", "layout=stack,width=8,crates=3,barrels=1,chests=2" })
+    for (const char* plan : { "layout=jenga,crates=2,dynamite=1,chests=2",
+                              "layout=cards,width=10,crates=2,dynamite=2,chests=1",
+                              "layout=dominoes,width=10,dynamite=3,chests=2",
+                              "layout=henge,width=10,crates=1,dynamite=4,chests=2",
+                              "layout=rocket,barrels=2,crates=1,chests=2",
+                              "layout=stack,width=8,crates=3,barrels=1,chests=2" })
     {
         SCOPED_TRACE(plan);
         ShapeFixture fixture(plan);

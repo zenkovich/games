@@ -17,13 +17,11 @@ namespace o2
 
 class ParticleLook;
 
-// Draws the particles of the 3D scene into the frame of the scene, tested against its depth and graded like it, faded
-// near the camera. Emitters go from the farthest to the nearest, the particles of a blended one too; a ParticleLook on
-// the emitter's actor sets additive blending, a flipbook sheet and stretching
+// Draws 3D particles depth-tested and graded like the scene, faded near the camera; ParticleLook tunes them
 class SoftParticlesPass: public RenderPass
 {
 public:
-    bool  sortParticles = true; // Sorts the particles of the blended emitters from far to near @SERIALIZABLE @EDITOR_PROPERTY
+    bool  sortParticles = true; // Sorts blended particles far to near @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<BinaryAsset> vertexShader;   // GLSL text @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> fragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
@@ -36,8 +34,7 @@ public:
 
     void Execute(RenderPassContext& context) override;
 
-    // Returns the frame of a flipbook of the count a particle of the age shows: frames a second above zero,
-    // the whole sheet over the life at zero, one frame below zero; random is the particle's own 0..1
+    // Returns the flipbook frame a particle shows: frameRate > 0 frames/s, 0 whole sheet over life, < 0 one frame
     static int PickFrame(int frames, float frameRate, bool randomFrame, float age, float lifetime, float random);
 
     SERIALIZABLE(SoftParticlesPass);

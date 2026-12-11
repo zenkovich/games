@@ -6,8 +6,7 @@
 
 using namespace o2;
 
-// The shapes of the ground of a level, free of the scene so they can be tested alone: noise with no grid in it, the
-// raised grounds under the structures and the erosion of the finished height grid
+// Ground shapes of a level, scene-free for testing: gridless noise, raised grounds under structures, erosion
 namespace TerrainShape
 {
     // Smooth gradient noise, about -1..1
@@ -44,12 +43,10 @@ namespace TerrainShape
     // How far past the top a raised ground may reach out at most: its edge bends and wanders out by this much
     float RiseReach();
 
-    // Height of a raised ground at the point: its full height over all of the ground the structures need, an edge that
-    // wanders out in lobes and bends, slopes steep and gentle by turns, convex or concave, with gullies and benches
+    // Height of a raised ground at the point: full height under the structures, a wandering edge, varied slopes
     float RiseHeight(const Rise& rise, float x, float y);
 
-    // Erosion of a height grid by drops of rain: gullies down the slopes, the earth they wash off laid in fans at their
-    // feet. keep - how much of its height every point keeps, 0..1: the ground of the structures, the water
+    // Rain erosion of a height grid: gullies and fans; keep - share of its height each point keeps, 0..1
     void Erode(std::vector<float>& heights, int columns, int rows, float cell, const std::vector<float>& keep,
                int drops, int seed);
 }

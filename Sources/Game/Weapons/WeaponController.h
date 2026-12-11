@@ -15,12 +15,7 @@
 
 using namespace o2;
 
-// The player's battery. Its weapons are the Weapon components on the children of its actor, in the
-// order of the HUD buttons; one is selected and shown. Pressing on the field aims the selected weapon
-// at the point under the cursor - the model turns, a dashed line shows the flight and the lighting lays
-// the aim mark over the place it comes down to - and releasing fires; a held weapon fires while the finger
-// is down. Presses on UI widgets are left to the UI. A shot that asks for it takes the camera along; a grappling
-// hook on its rope is let go by a tap on any weapon. The battery stands on the ground
+// The player's battery: Weapon components on its actor's children, in HUD button order; press aims, release fires
 class WeaponController: public Component
 {
 public:
@@ -36,32 +31,32 @@ public:
 
     int   trajectoryPoints = 32;    // Points the flight is drawn through @SERIALIZABLE @EDITOR_PROPERTY
     float trajectoryLength = 0.92f; // Share of the flight the line covers @SERIALIZABLE @EDITOR_PROPERTY
-    float markDepth = 160.0f;       // How deep along the shot the aim mark is laid on the scene @SERIALIZABLE @EDITOR_PROPERTY
-    float markMinRadius = 30.0f;    // The mark shows where the shot may land, but never smaller than this @SERIALIZABLE @EDITOR_PROPERTY
-    float shadowFocus = 450.0f;     // Half of the box around the battery the shadows are kept sharp in @SERIALIZABLE @EDITOR_PROPERTY
+    float markDepth = 160.0f;       // Depth along the shot of the aim mark on the scene @SERIALIZABLE @EDITOR_PROPERTY
+    float markMinRadius = 30.0f;    // Smallest aim mark radius, so it stays in sight @SERIALIZABLE @EDITOR_PROPERTY
+    float shadowFocus = 450.0f;     // Half-size of the box of sharp shadows around it @SERIALIZABLE @EDITOR_PROPERTY
 
     String shotShake = String("shot");           // Shake state played on a shot @SERIALIZABLE @EDITOR_PROPERTY
     String explosionShake = String("explosion"); // Shake state played on an explosion @SERIALIZABLE @EDITOR_PROPERTY
 
     bool inputEnabled = true; // Aiming and firing react to the cursor @SERIALIZABLE @EDITOR_PROPERTY
-    bool  demoAim = false;    // Holds the aim at demoCursor without a press: for checking the aim visuals @SERIALIZABLE @EDITOR_PROPERTY
+    bool  demoAim = false;    // Holds the aim at demoCursor without a press, for checks @SERIALIZABLE @EDITOR_PROPERTY
     Vec2F demoCursor;         // Point of the screen the demo aim holds, -1..1 @SERIALIZABLE @EDITOR_PROPERTY
-    float aimLift = 0.2f;      // The aim stands this far above the finger, share of the half height of the view @SERIALIZABLE @EDITOR_PROPERTY
-    bool  holdControl = false; // A controlled shot acts as if the finger were held down: for checking the controls @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
+    float aimLift = 0.2f;      // Aim height above the finger, share of half the view @SERIALIZABLE @EDITOR_PROPERTY
+    bool  holdControl = false; // Controlled shot acts as held, for checks @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
     bool debugLog = false;    // Logs every shot @SERIALIZABLE @EDITOR_PROPERTY
 
-    float footprint = 90.0f;  // The ground is felt this far around the battery: it stands on the highest point @SERIALIZABLE @EDITOR_PROPERTY
+    float footprint = 90.0f;  // Ground felt this far around it: stands on the highest @SERIALIZABLE @EDITOR_PROPERTY
 
     float chaseBack = 460.0f;  // How far behind a followed shot the camera flies @SERIALIZABLE @EDITOR_PROPERTY
     float chaseUp = 170.0f;    // ... and how high over it @SERIALIZABLE @EDITOR_PROPERTY
-    float chaseAhead = 900.0f; // The camera looks at the point this far ahead of the shot @SERIALIZABLE @EDITOR_PROPERTY
-    float chaseLag = 0.16f;    // Real seconds the springs of the camera smooth its way over @SERIALIZABLE @EDITOR_PROPERTY
-    float chaseBlend = 0.6f;   // Real seconds the camera takes to fly to the shot and back @SERIALIZABLE @EDITOR_PROPERTY
-    float chaseHold = 1.1f;    // Real seconds the camera stays looking at the place the shot ended @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseAhead = 900.0f; // Camera looks this far ahead of the shot @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseLag = 0.16f;    // Real seconds the camera springs smooth its way @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseBlend = 0.6f;   // Real seconds the camera takes to fly there and back @SERIALIZABLE @EDITOR_PROPERTY
+    float chaseHold = 1.1f;    // Real seconds the camera watches where the shot ended @SERIALIZABLE @EDITOR_PROPERTY
     float watchBack = 1300.0f; // ... backing off this far from it along the course @SERIALIZABLE @EDITOR_PROPERTY
     float watchUp = 420.0f;    // ... and rising this high @SERIALIZABLE @EDITOR_PROPERTY
 
-    float blastSlowMotion = 0.4f; // Speed of the game right after a shot with a shock wave @SERIALIZABLE @EDITOR_PROPERTY
+    float blastSlowMotion = 0.4f; // Game speed right after a shock wave shot @SERIALIZABLE @EDITOR_PROPERTY
     float blastSlowTime = 1.2f;   // Real seconds of it @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
@@ -128,8 +123,7 @@ public:
     // Sets off all the charges stuck @SCRIPTABLE
     void DetonateCharges();
 
-    // Returns what a press does now: "pull" for a harpoon on its rope, "split" for a
-    // cluster shot, or an empty string when a press aims @SCRIPTABLE
+    // Returns what a press does now: "pull" for a harpoon, "split" for a cluster shot, "" to aim @SCRIPTABLE
     String GetControlHint() const;
 
     // Lets go of what the grappling hooks hold and cuts the ropes of the flying ones @SCRIPTABLE
@@ -150,12 +144,10 @@ public:
     // Returns true during the burst of a held weapon @SCRIPTABLE
     bool IsBursting() const;
 
-    // Returns true when a release would fire: aiming is on, no shot in the air takes the presses, the weapon in hands
-    // is reloaded and has shots @SCRIPTABLE
+    // Returns true when a release would fire: aiming on, no shot taking presses, weapon ready @SCRIPTABLE
     bool CanFire();
 
-    // Returns true when the battery cannot fire whatever the reload: aiming is off, a shot in the air takes the presses
-    // or the weapon in hands has no shots @SCRIPTABLE
+    // Returns true when it cannot fire at all: aiming off, a shot takes the presses, or no shots @SCRIPTABLE
     bool IsFireBlocked();
 
     // Returns the share of the reload of the weapon in hands still to go, 1..0; 0 when it is ready @SCRIPTABLE
@@ -243,8 +235,11 @@ private:
     Ref<Weapon> GetWeapon(int index);
 
     bool GetCursorRay(Vec3F& origin, Vec3F& direction, bool lifted = true);
+    // The point a finger aims at stands a little above it, out from under the finger
     Vec2F GetCursor(bool lifted = true) const;
     bool FindTarget(Vec3F& target, bool lifted = true);
+
+    // Ballistic launch velocity to hit the point at the given speed; out of reach gets the least speed that reaches it
     Vec3F SolveVelocity(const Vec3F& from, const Vec3F& to, float speed, bool highArc, float& flightTime);
 
     void UpdateAim();
@@ -252,10 +247,21 @@ private:
     Vec3F SolveStraight(const Vec3F& from, const Vec3F& to, float speed, float& flightTime);
     void HideAim();
     void Fire();
-    Ref<Projectile> LaunchShot(const ActorAsset* source, const Vec3F& position, const Quat& heading, const Vec3F& velocity);
+
+    // A landed shot of the same prototype flies again; a new one is made when there is none
+    Ref<Projectile> LaunchShot(const ActorAsset* source, const Vec3F& position, const Quat& heading,
+                               const Vec3F& velocity);
+
+    // A cluster shot gives way to its bomblets flying apart around its course
     void SplitCluster(const Ref<Projectile>& shot);
+
+    // The last shot fired that obeys the finger now
     Ref<Projectile> GetControlled() const;
+
+    // Hands the presses to the controlled shot: harpoon reeled in while held, cluster split on a tap; false if none
     bool UpdateControl();
+
+    // The rope of a hooked harpoon: from the launcher to the harpoon, hanging lower the slacker it is
     void ShowRope();
     void UpdateProjectiles();
     void PlayShake(const String& state);
@@ -264,14 +270,28 @@ private:
     WeaponAim MakeMissedAim(const Ref<Weapon>& weapon, const Vec3F& miss);
     Vec3F PickMiss(const Ref<Weapon>& weapon) const;
     Vec3F VelocityTo(const Ref<Weapon>& weapon, const Vec3F& target);
+
+    // A held weapon spends one shot of its ammo on a burst, which lasts while the finger is down
     void StartBurst();
     void UpdateBurst(float dt);
     void EndBurst();
+
+    // One shot's projectiles leave the muzzle along the aim, scattered by the spread; chain balls leave in pairs
     void LaunchVolley(const Ref<Weapon>& weapon, int count, const Vec3F& aimVelocity);
+
+    // The sound of a shot by weapon kind, and a knock in the hand: guns kick, machines only jolt
     void PlayFireSound(const Ref<Weapon>& weapon);
+
+    // The battery stands on the highest ground under it, wherever the player has been moved
     void UpdateGround();
+
+    // A great blast's wave runs out, throwing everything outwards, weaker with distance; the game slows a moment
     void UpdateWaves(float dt);
+
+    // A shot that asks takes the camera along on springs, then it backs off, watches the blast and flies back exactly
     void UpdateChase();
+
+    // The newest shot in the air that takes the camera along
     Ref<Projectile> GetFollowed() const;
     void RestoreCamera();
 

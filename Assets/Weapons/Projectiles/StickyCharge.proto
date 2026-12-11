@@ -25,11 +25,11 @@
                     "Data": {
                         "mMeshAsset": {
                             "id": "2c217a6ad37f4a35b9f494b5d8073982",
-                            "path": "Weapons/Models/proj_sticky_charge.obj"
+                            "path": "Weapons/Projectiles/Models/proj_sticky_charge.obj"
                         },
                         "mTexture": {
                             "id": "e1990c54e8cb4c96a13213e88ab5ea20",
-                            "path": "Weapons/Models/weapon_atlas.png"
+                            "path": "Weapons/Textures/weapon_atlas.png"
                         },
                         "mId": 7145754033749525664
                     }

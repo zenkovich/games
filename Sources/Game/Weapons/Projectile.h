@@ -8,51 +8,46 @@
 
 using namespace o2;
 
-// What a weapon fires. Lives on a RigidBody3D actor of a projectile prototype: the body does the
-// flying and the hitting, this component adds what the type of the shot is about - smashing or cutting
-// through several pieces, exploding, setting wood on fire, splashing acid, biting in with the teeth of a
-// grappling hook and being pulled back on a rope, following the finger, splitting into bomblets, flying in
-// a pair joined by a chain, waiting stuck for the detonation - and removes the shot when its time is over.
-// A shot is used again and again
+// What a weapon fires: on a RigidBody3D actor, adds the shot type's behaviour (pierce, explode, harpoon...); reused
 class Projectile: public Component
 {
 public:
     float lifetime = 7.0f; // Seconds before the shot disappears @SERIALIZABLE @EDITOR_PROPERTY
     float gravity = 1.0f;  // Share of the gravity it falls with @SERIALIZABLE @EDITOR_PROPERTY
 
-    int   pierce = 0;              // Castle pieces smashed through without losing the course @SERIALIZABLE @EDITOR_PROPERTY
+    int   pierce = 0;              // Pieces smashed through keeping the course @SERIALIZABLE @EDITOR_PROPERTY
     float pierceSpeedKeep = 0.85f; // Share of speed kept after each smashed piece @SERIALIZABLE @EDITOR_PROPERTY
     bool  keepHeading = false;     // Flies without tumbling until it stops piercing @SERIALIZABLE @EDITOR_PROPERTY
-    bool  faceCourse = false;      // Turns its nose along the course until the first hit: a bomb @SERIALIZABLE @EDITOR_PROPERTY
-    float cutThickness = 0.0f;     // Pierces only wood and pieces thinner than this when above zero @SERIALIZABLE @EDITOR_PROPERTY
+    bool  faceCourse = false;      // Nose along the course until the first hit: a bomb @SERIALIZABLE @EDITOR_PROPERTY
+    float cutThickness = 0.0f;     // Pierces only wood and thinner than this when > 0 @SERIALIZABLE @EDITOR_PROPERTY
     bool  metalStops = false;      // Iron is not pierced @SERIALIZABLE @EDITOR_PROPERTY
-    float spin = 0.0f;             // Radians a second it spins around its up axis, kept up through the pieces it cuts @SERIALIZABLE @EDITOR_PROPERTY
-    float spinDecay = 0.0f;        // Share of that spin lost every second after the first hit: it spins on by inertia, bouncing, slower and slower @SERIALIZABLE @EDITOR_PROPERTY
-    float discRadius = 0.0f;       // A disc of this radius across its up axis is added to its body: a saw @SERIALIZABLE @EDITOR_PROPERTY
+    float spin = 0.0f;             // Spin around its up axis, radians a second @SERIALIZABLE @EDITOR_PROPERTY
+    float spinDecay = 0.0f;        // Share of spin lost a second after the first hit @SERIALIZABLE @EDITOR_PROPERTY
+    float discRadius = 0.0f;       // Adds a disc of this radius to the body: a saw @SERIALIZABLE @EDITOR_PROPERTY
     float discThickness = 14.0f;   // @SERIALIZABLE @EDITOR_PROPERTY
     float discDensity = 3.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
     float discBounce = 0.35f;      // How the disc bounces off what it hits @SERIALIZABLE @EDITOR_PROPERTY
 
-    float shockRadius = 0.0f;  // The first hit shatters and shakes loose the pieces this close to it, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float shockDamage = 0.0f;  // Damage of that hit to a piece at its very point, fading to the radius @SERIALIZABLE @EDITOR_PROPERTY
-    float shockImpulse = 0.0f; // Push of that hit per square meter of the surface facing it @SERIALIZABLE @EDITOR_PROPERTY
+    float shockRadius = 0.0f;  // First hit shakes loose pieces this close, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float shockDamage = 0.0f;  // Damage at the hit point, fading to the radius @SERIALIZABLE @EDITOR_PROPERTY
+    float shockImpulse = 0.0f; // Push of that hit per square meter of facing surface @SERIALIZABLE @EDITOR_PROPERTY
 
-    float explosionRadius = 0.0f;  // Explodes on the first hit when above zero, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float explosionRadius = 0.0f;  // Explodes on the first hit when > 0, world units @SERIALIZABLE @EDITOR_PROPERTY
     float explosionDamage = 0.0f;  // Damage to a piece at the center of the explosion @SERIALIZABLE @EDITOR_PROPERTY
-    float explosionImpulse = 0.0f; // Push of the explosion per square meter of the surface facing it @SERIALIZABLE @EDITOR_PROPERTY
-    float blastDepth = 0.0f;       // The blast goes off this far under the point of the hit: it heaves what it lands on @SERIALIZABLE @EDITOR_PROPERTY
+    float explosionImpulse = 0.0f; // Explosion push per square meter of facing surface @SERIALIZABLE @EDITOR_PROPERTY
+    float blastDepth = 0.0f;       // Blast depth under the hit point, heaves the ground @SERIALIZABLE @EDITOR_PROPERTY
 
-    float igniteRadius = 0.0f; // Sets the flammable pieces this close to the first hit on fire @SERIALIZABLE @EDITOR_PROPERTY
+    float igniteRadius = 0.0f; // Ignites flammable pieces this close to the first hit @SERIALIZABLE @EDITOR_PROPERTY
 
-    float shockwaveRadius = 0.0f;  // The explosion sends a wave this far that throws everything outwards @SERIALIZABLE @EDITOR_PROPERTY
+    float shockwaveRadius = 0.0f;  // Explosion wave radius, throws everything outwards @SERIALIZABLE @EDITOR_PROPERTY
     float shockwaveImpulse = 0.0f; // Push of the wave at its start, per square meter @SERIALIZABLE @EDITOR_PROPERTY
     float shockwaveTime = 0.7f;    // Seconds the wave takes to run out @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ActorAsset> cloudEffect; // Rises over the blast a moment after it: the cap of the mushroom @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> cloudEffect; // Mushroom cap rising over the blast later @SERIALIZABLE @EDITOR_PROPERTY
     float cloudHeight = 1100.0f;   // @SERIALIZABLE @EDITOR_PROPERTY
     float cloudDelay = 0.45f;      // Seconds after the blast @SERIALIZABLE @EDITOR_PROPERTY
 
-    float corrodeRadius = 0.0f;    // Splashes acid on the first hit: the pieces this close corrode @SERIALIZABLE @EDITOR_PROPERTY
-    float corrodeDamage = 0.0f;    // What a piece at the center of the splash loses over the time @SERIALIZABLE @EDITOR_PROPERTY
+    float corrodeRadius = 0.0f;    // Acid splash radius on the first hit @SERIALIZABLE @EDITOR_PROPERTY
+    float corrodeDamage = 0.0f;    // Loss of a piece at the splash center over time @SERIALIZABLE @EDITOR_PROPERTY
     float corrodeTime = 4.0f;      // Seconds the acid eats @SERIALIZABLE @EDITOR_PROPERTY
 
     bool  harpoon = false;     // Sticks into what it hits; held, the rope reels it back @SERIALIZABLE @EDITOR_PROPERTY
@@ -62,30 +57,30 @@ public:
     float pullSpeed = 4.5f;    // Speed the winch reels in at, meters a second @SERIALIZABLE @EDITOR_PROPERTY
     float holdForce = 160.0f;  // Pull that tears the harpoon out of what it is stuck in @SERIALIZABLE @EDITOR_PROPERTY
     float ropeTime = 7.0f;     // Seconds the rope holds after the harpoon has stuck @SERIALIZABLE @EDITOR_PROPERTY
-    int   pullsToRelease = 2;  // The hook lets go when the finger leaves the winch after this many pulls @SERIALIZABLE @EDITOR_PROPERTY
-    float grabRadius = 85.0f;  // Pieces this close to where the harpoon sticks are dragged out with the one it holds @SERIALIZABLE @EDITOR_PROPERTY
+    int   pullsToRelease = 2;  // Hook lets go after this many pulls and a lifted finger @SERIALIZABLE @EDITOR_PROPERTY
+    float grabRadius = 85.0f;  // Pieces this close to the stuck harpoon are dragged out @SERIALIZABLE @EDITOR_PROPERTY
     int   grabCount = 7;       // Most of them @SERIALIZABLE @EDITOR_PROPERTY
-    Vector<Vec3F> teeth;       // Tips of the teeth of a grappling hook in its own space: each bites into a piece it touches @SERIALIZABLE @EDITOR_PROPERTY
+    Vector<Vec3F> teeth;       // Grappling hook tooth tips in its own space, each bites @SERIALIZABLE @EDITOR_PROPERTY
     float toothGrip = 42.0f;   // How far from a tip a piece is bitten @SERIALIZABLE @EDITOR_PROPERTY
     float bite = 24.0f;        // How deep the hook goes in when it bites @SERIALIZABLE @EDITOR_PROPERTY
     Vec3F ropeEye;             // Where the rope is tied, in its own space @SERIALIZABLE @EDITOR_PROPERTY
-    float releaseDistance = 520.0f; // The winch lets go of what it has pulled this close to the battery @SERIALIZABLE @EDITOR_PROPERTY
-    float pullTravel = 420.0f;      // ... or once it has dragged it this far out, world units @SERIALIZABLE @EDITOR_PROPERTY
+    float releaseDistance = 520.0f; // Winch lets go this close to the battery @SERIALIZABLE @EDITOR_PROPERTY
+    float pullTravel = 420.0f;      // ... or once dragged this far out, world units @SERIALIZABLE @EDITOR_PROPERTY
 
-    bool  powered = false;     // An engine keeps it on the launch course at the thrust speed, out of the gravity, while the fuel lasts @SERIALIZABLE @EDITOR_PROPERTY
-    float thrust = 2300.0f;    // Speed the engine keeps while the fuel lasts, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    bool  powered = false;     // Engine holds the course at thrust speed, no gravity @SERIALIZABLE @EDITOR_PROPERTY
+    float thrust = 2300.0f;    // Engine speed while fuel lasts, world units a second @SERIALIZABLE @EDITOR_PROPERTY
     float fuel = 4.0f;         // Seconds the engine works @SERIALIZABLE @EDITOR_PROPERTY
     bool  followCamera = false; // The camera flies after it and watches where it ends @SERIALIZABLE @EDITOR_PROPERTY
 
-    float chainLength = 0.0f;  // Two of them fly joined by a chain this long when above zero @SERIALIZABLE @EDITOR_PROPERTY
+    float chainLength = 0.0f;  // Two fly joined by a chain this long when > 0 @SERIALIZABLE @EDITOR_PROPERTY
     float chainSpacing = 50.0f; // How far apart the two leave the muzzle @SERIALIZABLE @EDITOR_PROPERTY
     float chainSpread = 420.0f; // Speed they fly apart with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
     float chainSpin = 650.0f;  // Speed they turn around each other with @SERIALIZABLE @EDITOR_PROPERTY
     int   chainCuts = 10;      // Pieces the chain cuts through at most @SERIALIZABLE @EDITOR_PROPERTY
     float chainDamage = 2.5f;  // Damage of the chain to a piece it can not cut @SERIALIZABLE @EDITOR_PROPERTY
 
-    int   clusterCount = 0;        // Bomblets it splits into on a tap; left alone it lands whole @SERIALIZABLE @EDITOR_PROPERTY
-    float clusterSpread = 380.0f;  // Speed the bomblets fly apart with, world units a second @SERIALIZABLE @EDITOR_PROPERTY
+    int   clusterCount = 0;        // Bomblets on a tap; left alone it lands whole @SERIALIZABLE @EDITOR_PROPERTY
+    float clusterSpread = 380.0f;  // Bomblet fly-apart speed, world units a second @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> cluster;  // Prototype of a bomblet @SERIALIZABLE @EDITOR_PROPERTY
 
     bool  sticky = false;      // Sticks where it hits and waits for the detonation @SERIALIZABLE @EDITOR_PROPERTY
@@ -96,7 +91,7 @@ public:
     AssetRef<ActorAsset> corrodeEffect;   // Fumes over the pieces the acid eats @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
-    // Starts the flight with a velocity in world units per second
+    // Starts the flight with a velocity in world units per second; the actor is switched off after it and reused
     void Launch(const Ref<Castle>& castle, const Vec3F& velocity);
 
     // Returns true once after the shot has exploded
@@ -166,8 +161,7 @@ public:
     // Returns the velocity of the shot, world units a second
     Vec3F GetVelocity() const;
 
-    // Makes the shot stronger by the upgrade level of its weapon: the damage and the reach grow by the shares
-    // per level, a level of two adds a piece to pierce and a bomblet
+    // Makes the shot stronger by its weapon's upgrade level: damage and reach grow; level two adds pierce, bomblet
     void SetUpgrade(int level, float damageGrowth, float reachGrowth, float impulseGrowth = 0.0f);
 
     SERIALIZABLE(Projectile);
@@ -217,8 +211,6 @@ private:
     bool      mChainMade = false;
     int       mCutsLeft = 0;
     std::vector<int> mChainTouched; // Pieces the chain could not cut and has hurt already
-    Vector<Ref<Actor>> mLinks;     // Links of the chain drawn by the leader
-    bool      mLinksFound = false;
 
     bool  mHasBase = false; // The values of the prototype the upgrade scales
     float mBaseShockDamage = 0.0f;
@@ -242,7 +234,10 @@ private:
 
     void ProcessHits();
     void OnHit(b3BodyId other, bool otherValid, const Vec3F& point);
+    // A harpoon or a charge welds itself to what it hit, at the place it stands now
     void Stick(b3BodyId other, bool otherValid, const Vec3F& point);
+
+    // The hook drives into what it hit, each tooth bites the piece nearest its tip; ground holds it by the head
     void BiteTeeth(b3BodyId other, bool otherValid, const Vec3F& point);
     void TearTeeth();
 
@@ -251,14 +246,26 @@ private:
 
     // Returns true when the body is held by this hook only: torn out of the castle, it is dragged, not torn away
     bool IsHeldFree(b3BodyId body) const;
+
+    // Breaks the piece if this shot cuts it: thin or wood for a thickness limit, non-iron when stopped by iron
     bool Cut(int piece, const Vec3F& point);
+
+    // A saw: a thin disc across the up axis joins the body for the rest of its life
     void AddDisc();
+
+    // Two balls on one chain: the leader joins them by a rope joint, draws the chain and cuts with it
     void UpdateChain();
+
+    // The chain sweeps the castle between the balls: cuts wood and thin pieces while cuts remain, only hurts the rest
     void CutWithChain();
     void ShowLinks(bool visible);
     void BreakChain();
     void Unhook();
+
+    // The winch reels the harpoon in, harder the longer held; teeth pulled beyond their hold slip, the hook lets go
     void UpdateHarpoon(float dt);
+
+    // The engine holds the launch course at steady speed until a hit or the end of the fuel
     void UpdateEngine(float dt);
     void FaceVelocity();
 
@@ -373,8 +380,6 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mChainMade);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mCutsLeft);
     FIELD().PRIVATE().NAME(mChainTouched);
-    FIELD().PRIVATE().NAME(mLinks);
-    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mLinksFound);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasBase);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseShockDamage);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mBaseShockRadius);

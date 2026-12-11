@@ -5,8 +5,7 @@
 
 using namespace o2;
 
-// Shapes of the camera moves: eases with no jump of the speed at their ends, paths through keys, springs that
-// follow a moving point without jerks, and the look of a camera that leans into its turns
+// Camera move shapes: eases, paths through keys, damped springs, and a look-at with roll
 namespace CameraMath
 {
     // 0..1 with zero speed and zero acceleration at both ends
@@ -24,15 +23,13 @@ namespace CameraMath
         float values[maxChannels] = {};
     };
 
-    // The values of the channels at the moment: a Hermite curve through the keys with the tangents of their
-    // neighbours (Catmull-Rom for uneven times), standing still at the first and the last key
+    // Channel values at the moment: Hermite curve through the keys (Catmull-Rom tangents), still at the end keys
     void EvaluatePath(const Key* keys, int count, float time, float* out, int channels);
 
     // Moves the value towards the target like a critically damped spring: no overshoot, no jump of the speed
     void SmoothDamp(Vec3F& value, Vec3F& velocity, const Vec3F& target, float smoothTime, float dt);
 
-    // Rotation of a camera at the eye looking at the point (the camera looks along its -Z, its +Y is up), turned
-    // around its view by the roll, radians, positive to the right
+    // Rotation of a camera at the eye looking at the point (looks along -Z, +Y up), rolled by radians, positive right
     Quat LookAt(const Vec3F& eye, const Vec3F& look, float roll = 0.0f);
 
     // Angle of the direction around the vertical, radians: 0 along +Y, growing to +X

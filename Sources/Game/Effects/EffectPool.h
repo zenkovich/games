@@ -7,20 +7,18 @@
 
 using namespace o2;
 
-// Plays one-shot effect prototypes without making and destroying actors in the middle of the game.
-// A few copies of every effect are made once and played again and again: the copy that has been
-// silent the longest is moved to the new place and its emitters are started over
+// Plays one-shot effects from a few reused copies; the longest silent copy is moved to the new place and restarted
 class EffectPool: public Component
 {
 public:
-    int copies = 4; // Copies kept of every effect; with all of them busy the oldest is taken over @SERIALIZABLE @EDITOR_PROPERTY
+    int copies = 4; // Copies of every effect; when all are busy the oldest is taken @SERIALIZABLE @EDITOR_PROPERTY
 
-    Vector<AssetRef<ActorAsset>> warmUp; // Effects made ready when the scene starts, so their first play costs nothing @SERIALIZABLE @EDITOR_PROPERTY
+    Vector<AssetRef<ActorAsset>> warmUp; // Effects prepared at scene start @SERIALIZABLE @EDITOR_PROPERTY
 
-    Vec3F parking = Vec3F(0.0f, 0.0f, -20000.0f); // Where fresh copies play their first run unseen @SERIALIZABLE @EDITOR_PROPERTY
+    Vec3F parking = Vec3F(0.0f, 0.0f, -20000.0f); // Where fresh copies first run unseen @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<ActorAsset> collapseDust; // Billow of dust and smoke over a stage that comes down @SERIALIZABLE @EDITOR_PROPERTY
-    float collapseSpacing = 420.0f;    // One billow per this much of the width of the stage, three at most @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> collapseDust; // Dust and smoke billow over a collapsing stage @SERIALIZABLE @EDITOR_PROPERTY
+    float collapseSpacing = 420.0f;    // One billow per this stage width, three at most @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     ~EffectPool();
@@ -28,8 +26,7 @@ public:
     // Plays the effect at the place through the pool of the scene; without a pool nothing is played
     static void Play(const AssetRef<ActorAsset>& effect, const Vec3F& position, const Quat& rotation = Quat());
 
-    // Raises the dust of a stage coming down over its ground: the middle of its foot, its width along X and depth
-    // along Y @SCRIPTABLE
+    // Raises the dust of a stage coming down: the middle of its foot, width along X, depth along Y @SCRIPTABLE
     void PlayCollapse(float x, float y, float z, float width, float depth);
 
     SERIALIZABLE(EffectPool);

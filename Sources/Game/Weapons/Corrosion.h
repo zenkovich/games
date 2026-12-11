@@ -7,8 +7,7 @@
 
 using namespace o2;
 
-// Acid eating into the castle: every piece a splash reaches corrodes for a while - it turns green, loses its
-// strength bit by bit and crumbles once it has none left; iron goes fastest. Fumes rise from the pieces
+// Acid eating into the castle: a splashed piece turns green, weakens and crumbles; iron goes fastest
 class Corrosion
 {
 public:

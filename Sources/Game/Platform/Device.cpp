@@ -19,9 +19,9 @@ namespace
     int   frameRate = 60;
     int   swapInterval = 1;
 
-    // On the GL thread: a frame is shown for a whole number of the display's refreshes
     void ApplySwapInterval()
     {
+        // On the GL thread: a frame is shown for a whole number of the display's refreshes
         int interval = (int)std::lround(displayRate/(float)(frameRate > 0 ? frameRate : 60));
         interval = interval < 1 ? 1 : interval;
         if (interval == swapInterval)
@@ -37,7 +37,8 @@ namespace
 #include <emscripten.h>
 
 EM_JS(int, DeviceLanguage, (char* out, int size), {
-    var language = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").substring(0, 2).toLowerCase();
+    var language = ((navigator.languages && navigator.languages[0]) || navigator.language || "en")
+        .substring(0, 2).toLowerCase();
     stringToUTF8(language, out, size);
     return 1;
 });

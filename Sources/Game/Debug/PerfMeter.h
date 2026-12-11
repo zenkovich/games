@@ -2,18 +2,13 @@
 
 using namespace o2;
 
-// Measures the frames of the game and prints every two seconds a line "PERF fps=.. frame=.. worst=.. cpu=.. update=..
-// draw=.. calls=.. vertices=.. quality=.. scale=.. res=WxH" to the log (logcat on Android): the time between the
-// frames against the time the processor spends on them tells whether the game waits for the graphics or for itself
+// Logs a "PERF fps=.. frame=.. cpu=.. ..." line every two seconds: frame time vs cpu time shows GPU or CPU waiting
 namespace PerfMeter
 {
     // Prints the lines; a test scenario turns it on
     void SetEnabled(bool enabled);
 
-    // Puts the frame's own numbers on the engine's profiler panel (the long tap in the corner) the first time it opens:
-    // the processor's work on the frame, how hot the device runs, the frames a second it is capped at and the share of
-    // the screen the 3D view is drawn at - the frame time beyond the processor's is waiting for the graphics or the cap.
-    // Called every frame
+    // Adds cpu time, heat, fps cap and 3D view scale to the engine's profiler panel on its first open; call every frame
     void AddProfilerMetrics();
 
     // At the start of the update of a frame

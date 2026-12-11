@@ -6,9 +6,7 @@
 
 using namespace o2;
 
-// How a pane of glass cracks from the point it was hit at: rays run out of the point and rings go around it,
-// so the shards are small near the point and grow towards the edges. All of it in the plane of the pane;
-// polygons are convex and counter-clockwise
+// Glass cracking from the hit point: rays and rings, shards grow towards the edges; polygons convex, counter-clockwise
 namespace CastleFracture
 {
     struct Cell
@@ -30,9 +28,7 @@ namespace CastleFracture
     // Clips a polygon by a convex counter-clockwise one
     Vector<Vec2F> Clip(const Vector<Vec2F>& subject, const Vector<Vec2F>& convex);
 
-    // Cracks the convex outline from the impact: rays out of it and rings around it, the first ring at
-    // firstRing of the farthest corner and every next one growth times farther. Cells thinner than
-    // minArea of the outline are dropped. Deterministic for a seed
+    // Cracks the outline from the impact: ring k at firstRing*growth^k of the farthest corner; no cells under minArea
     Vector<Cell> Radial(const Vector<Vec2F>& outline, const Vec2F& impact, int rays, int rings, UInt seed,
                         float firstRing = 0.14f, float growth = 2.1f, float minArea = 0.004f);
 

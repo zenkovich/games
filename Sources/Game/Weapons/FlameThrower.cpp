@@ -77,8 +77,6 @@ void FlameThrower::EnsureFlame()
     mFlame->SetSplash(splashEffect);
 }
 
-// The fuel is thrown up a little to fall where it is aimed: the low arc at its speed, or the farthest one when the
-// aim is out of its reach
 Vec3F FlameThrower::AimFuel(const Vec3F& from, const Vec3F& to, float gravity) const
 {
     Vec3F delta = to - from;

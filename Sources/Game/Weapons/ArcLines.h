@@ -7,24 +7,22 @@
 
 using namespace o2;
 
-// Electric arcs: jagged bolts between points that flicker into new shapes many times a second and fade
-// out. Each bolt is a bright core in a wide faint glow, both turned to face the eye, drawn with the
-// transparent 3D content; their light comes from the bloom
+// Electric arcs: jagged bolts that flicker into new shapes and fade; a bright core in a faint glow, drawn transparent
 class ArcLines: public Component
 {
 public:
-    AssetRef<ImageAsset> glow; // Picture across a bolt: bright in the middle, clear at the sides @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> glow; // Across a bolt: bright middle, clear sides @SERIALIZABLE @EDITOR_PROPERTY
 
     Color4 coreColor = Color4(255, 255, 255, 255); // @SERIALIZABLE @EDITOR_PROPERTY
     Color4 glowColor = Color4(150, 120, 255, 200); // @SERIALIZABLE @EDITOR_PROPERTY
     float  width = 26.0f;      // Width of the core, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  glowWidth = 3.2f;   // Width of the glow, times the core @SERIALIZABLE @EDITOR_PROPERTY
-    float  stray = 0.16f;      // How far a bolt strays from the straight line, share of its length @SERIALIZABLE @EDITOR_PROPERTY
+    float  stray = 0.16f;      // Stray from the straight line, share of length @SERIALIZABLE @EDITOR_PROPERTY
     int    bends = 9;          // Bends of one bolt @SERIALIZABLE @EDITOR_PROPERTY
     float  flicker = 22.0f;    // New shapes a second @SERIALIZABLE @EDITOR_PROPERTY
     float  forkChance = 0.5f;  // Chance of a bolt to throw a short fork @SERIALIZABLE @EDITOR_PROPERTY
     int    maxArcs = 32;       // @SERIALIZABLE @EDITOR_PROPERTY
-    bool   natural = false;    // Bolts of a storm: one jagged shape branching on its way, struck twice and gone; no flicker of the shape @SERIALIZABLE @EDITOR_PROPERTY
+    bool   natural = false;    // Storm bolt: one branching shape, struck twice @SERIALIZABLE @EDITOR_PROPERTY
     int    branches = 3;       // Branches of a natural bolt @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
@@ -74,7 +72,10 @@ private:
     void OnUpdate(float dt) override;
     void OnDraw() override;
 
+    // A new jagged shape: points off the straight line, most in the middle, maybe a short fork
     void Reshape(Arc& arc);
+
+    // A storm's bolt: the main channel jagged at every scale, branches towards its end, some forked again
     void ShapeNatural(Arc& arc);
     void Rebuild();
     void AddStrip(const std::vector<Vec3F>& points, float halfWidth, const Color4& color, const RectF& tile,

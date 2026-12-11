@@ -185,7 +185,8 @@ void FlameStream::Fly(Drop& drop, float dt)
     b3QueryFilter filter = b3DefaultQueryFilter();
     filter.maskBits = PhysicsLayers::All & ~(PhysicsLayers::Projectile | PhysicsLayers::Debris);
     b3RayResult hit = length > 0.01f ?
-        b3World_CastRayClosest(o2Physics3D.GetWorldId(), PhysicsUtils::ToPhysics(from), PhysicsUtils::VectorToPhysics(step), filter) :
+        b3World_CastRayClosest(o2Physics3D.GetWorldId(), PhysicsUtils::ToPhysics(from),
+                               PhysicsUtils::VectorToPhysics(step), filter) :
         b3RayResult{};
 
     if (hit.hit && share < 1.0f)
@@ -285,8 +286,7 @@ namespace
 
 void FlameStream::Rebuild()
 {
-    // The jets: the flying drops of a pouring from the nozzle to its front, newest first; a gap or a drop gone astray
-    // breaks one. The nozzle starts the jet that is poured now
+    // Jets: the flying drops of a pouring, nozzle to front, newest first; a gap or a stray drop breaks one
     Vector<Vector<Vec3F>> jets, jetLooks;
     Vector<Vec3F> points, looks;
     int burst = -1;
@@ -377,8 +377,6 @@ void FlameStream::Rebuild()
     mBounds = AABB(low, high);
 }
 
-// A jet along the way of its drops: their places smoothed, a ring of every shell around each, the rings turned along
-// the way without twisting
 void FlameStream::AddJet(const Vector<Vec3F>& points, const Vector<Vec3F>& looks, const Vec3F& eye, UInt& vertex,
                          UInt& index, Vec3F& low, Vec3F& high)
 {
@@ -458,7 +456,6 @@ void FlameStream::AddJet(const Vector<Vec3F>& points, const Vector<Vec3F>& looks
     }
 }
 
-// A cone of flame licking the surface a drop has hit: it leaps up, sways and dies down
 void FlameStream::AddTongue(const Drop& drop, const Vec3F& eye, UInt& vertex, UInt& index, Vec3F& low, Vec3F& high)
 {
     const float heights[tongueRings] = { 0.0f, 0.45f, 1.0f, 1.65f };

@@ -30,8 +30,7 @@ bool Castle::Sabotage(int stage)
 
     std::sort(parts.begin(), parts.end(), [&](int a, int b) { return mParts[a].standing > mParts[b].standing; });
 
-    // Many small charges one after another: round the structures, each at another place along it and another height,
-    // the pauses between them uneven
+    // Many small charges one by one, each at another place and height, with uneven pauses
     int charges = Math::Max(sabotageCharges, 1);
     float delay = sabotageDelay;
     for (int k = 0; k < charges; k++)
@@ -42,7 +41,8 @@ bool Castle::Sabotage(int stage)
         float along = Math::Clamp(0.5f + (round%2 == 0 ? 1.0f : -1.0f)*0.18f*(float)((round + 1)/2) +
                                   Math::Random(-0.1f, 0.1f), 0.1f, 0.9f);
         float height = round%2 == 0 ? sabotageHeight : sabotageHeight*2.2f;
-        Vec3F aim(Math::Lerp(part.min.x, part.max.x, along), Math::Lerp(part.min.y, part.max.y, Math::Random(0.3f, 0.7f)),
+        Vec3F aim(Math::Lerp(part.min.x, part.max.x, along),
+                  Math::Lerp(part.min.y, part.max.y, Math::Random(0.3f, 0.7f)),
                   part.min.z + (part.max.z - part.min.z)*height);
 
         // Laid against the piece standing nearest to that point inside the structure
@@ -202,14 +202,14 @@ void Castle::UpdateTornado(float dt)
     if (dt <= 0.0f)
         return;
 
-    // The pieces it reaches are whirled around it, drawn in and lifted; from its top they fly out. What still stands
-    // is worn down and torn loose by the grip
+    // Pieces it reaches are whirled, drawn in and lifted, then fly out from its top; what stands is worn down
     float grip = Math::Clamp01(tornadoGrip*dt);
     bool moved = false;
     for (int i = 0; i < mPieces.Count(); i++)
     {
         Piece& piece = mPieces[i];
-        if (!piece.alive || piece.rubble || (piece.decor && piece.fixed) || B3_IS_NULL(piece.body) || !b3Body_IsValid(piece.body))
+        if (!piece.alive || piece.rubble || (piece.decor && piece.fixed) || B3_IS_NULL(piece.body) ||
+            !b3Body_IsValid(piece.body))
             continue;
 
         float falloff = 0.0f;
@@ -301,8 +301,10 @@ void Castle::WhirlTornadoDebris(float strength, float dt)
             break;
 
         Vec3F around(-out.y, out.x, 0.0f);
-        Vec3F launch = around*(tornadoSwirl*Math::Random(0.5f, 0.8f)) + Vec3F(0.0f, 0.0f, tornadoLift*Math::Random(0.4f, 0.7f));
-        b3Body_SetTransform(mDebris[index].body, PhysicsUtils::ToPhysics(at + Vec3F(0.0f, 0.0f, GetGroundHeight(at.x, at.y) - at.z + 25.0f)),
+        Vec3F launch = around*(tornadoSwirl*Math::Random(0.5f, 0.8f)) +
+                       Vec3F(0.0f, 0.0f, tornadoLift*Math::Random(0.4f, 0.7f));
+        b3Body_SetTransform(mDebris[index].body,
+                            PhysicsUtils::ToPhysics(at + Vec3F(0.0f, 0.0f, GetGroundHeight(at.x, at.y) - at.z + 25.0f)),
                             b3Quat{ b3Vec3{ 0.0f, 0.0f, 0.0f }, 1.0f });
         b3Body_SetLinearVelocity(mDebris[index].body, PhysicsUtils::VectorToPhysics(launch));
     }
@@ -326,8 +328,6 @@ void Castle::WhirlTornadoDebris(float strength, float dt)
     }
 }
 
-// Lightnings in the storm cloud over the funnel and out of its base into the stage: a piece struck is damaged and may
-// catch fire. Each lights the sky and the land for a moment
 void Castle::StrikeTornadoBolts(TornadoFunnel& funnel, float strength, float dt)
 {
     auto bolts = mTornado.view->GetComponentInChildren<ArcLines>();
@@ -352,8 +352,10 @@ void Castle::StrikeTornadoBolts(TornadoFunnel& funnel, float strength, float dt)
     float cloudRadius = funnel.GetRadius(1.0f);
     if (Math::Random(0.0f, 1.0f) < 0.4f)
     {
-        Vec3F from = cloud + around(cloudRadius*Math::Random(1.2f, 2.4f)) + Vec3F(0.0f, 0.0f, Math::Random(80.0f, 260.0f));
-        Vec3F to = cloud + around(cloudRadius*Math::Random(0.6f, 2.0f)) + Vec3F(0.0f, 0.0f, Math::Random(-200.0f, 60.0f));
+        Vec3F from = cloud + around(cloudRadius*Math::Random(1.2f, 2.4f)) +
+                     Vec3F(0.0f, 0.0f, Math::Random(80.0f, 260.0f));
+        Vec3F to = cloud + around(cloudRadius*Math::Random(0.6f, 2.0f)) +
+                   Vec3F(0.0f, 0.0f, Math::Random(-200.0f, 60.0f));
         bolts->AddArc(from, to, Math::Random(0.3f, 0.45f), 1.4f);
         SceneLighting::AddFlash((from + to)*0.5f, 1800.0f, light, 1.3f, 0.3f, false);
         SceneLighting::AddSkyFlash(0.45f);

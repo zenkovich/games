@@ -126,8 +126,7 @@ void EffectPool::Start(Copy& copy, const Vec3F& position, const Quat& rotation)
     copy.actor->transform->SetWorldPosition(position);
     copy.actor->transform->SetRotation(rotation);
 
-    // The lower qualities make fewer particles: a big smoke covers the screen many times over, and the phones pay
-    // for every layer of it
+    // Lower qualities make fewer particles: a big smoke covers the screen many times over, phones pay per layer
     float share = SceneLighting::GetParticleShare();
     for (int i = 0; i < copy.emitters.Count(); i++)
     {

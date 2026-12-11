@@ -17,8 +17,7 @@ namespace WeaponMath
         float distance = 0.0f;
     };
 
-    // Gives every tooth the nearest piece it reaches, a different one for each tooth while there are enough of
-    // them; a tooth with no piece of its own shares one. Returns the piece of each tooth, -1 for a tooth in the air
+    // Gives each tooth the nearest piece, distinct while enough exist; returns the piece per tooth, -1 in air
     Vector<int> AssignTeeth(const Vector<ToothCandidate>& candidates, int teeth);
 
     // One jump of an electric discharge, indexes into the points
@@ -28,27 +27,21 @@ namespace WeaponMath
         int to = 0;
     };
 
-    // The way a discharge runs from the struck point on: from every point it reached to the nearest points not
-    // reached yet, up to `fork` of them; iron carries it further and forks it once more. At most `jumps` jumps
+    // A discharge's way: from each reached point to up to `fork` nearest unreached; iron carries it further
     Vector<ArcJump> BuildArcChain(const Vector<Vec3F>& points, const Vector<int>& metal, int start, float range,
                                   float metalRange, int jumps, int fork);
 
     // The two balls of a chain shot: side by side across the course, flying apart and turning around each other
-    // at the spin speed, both with the course velocity on average
     void SplitChainShot(const Vec3F& muzzle, const Vec3F& velocity, float spacing, float spread, float spin,
                         Vec3F& positionA, Vec3F& velocityA, Vec3F& positionB, Vec3F& velocityB);
 
-    // Where a shot really goes off the aimed point: anywhere in a disc as wide as the error, across the way from the
-    // muzzle to the target - on a wall before the battery to the sides and up and down, on the ground nearer and
-    // farther as well. around and away are the two randoms 0..1 it is picked by
+    // Where a shot really lands: in a disc of the error across the muzzle-target way; around and away are randoms 0..1
     Vec3F PickMiss(const Vec3F& muzzle, const Vec3F& target, float error, float around, float away);
 
-    // Least launch speed that reaches a point this far along the ground and this high above the muzzle under the
-    // gravity, with a margin: at it a high and a low arc both exist
+    // Least launch speed that reaches a point at this distance and height, with a margin so both arcs exist
     float ReachSpeed(float distance, float height, float gravity);
 
-    // Radius of the aim mark: where the shot may land - the error of the weapon and the scatter of the projectiles of
-    // one shot at the distance - never smaller than the minimum, so the mark stays in sight
+    // Radius of the aim mark: weapon error plus projectile scatter at the distance, never below the minimum
     float MarkRadius(float error, float spreadDegrees, float distance, float minimum);
 
     // Shots a held weapon fires in the time at the spin, carrying the fraction of the next shot over

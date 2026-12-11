@@ -175,7 +175,8 @@ void TrajectoryLine::Rebuild()
                 out.nz = 1.0f;
 
                 low = Vec3F(Math::Min(low.x, position.x), Math::Min(low.y, position.y), Math::Min(low.z, position.z));
-                high = Vec3F(Math::Max(high.x, position.x), Math::Max(high.y, position.y), Math::Max(high.z, position.z));
+                high = Vec3F(Math::Max(high.x, position.x), Math::Max(high.y, position.y),
+                             Math::Max(high.z, position.z));
             }
         }
 

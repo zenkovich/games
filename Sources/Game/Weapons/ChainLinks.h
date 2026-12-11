@@ -7,9 +7,7 @@
 
 using namespace o2;
 
-// The chain between the two balls of a chain shot: oval iron links strung from one body to the other,
-// sagging when slack. The links are made where the bodies are at the moment of drawing, after the physics
-// has moved them, so the chain never lags behind the balls
+// The chain between the two balls of a chain shot; links are built at draw time, after physics, so it never lags
 class ChainLinks: public Component
 {
 public:
@@ -46,6 +44,7 @@ private:
     void OnDraw() override;
 
     bool GetEnds(Vec3F& from, Vec3F& to) const;
+    // Every link is a flattened torus along the chain, turned a quarter round from its neighbours
     void Rebuild();
 
     REF_COUNTERABLE_IMPL(Component);

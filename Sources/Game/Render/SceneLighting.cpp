@@ -123,7 +123,8 @@ float SceneLighting::GetSkyFlash()
     if (t < 0.0f || t > 0.45f)
         return 0.0f;
 
-    float shape = t < 0.06f ? 1.0f : (t < 0.1f ? 0.25f : (t < 0.16f ? 0.85f : std::pow(1.0f - (t - 0.16f)/0.29f, 2.0f)*0.85f));
+    float shape = t < 0.06f ? 1.0f : (t < 0.1f ? 0.25f : (t < 0.16f ? 0.85f
+                                      : std::pow(1.0f - (t - 0.16f)/0.29f, 2.0f)*0.85f));
     return skyFlashPower*shape;
 }
 
@@ -526,8 +527,7 @@ void SceneLighting::SetRenderScaleOverride(float scale)
 
 float SceneLighting::GetRenderScale(const Vec2I& target)
 {
-    // The G-buffer, the lighting and the post effects cost by the pixel: a 1080x2400 phone at the full size is
-    // five times a 450x975 window. The budgets are per platform; the auto quality steps down where frames are slow
+    // G-buffer, lighting and post cost by the pixel (a 1080x2400 phone is 5x a 450x975 window): budgets per platform
     const float scales[3] = { 0.62f, 0.8f, 1.0f };
 #if defined(PLATFORM_ANDROID)
     // A realme 8 (Helio G95, Mali-G76 MC4) is at the 0.5 floor in both: the medium and the high differ by their shadows

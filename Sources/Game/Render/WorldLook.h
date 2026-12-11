@@ -6,8 +6,7 @@
 
 using namespace o2;
 
-// The look of a level: the hour and the weather - the sun, the light of the sky, the haze, the sky's tint and its
-// clouds - and the color grading of a film over all of it, with the tints of the grass and the leaves
+// The look of a level: sun, sky, haze, clouds, color grading, and the grass and leaf tints
 class LookPreset: public ISerializable
 {
 public:
@@ -15,7 +14,7 @@ public:
     Color4 sunColor = Color4(255, 244, 222, 255);        // @SERIALIZABLE
     float  sunIntensity = 0.95f;                         // @SERIALIZABLE
     float  sunElevation = 40.0f;                         // Degrees over the horizon @SERIALIZABLE
-    float  sunHeading = 242.0f;                          // Degrees around the vertical the sun stands at: 0 behind the castle, 180 behind the battery @SERIALIZABLE
+    float  sunHeading = 242.0f;                          // Heading: 0 behind castle, 180 behind battery @SERIALIZABLE
     Color4 skyLight = Color4(214, 230, 255, 255);        // Light of the sky on faces looking up @SERIALIZABLE
     Color4 groundLight = Color4(176, 160, 128, 255);     // ... of the ground on faces looking down @SERIALIZABLE
     float  ambient = 0.5f;                               // @SERIALIZABLE
@@ -24,7 +23,7 @@ public:
     float  fogEnd = 12500.0f;                            // @SERIALIZABLE
     float  fogMax = 0.8f;                                // @SERIALIZABLE
     Color4 zenith = Color4(70, 140, 230, 255);           // @SERIALIZABLE
-    Color4 skyTint = Color4(255, 255, 255, 255);         // Multiplies the painted sky and half as much the hills @SERIALIZABLE
+    Color4 skyTint = Color4(255, 255, 255, 255);         // Tints the painted sky, half as much the hills @SERIALIZABLE
     float  overcast = 0.0f;                              // @SERIALIZABLE
     Color4 overcastColor = Color4(196, 202, 210, 255);   // @SERIALIZABLE
     float  sunGlow = 1.0f;                               // @SERIALIZABLE
@@ -48,41 +47,35 @@ public:
     SERIALIZABLE(LookPreset);
 };
 
-// Holds the looks of the levels and gives the camera's passes and the sun the one of the level in play. A level names
-// its look, or it is picked by the number of the level and its ground, the same one every time. Lives on the 3D
-// camera; while a screen covers the camera its passes are away, the look is given to them when they come back
+// Holds the level looks and gives the camera passes and the sun the one in play; lives on the 3D camera
 class WorldLook: public Component
 {
 public:
     Vector<LookPreset> presets; // The looks; the built-in ones when empty @SERIALIZABLE @EDITOR_PROPERTY
     int levelsPerLook = 4;      // Neighbouring levels share a look @SERIALIZABLE @EDITOR_PROPERTY
-    float frontLight = 20.0f;   // Degrees the sun's light falls at least onto the faces turned to the battery: it always
-                                // reaches into the buildings @SERIALIZABLE @EDITOR_PROPERTY
+    float frontLight = 20.0f;   // Min degrees of sun light on faces to the battery @SERIALIZABLE @EDITOR_PROPERTY
     float minSunElevation = 20.0f; // Degrees over the horizon the sun stands at least @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Applies the look by its name; an unknown name applies the first one. Returns the name applied @SCRIPTABLE
     String Apply(const String& name);
 
-    // Applies the look the level asks for by its grade, or the one of its number and ground. Returns its name @SCRIPTABLE
+    // Applies the look the level asks for by grade, or by its number and ground. Returns its name @SCRIPTABLE
     String ApplyFor(const String& grade, int level, const String& terrain);
 
     // Returns the name of the look in place @SCRIPTABLE
     String GetName() const;
 
-    // Forces the share of the screen's side the 3D view is drawn at; 0 gives it back to the quality: for measuring @SCRIPTABLE
+    // Forces the share of the screen's side the 3D view is drawn at; 0 = by quality: for measuring @SCRIPTABLE
     void SetRenderScaleOverride(float scale);
 
-    // Turns on or off the passes of the camera's pipeline whose type name has the text in it; returns how many it
-    // found: for measuring what every pass costs @SCRIPTABLE
+    // Toggles camera pipeline passes whose type name has the text; returns how many: for measuring @SCRIPTABLE
     int SetPassEnabled(const String& name, bool enabled);
 
-    // Sets a value of the forward lighting for measuring what it costs: "samples" of the shadow (0 - as the quality says),
-    // "clouds", "noise" (the patches of the grass), "specular"; returns false for an unknown name @SCRIPTABLE
+    // Sets a lighting value to measure: samples (0 = auto), clouds, noise, specular; false if unknown @SCRIPTABLE
     bool SetLightTweak(const String& name, float value);
 
-    // A hot device keeps its frame rate drawing less: 1 - the 3D view smaller and softer shadows, 0 - as the quality
-    // says @SCRIPTABLE
+    // A hot device draws less: 1 = smaller 3D view and softer shadows, 0 = by quality @SCRIPTABLE
     void SetHeatRelief(int level);
 
     // Fades the splash of the launch out over the seconds: the first screen of the game is drawn @SCRIPTABLE
@@ -91,7 +84,7 @@ public:
     // Bakes the colors of the ground that many times faster, 1 as usual: a loading screen hides the frames @SCRIPTABLE
     void SetGroundHurry(int times);
 
-    // Whether the ground of the level is drawn as it will stay: its colors are baked, or they are not cached @SCRIPTABLE
+    // Whether the ground is drawn as it will stay: its colors are baked, or not cached @SCRIPTABLE
     bool IsGroundSettled() const;
 
     // Returns the language the device is set to, its two letter code ("en", "ru") @SCRIPTABLE
@@ -112,12 +105,10 @@ public:
     // Returns true while the profiler panel is shown @SCRIPTABLE
     bool IsProfilerShown() const;
 
-    // Returns true when the run starts as the very first one, its progress kept in memory only (CC_FRESH): for the
-    // checks of the first launch and the tutorials, the real save untouched @SCRIPTABLE
+    // Returns true for a first-launch run, progress in memory only (CC_FRESH); the real save is untouched @SCRIPTABLE
     bool IsFreshRun() const;
 
-    // Sets the age of the land around the castle - 0 the middle ages, 1 the industrial one, 2 the modern one: the
-    // houses around are built in it @SCRIPTABLE
+    // Sets the era of the houses around the castle: 0 middle ages, 1 industrial, 2 modern @SCRIPTABLE
     void SetEra(int era);
 
     // Returns the age of the land set last
@@ -202,7 +193,7 @@ CLASS_FIELDS_META(WorldLook)
 {
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(presets);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(4).NAME(levelsPerLook);
-    FIELD().PUBLIC().DEFAULT_VALUE(20.0f).NAME(frontLight);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(20.0f).NAME(frontLight);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(20.0f).NAME(minSunElevation);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mCurrent);
     FIELD().PRIVATE().DEFAULT_VALUE(true).NAME(mDirty);

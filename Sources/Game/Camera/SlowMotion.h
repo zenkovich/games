@@ -4,10 +4,7 @@
 
 using namespace o2;
 
-// Slows the whole game down - the scene updates, the physics, the effects - while the real time goes on: the camera
-// showing a collapse and the blast of a big bomb ask for it. Several requests may stand at once under their
-// keys, the slowest wins; the speed eases to the target. The engine has no time scale, so the frame delta is forced
-// and the fixed steps are made shorter to keep the physics smooth
+// Slows the whole game down by keyed requests (the slowest wins); no engine time scale, so the frame delta is forced
 namespace SlowMotion
 {
     // Asks for the speed under the key, 1 is the normal speed and takes the request back
@@ -22,7 +19,7 @@ namespace SlowMotion
     // Returns the real duration of the last frame, seconds
     float GetRealDelta();
 
-    // Applies the requests; called every frame by whoever needs the slow motion, the calls after the first in a frame do nothing
+    // Applies the requests; may be called every frame by anyone, calls after the first in a frame do nothing
     void Update();
 
     // Applies the requests after the real seconds have passed

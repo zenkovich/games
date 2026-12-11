@@ -90,11 +90,11 @@
                                 "Data": {
                                     "mMeshAsset": {
                                         "id": "b181268713be4ff1b4d2bb5f6751c855",
-                                        "path": "Weapons/Models/proj_saw_disc.obj"
+                                        "path": "Weapons/Projectiles/Models/proj_saw_disc.obj"
                                     },
                                     "mTexture": {
                                         "id": "e1990c54e8cb4c96a13213e88ab5ea20",
-                                        "path": "Weapons/Models/weapon_atlas.png"
+                                        "path": "Weapons/Textures/weapon_atlas.png"
                                     },
                                     "mId": 7583702617587420718
                                 }

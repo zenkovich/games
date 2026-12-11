@@ -62,7 +62,8 @@ namespace
 TEST(CastleFracture, RadialCellsCoverThePane)
 {
     Vector<Vec2F> pane = CastleFracture::Rectangle(Vec2F(80.0f, 60.0f));
-    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(pane, Vec2F(15.0f, -10.0f), 7, 2, 11u, 0.14f, 2.1f, 0.0f);
+    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(pane, Vec2F(15.0f, -10.0f), 7, 2, 11u, 0.14f, 2.1f,
+                                                                0.0f);
 
     ASSERT_GE(cells.Count(), 14);
     EXPECT_NEAR(SumOfAreas(cells), CastleFracture::Area(pane), CastleFracture::Area(pane)*0.01f);
@@ -82,7 +83,8 @@ TEST(CastleFracture, RadialCellsCoverThePane)
 TEST(CastleFracture, ShardsGrowAwayFromTheHit)
 {
     Vector<Vec2F> pane = CastleFracture::Rectangle(Vec2F(100.0f, 100.0f));
-    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(pane, Vec2F(-20.0f, 30.0f), 8, 2, 3u, 0.14f, 2.1f, 0.0f);
+    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(pane, Vec2F(-20.0f, 30.0f), 8, 2, 3u, 0.14f, 2.1f,
+                                                                0.0f);
 
     float inner = 0.0f, outer = 0.0f;
     int innerCount = 0, outerCount = 0;
@@ -141,7 +143,8 @@ TEST(CastleFracture, CracksAConvexShard)
     shard.Add(Vec2F(40.0f, 50.0f));
     shard.Add(Vec2F(-5.0f, 35.0f));
 
-    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(shard, CastleFracture::Centroid(shard), 4, 0, 9u, 0.14f, 2.1f, 0.0f);
+    Vector<CastleFracture::Cell> cells = CastleFracture::Radial(shard, CastleFracture::Centroid(shard), 4, 0, 9u, 0.14f,
+                                                                2.1f, 0.0f);
     EXPECT_EQ(cells.Count(), 4);
     EXPECT_NEAR(SumOfAreas(cells), CastleFracture::Area(shard), CastleFracture::Area(shard)*0.01f);
 }
@@ -195,18 +198,18 @@ TEST(CastlePlan, ParsesModernKeys)
     EXPECT_EQ(plans[5].wall, M::Steel);
 }
 
-// The odd structures of the bonus levels are read by their names, stand on the ground and put the bombs of the plan in
-// themselves
+// The odd bonus-level structures are read by name, stand on the ground and put the plan's bombs in themselves
 TEST(CastlePlan, ParsesTheOddLayouts)
 {
     Vector<CastleArchitect::StagePlan> plans;
     int terrain = 0, water = 0;
     float trees = 1.0f, rocks = 1.0f;
-    ASSERT_TRUE(Castle::ParsePlan("layout=jenga|layout=cards|layout=dominoes|layout=henge|layout=rocket|layout=stack", plans,
-                                  terrain, water, trees, rocks));
+    ASSERT_TRUE(Castle::ParsePlan("layout=jenga|layout=cards|layout=dominoes|layout=henge|layout=rocket|layout=stack",
+                                  plans, terrain, water, trees, rocks));
     ASSERT_EQ(plans.Count(), 6);
     typedef CastleArchitect::Layout Layout;
-    Layout expected[] = { Layout::Jenga, Layout::Cards, Layout::Dominoes, Layout::Henge, Layout::Rocket, Layout::Stack };
+    Layout expected[] = { Layout::Jenga, Layout::Cards, Layout::Dominoes, Layout::Henge, Layout::Rocket,
+                          Layout::Stack };
     for (int i = 0; i < 6; i++)
     {
         EXPECT_EQ(plans[i].layout, expected[i]);
@@ -230,15 +233,15 @@ TEST(CastlePlan, ParsesTheOddLayouts)
     }
 }
 
-// Every bonus layout is read by its name - none falls out of the list the plan is read by - and builds its pieces with
-// valid joints
+// Every bonus layout is read by name (none falls out of the plan's list) and builds its pieces with valid joints
 TEST(CastlePlan, ParsesTheBonusLayouts)
 {
     typedef CastleArchitect::Layout Layout;
-    const char* names[] = { "village", "stilts", "word", "darts", "boulders", "mystery", "launch", "eiffel", "greenhouse",
-                            "gallery", "bowling", "topple" };
-    Layout expected[] = { Layout::Village, Layout::Stilts, Layout::Word, Layout::Darts, Layout::Boulders, Layout::Mystery,
-                          Layout::Launch, Layout::Eiffel, Layout::Greenhouse, Layout::Gallery, Layout::Bowling,
+    const char* names[] = { "village", "stilts", "word", "darts", "boulders", "mystery", "launch", "eiffel",
+                            "greenhouse", "gallery", "bowling", "topple" };
+    Layout expected[] = { Layout::Village, Layout::Stilts, Layout::Word, Layout::Darts, Layout::Boulders,
+                          Layout::Mystery, Layout::Launch, Layout::Eiffel, Layout::Greenhouse, Layout::Gallery,
+                          Layout::Bowling,
                           Layout::Topple };
     for (int i = 0; i < 12; i++)
     {
@@ -348,7 +351,8 @@ TEST(CastleArchitect, OfficeIsSteelGlassAndConcrete)
 TEST(CastleArchitect, ModernLayoutsBuild)
 {
     typedef CastleArchitect::Layout Layout;
-    Layout layouts[] = { Layout::Office, Layout::Skyscraper, Layout::Factory, Layout::WaterTower, Layout::Hangar, Layout::Bridge };
+    Layout layouts[] = { Layout::Office, Layout::Skyscraper, Layout::Factory, Layout::WaterTower, Layout::Hangar,
+                         Layout::Bridge };
     for (Layout layout : layouts)
     {
         CastleArchitect::StagePlan plan;

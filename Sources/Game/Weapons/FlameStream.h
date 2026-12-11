@@ -11,14 +11,11 @@ using namespace o2;
 
 class Castle;
 
-// The fire of a flamethrower as it flies: drops of burning fuel thrown from the nozzle fall under the gravity and
-// only what they reach burns. The drops are not seen: a jet of tube shells - a hot core, a body and a skin of ragged
-// tongues - is drawn around their way, widening and cooling to its front; where a drop hits it sticks for a moment as
-// a cone of flame licking the surface, sets the pieces it touches on fire and gives what it hits a little push
+// Flamethrower fire: drops of burning fuel fall under gravity and burn what they reach; drawn as a jet of tube shells
 class FlameStream: public Component
 {
 public:
-    AssetRef<BinaryAsset> vertexShader;   // Tornado.vsh: the normal carries the noise point @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> vertexShader;   // Tornado.vsh: normal carries the noise point @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> fragmentShader; // Flame.fsh @SERIALIZABLE @EDITOR_PROPERTY
 
     float rate = 60.0f;          // Drops a second while it pours @SERIALIZABLE @EDITOR_PROPERTY
@@ -27,8 +24,8 @@ public:
     float startSize = 50.0f;     // Width of a tongue at the nozzle ... @SERIALIZABLE @EDITOR_PROPERTY
     float endSize = 340.0f;      // ... and at the end of its way @SERIALIZABLE @EDITOR_PROPERTY
     float stickTime = 0.4f;      // Seconds a drop burns where it hit @SERIALIZABLE @EDITOR_PROPERTY
-    float contactRadius = 45.0f; // Flammable pieces this close to where a drop hits catch fire @SERIALIZABLE @EDITOR_PROPERTY
-    float push = 0.1f;           // Kilograms of fuel in a drop: it pushes what it hits by its momentum @SERIALIZABLE @EDITOR_PROPERTY
+    float contactRadius = 45.0f; // Pieces this close to a drop's hit catch fire @SERIALIZABLE @EDITOR_PROPERTY
+    float push = 0.1f;           // Kilograms of fuel in a drop: pushes by its momentum @SERIALIZABLE @EDITOR_PROPERTY
     float heatTime = 0.1f;       // Seconds between the scorches where the drops hit @SERIALIZABLE @EDITOR_PROPERTY
     float heatRadius = 60.0f;    // ... their radius ... @SERIALIZABLE @EDITOR_PROPERTY
     float heatDamage = 0.19f;    // ... and damage @SERIALIZABLE @EDITOR_PROPERTY
@@ -36,8 +33,7 @@ public:
     int   maxDrops = 160;        // @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
-    // Pours for this frame: drops leave the nozzle at the velocity and fly up to the range; the castle burns where
-    // they reach. Called every frame while the finger is down
+    // Pours for this frame: drops leave the nozzle at the velocity, fly up to the range and burn the castle
     void Pour(const Vec3F& nozzle, const Vec3F& velocity, float range, const Ref<Castle>& castle, float scale);
 
     // Stops pouring; the drops in the air fly on
@@ -113,8 +109,10 @@ private:
     void Hit(Drop& drop, const Vec3F& point, const Vec3F& normal, b3ShapeId shape);
     bool EnsureMaterial();
     void Rebuild();
+    // A jet along its drops' way: places smoothed, a ring of every shell around each, turned along the way untwisted
     void AddJet(const Vector<Vec3F>& points, const Vector<Vec3F>& looks, const Vec3F& eye, UInt& vertex, UInt& index,
                 Vec3F& low, Vec3F& high);
+    // A cone of flame licking the surface a drop has hit: it leaps up, sways and dies down
     void AddTongue(const Drop& drop, const Vec3F& eye, UInt& vertex, UInt& index, Vec3F& low, Vec3F& high);
     void AddRing(const Vec3F& center, const Vec3F& normal, const Vec3F& binormal, const Vec3F& tangent, float radius,
                  int segments, float shell, float heat, float along, float mark, float phase, const Vec3F& eye,

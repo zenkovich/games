@@ -6,14 +6,11 @@
 
 using namespace o2;
 
-// Catches the presses on the battle field. Sits on a plain actor inside the HUD camera, drawn under
-// the HUD itself: the events system hands it the cursor in the space of that camera wherever the
-// game is drawn - in its own window or in the Game window of the editor - and leaves the presses on
-// the buttons above to the buttons. A widget does not draw its components, hence the plain actor
+// Catches the presses on the battle field; a plain actor in the HUD camera, since a widget does not draw components
 class AimArea: public Component
 {
 public:
-    LinkRef<Actor> frame; // Widget stretched over the camera frame: the cursor is measured against it @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Actor> frame; // Widget over the camera frame: cursor measured against it @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     AimArea();
@@ -29,8 +26,7 @@ public:
     // Returns true while the press is held @SCRIPTABLE
     bool IsDown() const;
 
-    // Returns how many presses have begun on the field: a reader keeps the last count it saw and takes nothing from the
-    // others, a tap shorter than a frame included @SCRIPTABLE
+    // Returns how many presses have begun on the field; a reader keeps the last count it saw @SCRIPTABLE
     int GetPressCount() const;
 
     // Returns the cursor in the frame: -1..1 from left to right and from bottom to top
@@ -62,6 +58,7 @@ private:
 private:
     void OnDraw() override;
 
+    // Every instance listens by itself: a copied listener would report to the original
     void InitArea();
     RectF GetFrame() const;
 

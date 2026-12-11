@@ -18,10 +18,7 @@ struct WeaponAim
     Ref<Castle> castle;
 };
 
-// One of the player's weapons: its balance, the projectile it fires and the parts of its model that
-// follow the aim. The model turns around Z on the weapon actor itself; the pitch pivot is its child
-// and tilts around X, the muzzle is a child of the pivot. A held weapon fires while the finger is down: one
-// shot of its ammo is a burst. A weapon that fires no projectile - a flame, a discharge - does its shot itself
+// A player's weapon: balance, projectile and aimed model parts (turns around Z, pitch pivot tilts around X)
 class Weapon: public Component
 {
 public:
@@ -29,42 +26,42 @@ public:
 
     int   ammo = 5;               // Shots per level @SERIALIZABLE @EDITOR_PROPERTY
     float muzzleSpeed = 2800.0f;  // Launch speed, world units per second @SERIALIZABLE @EDITOR_PROPERTY
-    float ropeTie = 0.3f;         // Where a rope is tied, from the base of the weapon (0) to its muzzle (1): under it, its end hidden @SERIALIZABLE @EDITOR_PROPERTY
+    float ropeTie = 0.3f;         // Rope tie point, base (0) to muzzle (1) @SERIALIZABLE @EDITOR_PROPERTY
     bool  highArc = false;        // Lobs the shot over instead of firing flat @SERIALIZABLE @EDITOR_PROPERTY
-    bool  straight = false;       // Fires straight at the aim without an arc: shots with an engine @SERIALIZABLE @EDITOR_PROPERTY
+    bool  straight = false;       // Fires straight without an arc: shots with an engine @SERIALIZABLE @EDITOR_PROPERTY
     int   shots = 1;              // Projectiles in one shot @SERIALIZABLE @EDITOR_PROPERTY
     float spread = 0.0f;          // Scatter of the projectiles of one shot, degrees @SERIALIZABLE @EDITOR_PROPERTY
     float reloadTime = 0.7f;      // Seconds before the next shot @SERIALIZABLE @EDITOR_PROPERTY
 
-    bool  held = false;           // Fires while the finger is down; a burst spends one shot of the ammo @SERIALIZABLE @EDITOR_PROPERTY
+    bool  held = false;           // Fires while held; a burst costs one shot of ammo @SERIALIZABLE @EDITOR_PROPERTY
     float fireRate = 12.0f;       // Projectiles a second of a held weapon at full spin @SERIALIZABLE @EDITOR_PROPERTY
     float spinUpTime = 0.6f;      // Seconds a held weapon takes to come to full spin @SERIALIZABLE @EDITOR_PROPERTY
     float burstTime = 2.0f;       // Longest burst, seconds @SERIALIZABLE @EDITOR_PROPERTY
 
     int   upgrade = 0;            // Level of the upgrade, 0..4 @SERIALIZABLE @EDITOR_PROPERTY
     float damageGrowth = 0.25f;   // Damage added by every level, share of the base @SERIALIZABLE @EDITOR_PROPERTY
-    float reachGrowth = 0.1f;     // Radius of the blasts and the shocks added by every level @SERIALIZABLE @EDITOR_PROPERTY
-    float impulseGrowth = 0.0f;   // Push of the blasts and the shocks added by every level, share of the base @SERIALIZABLE @EDITOR_PROPERTY
-    float aimError = 0.0f;        // How far from the aimed point a shot may land, world units; the upgrades make it less @SERIALIZABLE @EDITOR_PROPERTY
+    float reachGrowth = 0.1f;     // Blast and shock radius added per level @SERIALIZABLE @EDITOR_PROPERTY
+    float impulseGrowth = 0.0f;   // Blast and shock push added per level, share of base @SERIALIZABLE @EDITOR_PROPERTY
+    float aimError = 0.0f;        // Landing scatter off the aim, units; upgrades cut it @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<ActorAsset> projectile; // Projectile prototype: a RigidBody3D with a Projectile component @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ActorAsset> fireEffect; // Spawned at the muzzle on a shot, looking along the barrel @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> projectile; // Projectile prototype: RigidBody3D + Projectile @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> fireEffect; // Spawned at the muzzle on a shot along the barrel @SERIALIZABLE @EDITOR_PROPERTY
 
     LinkRef<Actor> pitchPivot; // Child that tilts up and down with the aim @SERIALIZABLE @EDITOR_PROPERTY
     LinkRef<Actor> muzzle;     // Child of the pivot where the projectiles appear @SERIALIZABLE @EDITOR_PROPERTY
-    LinkRef<Actor> loaded;     // The shot lying in the weapon: hidden when it flies, back when reloaded @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Actor> loaded;     // Shot in the weapon: hidden in flight, back on reload @SERIALIZABLE @EDITOR_PROPERTY
     LinkRef<Actor> spinner;    // Part that spins up with the fire: barrels, a disc @SERIALIZABLE @EDITOR_PROPERTY
 
-    Vec3F spinAxis = Vec3F(0.0f, 1.0f, 0.0f); // Axis the spinner turns around, in its own space @SERIALIZABLE @EDITOR_PROPERTY
+    Vec3F spinAxis = Vec3F(0.0f, 1.0f, 0.0f); // Spinner axis, in its own space @SERIALIZABLE @EDITOR_PROPERTY
     float spinSpeed = 25.0f;  // Radians a second of the spinner at full spin @SERIALIZABLE @EDITOR_PROPERTY
     float idleSpin = 0.0f;    // Spin kept while the weapon is in hands and silent @SERIALIZABLE @EDITOR_PROPERTY
     float spinDown = 1.2f;    // Seconds the spin takes to die down @SERIALIZABLE @EDITOR_PROPERTY
 
-    String fireAnimation = String("fire"); // State of the weapon's AnimationComponent played on a shot @SERIALIZABLE @EDITOR_PROPERTY
+    String fireAnimation = String("fire"); // AnimationComponent state played on a shot @SERIALIZABLE @EDITOR_PROPERTY
 
-    float armRest = 0.0f;        // A throwing arm cocked, degrees around X from along +Y; differing from armThrow the pitch pivot is the arm, not the aim @SERIALIZABLE @EDITOR_PROPERTY
+    float armRest = 0.0f;        // Cocked arm degrees; != armThrow makes pivot the arm @SERIALIZABLE @EDITOR_PROPERTY
     float armThrow = 0.0f;       // The arm against the beam: the shot leaves it here @SERIALIZABLE @EDITOR_PROPERTY
-    float armRoll = 0.0f;        // The arm turned around its length, degrees: its cup open up when cocked and along the swing @SERIALIZABLE @EDITOR_PROPERTY
+    float armRoll = 0.0f;        // Arm roll, degrees: cup up when cocked @SERIALIZABLE @EDITOR_PROPERTY
     float armSwingTime = 0.11f;  // Seconds of the swing from cocked to the beam @SERIALIZABLE @EDITOR_PROPERTY
     float armBounce = 14.0f;     // Degrees it bounces back off the beam @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -118,7 +115,7 @@ public:
     // Returns true when the pitch pivot is a throwing arm
     bool HasArm() const;
 
-    // Returns the angle of the arm now, degrees
+    // Returns the arm angle now, degrees: swings to the beam, bounces, rests, winds back to be cocked by reload end
     float GetArmAngle() const;
 
     // Returns the turn of the arm at the angle, degrees: its swing and its roll

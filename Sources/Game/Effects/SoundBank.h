@@ -8,8 +8,7 @@
 
 using namespace o2;
 
-// A sound the game plays by its name: one of its variants picked at random, at its own volume, a little higher or
-// lower each time, not more often than its cooldown and not more of it at once than its voices
+// A sound played by name: a random variant, jittered in pitch and volume, limited by its cooldown and voices
 class SoundCue: public ISerializable
 {
 public:
@@ -26,29 +25,27 @@ public:
     SERIALIZABLE(SoundCue);
 };
 
-// The sounds and the haptics of the game, played by name from the scripts and from anywhere in the code through the
-// bank in the scene: a pool of players shared by all the cues, the sounds of the world quieter far from the battery
+// Sounds and haptics played by name through the scene's bank: shared player pool, world sounds quieter far away
 class SoundBank: public Component
 {
 public:
     Vector<SoundCue> cues;       // @SERIALIZABLE @EDITOR_PROPERTY
     int   players = 16;          // Sounds at once at most @SERIALIZABLE @EDITOR_PROPERTY
     float volume = 1.0f;         // @SERIALIZABLE @EDITOR_PROPERTY
-    float hearing = 2600.0f;     // A sound of the world is heard at full volume this near the battery ... @SERIALIZABLE @EDITOR_PROPERTY
+    float hearing = 2600.0f;     // Full volume this near the battery ... @SERIALIZABLE @EDITOR_PROPERTY
     float fading = 9000.0f;      // ... and at its quietest this far @SERIALIZABLE @EDITOR_PROPERTY
     float farthest = 0.2f;       // Its volume there @SERIALIZABLE @EDITOR_PROPERTY
-    float hapticGap = 0.06f;     // Seconds between two haptics at least, unless the later one is stronger @SERIALIZABLE @EDITOR_PROPERTY
+    float hapticGap = 0.06f;     // Min seconds between haptics, unless stronger @SERIALIZABLE @EDITOR_PROPERTY
     float hapticPower = 1.0f;    // All the haptics stronger or weaker @SERIALIZABLE @EDITOR_PROPERTY
     float musicVolume = 0.5f;    // The music under the sounds @SERIALIZABLE @EDITOR_PROPERTY
     float musicFade = 1.5f;      // Seconds a piece of music takes to come in or go out @SERIALIZABLE @EDITOR_PROPERTY
-    float musicDuck = 0.35f;     // The share of the music's volume while a jingle plays over it @SERIALIZABLE @EDITOR_PROPERTY
+    float musicDuck = 0.35f;     // Music volume share while a jingle plays over it @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Plays the cue at the volume and the pitch @SCRIPTABLE
     void PlayCue(const String& name, float volume, float pitch);
 
-    // Plays a haptic: tap, light, medium, heavy, success, warning, error (the interface); shot, shot_heavy, tick,
-    // hit, break, crumble, explosion, collapse (the battle) @SCRIPTABLE
+    // Plays a haptic: a kind of the pulse table of PlayHapticAt or of Haptics::PlayNamed (tap, success...) @SCRIPTABLE
     void PlayHaptic(const String& kind);
 
     // Plays a haptic of the battle at a share of its strength
@@ -66,8 +63,7 @@ public:
     // Returns true while the haptics are on @SCRIPTABLE
     bool IsHapticsOn() const;
 
-    // Plays the music of the cue in a loop, one of its variants, fading over from the music before; the same cue
-    // playing already goes on @SCRIPTABLE
+    // Plays the cue's music in a loop, fading over from the previous; the same cue already playing goes on @SCRIPTABLE
     void PlayMusic(const String& name);
 
     // Fades the music out @SCRIPTABLE

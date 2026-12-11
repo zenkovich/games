@@ -11,7 +11,7 @@ using namespace o2;
 TEST(PropsAtlas, CutTilesAreTheOnesWithHoles)
 {
     Bitmap atlas;
-    ASSERT_TRUE(atlas.Load(o2Assets.GetAssetsPath() + "Terrain/props_atlas.png"));
+    ASSERT_TRUE(atlas.Load(o2Assets.GetAssetsPath() + "Props/props_atlas.png"));
     ASSERT_EQ(atlas.GetFormat(), PixelFormat::R8G8B8A8);
 
     const int tileSize = 256;

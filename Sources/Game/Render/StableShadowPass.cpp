@@ -19,9 +19,10 @@ StableShadowPass::StableShadowPass()
 
 StableShadowPass::StableShadowPass(const StableShadowPass& other):
     ShadowMapPass(other), sizeStep(other.sizeStep), casterReach(other.casterReach),
-    redrawEveryFrame(other.redrawEveryFrame), dirtyInterval(other.dirtyInterval), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
-    fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
-    propsVertexShader(other.propsVertexShader), propsFragmentShader(other.propsFragmentShader), stillLayer(other.stillLayer),
+    redrawEveryFrame(other.redrawEveryFrame), dirtyInterval(other.dirtyInterval), ownMaterial(other.ownMaterial),
+    vertexShader(other.vertexShader), fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader),
+    pieceFragmentShader(other.pieceFragmentShader), propsVertexShader(other.propsVertexShader),
+    propsFragmentShader(other.propsFragmentShader), stillLayer(other.stillLayer),
     copyVertexShader(other.copyVertexShader), copyFragmentShader(other.copyFragmentShader)
 {
     mLightViewProj.Resize(16);
@@ -102,7 +103,8 @@ void StableShadowPass::Execute(RenderPassContext& context)
     Vec3F high(-1e9f, -1e9f, -1e9f);
     for (int i = 0; i < 8; i++)
     {
-        Vec3F corner((i & 1) ? focusMax.x : focusMin.x, (i & 2) ? focusMax.y : focusMin.y, (i & 4) ? focusMax.z : focusMin.z);
+        Vec3F corner((i & 1) ? focusMax.x : focusMin.x, (i & 2) ? focusMax.y : focusMin.y,
+                     (i & 4) ? focusMax.z : focusMin.z);
         Vec3F local(corner.Dot(right), corner.Dot(up), corner.Dot(forward));
         low = Vec3F(Math::Min(low.x, local.x), Math::Min(low.y, local.y), Math::Min(low.z, local.z));
         high = Vec3F(Math::Max(high.x, local.x), Math::Max(high.y, local.y), Math::Max(high.z, local.z));
@@ -188,8 +190,7 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
     ScenePassFilters::SetRawAlbedoMode(true);
     SceneLighting::SetDrawingShadows(true);
 
-    // The casters staying put are half of the vertices of the map: they are drawn again only when they or the map
-    // change, the moving ones over their copy
+    // Static casters (half the vertices) are redrawn only when they or the map change; moving ones go over the copy
     bool layered = EnsureStillLayer();
     if (layered && (stillDue || !mStillDrawn))
     {
@@ -231,7 +232,6 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
     mDrawn = true;
 }
 
-// The depth goes packed into three bytes: half as much to clear and write out as the engine's half floats
 static TextureFormat MapFormat(bool ownMaterial)
 {
     return ownMaterial ? TextureFormat::R8G8B8A8 : TextureFormat::R16G16B16A16F;
@@ -290,7 +290,8 @@ bool StableShadowPass::EnsureStillLayer()
         material->AddParam(mCopyShareParam);
         if (!material->Build())
         {
-            o2Debug.LogError("StableShadowPass: the copy shaders are not linked, every caster is drawn on every redraw");
+            o2Debug.LogError(
+                "StableShadowPass: the copy shaders are not linked, every caster is drawn on every redraw");
             return false;
         }
 
@@ -431,7 +432,8 @@ void StableShadowPass::EnsurePieceMaterial()
     material->AddParam(mPieceScaleParam);
     if (!material->Build())
     {
-        o2Debug.LogError("StableShadowPass: the depth shaders of the pieces are not linked, the pieces cast no shadows");
+        o2Debug.LogError(
+            "StableShadowPass: the depth shaders of the pieces are not linked, the pieces cast no shadows");
         return;
     }
 
@@ -441,7 +443,6 @@ void StableShadowPass::EnsurePieceMaterial()
     mPieceFailed = false;
 }
 
-// The props into the map with the leaves cut out of their cards: made once the lighting pass has given the atlas
 void StableShadowPass::EnsurePropsMaterial()
 {
     RectF rect;
@@ -470,7 +471,8 @@ void StableShadowPass::EnsurePropsMaterial()
     material->AddParam(mPropsScaleParam);
     if (!material->Build())
     {
-        o2Debug.LogError("StableShadowPass: the depth shaders of the props are not linked, their leaves cast square shadows");
+        o2Debug.LogError(
+            "StableShadowPass: the depth shaders of the props are not linked, their leaves cast square shadows");
         return;
     }
 

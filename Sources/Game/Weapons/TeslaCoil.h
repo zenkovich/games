@@ -5,9 +5,7 @@
 
 using namespace o2;
 
-// A tesla coil: its shot is a discharge that strikes the aimed point at once and runs on through the castle
-// from piece to piece, further along iron, hurting every piece it passes and jolting it. Between the shots
-// small sparks crackle around its head
+// A tesla coil: its shot is a discharge striking the aim at once and running on piece to piece, further along iron
 class TeslaCoil: public Weapon
 {
 public:
@@ -17,7 +15,7 @@ public:
     float jumpRange = 190.0f;   // How far it jumps from a piece @SERIALIZABLE @EDITOR_PROPERTY
     float metalRange = 430.0f;  // ... and from iron @SERIALIZABLE @EDITOR_PROPERTY
     float damage = 9.0f;        // Damage to the struck piece @SERIALIZABLE @EDITOR_PROPERTY
-    float jumpKeep = 0.85f;     // Share of the damage every jump keeps; iron keeps it whole @SERIALIZABLE @EDITOR_PROPERTY
+    float jumpKeep = 0.85f;     // Share of damage a jump keeps; iron keeps it whole @SERIALIZABLE @EDITOR_PROPERTY
     float jolt = 0.7f;          // Push of the struck pieces, per square meter @SERIALIZABLE @EDITOR_PROPERTY
     float joltRadius = 70.0f;   // @SERIALIZABLE @EDITOR_PROPERTY
     float strikeLife = 0.6f;    // Seconds the bolts are seen @SERIALIZABLE @EDITOR_PROPERTY

@@ -10,8 +10,7 @@ namespace Device
     // Returns the language the device is set to, its two letter code in lower case ("en", "ru"); "en" when unknown
     String GetLanguage();
 
-    // Returns how hot the device runs: 0 nominal, 1 fair, 2 serious, 3 critical (iOS, Mac and Android ask the system,
-    // the rest say 0); CC_THERMAL forces a state for the checks
+    // Returns how hot the device runs: 0 nominal .. 3 critical (0 where the system is not asked); CC_THERMAL forces it
     int GetThermalState();
 
     // Caps the frames per second the screen is drawn at (iOS, Android; elsewhere nothing happens)
@@ -20,18 +19,15 @@ namespace Device
     // Android: the thermal status the system reports (PowerManager.THERMAL_STATUS_*)
     void SetPlatformThermalStatus(int status);
 
-    // Android: the thermal headroom the system forecasts (PowerManager.getThermalHeadroom), 1 - the severe status;
-    // NaN where it is not known
+    // Android: the forecast thermal headroom (PowerManager.getThermalHeadroom), 1 = severe; NaN when unknown
     void SetPlatformThermalHeadroom(float headroom);
     float GetThermalHeadroom();
 
-    // The headroom from which a phone counts as serious and the one below which it is not any more: a realme 8
-    // throttles its CPU keeping the status at none, with the headroom at 0.72-0.85 in battles of a warm phone
+    // Headroom enter/leave thresholds for serious: a realme 8 throttles at status none with headroom 0.72-0.85
     constexpr float seriousHeadroom = 0.85f;
     constexpr float coolHeadroom = 0.78f;
 
-    // Returns the thermal state of an Android status and headroom after the previous state: severe and above are
-    // critical, a headroom from seriousHeadroom is serious whatever the status says, and stays so down to coolHeadroom
+    // Thermal state of an Android status and headroom: severe+ is critical, headroom serious from 0.85 down to 0.78
     inline int ThermalStateOf(int status, float headroom, int previous)
     {
         int state = status >= 3 ? 3 : status;

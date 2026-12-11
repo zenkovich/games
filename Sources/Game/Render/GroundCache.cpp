@@ -16,10 +16,10 @@ namespace
 
     int WholeSteps(int texels)
     {
-        return texels >= 0 ? texels/GroundCache::step*GroundCache::step : -(-texels/GroundCache::step*GroundCache::step);
+        return texels >= 0 ? texels/GroundCache::step*GroundCache::step
+                           : -(-texels/GroundCache::step*GroundCache::step);
     }
 
-    // The narrowest strip target a move fits in
     int StripWidth(int texels)
     {
         int width = GroundCache::step;
@@ -29,7 +29,6 @@ namespace
         return Math::Min(width, GroundCache::band);
     }
 
-    // Looks straight down on the world rectangle: its x to the right, its y up
     Camera TopDown(const Vec2F& low, const Vec2F& high)
     {
         const float height = 100000.0f;
@@ -72,8 +71,7 @@ int GroundCache::Plan(Square& square, const Vec2I& wanted, int budget, Vector<St
         return used;
     }
 
-    // The columns it moves onto, then the rows over the columns it stands on after that; a strip wider than the move
-    // bakes again some texels it holds, to the same colors
+    // Columns first, then rows; a strip wider than the move rebakes some held texels to the same colors
     int moveX = WholeSteps(Math::Clamp(wanted.x - square.origin.x, -band, band));
     if (moveX != 0 && used + StripWidth(Math::Abs(moveX))*side <= budget)
     {

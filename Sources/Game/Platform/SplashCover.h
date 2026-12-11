@@ -1,7 +1,6 @@
 #pragma once
 
-// The splash of the launch kept over the game's view on iOS until the first screen of the game is drawn: no black or
-// half-drawn frames between the system's launch screen and the menu. Elsewhere it does nothing
+// Keeps the launch splash over the game's view on iOS until the first screen is drawn; elsewhere does nothing
 namespace SplashCover
 {
     // Lays the splash image over the view of the game, once; false while there is no view to lay it over yet

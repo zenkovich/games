@@ -9,60 +9,55 @@
 
 using namespace o2;
 
-// ---------------------------------------------------------------------------------------------------------------------
-// The scene of the castle drawn forward in one go: every surface is lit by its own shader (Shaders/ForwardLight.fsh -
-// the sun and its shadow map, the light of the sky and the ground, the fires, the scorches, the clouds, the fog, the aim
-// mark) and graded like a film; the dome of the sky is drawn where nothing stands. The frame is the screen itself, or
-// a smaller target when the quality asks for fewer pixels, laid over the screen by FrameScalePass at the end
-// ---------------------------------------------------------------------------------------------------------------------
+// The castle scene drawn forward, each surface lit by its own shader (Shaders/ForwardLight.fsh) and film-graded
 class ForwardScenePass: public RenderPass
 {
 public:
     Color4 fillColor = Color4(120, 190, 240, 255);   // Fill under everything @SERIALIZABLE @EDITOR_PROPERTY
 
-    Color4 skyColor = Color4(214, 230, 255, 255);    // Light of the sky on faces looking up @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 groundColor = Color4(168, 150, 120, 255); // Light bounced from the ground on faces looking down @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 skyColor = Color4(214, 230, 255, 255);    // Sky light on faces looking up @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 groundColor = Color4(168, 150, 120, 255); // Ground light on faces facing down @SERIALIZABLE @EDITOR_PROPERTY
     float  ambient = 0.6f;          // Strength of both @SERIALIZABLE @EDITOR_PROPERTY
-    float  sunWrap = 0.2f;          // How far the sun light wraps around to the faces turned from it @SERIALIZABLE @EDITOR_PROPERTY
+    float  sunWrap = 0.2f;          // Sun light wrap onto faces turned away @SERIALIZABLE @EDITOR_PROPERTY
     float  shadowStrength = 0.8f;   // Share of the sun light a shadow takes @SERIALIZABLE @EDITOR_PROPERTY
     float  shadowSoftness = 2.4f;   // Radius of the blur of the shadow edges, texels @SERIALIZABLE @EDITOR_PROPERTY
     float  shadowBias = 4.0f;       // World units @SERIALIZABLE @EDITOR_PROPERTY
-    float  normalOffset = 2.5f;     // Shift of the looked up point along the normal, texels @SERIALIZABLE @EDITOR_PROPERTY
+    float  normalOffset = 2.5f;     // Lookup shift along the normal, texels @SERIALIZABLE @EDITOR_PROPERTY
     float  rimStrength = 0.22f;     // Sky light on the edges turned from the camera @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 fogColor = Color4(200, 228, 246, 255); // Haze of the distance, the color of the horizon @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 fogColor = Color4(200, 228, 246, 255); // Haze of the distance and horizon @SERIALIZABLE @EDITOR_PROPERTY
     float  fogStart = 5000.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
     float  fogEnd = 24000.0f;       // @SERIALIZABLE @EDITOR_PROPERTY
     float  fogMax = 0.75f;          // @SERIALIZABLE @EDITOR_PROPERTY
-    float  horizonFogStart = 6500.0f;  // From here the far land sinks fully into the haze of the horizon ... @SERIALIZABLE @EDITOR_PROPERTY
+    float  horizonFogStart = 6500.0f;  // Far land starts sinking into horizon haze ... @SERIALIZABLE @EDITOR_PROPERTY
     float  horizonFogEnd = 13500.0f;   // ... and is gone in it here @SERIALIZABLE @EDITOR_PROPERTY
     float  groundNoise = 0.1f;      // Lighter and darker patches on the grass @SERIALIZABLE @EDITOR_PROPERTY
     float  groundNoiseScale = 380.0f; // Size of the patches, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float  cloudShadows = 0.22f;    // Darkening of the sun light by the shadows of the clouds running over the field @SERIALIZABLE @EDITOR_PROPERTY
+    float  cloudShadows = 0.22f;    // Sun light darkening by cloud shadows @SERIALIZABLE @EDITOR_PROPERTY
     float  cloudSize = 2400.0f;     // World units @SERIALIZABLE @EDITOR_PROPERTY
     Vec2F  cloudSpeed = Vec2F(70.0f, 24.0f); // World units a second @SERIALIZABLE @EDITOR_PROPERTY
     float  specular = 0.14f;        // Soft shine of the sun on everything but the grass @SERIALIZABLE @EDITOR_PROPERTY
-    float  scorchDarkness = 0.8f;   // How black the scorches of the explosions are on the ground @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 aimColor = Color4(255, 255, 255, 255); // The color of the dashed line of the flight @SERIALIZABLE @EDITOR_PROPERTY
+    float  scorchDarkness = 0.8f;   // Blackness of explosion scorches @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 aimColor = Color4(255, 255, 255, 255); // Color of the flight's dashed line @SERIALIZABLE @EDITOR_PROPERTY
     float  aimOpacity = 1.0f;       // Of the ring of the mark @SERIALIZABLE @EDITOR_PROPERTY
     float  aimFill = 0.2f;          // Opacity of the inside of the mark @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 waterColor = Color4(42, 108, 150, 255); // Deep water; the shallow and the sky's reflection mix in @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 waterColor = Color4(42, 108, 150, 255); // Deep water color @SERIALIZABLE @EDITOR_PROPERTY
     float  waveSize = 160.0f;       // Size of the ripples, world units @SERIALIZABLE @EDITOR_PROPERTY
     float  shoreFoam = 0.8f;        // Foam along the banks of the water @SERIALIZABLE @EDITOR_PROPERTY
     bool   shadowFlipY = false;     // Reads the shadow map upside down @SERIALIZABLE @EDITOR_PROPERTY
 
     float  groundDetail = 1.0f;     // Strength of the painted details of the ground @SERIALIZABLE @EDITOR_PROPERTY
     float  groundFlowers = 1.0f;    // Share of the flowers in the grass @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ImageAsset> groundTexture; // Painted tiles of the ground side by side - grass, dirt, rock, cobbles - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
-    float  groundTile = 520.0f;     // World units a tile of the grass covers; the others are scaled to it @SERIALIZABLE @EDITOR_PROPERTY
-    bool   groundCache = true;      // Bakes the colors of the ground around the view and only lights them (phones) @SERIALIZABLE @EDITOR_PROPERTY
-    float  groundCacheShift = -0.8f; // Shift of the baked square read by the size of a pixel: below zero sharper (phones) @SERIALIZABLE @EDITOR_PROPERTY
-    float  groundCacheAcross = 0.3f; // Share of a pixel's short side in that size: 0 - by its long side, softer and steady; 1 - by the short one, crisp and shimmering @SERIALIZABLE @EDITOR_PROPERTY
-    float  groundSand = 170.0f;     // Width of the strip of sand along the water, world units @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 grassTint = Color4(255, 255, 255, 255); // Multiplies the grass: the season and the light of the level @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ImageAsset> propsTexture; // Grey tiles of the props' grain - bark, leaves, rock, planks, roof tiles... - each with its smaller levels below it @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> groundTexture; // Ground tiles: grass, dirt, rock, cobbles @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundTile = 520.0f;     // World size of a grass tile; others scale to it @SERIALIZABLE @EDITOR_PROPERTY
+    bool   groundCache = true;      // Bakes ground colors, lights only (phones) @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundCacheShift = -0.8f; // Baked-square read shift, below 0 sharper (phones) @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundCacheAcross = 0.3f; // Pixel short-side share: 0 soft/steady, 1 crisp @SERIALIZABLE @EDITOR_PROPERTY
+    float  groundSand = 170.0f;     // Width of sand along the water, world units @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 grassTint = Color4(255, 255, 255, 255); // Grass tint (season, level light) @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> propsTexture; // Grey props grain tiles: bark, leaves, rock... @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<ImageAsset> skyTexture;   // Panorama of the sky, the horizon at its bottom @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<ImageAsset> hillsTexture; // Panorama of the distant hills, transparent above them @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ImageAsset> hillsTexture; // Distant hills panorama, transparent above @SERIALIZABLE @EDITOR_PROPERTY
     float  skyHeight = 62.0f;       // Degrees over the horizon the sky panorama reaches @SERIALIZABLE @EDITOR_PROPERTY
     float  skyWraps = 3.0f;         // Times the sky panorama goes around the horizon @SERIALIZABLE @EDITOR_PROPERTY
     float  hillsWraps = 4.0f;       // ... the hills one @SERIALIZABLE @EDITOR_PROPERTY
@@ -71,10 +66,10 @@ public:
     float  hillsHaze = 0.3f;        // Share of the haze over the near hills @SERIALIZABLE @EDITOR_PROPERTY
     float  sunGlow = 1.0f;          // @SERIALIZABLE @EDITOR_PROPERTY
     Color4 zenith = Color4(70, 140, 230, 255); // The sky above the panorama @SERIALIZABLE @EDITOR_PROPERTY
-    Color4 skyTint = Color4(255, 255, 255, 255); // Multiplies the painted sky and, half as much, the hills: the light of the hour @SERIALIZABLE @EDITOR_PROPERTY
+    Color4 skyTint = Color4(255, 255, 255, 255); // Tints the sky, half as much the hills @SERIALIZABLE @EDITOR_PROPERTY
     float  overcast = 0.0f;         // Share of the sky the grey cloud deck covers @SERIALIZABLE @EDITOR_PROPERTY
     Color4 overcastColor = Color4(196, 202, 210, 255); // @SERIALIZABLE @EDITOR_PROPERTY
-    float  skyRadius = 40000.0f;    // Distance from the camera the dome of the sky is drawn at, inside the far clip @SERIALIZABLE @EDITOR_PROPERTY
+    float  skyRadius = 40000.0f;    // Sky dome distance, inside the far clip @SERIALIZABLE @EDITOR_PROPERTY
 
     float  saturation = 1.12f;      // @SERIALIZABLE @EDITOR_PROPERTY
     float  contrast = 1.06f;        // @SERIALIZABLE @EDITOR_PROPERTY
@@ -82,8 +77,8 @@ public:
     Color4 shadowTint = Color4(236, 242, 255, 255);    // Shades of the dark colors @SERIALIZABLE @EDITOR_PROPERTY
     Color4 highlightTint = Color4(255, 250, 238, 255); // Shades of the light ones @SERIALIZABLE @EDITOR_PROPERTY
     float  exposure = 1.0f;         // @SERIALIZABLE @EDITOR_PROPERTY
-    float  filmic = 0.6f;           // The film's curve of the tones: a deep toe, a soft shoulder; 0 keeps them as they are @SERIALIZABLE @EDITOR_PROPERTY
-    float  vibrance = 0.0f;         // The dull colors gain this much more saturation than the vivid ones @SERIALIZABLE @EDITOR_PROPERTY
+    float  filmic = 0.6f;           // Film tone curve; 0 keeps tones as is @SERIALIZABLE @EDITOR_PROPERTY
+    float  vibrance = 0.0f;         // Dull colors gain more saturation than vivid @SERIALIZABLE @EDITOR_PROPERTY
     float  vignette = 0.0f;         // How much the corners of the frame darken @SERIALIZABLE @EDITOR_PROPERTY
     float  lift = 0.03f;            // How much the blacks are lifted to the color below @SERIALIZABLE @EDITOR_PROPERTY
     Color4 liftColor = Color4(46, 42, 52, 255); // @SERIALIZABLE @EDITOR_PROPERTY
@@ -91,25 +86,25 @@ public:
     float  midTintStrength = 0.0f;  // ... and its share @SERIALIZABLE @EDITOR_PROPERTY
     bool   flipFrame = true;        // Lays a smaller frame over the screen upside down @SERIALIZABLE @EDITOR_PROPERTY
 
-    float  glassBend = 0.0015f;     // How far the ripples of the glass bend the view behind it, in parts of the frame @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassBend = 0.0015f;     // Glass ripple bend of the view, frame shares @SERIALIZABLE @EDITOR_PROPERTY
     float  glassRipple = 22.0f;     // Size of the ripples in the world @SERIALIZABLE @EDITOR_PROPERTY
-    float  glassTint = 0.35f;       // How much the glass tints the view with its own color @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassTint = 0.35f;       // How much the glass tints the view @SERIALIZABLE @EDITOR_PROPERTY
     float  glassMirror = 0.9f;      // How much it mirrors the sky at a grazing angle @SERIALIZABLE @EDITOR_PROPERTY
     float  glassGlint = 3.0f;       // Strength of the sun's glint in it @SERIALIZABLE @EDITOR_PROPERTY
-    float  glassCopyScale = 0.5f;   // Size of the copy of the frame the glass bends, of the frame's @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassCopyScale = 0.5f;   // Glass copy size, share of the frame @SERIALIZABLE @EDITOR_PROPERTY
 
-    AssetRef<BinaryAsset> surfaceVertexShader;   // The surfaces whose vertices are in the world @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> surfaceFragmentShader; // The plain surfaces: scenery, houses, weapons, flags @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> pieceVertexShader;     // The castle pieces placed by the vertex data @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> pieceFragmentShader;   // The castle pieces: char and glowing coal of the burning wood @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> splinterFragmentShader; // The splinters of broken wood cut out by their texture @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> surfaceVertexShader;   // Surfaces with world-space vertices @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> surfaceFragmentShader; // Plain surfaces: scenery, houses @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> pieceVertexShader;     // Castle pieces by vertex data @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> pieceFragmentShader;   // Pieces: char and coal of burning wood @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> splinterFragmentShader; // Wood splinters cut out by texture @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> terrainFragmentShader; // The ground with its painted details @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> waterFragmentShader;   // The water @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> propsFragmentShader;   // The props painted with the tiles of the props atlas @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> propsFragmentShader;   // Props painted with atlas tiles @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> skyVertexShader;       // The dome of the sky @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> skyFragmentShader;     // @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> glassVertexShader;     // Only the glass of the castle pieces, placed by the vertex data @SERIALIZABLE @EDITOR_PROPERTY
-    AssetRef<BinaryAsset> glassFragmentShader;   // The see-through glass over the copy of the frame @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> glassVertexShader;     // Castle piece glass by vertex data @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> glassFragmentShader;   // Glass over the frame copy @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Default constructor
@@ -168,8 +163,8 @@ private:
     Ref<ShaderParamFloatVector> mPiecePropsParam; // ... and of the pieces drawn with models of the props
     Ref<ShaderParamFloatVector> mGlassParam;     // u_glass of the glass
     TextureRef                  mBlank;          // Bound as the shadow map when there are no shadows
-    TextureRef                  mNoise;          // Random values for the noise of the GL shaders, a different one in each channel
-    TextureRef                  mGradeTable;      // The tone of the grading by the color for the GL shaders (gradeByTable)
+    TextureRef                  mNoise;          // Noise values for GL shaders, one per channel
+    TextureRef                  mGradeTable;      // Grading tone by color for GL shaders (gradeByTable)
     Ref<Material>               mGradeTableMaker; // Draws it
     Ref<ShaderParamFloatVector> mGradeTableParam; // u_grade of the maker
     Ref<Mesh>                   mGradeTableQuad;  // The quad it is drawn with
@@ -202,8 +197,6 @@ private:
     TextureRef mCopy;           // The copy of the frame the glass bends
     Ref<Mesh>  mCopyQuad;       // The quad copying the frame into it
 
-    Vector<String> mParamNames;   // Names of the lighting parameters, in the order of mValues
-    Vector<int>    mParamSizes;   // Their float4 counts
     Vector<Vector<float>> mValues; // Their values of this frame
     Vector<float>  mGrade;        // u_grade of this frame
 
@@ -211,8 +204,7 @@ private:
     // Makes the materials once
     bool EnsureMaterials();
 
-    // Makes a lit material of the shaders with the lighting parameters, the shadow map sampler, the extra samplers and
-    // an extra parameter of the vectors' count; the fragment shader compiled with the defines
+    // Makes a lit material: lighting params, shadow sampler, extra samplers and a vectors-count param
     LitMaterial MakeLit(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
                         const Vector<String>& samplers, const String& extraParam, int extraVectors,
                         Ref<ShaderParamFloatVector>* extra, const Vector<String>& defines = {});
@@ -243,18 +235,8 @@ private:
 
     // Opens the frame of the size the quality asks for, or of the screen's for the glass
     void OpenFrame();
+    // The pixels the scene is drawn in: the screen's or a smaller frame's; scaled tells the frame is smaller
     Vec2I DrawnSize(bool& scaled) const;
-};
-
-// Lays the frame the scene pass drew smaller over the screen; nothing when it was drawn on the screen
-class FrameScalePass: public RenderPass
-{
-public:
-    // Lays the frame over the screen
-    void Execute(RenderPassContext& context) override;
-
-    SERIALIZABLE(FrameScalePass);
-    CLONEABLE_REF(FrameScalePass);
 };
 // --- META ---
 
@@ -400,8 +382,6 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mGlassFrame);
     FIELD().PRIVATE().NAME(mCopy);
     FIELD().PRIVATE().NAME(mCopyQuad);
-    FIELD().PRIVATE().NAME(mParamNames);
-    FIELD().PRIVATE().NAME(mParamSizes);
     FIELD().PRIVATE().NAME(mValues);
     FIELD().PRIVATE().NAME(mGrade);
 }
@@ -428,22 +408,6 @@ CLASS_METHODS_META(ForwardScenePass)
     FUNCTION().PRIVATE().SIGNATURE(void, DrawGlass, RenderPassContext&);
     FUNCTION().PRIVATE().SIGNATURE(void, OpenFrame);
     FUNCTION().PRIVATE().SIGNATURE(Vec2I, DrawnSize, bool&);
-}
-END_META;
-
-CLASS_BASES_META(FrameScalePass)
-{
-    BASE_CLASS(RenderPass);
-}
-END_META;
-CLASS_FIELDS_META(FrameScalePass)
-{
-}
-END_META;
-CLASS_METHODS_META(FrameScalePass)
-{
-
-    FUNCTION().PUBLIC().SIGNATURE(void, Execute, RenderPassContext&);
 }
 END_META;
 // --- END META ---

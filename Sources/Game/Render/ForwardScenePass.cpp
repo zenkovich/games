@@ -104,7 +104,8 @@ ForwardScenePass::ForwardScenePass(const ForwardScenePass& other):
     aimFill(other.aimFill), waterColor(other.waterColor), waveSize(other.waveSize),
     shoreFoam(other.shoreFoam), shadowFlipY(other.shadowFlipY), groundDetail(other.groundDetail),
     groundFlowers(other.groundFlowers), groundTexture(other.groundTexture), groundTile(other.groundTile),
-    groundCache(other.groundCache), groundCacheShift(other.groundCacheShift), groundCacheAcross(other.groundCacheAcross),
+    groundCache(other.groundCache), groundCacheShift(other.groundCacheShift),
+    groundCacheAcross(other.groundCacheAcross),
     grassTint(other.grassTint), propsTexture(other.propsTexture),
     skyTexture(other.skyTexture), hillsTexture(other.hillsTexture),
     skyHeight(other.skyHeight), skyWraps(other.skyWraps), hillsWraps(other.hillsWraps), hillsRise(other.hillsRise),
@@ -150,7 +151,8 @@ const Vector<float>& ForwardScenePass::GetGrade() const
     return mGrade;
 }
 
-ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
+ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& vertex,
+                                                        const AssetRef<BinaryAsset>& fragmentShader,
                                                         const Vector<String>& samplers, const String& extraParam,
                                                         int extraVectors, Ref<ShaderParamFloatVector>* extra,
                                                         const Vector<String>& defines)
@@ -221,7 +223,7 @@ bool ForwardScenePass::EnsureMaterials()
     mFailed = true;
     if (!mNoise)
     {
-        // A noise of the GL shaders is one filtered read of these instead of four hashes by sine, the most of the ground's cost
+        // One filtered read of these replaces four sine hashes in the GL shaders, most of the ground's cost
         const int side = 512;
         std::vector<Byte> texels((size_t)side*side*4);
         UInt state = 2463534242u;
@@ -268,12 +270,13 @@ bool ForwardScenePass::EnsureMaterials()
     mPiecePlain = MakeLit(surfaceVertex, pieceFragmentShader, {}, "u_burn", 2, nullptr);
     if (splinterFragmentShader)
         mSplinter = MakeLit(pieceVertex, splinterFragmentShader, {}, "u_burn", 2, nullptr);
-    mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8, &mGroundParam);
+    mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" },
+                       "u_ground", 8, &mGroundParam);
     mWater = MakeLit(surfaceVertex, waterFragmentShader, {}, String(), 0, nullptr);
 #if defined(PLATFORM_ANDROID) || defined(PLATFORM_IOS)
     // Painting the ground is most of a phone's frame: its colors are baked around the view and only lit each frame
-    mGroundBake = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8,
-                          &mGroundBakeParam, { "GROUND_BAKE" });
+    mGroundBake = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" },
+                          "u_ground", 8, &mGroundBakeParam, { "GROUND_BAKE" });
     mGroundCached = MakeLit(surfaceVertex, terrainFragmentShader,
                             { "u_cache0", "u_cache1", "u_cache2", "u_cache3", "u_cache4", "u_cache5" }, "u_cache",
                             GroundCache::rings + 1, &mCacheParam, { "GROUND_CACHE" });
@@ -347,17 +350,17 @@ bool ForwardScenePass::EnsureMaterials()
         mGlass.material->SetSamplerTextureOverride("u_sceneTex", mBlank);
 
     // The ground is seen from above only and the rest of these is closed or has its open parts both ways (TwoSided)
-    for (auto& material : { mPiece.material, mPieceProps.material, mTerrain.material, mProps.material, mPropsSolid.material,
-                            mGroundCached.material })
+    for (auto& material : { mPiece.material, mPieceProps.material, mTerrain.material, mProps.material,
+                            mPropsSolid.material, mGroundCached.material })
     {
         if (material)
             material->SetCullMode(CullMode::Back);
     }
 
     // All of them write whole pixels: with no blending the GPU drops the ones hidden by later ones before shading them
-    for (auto& material : { mPiece.material, mPiecePlain.material, mSplinter.material, mPieceProps.material, mTerrain.material,
-                            mWater.material, mProps.material, mPropsSolid.material, mSurface.material, mSky,
-                            mGroundBake.material, mGroundCached.material })
+    for (auto& material : { mPiece.material, mPiecePlain.material, mSplinter.material, mPieceProps.material,
+                            mTerrain.material, mWater.material, mProps.material, mPropsSolid.material,
+                            mSurface.material, mSky, mGroundBake.material, mGroundCached.material })
     {
         if (material)
             material->SetBlendMode(BlendMode::Opaque);
@@ -443,7 +446,8 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
         mValues[Shadow][4] = 1.0f;
     }
 
-    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
+    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition()
+                                       : context.camera.GetPosition();
     SceneLighting::SetViewPoint(camera);
     AddPoint(mValues[View], camera);
     mValues[View].Add(fogStart);
@@ -506,7 +510,8 @@ void ForwardScenePass::UpdateValues(RenderPassContext& context)
                highlightTint.RF(), highlightTint.GF(), highlightTint.BF(), contrast,
                midTint.RF(), midTint.GF(), midTint.BF(), Math::Clamp01(midTintStrength),
                liftColor.RF(), liftColor.GF(), liftColor.BF(), vibrance,
-               1.0f/(float)Math::Max(frame.x, 1), 1.0f/(float)Math::Max(frame.y, 1), frame.x > 1 ? vignette : 0.0f, 0.0f };
+               1.0f/(float)Math::Max(frame.x, 1), 1.0f/(float)Math::Max(frame.y, 1),
+               frame.x > 1 ? vignette : 0.0f, 0.0f };
     mValues[Grade] = mGrade;
 }
 
@@ -607,10 +612,13 @@ void ForwardScenePass::UpdateCastleParams()
                              rect.left, rect.top, rect.right, rect.bottom,
                              start.x, start.y, gate.x, gate.y,
                              end.x, end.y, road, Math::Max(groundTile, 10.0f),
-                             grassTint.RF(), grassTint.GF(), grassTint.BF(), SceneLighting::IsGroundDetailed() ? 1.0f : 0.0f,
-                             fieldsCorner.x, fieldsCorner.y, hasFields ? 1.0f/fieldsSize.x : 0.0f, hasFields ? 1.0f/fieldsSize.y : 0.0f,
+                             grassTint.RF(), grassTint.GF(), grassTint.BF(),
+                             SceneLighting::IsGroundDetailed() ? 1.0f : 0.0f,
+                             fieldsCorner.x, fieldsCorner.y, hasFields ? 1.0f/fieldsSize.x : 0.0f,
+                             hasFields ? 1.0f/fieldsSize.y : 0.0f,
                              SceneLighting::IsRoadPaved() ? 1.0f : 0.0f, groundSand, 0.0f, 0.0f,
-                             paintCorner.x, paintCorner.y, hasPaint ? 1.0f/paintSize.x : 0.0f, hasPaint ? 1.0f/paintSize.y : 0.0f });
+                             paintCorner.x, paintCorner.y, hasPaint ? 1.0f/paintSize.x : 0.0f,
+                             hasPaint ? 1.0f/paintSize.y : 0.0f });
     mGroundParam->SetValue(mGroundValues);
     if (mGroundBakeParam)
     {
@@ -643,15 +651,18 @@ void ForwardScenePass::UpdateGroundCache(RenderPassContext& context, const Textu
         mGroundCacheOf = mGroundValues;
     }
 
-    Vec3F eye = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
-    Quat rotation = context.cameraActor ? context.cameraActor->transform->GetWorldRotation() : context.camera.GetRotation();
+    Vec3F eye = context.cameraActor ? context.cameraActor->transform->GetWorldPosition()
+                                    : context.camera.GetPosition();
+    Quat rotation = context.cameraActor ? context.cameraActor->transform->GetWorldRotation()
+                                        : context.camera.GetRotation();
     float finest = Math::Max(groundTile, 10.0f)/512.0f;
-    mGroundCache.Update(eye, rotation*Vec3F(0.0f, 0.0f, -1.0f), fieldsCorner + fieldsSize*0.5f, finest, mGroundBake.material,
-                        GroundCache::budget*Math::Max(mCacheHurry, 1));
+    mGroundCache.Update(eye, rotation*Vec3F(0.0f, 0.0f, -1.0f), fieldsCorner + fieldsSize*0.5f, finest,
+                        mGroundBake.material, GroundCache::budget*Math::Max(mCacheHurry, 1));
 
     if (!mCacheBound && mGroundCache.GetTexture(GroundCache::rings - 1))
     {
-        const char* names[GroundCache::rings] = { "u_cache0", "u_cache1", "u_cache2", "u_cache3", "u_cache4", "u_cache5" };
+        const char* names[GroundCache::rings] = { "u_cache0", "u_cache1", "u_cache2", "u_cache3", "u_cache4",
+                                                  "u_cache5" };
         for (int i = 0; i < GroundCache::rings; i++)
             mGroundCached.material->SetSamplerTextureOverride(names[i], mGroundCache.GetTexture(i));
 
@@ -662,7 +673,8 @@ void ForwardScenePass::UpdateGroundCache(RenderPassContext& context, const Textu
     mCacheParam->SetValue(mCacheValues);
     Apply(mGroundCached, shadowMap);
 
-    SceneLighting::SetTerrainMaterial(mCacheBound && mGroundCache.IsReady() ? mGroundCached.material : mTerrain.material);
+    SceneLighting::SetTerrainMaterial(mCacheBound && mGroundCache.IsReady() ? mGroundCached.material
+                                                                            : mTerrain.material);
 }
 
 void ForwardScenePass::SetGroundCacheHurry(int times)
@@ -675,7 +687,6 @@ bool ForwardScenePass::IsGroundSettled() const
     return !mCacheWanted || (mGroundCache.IsReady() && mGroundCacheVersion == SceneLighting::GetGroundVersion());
 }
 
-// The pixels the scene is drawn in: the screen's, or the smaller frame's of a lower quality; scaled - the frame is smaller
 Vec2I ForwardScenePass::DrawnSize(bool& scaled) const
 {
     // The screen's resolution is in points on dense screens: the frame counts the target's pixels
@@ -739,7 +750,8 @@ void ForwardScenePass::DrawGlass(RenderPassContext& context)
         return;
 
     float scale = Math::Clamp(glassCopyScale, 0.125f, 1.0f);
-    Vec2I size(Math::Max(2, (int)((float)mFrame->GetSize().x*scale)), Math::Max(2, (int)((float)mFrame->GetSize().y*scale)));
+    Vec2I size(Math::Max(2, (int)((float)mFrame->GetSize().x*scale)),
+               Math::Max(2, (int)((float)mFrame->GetSize().y*scale)));
     if (!mCopy || mCopy->GetSize() != size)
     {
         mCopy = TextureRef(size, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
@@ -782,7 +794,8 @@ void ForwardScenePass::BuildDome()
         for (int s = 0; s <= segments; s++)
         {
             float heading = (float)s/(float)segments*Math::PI()*2.0f;
-            Vec3F direction(std::sin(heading)*std::cos(elevation), std::cos(heading)*std::cos(elevation), std::sin(elevation));
+            Vec3F direction(std::sin(heading)*std::cos(elevation), std::cos(heading)*std::cos(elevation),
+                            std::sin(elevation));
             Vertex vertex(direction.x, direction.y, direction.z, white, (float)s/(float)segments, elevations[r]);
             vertex.nx = direction.x;
             vertex.ny = direction.y;
@@ -832,7 +845,8 @@ void ForwardScenePass::DrawSky(RenderPassContext& context)
         mSkyBound = true;
     }
 
-    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition() : context.camera.GetPosition();
+    Vec3F camera = context.cameraActor ? context.cameraActor->transform->GetWorldPosition()
+                                       : context.camera.GetPosition();
     Vec3F toSun(-0.5f, -0.3f, 0.8f);
     if (auto sun = StableShadowPass::FindSun())
         toSun = sun->GetWorldDirection()*-1.0f;
@@ -929,15 +943,7 @@ void ForwardScenePass::Execute(RenderPassContext& context)
     DrawGlass(context);
     o2Render.SetDepthTestEnabled(false);
 }
-
-void FrameScalePass::Execute(RenderPassContext& context)
-{
-    if (auto forward = context.pipeline ? context.pipeline->GetPass<ForwardScenePass>() : nullptr)
-        forward->PresentFrame(context);
-}
 // --- META ---
 
 DECLARE_CLASS(ForwardScenePass, ForwardScenePass);
-
-DECLARE_CLASS(FrameScalePass, FrameScalePass);
 // --- END META ---

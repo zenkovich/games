@@ -20,17 +20,6 @@ namespace
         return result;
     }
 
-    float WrapAngle(float angle)
-    {
-        while (angle > Math::PI())
-            angle -= Math::PI()*2.0f;
-
-        while (angle < -Math::PI())
-            angle += Math::PI()*2.0f;
-
-        return angle;
-    }
-
     CameraMath::Key MakeKey(float time, float a, float b, float c, float d)
     {
         CameraMath::Key key;
@@ -381,8 +370,6 @@ void ViewDirector::KeepAboveGround(Vec3F& eye) const
         eye.z = floor;
 }
 
-// Whether a piece of the castle, a rock or a hill stands between the eye and the point it looks at; the last quarter
-// of the way is the stage itself and is not looked at
 bool ViewDirector::IsBlocked(const Vec3F& eye, const Vec3F& look) const
 {
     b3WorldId world = o2Physics3D.GetWorldId();
@@ -398,7 +385,6 @@ bool ViewDirector::IsBlocked(const Vec3F& eye, const Vec3F& look) const
     return b3World_CastRayClosest(world, PhysicsUtils::ToPhysics(from), PhysicsUtils::VectorToPhysics(way), filter).hit;
 }
 
-// Whether the camera in the pose it has now does not see the stage
 bool ViewDirector::NeedsLift() const
 {
     // Without the look around the camera belongs to someone else - a shot it follows, a screen over it
@@ -411,7 +397,6 @@ bool ViewDirector::NeedsLift() const
     return IsBlocked(eye, eye + forward*Math::Max((mPivot - eye).Length(), 300.0f));
 }
 
-// The height the eye has to rise by to see the point over what is in the way
 float ViewDirector::LiftToSee(const Vec3F& eye, const Vec3F& look) const
 {
     for (int step = 0; step <= clearSteps; step++)
@@ -424,8 +409,6 @@ float ViewDirector::LiftToSee(const Vec3F& eye, const Vec3F& look) const
     return clearStep*(float)clearSteps;
 }
 
-// The camera rises in steps until it sees the stage over what is in the way, and comes back down once it is gone;
-// a moving camera looks a little ahead of its way, so it rises before it gets there. It keeps looking at the same point
 void ViewDirector::SeeOver(Vec3F& eye, Quat& rotation, float realDt)
 {
     Vec3F forward = rotation*Vec3F(0.0f, 0.0f, -1.0f);
@@ -458,7 +441,6 @@ void ViewDirector::SeeOver(Vec3F& eye, Quat& rotation, float realDt)
     rotation = CameraMath::LookAt(eye, look);
 }
 
-// The show turns the rest pose around the pivot: the stage keeps its place in the frame while the view flies around it
 bool ViewDirector::PoseShow(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation,
                             float& fov) const
 {
@@ -478,12 +460,11 @@ bool ViewDirector::PoseShow(const Vec3F& restEye, const Quat& restRotation, floa
     return true;
 }
 
-// The fly-in goes around the middle of the site by its heading, radius and height, looking from the site to the
-// stage in play, and lands in the rest pose over its last third
 void ViewDirector::PoseFlyIn(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation,
                              float& fov) const
 {
-    Vec3F site = mHasSite ? mSite : (mHasPivot ? Vec3F(mPivot.x, mPivot.y, 0.0f) : restEye + Vec3F(0.0f, 2500.0f, -300.0f));
+    Vec3F site = mHasSite ? mSite
+                          : (mHasPivot ? Vec3F(mPivot.x, mPivot.y, 0.0f) : restEye + Vec3F(0.0f, 2500.0f, -300.0f));
     Vec3F size = mHasSite ? mSiteSize : Vec3F(1000.0f, 1000.0f, 500.0f);
     float siteRadius = std::sqrt(size.x*size.x + size.y*size.y)*0.5f;
 
@@ -517,7 +498,6 @@ void ViewDirector::PoseFlyIn(const Vec3F& restEye, const Quat& restRotation, flo
     fov = values[3];
 }
 
-// The travel rises over the way while the parents carry the rest pose to the next stage, looking ahead at it
 void ViewDirector::PoseTravel(const Vec3F& restEye, const Quat& restRotation, float t, Vec3F& eye, Quat& rotation,
                               float& fov) const
 {
@@ -549,7 +529,7 @@ void ViewDirector::ApplyPose(float realDt)
         mBaseFov = camera->GetFov();
 
     bool orbited = mHasPivot && (mYaw != 0.0f || mPitch != 0.0f || mZoom != 1.0f);
-    bool settled = Math::Abs(mRoll) < 0.0005f && Math::Abs(mFovShift) < 0.01f && mLift <= 0.0f && !NeedsLift();
+    bool settled = Math::Abs(mFovShift) < 0.01f && mLift <= 0.0f && !NeedsLift();
     if (mMove == Move::None && !orbited && settled)
     {
         if (mPosed)
@@ -562,9 +542,7 @@ void ViewDirector::ApplyPose(float realDt)
             mPosed = false;
         }
 
-        mRoll = 0.0f;
         mFovShift = 0.0f;
-        mHasHeading = false;
         mHasLastEye = false;
         return;
     }
@@ -603,10 +581,6 @@ void ViewDirector::ApplyPose(float realDt)
         KeepAboveGround(eye);
 
     SeeOver(eye, rotation, realDt);
-
-    // The view stays level: no roll in the turns
-    mRoll = 0.0f;
-    mHasHeading = false;
 
     mFovShift = mMove != Move::None ? fov : Math::Lerp(mFovShift, 0.0f, Math::Min(1.0f, realDt*6.0f));
     if (camera && mBaseFov > 0.0f)

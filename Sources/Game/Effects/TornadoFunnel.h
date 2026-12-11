@@ -8,10 +8,7 @@
 
 using namespace o2;
 
-// The funnel of a tornado as a mesh, the way the stylized games draw it: nested shells around a swaying, bending
-// axis, each cut by the shader out of a noise running around and up into wind bands with crisp edges - the narrow
-// core turns fastest, the outer wisps slowest and against it, a dust skirt rolls at the ground, a crown of ribbons
-// flares out at the top under the wall cloud. The bands are eaten away where a shell fades, and its outline wobbles
+// A tornado funnel mesh: nested shells around a swaying axis, cut by the shader into wind bands, dust skirt, crown
 class TornadoFunnel: public Component
 {
 public:
@@ -24,9 +21,9 @@ public:
     float spin = 4.4f;         // Radians a second the body turns @SERIALIZABLE @EDITOR_PROPERTY
     float rise = 2.2f;         // How fast the bands run up, noise cells a second @SERIALIZABLE @EDITOR_PROPERTY
     float sway = 120.0f;       // How far the axis sways at the top @SERIALIZABLE @EDITOR_PROPERTY
-    float lean = 0.35f;        // How far the top lags behind as it moves, seconds of its way @SERIALIZABLE @EDITOR_PROPERTY
+    float lean = 0.35f;        // Top lag behind the movement, seconds of its way @SERIALIZABLE @EDITOR_PROPERTY
     float wobble = 0.12f;      // How much the outline wobbles, share of the radius @SERIALIZABLE @EDITOR_PROPERTY
-    float density = 1.0f;      // Times how much of the noise the shells keep: lower - thinner bands @SERIALIZABLE @EDITOR_PROPERTY
+    float density = 1.0f;      // Share of the noise the shells keep: lower - thinner @SERIALIZABLE @EDITOR_PROPERTY
     float softness = 0.035f;   // Softness of their edges @SERIALIZABLE @EDITOR_PROPERTY
     int   segments = 40;       // Columns around a shell @SERIALIZABLE @EDITOR_PROPERTY
 

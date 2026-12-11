@@ -136,8 +136,6 @@ bool Weapon::HasArm() const
     return armRest != armThrow;
 }
 
-// Accelerating over from cocked to the beam, a damped bounce off it, a moment at rest there, then wound back, slow at
-// both ends, to be cocked by the end of the reload
 float Weapon::GetArmAngle() const
 {
     if (!HasArm() || mArmTime < 0.0f)

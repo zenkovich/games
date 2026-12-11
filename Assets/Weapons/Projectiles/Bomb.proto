@@ -25,11 +25,11 @@
                     "Data": {
                         "mMeshAsset": {
                             "id": "8d3a4b32bd574f79b2499b4920ce1bc2",
-                            "path": "Weapons/Models/proj_bomb.obj"
+                            "path": "Weapons/Projectiles/Models/proj_bomb.obj"
                         },
                         "mTexture": {
                             "id": "e1990c54e8cb4c96a13213e88ab5ea20",
-                            "path": "Weapons/Models/weapon_atlas.png"
+                            "path": "Weapons/Textures/weapon_atlas.png"
                         },
                         "mId": 7693827688297648437
                     }

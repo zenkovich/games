@@ -25,11 +25,11 @@
                     "Data": {
                         "mMeshAsset": {
                             "id": "b266552df449426eaa75bc429c32a428",
-                            "path": "Weapons/Models/proj_grapnel.obj"
+                            "path": "Weapons/Projectiles/Models/proj_grapnel.obj"
                         },
                         "mTexture": {
                             "id": "e1990c54e8cb4c96a13213e88ab5ea20",
-                            "path": "Weapons/Models/weapon_atlas.png"
+                            "path": "Weapons/Textures/weapon_atlas.png"
                         },
                         "mId": 3361950513514827305
                     }

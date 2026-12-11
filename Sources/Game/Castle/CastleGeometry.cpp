@@ -12,7 +12,8 @@ namespace
 
     Vec2F TilePoint(const RectF& tile, float u, float v)
     {
-        return Vec2F(Math::Lerp(tile.left, tile.right, Math::Clamp01(u)), Math::Lerp(tile.bottom, tile.top, Math::Clamp01(v)));
+        return Vec2F(Math::Lerp(tile.left, tile.right, Math::Clamp01(u)),
+                     Math::Lerp(tile.bottom, tile.top, Math::Clamp01(v)));
     }
 
     void AddVertex(std::vector<PieceVertex>& vertices, const Vec3F& position, const Vec3F& normal, const Vec2F& uv,
@@ -26,7 +27,6 @@ namespace
         vertices.push_back(vertex);
     }
 
-    // Normal of a polygon counter-clockwise seen from where it points to
     Vec3F PolygonNormal(const Vector<Vec3F>& points, int first, int count)
     {
         Vec3F normal;
@@ -42,7 +42,6 @@ namespace
         return normal.SqrLength() > 1e-12f ? normal.Normalized() : Vec3F(0.0f, 0.0f, 1.0f);
     }
 
-    // A flat polygon as a fan; all of it painted with one point of the tile
     void AddCap(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points, int first,
                 int count, bool up, const Color4& color, const RectF& tile)
     {
@@ -81,7 +80,8 @@ RectF CastleGeometry::TileRect(int tile, int columns, int rows, float margin)
 
 Color4 CastleGeometry::Shade(const Color4& color, float brightness)
 {
-    return Color4(Math::Clamp((int)((float)color.r*brightness), 0, 255), Math::Clamp((int)((float)color.g*brightness), 0, 255),
+    return Color4(Math::Clamp((int)((float)color.r*brightness), 0, 255),
+                  Math::Clamp((int)((float)color.g*brightness), 0, 255),
                   Math::Clamp((int)((float)color.b*brightness), 0, 255), color.a);
 }
 
@@ -127,13 +127,14 @@ void CastleGeometry::AddBox(std::vector<PieceVertex>& vertices, std::vector<UInt
                     Vec3F lean = normal;
                     if (ring == 0)
                     {
-                        lean = (normal + (Axis(first)*(cornersX[i]*2.0f - 1.0f) + Axis(second)*(cornersY[i]*2.0f - 1.0f))*
-                                look.rimLean).Normalized();
+                        lean = (normal + (Axis(first)*(cornersX[i]*2.0f - 1.0f) +
+                                          Axis(second)*(cornersY[i]*2.0f - 1.0f))*look.rimLean).Normalized();
                     }
 
                     float u = width > 0.0f ? x/width : 0.0f;
                     float v = height > 0.0f ? y/height : 0.0f;
-                    AddVertex(vertices, position, lean, turned ? TilePoint(look.tile, v, u) : TilePoint(look.tile, u, v),
+                    AddVertex(vertices, position, lean,
+                              turned ? TilePoint(look.tile, v, u) : TilePoint(look.tile, u, v),
                               ring == 0 ? rimColor : color);
                 }
             }
@@ -156,8 +157,9 @@ void CastleGeometry::AddBox(std::vector<PieceVertex>& vertices, std::vector<UInt
     }
 }
 
-void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
-                              const Color4& color, const Look& look, float tileSize, bool wrap)
+void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes,
+                              const Vector<Vec3F>& points, const Color4& color, const Look& look, float tileSize,
+                              bool wrap)
 {
     int count = points.Count()/2;
     if (count < 3)
@@ -207,8 +209,7 @@ void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UI
             continue;
         }
 
-        // A slope takes as much of the tile as its size in tiles, all of it when it is bigger: the tiles of a
-        // strip do not repeat. What looks down or stands upright is the dark inside of the slab
+        // A slope takes as much of the tile as its size in tiles (strip tiles do not repeat); the rest is dark inside
         bool slope = normal.z > 0.15f;
         Color4 lowColor = slope ? Shade(color, 0.78f) : inside;
         Color4 highColor = slope ? color : inside;
@@ -245,8 +246,6 @@ void CastleGeometry::AddPrism(std::vector<PieceVertex>& vertices, std::vector<UI
 
 namespace
 {
-    // A flat convex face as AddBox draws one: a rim with its normals leaning out round a middle inset by it, the tile
-    // over all of it along the longer side. Corners counter-clockwise seen from outside
     void AddBlockFace(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& corners,
                       const Color4& color, const CastleGeometry::Look& look)
     {
@@ -307,7 +306,8 @@ namespace
         for (int i = 0; i < count; i++)
         {
             const Vec3F& corner = corners[i];
-            Vec3F lean = (corner - corners[(i + count - 1)%count]).Normalized() + (corner - corners[(i + 1)%count]).Normalized();
+            Vec3F lean = (corner - corners[(i + count - 1)%count]).Normalized() +
+                         (corner - corners[(i + 1)%count]).Normalized();
             AddVertex(vertices, corner, (normal + lean*look.rimLean).Normalized(), uv(corner), rimColor);
         }
 
@@ -339,8 +339,9 @@ namespace
     }
 }
 
-void CastleGeometry::AddBlock(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
-                              const Vec3F& outward, float relief, const Color4& color, const Look& look)
+void CastleGeometry::AddBlock(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes,
+                              const Vector<Vec3F>& points, const Vec3F& outward, float relief, const Color4& color,
+                              const Look& look)
 {
     int count = points.Count()/2;
     if (count < 3)
@@ -401,8 +402,9 @@ void CastleGeometry::AddBlock(std::vector<PieceVertex>& vertices, std::vector<UI
     AddBlockFace(vertices, indexes, face, color, look);
 }
 
-void CastleGeometry::AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec3F>& points,
-                             float thickness, const Color4& color, const Look& look, float tileSize)
+void CastleGeometry::AddSlab(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes,
+                             const Vector<Vec3F>& points, float thickness, const Color4& color, const Look& look,
+                             float tileSize)
 {
     int count = points.Count();
     if (count < 3)
@@ -480,7 +482,6 @@ void CastleGeometry::AddSlab(std::vector<PieceVertex>& vertices, std::vector<UIn
 
 namespace
 {
-    // A triangle with its own flat normal
     void AddFlatTriangle(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& a, const Vec3F& b,
                          const Vec3F& c, const Vec2F& uvA, const Vec2F& uvB, const Vec2F& uvC, const Color4& color)
     {
@@ -544,8 +545,7 @@ void CastleGeometry::AddSplinters(std::vector<PieceVertex>& vertices, std::vecto
     Vec3F out = Axis(axis)*(side >= 0.0f ? 1.0f : -1.0f);
     Vec3F face = out*half.Get(axis);
 
-    // The end is cut into cells, one to three rows of them; each cell ends with a splinter of its own: thinner than
-    // the cell, its foot sunk to its own depth, so the break is ragged and its end grain shows between them
+    // The end is cut into one to three rows of cells, each with its own thinner, sunk splinter: a ragged break
     bool wide = half.Get(first) >= half.Get(second);
     int along = wide ? first : second;
     int across = wide ? second : first;
@@ -610,8 +610,8 @@ void CastleGeometry::AddSplinters(std::vector<PieceVertex>& vertices, std::vecto
     }
 }
 
-void CastleGeometry::AddSplinterCards(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& extents,
-                                      int axis, float side, int cards, const Color4& color)
+void CastleGeometry::AddSplinterCards(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes,
+                                      const Vec3F& extents, int axis, float side, int cards, const Color4& color)
 {
     Vec3F half = extents;
     int first = (axis + 1)%3;
@@ -686,9 +686,9 @@ void CastleGeometry::AddProfile(std::vector<PieceVertex>& vertices, std::vector<
     AddBox(vertices, indexes, low, high, Shade(color, 0.72f), look);
 }
 
-void CastleGeometry::AddShard(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vector<Vec2F>& polygon,
-                              const Vec2F& offset, const Vec3F& u, const Vec3F& v, float halfThickness, const Vec2F& paneHalf,
-                              const Color4& color, const Look& look)
+void CastleGeometry::AddShard(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes,
+                              const Vector<Vec2F>& polygon, const Vec2F& offset, const Vec3F& u, const Vec3F& v,
+                              float halfThickness, const Vec2F& paneHalf, const Color4& color, const Look& look)
 {
     int count = polygon.Count();
     if (count < 3)
@@ -712,7 +712,8 @@ void CastleGeometry::AddShard(std::vector<PieceVertex>& vertices, std::vector<UI
         float side = face == 0 ? 1.0f : -1.0f;
         UInt base = (UInt)vertices.size();
         for (auto& point : polygon)
-            AddVertex(vertices, u*point.x + v*point.y + normal*(halfThickness*side), normal*side, uv(point), face == 0 ? color : back);
+            AddVertex(vertices, u*point.x + v*point.y + normal*(halfThickness*side), normal*side, uv(point),
+                      face == 0 ? color : back);
 
         for (int i = 1; i + 1 < count; i++)
         {
@@ -750,8 +751,9 @@ void CastleGeometry::AddShard(std::vector<PieceVertex>& vertices, std::vector<UI
     }
 }
 
-void CastleGeometry::AddCylinder(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& base, float radius,
-                                 float height, int sides, const Color4& color, const Look& look, const Vec2F& capUV)
+void CastleGeometry::AddCylinder(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& base,
+                                 float radius, float height, int sides, const Color4& color, const Look& look,
+                                 const Vec2F& capUV)
 {
     sides = Math::Max(3, sides);
 
@@ -784,7 +786,8 @@ void CastleGeometry::AddCylinder(std::vector<PieceVertex>& vertices, std::vector
         {
             float angle = Math::PI()*2.0f*(float)i/(float)sides;
             Vec3F out(std::cos(angle), std::sin(angle), 0.0f);
-            AddVertex(vertices, middle + out*radius, up, TilePoint(look.tile, capUV.x + 0.02f*out.x, capUV.y), Shade(capColor, 0.9f));
+            AddVertex(vertices, middle + out*radius, up, TilePoint(look.tile, capUV.x + 0.02f*out.x, capUV.y),
+                      Shade(capColor, 0.9f));
         }
 
         for (int i = 0; i < sides; i++)
@@ -798,8 +801,8 @@ void CastleGeometry::AddCylinder(std::vector<PieceVertex>& vertices, std::vector
     }
 }
 
-void CastleGeometry::AddBall(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& center, float radius,
-                             int sides, float lumps, UInt seed, const Color4& color, const Look& look)
+void CastleGeometry::AddBall(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& center,
+                             float radius, int sides, float lumps, UInt seed, const Color4& color, const Look& look)
 {
     sides = Math::Max(6, sides);
     int rings = Math::Max(3, sides/2);

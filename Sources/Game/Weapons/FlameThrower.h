@@ -5,9 +5,7 @@
 
 using namespace o2;
 
-// A flamethrower: while the finger is down the nozzle throws burning fuel towards the aim, as far as its reach. The
-// fire flies and falls as drops do (FlameStream, on the weapon's actor): it is aimed up a little to land where the
-// finger points, and only what it reaches catches fire and is pushed a little
+// A flamethrower: while the finger is down the nozzle throws burning fuel (FlameStream) at the aim
 class FlameThrower: public Weapon
 {
 public:
@@ -15,7 +13,7 @@ public:
     float flameSpeed = 2000.0f; // Speed the fuel leaves the nozzle at @SERIALIZABLE @EDITOR_PROPERTY
     float glowTime = 0.3f;      // Seconds between the flashes of its light @SERIALIZABLE @EDITOR_PROPERTY
 
-    LinkRef<Actor>       stream;       // Child of the muzzle in the 3D layer that holds the fire; its old particles are kept off @SERIALIZABLE @EDITOR_PROPERTY
+    LinkRef<Actor>       stream;       // Muzzle child holding the fire (3D layer) @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> splashEffect; // Played where the flame hits @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
@@ -39,6 +37,7 @@ private:
 
 private:
     void EnsureFlame();
+    // The fuel is thrown up a little to land at the aim: the low arc, or the farthest one when out of reach
     Vec3F AimFuel(const Vec3F& from, const Vec3F& to, float gravity) const;
 
     REF_COUNTERABLE_IMPL(Weapon);

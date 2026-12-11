@@ -124,15 +124,13 @@ namespace TerrainShape
         if (rise.height <= 0.0f)
             return 0.0f;
 
-        // The rounded top is a little larger than the ground the structures need, so its corners never cut into it; the
-        // edge is taken at a bent point and set out by as much as the bend, so it never comes nearer than that either
+        // The rounded top is inflated so its corners never cut into the structures' ground; edge set out by the bend
         Vec2F center = (rise.min + rise.max)*0.5f;
         Vec2F half = (rise.max - rise.min)*0.5f;
         float radius = Math::Clamp01(rise.roundness)*Math::Min(half.x, half.y);
         Vec2F inflated = half + Vec2F(radius, radius)*0.3f;
 
-        // A front kept near: the box widened by the whole radius at the sides instead, so its front corners stay in
-        // while its front edge is the front of the ground the structures need
+        // A front kept near: the box is widened by the radius at the sides, so its front corners stay in
         bool nearFront = rise.frontReach < 0.5f;
         if (nearFront)
         {
@@ -155,7 +153,8 @@ namespace TerrainShape
         // Not quite flat on top past the ground of the structures
         if (distance <= 0.0f)
         {
-            float bumps = Fbm(x/700.0f, y/700.0f, rise.seed + 53, 3)*Math::Min(rise.height*0.05f, 30.0f)*(nearFront ? 0.4f : 1.0f);
+            float bumps = Fbm(x/700.0f, y/700.0f, rise.seed + 53, 3)*Math::Min(rise.height*0.05f, 30.0f)*
+                          (nearFront ? 0.4f : 1.0f);
             float before = nearFront ? Smooth((rise.min.y + 400.0f - y)/300.0f) : 0.0f;
             return rise.height + bumps*Smooth(-distance/500.0f)*(1.0f - before);
         }
@@ -166,11 +165,11 @@ namespace TerrainShape
         float along = qy*qy/(qx*qx + qy*qy + 0.001f);
         float length = Math::Lerp(rise.side, bent.y < center.y ? rise.front : rise.back, along);
         float variety = 0.35f + 2.2f*Smooth(0.45f + 0.8f*Fbm(x/1500.0f, y/1500.0f, rise.seed + 41, 3));
-        length *= Math::Lerp(variety, Math::Clamp(variety, 0.75f, 1.25f), nearFront ? ahead*along : ahead*(1.0f - reach));
+        length *= Math::Lerp(variety, Math::Clamp(variety, 0.75f, 1.25f),
+                             nearFront ? ahead*along : ahead*(1.0f - reach));
         float t = distance/Math::Max(length, 1.0f);
 
-        // A scarp under the edge and a long foot, or a rounded shoulder over a steep foot. Before the battery a slope
-        // steepest at its top and easing out below: whatever stands on it sees over it up to the top
+        // Scarp with a long foot or a rounded shoulder; before the battery steepest at the top, so it sees over
         float shoulder = Math::Lerp(0.6f, 1.6f, Smooth(0.5f + 0.8f*Fbm(x/2200.0f, y/2200.0f, rise.seed + 47, 2)));
         float profile = 1.0f - Smooth(std::pow(Math::Min(t, 1.0f), shoulder));
         float facingFront = nearFront ? ahead*along : 0.0f;
@@ -178,7 +177,8 @@ namespace TerrainShape
 
         if (rise.terraces > 0.0f)
         {
-            float bench = rise.terraces*Smooth(0.6f + Fbm(x/1800.0f, y/1800.0f, rise.seed + 59, 2))*(1.0f - facingFront);
+            float bench = rise.terraces*Smooth(0.6f + Fbm(x/1800.0f, y/1800.0f, rise.seed + 59, 2))*
+                          (1.0f - facingFront);
             const float steps = 3.0f;
             float level = std::floor(profile*steps);
             float stepped = (level + Smooth((profile*steps - level - 0.5f)*3.0f + 0.5f))/steps;
@@ -188,7 +188,8 @@ namespace TerrainShape
         // The earth washed down lies in a low fan past the foot; gullies and spurs run down the slope
         float fan = 1.0f - Smooth(t/1.7f);
         float middle = Math::Min(t, 1.0f);
-        float gullies = (Ridged(bent.x/340.0f, bent.y/340.0f, rise.seed + 43, 2)*2.0f - 1.0f)*4.0f*middle*(1.0f - middle);
+        float gullies = (Ridged(bent.x/340.0f, bent.y/340.0f, rise.seed + 43, 2)*2.0f - 1.0f)*4.0f*middle*
+                        (1.0f - middle);
         return Math::Max(0.0f, rise.height*(0.92f*profile + 0.08f*fan + 0.07f*gullies*(1.0f - facingFront)));
     }
 

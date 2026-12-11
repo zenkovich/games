@@ -26,8 +26,7 @@ void SoundBank::OnDisabled()
 
 void SoundBank::OnUpdate(float dt)
 {
-    // The sounds go in the real time: the player keeps its sound in step with its own clock, and a clock slowed by the
-    // pause or a slow motion pulled the sound back again and again - a stuck stutter
+    // Real time: a clock slowed by pause or slow motion pulled the player's sound back again and again (stutter)
     float real = SlowMotion::GetRealDelta();
     dt = real > 0.0f ? real : dt;
     mTime += dt;
@@ -343,7 +342,8 @@ void SoundBank::PlayAt(const String& name, const Vec3F& position, float volume, 
         return;
 
     float distance = (position - mListener).Length();
-    float share = Math::Clamp01((distance - mInstance->hearing)/Math::Max(mInstance->fading - mInstance->hearing, 1.0f));
+    float share = Math::Clamp01((distance - mInstance->hearing)/
+                                Math::Max(mInstance->fading - mInstance->hearing, 1.0f));
     mInstance->Start(name, volume*Math::Lerp(1.0f, mInstance->farthest, share), pitch);
 }
 

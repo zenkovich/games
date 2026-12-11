@@ -10,8 +10,7 @@
 
 using namespace o2;
 
-// Cloth of a flag: a grid of points held together by threads, simulated by Verlet steps. Its hoist
-// edge is pinned to the pole, the wind pulls and ripples the rest; a cloth let go of its pole falls
+// Verlet cloth of a flag: the hoist edge is pinned to the pole, the wind ripples the rest; a freed cloth falls
 class FlagCloth
 {
 public:

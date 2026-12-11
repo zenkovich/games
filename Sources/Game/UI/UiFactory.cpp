@@ -15,7 +15,8 @@ float UiFactory::MeasureText(const Ref<Actor>& label, const WString& text, int h
         return 0.0f;
 
     return Text::GetTextSize(text, widget->GetFont(), height, Vec2F(), HorAlign::Left, VerAlign::Top, false, false,
-                             widget->GetSymbolsDistanceCoef(), widget->GetLinesDistanceCoef(), widget->GetFontStyle()).x;
+                             widget->GetSymbolsDistanceCoef(), widget->GetLinesDistanceCoef(),
+                             widget->GetFontStyle()).x;
 }
 
 Ref<Actor> UiFactory::Make(const Ref<Actor>& source, const Ref<Actor>& parent, const String& name)

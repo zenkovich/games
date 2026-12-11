@@ -2,7 +2,7 @@
 precision mediump float;
 
 // The props of the world lit - the scenery round the site, the landscape kit and the imported models: the color of a
-// vertex over its tile of the props atlas (Terrain/props_atlas.png) - the grey grain of the made props (0..15) or the
+// vertex over its tile of the props atlas (Props/props_atlas.png) - the grey grain of the made props (0..15) or the
 // colours of the models (16..31), the leaves cut out by their alpha. u of a vertex is 16 times the tile plus one plus
 // the place across the tile, v the place along it: a tile repeats over a big surface. The web has no mip-maps: every
 // tile keeps its smaller levels below it and the level is picked by the footprint of the pixel. PROPS_SOLID: the props of
