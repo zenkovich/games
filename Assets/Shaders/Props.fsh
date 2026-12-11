@@ -5,7 +5,8 @@ precision highp float;
 // vertex over its tile of the props atlas (Terrain/props_atlas.png) - the grey grain of the made props (0..15) or the
 // colours of the models (16..31), the leaves cut out by their alpha. u of a vertex is 16 times the tile plus one plus
 // the place across the tile, v the place along it: a tile repeats over a big surface. The web has no mip-maps: every
-// tile keeps its smaller levels below it and the level is picked by the footprint of the pixel
+// tile keeps its smaller levels below it and the level is picked by the footprint of the pixel. PROPS_SOLID: the props of
+// the tiles without holes, nothing cut out
 in vec4 v_color;
 in vec2 v_texCoords;
 in vec3 v_normal;
@@ -40,8 +41,10 @@ void main()
     float lod = clamp(log2(max(max(footprint.x, footprint.y)*kTile, 1e-4)) - 0.3, 0.0, 7.0);
     float low = floor(lod);
     vec4 texel = mix(level(tile, uv, low), level(tile, uv, low + 1.0), lod - low);
+#ifndef PROPS_SOLID
     if (texel.a < 0.5)
         discard;
+#endif
 
     vec3 albedo = v_color.rgb*texel.rgb*(tile < 16.0 ? kGain : 1.0);
     o_color = vec4(litSurface(albedo, normalize(v_normal), v_worldPos, 0.0, 0.0, false), 1.0);

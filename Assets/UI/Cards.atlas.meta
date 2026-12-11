@@ -1,0 +1,13 @@
+{
+    "Type": "o2::AtlasAsset::Meta",
+    "Value": {
+        "mId": "ecb60376c2f4b4896637d957bc49c567",
+        "common": {
+            "maxSize": {
+                "x": 2048,
+                "y": 2048
+            },
+            "border": 2
+        }
+    }
+}

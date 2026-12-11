@@ -9,6 +9,7 @@
 #include "o2/Utils/Math/Color.h"
 #include "o2/Utils/Math/Rect.h"
 #include "o2/Utils/Math/Vector3.h"
+#include "o2/Utils/Function/Function.h"
 #include "o2/Utils/Types/Containers/Vector.h"
 
 using namespace o2;
@@ -47,6 +48,20 @@ namespace SceneLighting
     void SetDrawingShadows(bool drawing);
 
     bool IsDrawingShadows();
+
+    // Which casters the shadow pass draws: all, those staying put through a level (the land's kit and props) into
+    // a map of their own, or the rest over its copy
+    enum class ShadowLayer { All, Still, Moving };
+
+    void SetShadowLayer(ShadowLayer layer);
+
+    ShadowLayer GetShadowLayer();
+
+    // Tells that a caster staying put has changed: their map is drawn again
+    void MarkStillShadowsDirty();
+
+    // Returns true when a caster staying put has changed since the last call
+    bool TakeStillShadowsDirty();
 
     void SetAimMark(const AimMark& mark);
 
@@ -178,6 +193,10 @@ namespace SceneLighting
     // view are not sent to draw
     bool IsVisible(const AABB& box);
 
+    // Orders the indices of the boxes by their nearest point to the camera, the nearest first: drawn so, what they hide
+    // is not shaded
+    void SortNearFirst(Vector<int>& indices, const Vector<AABB>& boxes);
+
     // The lit material of the castle pieces placed by the vertex data (their vertices in the space of their bodies):
     // the char and the glowing coal of the burning wood. Null while the scene pass has not made it
     void SetPieceMaterial(const Ref<Material>& material);
@@ -196,6 +215,26 @@ namespace SceneLighting
     void SetPiecePropsMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPiecePropsMaterial();
 
+    // The see-through glass of the castle pieces: drawn by the scene pass after the sky, over a copy of the frame it
+    // bends. The castle gives the way to draw it while it has glass, an empty function when it has none
+    void SetGlassDraw(const Function<void()>& draw);
+    bool HasGlass();
+    void DrawGlass();
+
+    // The ground: drawn by the scene pass after the rest of the opaque world, so what stands on it hides its pixels from
+    // the costly ground shader. The castle gives the way to draw it, an empty function when it is gone
+    void SetGroundDraw(const Function<void()>& draw);
+    void DrawGround();
+
+    // The props with cut-out leaves: drawn by the scene pass after the rest of the opaque world and before the ground,
+    // so the solid ones hide pixels from them first. An owner gives its way to draw them, an empty function takes it off
+    void SetCutPropsDraw(const void* owner, const Function<void()>& draw);
+    void DrawCutProps();
+
+    // The material of the glass, placed by the palette as the pieces are; null when it is not there
+    void SetGlassMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetGlassMaterial();
+
     // The material of the castle pieces placed by the vertex data into the shadow map; null when it is not there
     void SetPieceShadowMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPieceShadowMaterial();
@@ -212,6 +251,11 @@ namespace SceneLighting
     // picks its tile by u: PropsU(tile, across) and v = along, in repeats of the tile
     void SetPropsMaterial(const Ref<Material>& material);
     const Ref<Material>& GetPropsMaterial();
+
+    // The same props material without the cut-out, for the props of the tiles that have no holes; null when it is not
+    // there. A fragment that may be discarded keeps the GPU from hiding the surfaces behind it before they are shaded
+    void SetPropsSolidMaterial(const Ref<Material>& material);
+    const Ref<Material>& GetPropsSolidMaterial();
 
     // The props atlas and where it lies in its texture, given by the lighting pass for the shadow pass
     void SetPropsAtlas(const TextureRef& texture, const RectF& rect);
@@ -231,15 +275,25 @@ namespace SceneLighting
         return (float)tile*16.0f + 1.0f + Math::Clamp(across, 0.0f, 14.0f);
     }
 
+    // Whether the tile of the u of a vertex has cut-out texels: only the leaves of the imported models (19..23) do
+    inline bool IsCutPropsU(float u)
+    {
+        int tile = (int)std::floor(u/16.0f);
+        return tile >= 19 && tile <= 23;
+    }
+
     // Compiles a shader from the text of the asset; null and a line in the log when it fails. A line
-    // `#include "Name.fsh"` takes in the text of Shaders/Name.fsh (its Metal twin on Metal)
-    Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type);
+    // `#include "Name.fsh"` takes in the text of Shaders/Name.fsh (its Metal twin on Metal). Each of the defines is a
+    // `#define` at the top
+    Ref<Shader> CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type, const Vector<String>& defines = {});
 
     // Returns the part of its texture the image takes, in texture coordinates: the whole of it for a
     // picture of its own, a piece of the page for a picture packed into an atlas
     RectF GetTextureRect(const AssetRef<ImageAsset>& image);
 }
 // --- META ---
+
+PRE_ENUM_META(SceneLighting::ShadowLayer);
 
 PRE_ENUM_META(SceneLighting::PropsTile);
 // --- END META ---

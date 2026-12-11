@@ -110,6 +110,11 @@ fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
                                  input.position.xy), 1.0);
     }
 
+    // The details of the ground do not show through the full haze of the distance
+    float fog = fogShare(params, input.world);
+    if (fog >= 0.999)
+        return float4(finishFogged(params, color, input.world, normal, input.position.xy, fog), 1.0);
+
     float footprint = length(fwidth(p));
     bool detailed = params.u_ground[4].w > 0.5;
 

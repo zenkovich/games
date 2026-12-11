@@ -8,9 +8,9 @@ in vec4 a_color;
 in vec2 a_texCoords;
 in vec3 a_normal;
 
-out vec4 v_color;
+out mediump vec4 v_color;
 out vec2 v_texCoords;
-out vec3 v_normal;
+out mediump vec3 v_normal;
 out vec3 v_worldPos;
 
 void main()

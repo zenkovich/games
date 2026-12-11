@@ -14,17 +14,22 @@
 #endif
 #include "o2/Utils/FileSystem/FileSystem.h"
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace ScenarioPlayer
 {
     namespace
     {
+        std::atomic<int> savingSnaps{ 0 }; // Frames being written by their threads
+
         std::vector<std::string> lines;
         size_t next = 0;
         float  waitLeft = 0.0f;
@@ -114,7 +119,20 @@ namespace ScenarioPlayer
         std::ifstream file(path);
         std::string line;
         while (std::getline(file, line))
+        {
+            // "env NAME VALUE": the environment of the run, for a phone that has none to set (CC_FRESH)
+            std::istringstream words(line);
+            std::string command, name, value;
+            words >> command;
+            if (command == "env" && words >> name)
+            {
+                words >> value;
+                setenv(name.c_str(), value.empty() ? "1" : value.c_str(), 1);
+                continue;
+            }
+
             lines.push_back(line);
+        }
 
         active = !lines.empty();
         PerfMeter::SetEnabled(active);
@@ -296,8 +314,23 @@ namespace ScenarioPlayer
                     String file = String(folder) + "/" + String(name.c_str()) + ".png";
                     o2FileSystem.FolderCreate(String(folder), true);
                     o2Render.CaptureNextFrame([file](const Ref<Bitmap>& bitmap) {
-                        if (bitmap)
-                            bitmap->Save(file, Bitmap::ImageType::Png);
+                        if (!bitmap)
+                            return;
+
+                        // A video's frame is written while the next ones play, a few at a time; under a temporary
+                        // name, so a run stopped meanwhile leaves no half-written frame
+                        while (savingSnaps.load() >= 8)
+                            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+
+                        savingSnaps++;
+                        std::shared_ptr<Bitmap> copy(new Bitmap(*bitmap));
+                        std::thread([copy, file]() {
+                            String part = file + ".part";
+                            if (copy->Save(part, Bitmap::ImageType::Png))
+                                std::rename(part.Data(), file.Data());
+
+                            savingSnaps--;
+                        }).detach();
                     });
                 }
             }

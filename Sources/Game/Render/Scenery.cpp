@@ -3,8 +3,10 @@
 #include "Scenery.h"
 
 #include "Render/SceneLighting.h"
+#include "Render/TwoSided.h"
 #include "Render/WorldLook.h"
 #include "o2/Utils/Debug/Debug.h"
+#include "o2/Utils/System/Time/Time.h"
 
 #include <algorithm>
 #include <cstring>
@@ -80,6 +82,7 @@ namespace
         std::vector<VertexIndex> indexes;
         Vector<Ref<Mesh>> meshes;
         Vector<AABB> bounds;
+        Vector<int> cuts; // 1 when the tiles of the mesh have holes
 
         Tile  tile = Tile::Plain;
         float tileSize = 100.0f; // World units one repeat of the tile covers
@@ -144,19 +147,20 @@ namespace
         }
 
         // Everything gathered is made into meshes by patches of the land, so a patch out of the camera's view is not
-        // drawn; a patch too big for the batches is cut further
+        // drawn; a patch too big for the batches is cut further. The triangles of the tiles with holes go apart
         void Close(bool force)
         {
             if (vertices.empty() || !force)
                 return;
 
+            TwoSided::AddBackFaces(vertices, indexes, 0, [](const Vertex& vertex) { return &vertex.x; });
             const float patch = 2500.0f;
             std::map<int64_t, std::vector<UInt>> patches;
             for (size_t t = 0; t + 2 < indexes.size(); t += 3)
             {
                 const Vertex& a = vertices[indexes[t]];
                 int64_t px = (int64_t)std::floor(a.x/patch), py = (int64_t)std::floor(a.y/patch);
-                patches[px*100000 + py].push_back((UInt)t);
+                patches[(px*100000 + py)*2 + (SceneLighting::IsCutPropsU(a.tu) ? 1 : 0)].push_back((UInt)t);
             }
 
             std::vector<int> remap(vertices.size(), -1);
@@ -210,6 +214,7 @@ namespace
                     mesh->SetPersistent(true);
                     meshes.Add(mesh);
                     bounds.Add(box);
+                    cuts.Add(SceneLighting::IsCutPropsU(outVertices[0].tu) ? 1 : 0);
                 }
             }
 
@@ -1157,6 +1162,7 @@ void Scenery::Rebuild()
     mSignature = MakeSignature();
     mMeshes.Clear();
     mMeshBounds.Clear();
+    mMeshCut.Clear();
     mHorizon = nullptr;
     mCasters = 0;
     mProps = 0;
@@ -1182,6 +1188,7 @@ void Scenery::Rebuild()
                    Vec3F(center.x + horizonRadius + 2000.0f, center.y + horizonRadius + 2000.0f, horizonHills*2.0f + 3000.0f));
     mHasBounds = true;
     SceneLighting::MarkShadowsDirty();
+    SceneLighting::MarkStillShadowsDirty();
 
     UInt vertices = mHorizon ? mHorizon->vertexCount : 0, triangles = mHorizon ? mHorizon->polyCount : 0;
     for (auto& mesh : mMeshes)
@@ -2011,6 +2018,7 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         {
             mMeshes.Add(builder->meshes[i]);
             mMeshBounds.Add(builder->bounds[i]);
+            mMeshCut.Add(builder->cuts[i]);
         }
 
         if (builder == &casters)
@@ -2035,28 +2043,78 @@ bool Scenery::Get3DDrawableBounds(AABB& bounds)
 void Scenery::OnDraw()
 {
     PerfMeter::Scope perfScope("scenery");
-    // Only the props by the field cast shadows: the far land and the small ones would keep the map redrawn
-    bool shadows = SceneLighting::IsDrawingShadows();
-    if (mHorizon && !shadows)
+    // Only the props by the field cast shadows, all staying put: the far land and the small ones would keep the map
+    // redrawn. Into the shadow map by the material that cuts their leaves out
+    if (SceneLighting::IsDrawingShadows())
+    {
+        if (SceneLighting::GetShadowLayer() != SceneLighting::ShadowLayer::Moving)
+            DrawMeshes(SceneLighting::GetPropsShadowMaterial(), mCasters, -1);
+
+        return;
+    }
+
+    // The ones with holes and the far land are drawn after the rest of the opaque world, hidden by it
+    const Ref<Material>& solid = SceneLighting::GetPropsSolidMaterial();
+    DrawMeshes(solid ? solid : SceneLighting::GetPropsMaterial(), mMeshes.Count(), solid ? 0 : -1);
+    mDrawnFrame = o2Time.GetCurrentFrame();
+    if (mLateDrawn != this)
+    {
+        mLateDrawn = this;
+        SceneLighting::SetCutPropsDraw(this, [this]() { DrawLate(); });
+    }
+}
+
+void Scenery::DrawLate()
+{
+    if (mDrawnFrame != o2Time.GetCurrentFrame())
+        return;
+
+    if (SceneLighting::GetPropsSolidMaterial())
+        DrawMeshes(SceneLighting::GetPropsMaterial(), mMeshes.Count(), 1);
+
+    if (mHorizon)
     {
         if (mHorizon->GetMaterial() != SceneLighting::GetTerrainMaterial())
             mHorizon->SetMaterial(SceneLighting::GetTerrainMaterial());
 
         mHorizon->Draw();
     }
+}
 
-    // The props are painted by their own material, into the shadow map by the one that cuts their leaves out
-    const Ref<Material>& material = shadows ? SceneLighting::GetPropsShadowMaterial() : SceneLighting::GetPropsMaterial();
-    for (int i = 0; i < mMeshes.Count(); i++)
+// The meshes of the first count in the view, by the material: all of them (cut -1), the solid (0) or the ones with
+// holes (1)
+void Scenery::DrawMeshes(const Ref<Material>& material, int count, int cut)
+{
+    if (!material)
+        return;
+
+    static Vector<int> order;
+    order.Clear();
+    for (int i = 0; i < count && i < mMeshes.Count(); i++)
     {
-        if ((!shadows || i < mCasters) && SceneLighting::IsVisible(mMeshBounds[i]))
-        {
-            if (mMeshes[i]->GetMaterial() != material)
-                mMeshes[i]->SetMaterial(material);
+        if (cut >= 0 && i < mMeshCut.Count() && mMeshCut[i] != cut)
+            continue;
 
-            mMeshes[i]->Draw();
-        }
+        if (SceneLighting::IsVisible(mMeshBounds[i]))
+            order.Add(i);
     }
+
+    SceneLighting::SortNearFirst(order, mMeshBounds);
+    for (int i : order)
+    {
+        if (mMeshes[i]->GetMaterial() != material)
+            mMeshes[i]->SetMaterial(material);
+
+        mMeshes[i]->Draw();
+    }
+}
+
+void Scenery::OnRemoveFromScene()
+{
+    if (mLateDrawn == this)
+        SceneLighting::SetCutPropsDraw(this, Function<void()>());
+
+    mLateDrawn = nullptr;
 }
 // --- META ---
 

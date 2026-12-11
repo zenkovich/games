@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 
-// The props into the shadow map: the depth along the light in 0..1, split in two channels, where the tile of the props
+// The props into the shadow map: the depth along the light in 0..1, packed in three bytes, where the tile of the props
 // atlas is not cut out - the leaves cast their own shadows, not the cards they are drawn on (Props.fsh)
 in vec4 v_color;
 in vec2 v_texCoords;
@@ -35,6 +35,7 @@ void main()
     }
 
     float depth = clamp((dot(v_worldPos, u_shadowAxis[0].xyz) - u_shadowAxis[0].w)*u_shadowScale, 0.0, 1.0);
-    float high = floor(depth*1024.0)/1024.0;
-    o_color = vec4(high, (depth - high)*1024.0, 0.0, 1.0);
+    float bits = floor(depth*16777215.0);
+    vec3 bytes = floor(bits/vec3(65536.0, 256.0, 1.0));
+    o_color = vec4(bytes - vec3(0.0, bytes.xy*256.0), 255.0)/255.0;
 }

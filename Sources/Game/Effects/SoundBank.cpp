@@ -4,7 +4,7 @@
 #include <cstdlib>
 
 #include "Camera/SlowMotion.h"
-#include "Platform/Device.h"
+#include "o2/Application/Haptics.h"
 
 SoundBank* SoundBank::mInstance = nullptr;
 Vec3F SoundBank::mListener;
@@ -289,9 +289,9 @@ void SoundBank::PlayHapticAt(const String& kind, float strength)
     mLastHapticStrength = power;
     mPlayed[std::string("haptic_") + kind.Data()]++;
     if (pulse)
-        Device::HapticPulse(power, pulse->sharpness, pulse->duration*Math::Lerp(0.5f, 1.0f, strength));
+        Haptics::Pulse(power, pulse->sharpness, pulse->duration*Math::Lerp(0.5f, 1.0f, strength));
     else
-        Device::Haptic(kind);
+        Haptics::PlayNamed(kind);
 }
 
 void SoundBank::SetMuted(bool muted)

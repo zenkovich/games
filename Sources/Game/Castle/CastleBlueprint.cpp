@@ -18,6 +18,7 @@ END_ENUM_META;
 
 ENUM_META(CastlePieceDef::Shape, CastlePieceDef__Shape)
 {
+    ENUM_ENTRY(Ball);
     ENUM_ENTRY(Box);
     ENUM_ENTRY(Prism);
     ENUM_ENTRY(Slab);

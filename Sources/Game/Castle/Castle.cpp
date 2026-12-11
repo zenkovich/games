@@ -9,9 +9,11 @@
 #include "Effects/SoundBank.h"
 #include "o2/Integration.h"
 #include "Render/Scenery.h"
+#include "Render/TwoSided.h"
 #include "o2/Render/Render.h"
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
+#include "o2/Utils/System/Time/Time.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +27,7 @@ namespace
     typedef CastleMaterialInfo::Fracture Fracture;
     namespace M = CastleMaterials;
 
-    const int kTileColumns = 24;     // Tiles of the texture strip, one row of them
+    const int kTileColumns = 29;     // Tiles of the texture strip, one row of them
     const int kTileRows = 1;
     const int kTiles = kTileColumns*kTileRows;
     const int kBurnLevels = 200;     // Levels of burning kept in the alpha of the vertices: 255 is fresh wood, 55 burnt out
@@ -397,6 +399,9 @@ void Castle::Forget()
     mPieces.Clear();
     mJoints.Clear();
     mChunks.Clear();
+    mHasGlass = false;
+    mGlassShown = false;
+    mGroundShown = false;
     mStages.Clear();
     mDebris.Clear();
     mFlags.Clear();
@@ -405,6 +410,7 @@ void Castle::Forget()
     mVanishing.Clear();
     mParts.Clear();
     mBurning.Clear();
+    mLit.Clear();
     mFires.Clear();
     mFlowing.Clear();
     mShards.Clear();
@@ -435,6 +441,8 @@ void Castle::Forget()
     mDecorBodies.clear();
     mDecorMeshes.Clear();
     mDecorBounds.Clear();
+    mDecorCut.Clear();
+    SceneLighting::MarkStillShadowsDirty();
     mWaterMesh = nullptr;
     mBlueprint = CastleBlueprint();
 
@@ -452,6 +460,17 @@ void Castle::OnRemoveFromScene()
     if (mSelf == this)
     {
         Clear();
+        if (mGlassShown)
+            SceneLighting::SetGlassDraw(Function<void()>());
+
+        if (mGroundShown)
+        {
+            SceneLighting::SetGroundDraw(Function<void()>());
+            SceneLighting::SetCutPropsDraw(this, Function<void()>());
+        }
+
+        mGlassShown = false;
+        mGroundShown = false;
 
         for (auto& debris : mDebris)
         {
@@ -502,6 +521,7 @@ void Castle::OnUpdate(float dt)
     ProcessJoints();
     UpdatePlastic(dt);
     UpdateBlasts(dt);
+    UpdateFuses(dt);
     UpdateTornado(dt);
     UpdateDebrisNoise(dt);
     UpdateCollapse();
@@ -509,6 +529,7 @@ void Castle::OnUpdate(float dt)
     UpdateStanding();
     UpdateFires(dt);
     UpdateVents(dt);
+    UpdateBoulders();
     UpdateShards();
     UpdateHardFlash();
     UpdateStageFlash();
@@ -541,44 +562,20 @@ void Castle::OnDraw()
     Timer timer;
     timer.Reset();
 
-    // The ground takes the shadows and casts none: its own would keep the map redrawn over the whole field
+    // The ground takes the shadows and casts none: its own would keep the map redrawn over the whole field. Of the kit
+    // only the cliffs and the boulders by the field cast shadows, all of them staying put
     bool shadows = SceneLighting::IsDrawingShadows();
-    if (mTerrainMesh && !shadows)
+    if (shadows)
     {
-        const Ref<Material>& material = SceneLighting::GetTerrainMaterial();
-        for (int i = 0; i < mTerrainPatches.Count(); i++)
+        if (SceneLighting::GetShadowLayer() != SceneLighting::ShadowLayer::Moving)
+            DrawDecor(SceneLighting::GetPropsShadowMaterial(), mDecorCasters, -1);
+
+        // The rest moves: it is in the map of the casters staying put no more than the ground is
+        if (SceneLighting::GetShadowLayer() == SceneLighting::ShadowLayer::Still)
         {
-            if (!SceneLighting::IsVisible(mTerrainPatchBounds[i]))
-                continue;
-
-            if (mTerrainPatches[i]->GetMaterial() != material)
-                mTerrainPatches[i]->SetMaterial(material);
-
-            mTerrainPatches[i]->Draw();
+            mDrawTime += timer.GetTime();
+            return;
         }
-    }
-
-    // Of the kit only the cliffs and the boulders by the field cast shadows: they come first. Patches out of the view
-    // are not sent to draw. It is painted by the props material, into the shadow map by the one cutting the leaves out
-    const Ref<Material>& propsMaterial = shadows ? SceneLighting::GetPropsShadowMaterial() : SceneLighting::GetPropsMaterial();
-    for (int i = 0; i < mDecorMeshes.Count(); i++)
-    {
-        if ((!shadows || i < mDecorCasters) && (i >= mDecorBounds.Count() || SceneLighting::IsVisible(mDecorBounds[i])))
-        {
-            if (mDecorMeshes[i]->GetMaterial() != propsMaterial)
-                mDecorMeshes[i]->SetMaterial(propsMaterial);
-
-            mDecorMeshes[i]->Draw();
-        }
-    }
-
-    if (mWaterMesh && !shadows)
-    {
-        const Ref<Material>& material = SceneLighting::GetWaterMaterial();
-        if (mWaterMesh->GetMaterial() != material)
-            mWaterMesh->SetMaterial(material);
-
-        mWaterMesh->Draw();
     }
 
     // The pieces stay on the GPU in the space of their bodies, the palette places them; into the shadow map with the
@@ -654,7 +651,113 @@ void Castle::OnDraw()
     if (!mFlags.IsEmpty() && mClothMesh && !SceneLighting::IsDrawingShadows())
         mClothMesh->Draw();
 
+    // The near pieces first hide the decor behind them; the decor with holes and the ground come after the rest
+    if (!shadows)
+    {
+        const Ref<Material>& solid = SceneLighting::GetPropsSolidMaterial();
+        DrawDecor(solid ? solid : SceneLighting::GetPropsMaterial(), mDecorMeshes.Count(), solid ? 0 : -1);
+
+        mDrawnFrame = o2Time.GetCurrentFrame();
+        if (!mGroundShown)
+        {
+            mGroundShown = true;
+            SceneLighting::SetGroundDraw([this]() { DrawGround(); });
+            SceneLighting::SetCutPropsDraw(this, [this]()
+            {
+                if (mSelf == this && mDrawnFrame == o2Time.GetCurrentFrame() && SceneLighting::GetPropsSolidMaterial())
+                    DrawDecor(SceneLighting::GetPropsMaterial(), mDecorMeshes.Count(), 1);
+            });
+        }
+
+        if (mGlassShown != mHasGlass)
+        {
+            mGlassShown = mHasGlass;
+            SceneLighting::SetGlassDraw(mHasGlass ? Function<void()>([this]() { DrawGlass(); }) : Function<void()>());
+        }
+    }
+
     mDrawTime += timer.GetTime();
+}
+
+// The decor meshes of the first count in the view, by the material: all of them (cut -1), the solid (0) or the ones
+// with holes (1)
+void Castle::DrawDecor(const Ref<Material>& material, int count, int cut)
+{
+    if (!material)
+        return;
+
+    static Vector<int> order;
+    order.Clear();
+    for (int i = 0; i < count && i < mDecorMeshes.Count(); i++)
+    {
+        if (cut >= 0 && i < mDecorCut.Count() && mDecorCut[i] != cut)
+            continue;
+
+        if (i < mDecorBounds.Count() && !SceneLighting::IsVisible(mDecorBounds[i]))
+            continue;
+
+        order.Add(i);
+    }
+
+    SceneLighting::SortNearFirst(order, mDecorBounds);
+    for (int i : order)
+    {
+        if (mDecorMeshes[i]->GetMaterial() != material)
+            mDecorMeshes[i]->SetMaterial(material);
+
+        mDecorMeshes[i]->Draw();
+    }
+}
+
+// The ground and the water over it, by the scene pass after the rest of the opaque world: only their pixels in sight
+// are shaded
+void Castle::DrawGround()
+{
+    if (mSelf != this || mDrawnFrame != o2Time.GetCurrentFrame())
+        return;
+
+    const Ref<Material>& material = SceneLighting::GetTerrainMaterial();
+    for (int i = 0; mTerrainMesh && i < mTerrainPatches.Count(); i++)
+    {
+        if (!SceneLighting::IsVisible(mTerrainPatchBounds[i]))
+            continue;
+
+        if (mTerrainPatches[i]->GetMaterial() != material)
+            mTerrainPatches[i]->SetMaterial(material);
+
+        mTerrainPatches[i]->Draw();
+    }
+
+    if (mWaterMesh)
+    {
+        const Ref<Material>& water = SceneLighting::GetWaterMaterial();
+        if (mWaterMesh->GetMaterial() != water)
+            mWaterMesh->SetMaterial(water);
+
+        mWaterMesh->Draw();
+    }
+}
+
+// The glass pieces again, see-through over the frame drawn behind them: called by the scene pass after the sky
+void Castle::DrawGlass()
+{
+    const Ref<Material>& material = SceneLighting::GetGlassMaterial();
+    if (mSelf != this || !material || !mPalette || mDrawnFrame != o2Time.GetCurrentFrame())
+        return;
+
+    o2Render.SetVertexDataBuffer(mPalette);
+    for (auto& chunk : mChunks)
+    {
+        if (!chunk.glass || !chunk.mesh || chunk.mesh->polyCount == 0)
+            continue;
+
+        if (chunk.mesh->GetMaterial() != material)
+            chunk.mesh->SetMaterial(material);
+
+        chunk.mesh->Draw();
+    }
+
+    o2Render.SetVertexDataBuffer(nullptr);
 }
 
 SceneDrawableCategory Castle::GetSceneDrawableCategory() const
@@ -733,8 +836,10 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
             if (key == "layout")
             {
                 const char* layouts[] = { "house", "tower", "palisade", "wall", "fort", "keep", "office", "skyscraper",
-                                          "factory", "watertower", "hangar", "bridge" };
-                for (int i = 0; i < 12; i++)
+                                          "factory", "watertower", "hangar", "bridge", "jenga", "cards", "dominoes",
+                                          "henge", "rocket", "stack", "village", "stilts", "word", "darts", "boulders",
+                                          "mystery", "launch", "eiffel", "greenhouse", "gallery", "bowling", "topple" };
+                for (int i = 0; i < (int)(sizeof(layouts)/sizeof(layouts[0])); i++)
                 {
                     if (value == layouts[i])
                         stage.layout = (Layout)i;
@@ -797,6 +902,10 @@ bool Castle::ParsePlan(const String& plan, Vector<CastleArchitect::StagePlan>& p
                 stage.loot = (int)value;
             else if (key == "floors")
                 stage.floors = (int)value;
+            else if (key == "count")
+                stage.count = (int)value;
+            else if (key == "word")
+                stage.word = value;
             else if (key == "gap")
                 stage.gap = (int)value;
             else if (key == "budget")
@@ -903,6 +1012,8 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
         part.across = def.across;
         part.name = def.name;
         part.stage = def.stage;
+        part.goalScale = def.goalScale;
+        part.topples = def.topples;
         mParts.Add(part);
     }
 
@@ -919,6 +1030,7 @@ void Castle::Build(int newSeed, const Vector<CastleArchitect::StagePlan>& plans)
     mProtectedHits = 0;
     mHardHits = 0;
     mHardHitters.clear();
+    mTriggerShots.clear();
     mHardPart = -1;
     mHardGlow = 0.0f;
     mRubbleCount = 0;
@@ -959,6 +1071,8 @@ void Castle::Settle()
         b3Body_SetLinearVelocity(piece.body, b3Vec3{ 0.0f, 0.0f, 0.0f });
         b3Body_SetAngularVelocity(piece.body, b3Vec3{ 0.0f, 0.0f, 0.0f });
         piece.home = PhysicsUtils::PointToWorld(b3Body_GetPosition(piece.body));
+        b3Vec3 upLocal = b3InvRotateVector(b3Body_GetRotation(piece.body), b3Vec3{ 0.0f, 0.0f, 1.0f });
+        piece.upLocal = Vec3F(upLocal.x, upLocal.y, upLocal.z);
         WritePiece(piece, b3Body_GetTransform(piece.body));
     }
 }
@@ -1011,6 +1125,7 @@ void Castle::Clear()
     mPieces.Clear();
     mJoints.Clear();
     mChunks.Clear();
+    mHasGlass = false;
     mSkinMesh = nullptr;
     mStages.Clear();
     mParts.Clear();
@@ -1019,6 +1134,7 @@ void Castle::Clear()
     mCollapsing.Clear();
     mVanishing.Clear();
     mBurning.Clear();
+    mLit.Clear();
     mFlowing.Clear();
     mShards.Clear();
     mVenting.Clear();
@@ -1027,6 +1143,8 @@ void Castle::Clear()
     mSkin.clear();
     mLootLeft = 0;
     mChestsLeft = 0;
+    mStageChests.Clear();
+    mStageChestsLeft.Clear();
     mBentJoints = 0;
     mVertices.clear();
     mFreeSlots.clear();
@@ -1269,6 +1387,12 @@ float Castle::CollapseStage(int stage)
 
     ReleaseJoints(stage);
 
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        if (mPieces[i].alive && mPieces[i].passing && mPieces[i].stage == stage)
+            RemoveQuietly(i);
+    }
+
     // Dust along the foot of every structure
     if (!impactDust && !Integration::IsHeadless())
         impactDust = AssetRef<ActorAsset>("Effects/GroundDust.proto");
@@ -1309,6 +1433,7 @@ float Castle::CollapseStage(int stage)
 
         piece.fuse = -1.0f;
         piece.vent = -1.0f;
+        piece.lit = -1.0f;
         piece.burning = false;
         piece.collapse = mTime;
 
@@ -1523,6 +1648,7 @@ void Castle::MoveToRubbleChunk(Piece& piece)
             textureRef = texture->GetTextureSource().texture;
 
         Chunk chunk;
+        chunk.glass = mHasGlass;
         chunk.mesh = mmake<Mesh>(textureRef, (UInt)(capacity*kFragmentVertices), (UInt)(capacity*kFragmentTriangles));
         chunk.mesh->vertexCount = 0;
         chunk.mesh->polyCount = 0;
@@ -1661,19 +1787,21 @@ float Castle::GetStageProgress(int stage, float goal) const
     int count = 0;
     for (auto& part : mParts)
     {
-        if (part.stage != stage || part.total <= 0.0f)
+        if (part.stage != stage || part.total <= 0.0f || part.goalScale <= 0.0f)
             continue;
 
         float gone = 1.0f - part.standing/part.total;
         float height = Math::Max(part.max.z - part.min.z, 1.0f);
         float low = 1.0f - Math::Clamp01((part.top - part.min.z)/height);
-        float down = Math::Min(gone/Math::Max(goal, 0.01f), low/Math::Max(1.0f - doneHeight, 0.01f));
+        float down = Math::Min(gone/Math::Max(goal*part.goalScale, 0.01f),
+                               low/Math::Max((1.0f - doneHeight)*part.goalScale, 0.01f));
         sum += Math::Min(1.0f, down);
         count++;
     }
 
+    // A stage of static pieces only, as a dart board, is taken by its chests
     if (count == 0)
-        return stage >= 0 && stage < mStages.Count() ? 1.0f : 0.0f;
+        return stage >= 0 && stage < mStages.Count() && GetStageChestsLeft(stage) == 0 ? 1.0f : 0.0f;
 
     return Math::Clamp01(sum/(float)count);
 }
@@ -1684,6 +1812,7 @@ void Castle::UpdateStanding()
 {
     const int bins = 16;
     const float spare = 0.12f;
+    const float toppledCos = 0.77f; // A piece of a toppling structure tilted past 40 degrees
     std::vector<float>& heights = mStandingBins;
     heights.assign(mParts.Count()*bins, 0.0f);
 
@@ -1697,6 +1826,17 @@ void Castle::UpdateStanding()
             continue;
 
         Stage& part = mParts[piece.part];
+        if (part.topples && (piece.position - piece.home - piece.center).Length() > Math::Max(piece.reach*0.8f, unit*0.6f))
+            continue;
+
+        // A domino or a stone leaning on its neighbour is down too
+        if (part.topples && piece.upLocal.SqrLength() > 0.5f && b3Body_IsValid(piece.body))
+        {
+            b3Vec3 up = b3RotateVector(b3Body_GetRotation(piece.body), b3Vec3{ piece.upLocal.x, piece.upLocal.y, piece.upLocal.z });
+            if (up.z < toppledCos)
+                continue;
+        }
+
         part.standing += piece.weight;
         float height = Math::Max(part.max.z - part.min.z, 1.0f);
         int bin = Math::Clamp((int)((piece.position.z - part.min.z)/height*bins), 0, bins - 1);
@@ -1876,6 +2016,13 @@ bool Castle::IsSweeping() const
     return mSweepIndex >= 0;
 }
 
+void Castle::ForgetShot(b3BodyId body)
+{
+    auto it = std::find(mTriggerShots.begin(), mTriggerShots.end(), b3StoreBodyId(body));
+    if (it != mTriggerShots.end())
+        mTriggerShots.erase(it);
+}
+
 int Castle::FindPiece(b3BodyId body) const
 {
     if (body.index1 < 0 || body.index1 >= (int)mBodyToPiece.size())
@@ -1888,6 +2035,26 @@ int Castle::FindPiece(b3BodyId body) const
     // The index may have been reused by a body of another owner
     const Piece& piece = mPieces[index];
     return piece.alive && piece.body.generation == body.generation ? index : -1;
+}
+
+bool Castle::IsBoulder(b3BodyId body) const
+{
+    int index = FindPiece(body);
+    return index >= 0 && index < mBlueprint.pieces.Count() && mBlueprint.pieces[index].shape == Shape::Ball;
+}
+
+bool Castle::IsBoulderThrough(b3BodyId body) const
+{
+    return IsBoulder(body) && PhysicsUtils::PointToWorld(b3Body_GetPosition(body)).y < GetSiteFront();
+}
+
+float Castle::GetSiteFront() const
+{
+    float front = 1e9f;
+    for (auto& part : mParts)
+        front = Math::Min(front, part.min.y);
+
+    return front;
 }
 
 const CastleMaterialInfo& Castle::MaterialOf(int material) const
@@ -1904,6 +2071,9 @@ Color4 Castle::PieceColor(const CastlePieceDef& def) const
     const CastleMaterialInfo& material = MaterialOf(def.material);
     Color4 light = material.light;
     Color4 dark = material.dark;
+
+    if (def.paint.a > 0)
+        return CastleGeometry::Shade(def.paint, 1.0f + shadeJitter*0.5f*RandomSigned());
 
     if (def.kind == Kind::Pole)
         return poleColor;
@@ -2232,9 +2402,11 @@ void Castle::AddPropModel(const Mesh3DAsset& model, const Vec3F& boxMin, const V
         mPropVertices.push_back(vertex);
     }
 
+    size_t firstIndex = mPropIndexes.size();
     for (auto index : model.indices)
         mPropIndexes.push_back((VertexIndex)(base + index));
 
+    TwoSided::AddBackFaces(mPropVertices, mPropIndexes, firstIndex, [](const Vertex& vertex) { return &vertex.x; });
     mPropMeshDirty = true;
 }
 
@@ -2596,6 +2768,7 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
     piece.stage = def.stage;
     piece.part = def.part;
     piece.decor = def.decor;
+    piece.passing = def.passing;
     piece.color = PieceColor(def);
     piece.tile = material.tile + (material.tileVariants > 1 ? def.tint%material.tileVariants : 0);
     piece.loot = def.loot;
@@ -2606,10 +2779,28 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
     else if (def.material == M::Steel && def.tint%6 == 3)
         piece.tile = 17;
 
+    if (def.look >= 0)
+        piece.tile = def.look;
+
+    piece.trigger = def.trigger;
+    piece.thrust = def.thrust;
+    piece.lift = def.lift;
+
     if (piece.loot > 0)
     {
         mLootLeft += piece.loot;
         mChestsLeft++;
+        if (piece.stage >= 0)
+        {
+            while (mStageChests.Count() <= piece.stage)
+            {
+                mStageChests.Add(0);
+                mStageChestsLeft.Add(0);
+            }
+
+            mStageChests[piece.stage]++;
+            mStageChestsLeft[piece.stage]++;
+        }
     }
     piece.home = mOrigin + def.position;
     piece.reach = Math::Max(def.size.x, Math::Max(def.size.y, def.size.z))*0.5f;
@@ -2623,6 +2814,20 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
 
     CastleGeometry::Look look = LookOfPiece(def.material, piece.tile);
     piece.body = MakeBody(piece.home, def.rotation, def.fixed);
+    b3Vec3 upLocal = b3InvRotateVector(b3Body_GetRotation(piece.body), b3Vec3{ 0.0f, 0.0f, 1.0f });
+    piece.upLocal = Vec3F(upLocal.x, upLocal.y, upLocal.z);
+
+    // A plaque shows one cell of its tile: a number of a dart board
+    if (def.cell >= 0)
+    {
+        RectF tile = look.tile;
+        int column = def.cell%5;
+        int row = def.cell/5%4;
+        look.tile.left = Math::Lerp(tile.left, tile.right, (float)column/5.0f);
+        look.tile.right = Math::Lerp(tile.left, tile.right, (float)(column + 1)/5.0f);
+        look.tile.top = Math::Lerp(tile.top, tile.bottom, (float)row/4.0f);
+        look.tile.bottom = Math::Lerp(tile.top, tile.bottom, (float)(row + 1)/4.0f);
+    }
 
     // Dynamite and gas share a tile: the sticks wrap its left half, the cylinder its right one
     if (def.material == M::Dynamite)
@@ -2681,6 +2886,16 @@ void Castle::BuildPiece(int index, const CastlePieceDef& def, std::vector<UInt>&
         b3BoxHull hull = b3MakeBoxHull(half.x*toPhysics, half.y*toPhysics, half.z*toPhysics);
         b3CreateHullShape(piece.body, &shapeDef, &hull.base);
         piece.half = half;
+    }
+    else if (def.shape == Shape::Ball)
+    {
+        float radius = def.size.x*0.5f;
+        UInt seed = (UInt)(def.position.x*31.0f + def.position.y*17.0f + def.position.z*7.0f) + (UInt)index*977u;
+        CastleGeometry::AddBall(mVertices, indexes, Vec3F(), radius, 20, 0.35f, seed, piece.color, look);
+
+        b3Sphere sphere = { b3Vec3{ 0.0f, 0.0f, 0.0f }, radius*toPhysics };
+        b3CreateSphereShape(piece.body, &shapeDef, &sphere);
+        piece.half = Vec3F(radius, radius, radius)*0.7f;
     }
     else
     {
@@ -2771,6 +2986,10 @@ void Castle::BuildChunks(const std::vector<int>& firstIndexes, const std::vector
 
         Chunk chunk;
         chunk.firstVertex = firstVertex;
+        for (int i = first; i < last && !chunk.glass; i++)
+            chunk.glass = mPieces[i].material == M::Glass;
+
+        mHasGlass = mHasGlass || chunk.glass;
         chunk.mesh = mmake<Mesh>(textureRef, (UInt)vertices, (UInt)(indexCount/3));
         chunk.mesh->vertexCount = (UInt)vertices;
         chunk.mesh->polyCount = (UInt)(indexCount/3);
@@ -2819,6 +3038,7 @@ void Castle::BuildFragmentChunk()
 
     Chunk chunk;
     chunk.firstVertex = 0;
+    chunk.glass = mHasGlass;
     chunk.mesh = mmake<Mesh>(textureRef, (UInt)(maxFragments*kFragmentVertices), (UInt)(maxFragments*kFragmentTriangles));
     chunk.mesh->vertexCount = 0;
     chunk.mesh->polyCount = 0;
@@ -3172,7 +3392,7 @@ void Castle::WritePaletteLook(int index)
 
     const Piece& piece = mPieces[index];
     float* look = mPalette->GetElement(index*4 + 3);
-    look[0] = piece.shade;
+    look[0] = piece.material == M::Glass ? -1.0f - piece.shade : piece.shade;
     look[1] = (float)(255 - piece.burnLevel)/255.0f;
     look[2] = piece.decor && piece.part >= 0 && piece.part == mHardPart ? mHardGlow : 0.0f;
     look[3] = !piece.decor && piece.stage == mFlashStage ? mStageGlow : 0.0f;
@@ -3267,7 +3487,8 @@ void Castle::SyncPieces()
         if (!piece.counted && piece.collapse < 0.0f && (PhysicsUtils::PointToWorld(transform.p) - piece.home).SqrLength() > limitSqr)
         {
             CountDestroyed(piece);
-            if (piece.loot > 0)
+            // A rocket takes its coins up with it, to burst in the sky
+            if (piece.loot > 0 && piece.vent < 0.0f)
                 knocked.Add((int)(&piece - mPieces.Data()));
         }
     }
@@ -3294,6 +3515,9 @@ void Castle::ProcessHits()
     {
         int   piece;
         float impact;
+        bool  direct;
+        int   source; // Stage of the piece that hit it, -1 for the rest
+        uint64_t shot;
     };
 
     // Collected first: breaking a piece destroys its shapes, and the events refer to them
@@ -3405,7 +3629,8 @@ void Castle::ProcessHits()
             piece.hit = true;
             piece.hitPoint = point;
             piece.hitVelocity = normal*-speed;
-            hits.Add({ pieceA, impact });
+            bool direct = (b3Shape_GetFilter(hit.shapeIdB).categoryBits & PhysicsLayers::Projectile) != 0;
+            hits.Add({ pieceA, impact, direct, pieceB >= 0 ? mPieces[pieceB].stage : -1, direct ? b3StoreBodyId(bodyB) : 0 });
         }
 
         if (pieceB >= 0)
@@ -3414,12 +3639,21 @@ void Castle::ProcessHits()
             piece.hit = true;
             piece.hitPoint = point;
             piece.hitVelocity = normal*speed;
-            hits.Add({ pieceB, impact });
+            bool direct = (b3Shape_GetFilter(hit.shapeIdA).categoryBits & PhysicsLayers::Projectile) != 0;
+            hits.Add({ pieceB, impact, direct, pieceA >= 0 ? mPieces[pieceA].stage : -1, direct ? b3StoreBodyId(bodyA) : 0 });
         }
     }
 
     for (auto& hit : hits)
+    {
+        mDirectDamage = hit.direct;
+        mDamageStage = hit.source;
+        mDamageShot = hit.shot;
         DamagePiece(hit.piece, hit.impact);
+        mDirectDamage = false;
+        mDamageStage = -1;
+        mDamageShot = 0;
+    }
 }
 
 // Joints pulled over their thresholds at the last physics step: a bend joint yields first, the rest tear
@@ -3556,9 +3790,27 @@ void Castle::DamagePiece(int index, float amount)
     if (IsInert(piece))
         return;
 
+    if (piece.trigger >= 0 && amount > 0.0f && mDirectDamage &&
+        (mDamageShot == 0 || std::find(mTriggerShots.begin(), mTriggerShots.end(), mDamageShot) == mTriggerShots.end()))
+    {
+        if (mDamageShot != 0)
+            mTriggerShots.push_back(mDamageShot);
+
+        FireTrigger(index);
+    }
+
+    // The bombs of a stage are set off by its own blasts and pieces, never by the ones of another stage: a bomb thrown
+    // over to the next stage does not take it down before its turn
+    if (mDamageStage >= 0 && piece.stage != mDamageStage && MaterialOf(piece.material).explosionRadius > 0.0f)
+        return;
+
     piece.damage += amount;
     if (piece.damage >= piece.strength)
     {
+        // A bomb knocked or caught by a blast burns its fuse first, so a heap of them goes off one by one
+        if (!mDirectDamage && LightFuse(index))
+            return;
+
         BreakPiece(index);
         return;
     }
@@ -3663,6 +3915,7 @@ void Castle::BreakPiece(int index)
         blast.impulse = material.explosionImpulse*mBlastScale;
         blast.ignite = material.igniteShare;
         blast.delay = chainDelay;
+        blast.stage = piece.stage;
         mBlasts.Add(blast);
         SpawnDebris(piece, velocity, material.chips, material.chipScale);
         return;
@@ -4072,10 +4325,77 @@ void Castle::UpdateBlasts(float dt)
         EffectPool::Play(explosionEffect, blast.position);
         SceneLighting::AddFlash(blast.position + Vec3F(0.0f, 0.0f, 80.0f), blast.radius*2.6f, Color4(255, 168, 80, 255), 1.8f, 0.5f);
         SceneLighting::AddScorch(blast.position, blast.radius*0.8f);
+        mDamageStage = blast.stage;
         Explode(blast.position, blast.radius, blast.damage, blast.impulse);
         if (blast.ignite > 0.0f)
             Ignite(blast.position, blast.radius*blast.ignite);
+        mDamageStage = -1;
         SceneLighting::MarkShadowsDirty();
+    }
+}
+
+// Lights the fuse of a bomb: true while it burns, false when the bomb is no bomb or has no fuse and goes off now
+bool Castle::LightFuse(int index)
+{
+    Piece& piece = mPieces[index];
+    const CastleMaterialInfo& material = MaterialOf(piece.material);
+    float fuse = mLevelFuse >= 0.0f ? mLevelFuse : chainFuse;
+    if (material.explosionRadius <= 0.0f || fuse <= 0.0f)
+        return false;
+
+    // A cylinder vents first: its jet is its fuse
+    if (material.thrust > 0.0f)
+    {
+        StartVent(index);
+        return piece.vent >= 0.0f;
+    }
+
+    if (piece.lit >= 0.0f)
+        return true;
+
+    piece.lit = fuse*Math::Max(material.fuseScale, 0.4f)*Math::Random(0.8f, 1.25f);
+    piece.litTotal = piece.lit;
+    piece.litSpark = 0.0f;
+    mLit.Add(index);
+    SoundBank::PlayAt("ignite", piece.position, 0.6f, 1.25f);
+    return true;
+}
+
+// A lit bomb sparks and blinks faster and faster, then goes off
+void Castle::UpdateFuses(float dt)
+{
+    int sparks = 0;
+    for (int k = mLit.Count() - 1; k >= 0; k--)
+    {
+        int index = mLit[k];
+        Piece& piece = mPieces[index];
+        if (!piece.alive || piece.lit < 0.0f)
+        {
+            mLit.RemoveAt(k);
+            continue;
+        }
+
+        piece.lit -= dt;
+        if (piece.lit <= 0.0f)
+        {
+            mLit.RemoveAt(k);
+            piece.lit = -1.0f;
+            BreakPiece(index);
+            continue;
+        }
+
+        float left = Math::Clamp01(piece.lit/Math::Max(piece.litTotal, 0.05f));
+        piece.litSpark -= dt;
+        if (piece.litSpark <= 0.0f && sparks < 4)
+        {
+            sparks++;
+            piece.litSpark = 0.1f + 0.12f*left;
+            if (!Integration::IsHeadless())
+                EffectPool::Play(fuseEffect, piece.position + Vec3F(0.0f, 0.0f, piece.reach*0.7f));
+        }
+
+        float blink = 0.5f + 0.5f*std::sin((1.0f - left)*(1.0f - left)*60.0f + 1.0f);
+        TintPiece(index, Color4(255, 60, 30, 255), (0.25f + 0.5f*(1.0f - left))*blink);
     }
 }
 
@@ -4085,6 +4405,9 @@ void Castle::Ignite(const Vec3F& center, float radius)
     {
         const Piece& piece = mPieces[i];
         if (!piece.alive || piece.burning || piece.ashen || IsInert(piece) || !MaterialOf(piece.material).flammable)
+            continue;
+
+        if (mDamageStage >= 0 && mDamageStage != mFocusStage && piece.stage != mDamageStage)
             continue;
 
         if ((piece.position - center).Length() - piece.reach < radius)
@@ -4102,7 +4425,7 @@ void Castle::StartBurning(int index)
     piece.burning = true;
     piece.burnLeft = material.burnTime*Math::Random(0.8f, 1.2f);
     piece.burnTotal = piece.burnLeft;
-    piece.spreadTimer = fireSpreadTime*Math::Random(0.5f, 1.0f);
+    piece.spreadTimer = (mLevelFireStep >= 0.0f ? mLevelFireStep : fireSpreadTime)*Math::Random(0.5f, 1.0f);
     piece.fuse = material.explosionRadius > 0.0f && material.thrust <= 0.0f ?
         fuseTime*material.fuseScale*Math::Random(0.8f, 1.2f) : -1.0f;
     mBurning.Add(index);
@@ -4170,9 +4493,10 @@ void Castle::UpdateFires(float dt)
         if (piece.spreadTimer > 0.0f)
             continue;
 
-        piece.spreadTimer = fireSpreadTime;
+        piece.spreadTimer = mLevelFireStep >= 0.0f ? mLevelFireStep : fireSpreadTime;
         Vec3F center = piece.position;
-        float reach = piece.reach + fireReach;
+        float reach = piece.reach + (mLevelFireReach >= 0.0f ? mLevelFireReach : fireReach);
+        float chance = mLevelFireChance >= 0.0f ? mLevelFireChance : fireSpreadChance;
 
         for (int i = 0; i < mPieces.Count(); i++)
         {
@@ -4180,7 +4504,11 @@ void Castle::UpdateFires(float dt)
             if (!other.alive || other.burning || other.ashen || IsInert(other) || !MaterialOf(other.material).flammable)
                 continue;
 
-            if ((other.position - center).Length() - other.reach < reach && Math::Random(0.0f, 1.0f) < fireSpreadChance)
+            // What is left burning of a stage past its turn does not set the next one alight, as its late blasts
+            if (other.stage != piece.stage && piece.stage != mFocusStage)
+                continue;
+
+            if ((other.position - center).Length() - other.reach < reach && Math::Random(0.0f, 1.0f) < chance)
                 StartBurning(i);
         }
     }
@@ -4784,10 +5112,19 @@ bool Castle::IsPieceMetal(int index) const
     return IsPieceAlive(index) && mPieces[index].material == M::Iron;
 }
 
+bool Castle::IsPieceExplosive(int index) const
+{
+    return IsPieceAlive(index) && MaterialOf(mPieces[index].material).explosionRadius > 0.0f;
+}
+
 void Castle::DamagePieceBy(int index, float amount)
 {
-    if (IsPieceAlive(index))
-        DamagePiece(index, amount);
+    if (!IsPieceAlive(index))
+        return;
+
+    mDirectDamage = true;
+    DamagePiece(index, amount);
+    mDirectDamage = false;
 }
 
 void Castle::TintPiece(int index, const Color4& tint, float amount)
@@ -6350,12 +6687,16 @@ void Castle::BuildDecor()
         return (int)std::floor(instance.position.x/patch)*4096 + (int)std::floor(instance.position.y/patch);
     };
 
+    // In a patch the nearer to the camera first (it looks along the road, to +y): what they hide is not shaded
     std::stable_sort(instances.begin(), instances.end(), [&](const Instance& a, const Instance& b)
     {
         if (a.caster != b.caster)
             return a.caster;
 
-        return patchOf(a) < patchOf(b);
+        if (patchOf(a) != patchOf(b))
+            return patchOf(a) < patchOf(b);
+
+        return a.position.y < b.position.y;
     });
 
     // Baking: the vertices of the models moved into the world, colored by the palette or painted by their own tiles
@@ -6364,34 +6705,60 @@ void Castle::BuildDecor()
     std::vector<VertexIndex> bakedIndexes;
     float toPhysics = 1.0f/PhysicsUtils::Scale();
     mDecorCasters = 0;
+    SceneLighting::MarkStillShadowsDirty();
 
+    // The triangles of the leaves with holes go into meshes of their own: the rest is drawn without the cut-out
     auto flush = [&](bool casters)
     {
         if (vertices.empty())
             return;
 
-        AABB bounds(Vec3F(vertices[0].x, vertices[0].y, vertices[0].z), Vec3F(vertices[0].x, vertices[0].y, vertices[0].z));
-        for (auto& vertex : vertices)
+        TwoSided::AddBackFaces(vertices, bakedIndexes, 0, [](const Vertex& vertex) { return &vertex.x; });
+
+        std::vector<int> remap(vertices.size(), -1);
+        for (bool cut : { false, true })
         {
-            bounds.min = Vec3F(Math::Min(bounds.min.x, vertex.x), Math::Min(bounds.min.y, vertex.y), Math::Min(bounds.min.z, vertex.z));
-            bounds.max = Vec3F(Math::Max(bounds.max.x, vertex.x), Math::Max(bounds.max.y, vertex.y), Math::Max(bounds.max.z, vertex.z));
+            std::vector<VertexIndex> picked;
+            for (size_t i = 0; i + 2 < bakedIndexes.size(); i += 3)
+            {
+                if (SceneLighting::IsCutPropsU(vertices[bakedIndexes[i]].tu) == cut)
+                    picked.insert(picked.end(), bakedIndexes.begin() + i, bakedIndexes.begin() + i + 3);
+            }
+
+            if (picked.empty())
+                continue;
+
+            std::fill(remap.begin(), remap.end(), -1);
+            std::vector<Vertex> used;
+            for (auto& index : picked)
+            {
+                if (remap[index] < 0)
+                {
+                    remap[index] = (int)used.size();
+                    used.push_back(vertices[index]);
+                }
+
+                index = (VertexIndex)remap[index];
+            }
+
+            AABB bounds(Vec3F(used[0].x, used[0].y, used[0].z), Vec3F(used[0].x, used[0].y, used[0].z));
+            for (auto& vertex : used)
+            {
+                bounds.min = Vec3F(Math::Min(bounds.min.x, vertex.x), Math::Min(bounds.min.y, vertex.y), Math::Min(bounds.min.z, vertex.z));
+                bounds.max = Vec3F(Math::Max(bounds.max.x, vertex.x), Math::Max(bounds.max.y, vertex.y), Math::Max(bounds.max.z, vertex.z));
+            }
+
+            auto mesh = mmake<Mesh>(TextureRef(), (UInt)used.size(), (UInt)(picked.size()/3));
+            std::copy(used.begin(), used.end(), mesh->GetVertices<Vertex>());
+            std::copy(picked.begin(), picked.end(), mesh->GetIndexes());
+            mesh->vertexCount = (UInt)used.size();
+            mesh->polyCount = (UInt)(picked.size()/3);
+            mesh->SetPersistent(true);
+            mDecorMeshes.Add(mesh);
+            mDecorBounds.Add(bounds);
+            mDecorCut.Add(cut ? 1 : 0);
         }
 
-        mDecorBounds.Add(bounds);
-
-        auto mesh = mmake<Mesh>(TextureRef(), (UInt)vertices.size(), (UInt)(bakedIndexes.size()/3));
-        Vertex* out = mesh->GetVertices<Vertex>();
-        VertexIndex* indexes = mesh->GetIndexes();
-        for (size_t i = 0; i < vertices.size(); i++)
-            out[i] = vertices[i];
-
-        for (size_t i = 0; i < bakedIndexes.size(); i++)
-            indexes[i] = bakedIndexes[i];
-
-        mesh->vertexCount = (UInt)vertices.size();
-        mesh->polyCount = (UInt)(bakedIndexes.size()/3);
-        mesh->SetPersistent(true);
-        mDecorMeshes.Add(mesh);
         if (casters)
             mDecorCasters = mDecorMeshes.Count();
 
@@ -6505,6 +6872,7 @@ void Castle::BuildDecor()
                 vertex.nx = normal.x;
                 vertex.ny = normal.y;
                 vertex.nz = normal.z;
+
                 bakedIndexes.push_back((VertexIndex)vertices.size());
                 vertices.push_back(vertex);
             }
@@ -6647,6 +7015,29 @@ void Castle::SetBlastScale(float scale)
     mBlastScale = Math::Clamp(scale, 0.05f, 4.0f);
 }
 
+void Castle::SetChainFuse(float seconds)
+{
+    mLevelFuse = seconds;
+}
+
+void Castle::SetFireSpread(float step, float chance, float reach)
+{
+    mLevelFireStep = step;
+    mLevelFireChance = chance;
+    mLevelFireReach = reach;
+}
+
+void Castle::SetProtectAhead(bool protect)
+{
+    protectAhead = protect;
+    ProtectStages();
+}
+
+int Castle::GetLitCount() const
+{
+    return mLit.Count() + mVenting.Count() + mBlasts.Count();
+}
+
 float Castle::TakeRumble()
 {
     float rumble = mRumble;
@@ -6682,7 +7073,9 @@ void Castle::ClearTerrain()
     mDecorBodies.clear();
     mDecorMeshes.Clear();
     mDecorBounds.Clear();
+    mDecorCut.Clear();
     mDecorCasters = 0;
+    SceneLighting::MarkStillShadowsDirty();
     mWaterMesh = nullptr;
 }
 
@@ -7396,15 +7789,35 @@ void Castle::StartVent(int index)
         return;
 
     const CastleMaterialInfo& material = MaterialOf(piece.material);
-    piece.vent = fuseTime*material.fuseScale*Math::Random(0.8f, 1.2f);
+    piece.vent = fuseTime*material.fuseScale*Math::Random(0.8f, 1.2f)*Math::Max(1.0f, piece.thrust);
     mVenting.Add(index);
 
-    // Knocked off its feet by the first jet
+    // Knocked off its feet by the first jet, a rocket's engine aside
     b3Body_SetAwake(piece.body, true);
-    b3Body_ApplyAngularImpulse(piece.body, PhysicsUtils::VectorToPhysics(RandomVector()*0.002f*b3Body_GetMass(piece.body)), true);
+    if (piece.lift <= 0.0f)
+        b3Body_ApplyAngularImpulse(piece.body, PhysicsUtils::VectorToPhysics(RandomVector()*0.002f*b3Body_GetMass(piece.body)), true);
 }
 
 // A venting cylinder is pushed along its axis by the jet and spins; it bursts when the gas runs out
+// A boulder that went through what stands at the foot of its slope brakes: it stops before the battery
+void Castle::UpdateBoulders()
+{
+    float front = GetSiteFront();
+    for (int i = 0; i < mPieces.Count() && i < mBlueprint.pieces.Count(); i++)
+    {
+        Piece& piece = mPieces[i];
+        if (!piece.alive || mBlueprint.pieces[i].shape != Shape::Ball || B3_IS_NULL(piece.body) || !b3Body_IsValid(piece.body))
+            continue;
+
+        Vec3F center = PhysicsUtils::PointToWorld(b3Body_GetPosition(piece.body));
+        if (center.y > front)
+            continue;
+
+        b3Body_SetLinearDamping(piece.body, boulderBrake);
+        b3Body_SetAngularDamping(piece.body, boulderBrake);
+    }
+}
+
 void Castle::UpdateVents(float dt)
 {
     for (int k = mVenting.Count() - 1; k >= 0; k--)
@@ -7432,8 +7845,17 @@ void Castle::UpdateVents(float dt)
         Vec3F axis = rotation*Vec3F(0.0f, 0.0f, 1.0f);
         float mass = b3Body_GetMass(piece.body);
 
-        b3Body_ApplyForceToCenter(piece.body, PhysicsUtils::VectorToPhysics(axis*(material.thrust*mass)), true);
-        b3Body_ApplyTorque(piece.body, b3Vec3{ std::sin(mTime*7.0f)*mass*0.05f, std::cos(mTime*5.0f)*mass*0.05f, mass*0.02f }, true);
+        if (piece.lift > 0.0f)
+        {
+            piece.climb += piece.lift*dt;
+            b3Body_SetLinearVelocity(piece.body, PhysicsUtils::VectorToPhysics(Vec3F(0.0f, 0.0f, piece.climb)));
+            b3Body_SetAngularVelocity(piece.body, b3Vec3{ 0.0f, 0.0f, 0.0f });
+        }
+        else
+        {
+            b3Body_ApplyForceToCenter(piece.body, PhysicsUtils::VectorToPhysics(axis*(material.thrust*mass*piece.thrust)), true);
+            b3Body_ApplyTorque(piece.body, b3Vec3{ std::sin(mTime*7.0f)*mass*0.05f, std::cos(mTime*5.0f)*mass*0.05f, mass*0.02f }, true);
+        }
 
         // Puffs out of the valve
         if ((int)(before/0.12f) != (int)(piece.vent/0.12f) && mEffectsThisFrame < breakEffectsPerFrame)
@@ -7453,6 +7875,8 @@ void Castle::OpenChest(const Piece& piece)
 
     mLootLeft = Math::Max(0, mLootLeft - piece.loot);
     mChestsLeft = Math::Max(0, mChestsLeft - 1);
+    if (piece.stage >= 0 && piece.stage < mStageChestsLeft.Count())
+        mStageChestsLeft[piece.stage] = Math::Max(0, mStageChestsLeft[piece.stage] - 1);
 
     EffectPool::Play(lootEffect, piece.position);
     SceneLighting::AddFlash(piece.position + Vec3F(0.0f, 0.0f, 40.0f), 380.0f, Color4(255, 214, 90, 255), 1.5f, 0.45f);
@@ -7599,6 +8023,63 @@ String Castle::PickTarget(int stage) const
 
 // Where a good player aims: a powder keg of the stage now and then, else the foot of its least damaged structure on
 // the side that faces the battery, the heavier pieces likelier
+String Castle::PickSpot(int stage, const String& what, int index) const
+{
+    Vector<int> found;
+    for (int i = 0; i < mPieces.Count(); i++)
+    {
+        const Piece& piece = mPieces[i];
+        if (!piece.alive || piece.counted || piece.decor || piece.rubble || piece.collapse >= 0.0f || piece.stage != stage)
+            continue;
+
+        const CastleMaterialInfo& material = MaterialOf(piece.material);
+        bool bomb = material.explosionRadius > 0.0f;
+        bool ball = i < mBlueprint.pieces.Count() && mBlueprint.pieces[i].shape == Shape::Ball;
+        bool take = false;
+        if (what == "bomb")
+            take = bomb && !piece.fixed;
+        else if (what == "crate")
+            take = piece.material == M::Powder;
+        else if (what == "chest" || what == "rich")
+            take = piece.loot > 0;
+        else if (what == "button")
+            take = piece.trigger >= 0;
+        else if (what == "ball")
+            take = ball && (piece.home - piece.position).Length() < 120.0f;
+        else if (what == "wood")
+            take = material.flammable && !bomb && piece.loot <= 0 && !piece.fixed;
+        else if (what == "timber")
+            take = piece.material == M::Timber && !piece.fixed;
+        else
+            take = !piece.fixed && piece.weight > 0.0f && !bomb && piece.loot <= 0;
+
+        if (take)
+            found.Add(i);
+    }
+
+    if (found.IsEmpty())
+        return "{}";
+
+    std::stable_sort(found.begin(), found.end(), [&](int a, int b)
+    {
+        const Piece& pa = mPieces[a];
+        const Piece& pb = mPieces[b];
+        if (what == "rich" && pa.loot != pb.loot)
+            return pa.loot > pb.loot;
+        if (what == "front")
+            return pa.position.y < pb.position.y;
+        if (what == "low")
+            return pa.position.z < pb.position.z;
+        return pa.position.x < pb.position.x;
+    });
+
+    int pick = ((index%found.Count()) + found.Count())%found.Count();
+    Vec3F position = mPieces[found[pick]].position;
+    Vec3F view = ViewPoint(position);
+    return String::Format("{\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"vx\":%.3f,\"vy\":%.3f,\"count\":%d}", (double)position.x,
+                          (double)position.y, (double)position.z, (double)view.x, (double)view.y, found.Count());
+}
+
 String Castle::PickWeakSpot(int stage) const
 {
     auto point = [&](const Vec3F& position)
@@ -7684,6 +8165,47 @@ int Castle::GetLootLeft() const
 int Castle::GetChestsLeft() const
 {
     return mChestsLeft;
+}
+
+int Castle::GetStageChests(int stage) const
+{
+    return stage >= 0 && stage < mStageChests.Count() ? mStageChests[stage] : 0;
+}
+
+int Castle::GetStageChestsLeft(int stage) const
+{
+    return stage >= 0 && stage < mStageChestsLeft.Count() ? mStageChestsLeft[stage] : 0;
+}
+
+// A button hit sets off its piece once: a cylinder starts to vent, a bomb lights its fuse, anything else breaks
+void Castle::FireTrigger(int index)
+{
+    Piece& button = mPieces[index];
+    int target = button.trigger;
+    button.trigger = -1;
+    if (target < 0 || target >= mPieces.Count() || !mPieces[target].alive)
+        return;
+
+    // A console's button lights up; the wall of a hut that sets off its own crate stays as it is
+    if (button.fixed)
+        PaintPiece(button, Math::Min(button.shade, 0.6f));
+    if (button.fixed && !Integration::IsHeadless())
+    {
+        SceneLighting::AddFlash(button.position + Vec3F(0.0f, 0.0f, 30.0f), 260.0f, Color4(255, 80, 60, 255), 1.2f, 0.35f);
+        SoundBank::PlayAt("metal", button.position, 1.0f, 1.4f);
+    }
+
+    Piece& piece = mPieces[target];
+    if (MaterialOf(piece.material).thrust > 0.0f)
+        StartVent(target);
+    else if (!LightFuse(target))
+    {
+        // A field of a board that opens its chest breaks out with it: the hit that set it off finishes it
+        if (piece.loot > 0)
+            button.strength = 0.0f;
+
+        BreakPiece(target);
+    }
 }
 
 void Castle::ExplodeAt(float x, float y, float z, float radius, float damage, float impulse)

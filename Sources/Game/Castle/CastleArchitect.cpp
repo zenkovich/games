@@ -12,6 +12,9 @@ namespace
     const float kPlate = 0.3f;   // Thickness of floors and caps, units
     const float kGap = 0.04f;    // Clearance between the frame and the masonry, units
     const float kMortar = 0.02f; // Horizontal gap between bricks, units
+    const float kPlankFenceGoal = 0.6f; // A board fence is down at this share of the goal of the others
+    const float kHengeGoal = 0.7f;      // A stone circle is down once a few of its stones lie
+    const float kDominoGoal = 0.8f;     // A domino spiral is down at half of its dominoes, wherever the chain stopped
 
     const float kPoleHeight = 5.2f;   // Flag pole, units
     const float kPoleSection = 0.2f;
@@ -370,6 +373,8 @@ void CastleArchitect::BuildStage(int seed, int index)
         mJointMemory.clear();
         mNextFaceKey = 0;
         mStageBricks = 0;
+        mOwnExplosives = false;
+        mOwnChests = false;
 
         int key = mTwinOf >= 0 ? mTwinOf : index;
         mRandomState = ((UInt)seed*2654435761u) ^ ((UInt)(key + 1)*2246822519u) ^ 0x85EBCA6Bu;
@@ -395,6 +400,24 @@ void CastleArchitect::BuildStage(int seed, int index)
             case Layout::WaterTower: name = "WaterTower"; break;
             case Layout::Hangar: name = "Hangar"; break;
             case Layout::Bridge: name = "Bridge"; break;
+            case Layout::Jenga: name = "Jenga"; break;
+            case Layout::Cards: name = "Cards"; break;
+            case Layout::Dominoes: name = "Dominoes"; break;
+            case Layout::Henge: name = "Henge"; break;
+            case Layout::Rocket: name = "Rocket"; break;
+            case Layout::Stack: name = "Stack"; break;
+            case Layout::Village: name = "Village"; break;
+            case Layout::Stilts: name = "Stilts"; break;
+            case Layout::Word: name = "Word"; break;
+            case Layout::Darts: name = "Darts"; break;
+            case Layout::Boulders: name = "Boulders"; break;
+            case Layout::Mystery: name = "Mystery"; break;
+            case Layout::Launch: name = "Launch"; break;
+            case Layout::Eiffel: name = "Eiffel"; break;
+            case Layout::Greenhouse: name = "Greenhouse"; break;
+            case Layout::Gallery: name = "Gallery"; break;
+            case Layout::Bowling: name = "Bowling"; break;
+            case Layout::Topple: name = "Topple"; break;
             case Layout::House: LayoutHouse(); name = "House"; break;
             case Layout::Tower: LayoutTower(); name = "Tower"; break;
             case Layout::Palisade: name = "Palisade"; break;
@@ -414,11 +437,23 @@ void CastleArchitect::BuildStage(int seed, int index)
         }
 
         mOut->parts[index].name = name;
+        mOut->parts[index].topples = (int)mPlan.layout >= (int)Layout::Jenga;
+        if (mPlan.layout == Layout::Henge)
+            mOut->parts[index].goalScale = kHengeGoal;
+        else if (mPlan.layout == Layout::Dominoes)
+            mOut->parts[index].goalScale = kDominoGoal;
+        else if (mPlan.layout == Layout::Boulders || mPlan.layout == Layout::Mystery || mPlan.layout == Layout::Word ||
+                 mPlan.layout == Layout::Eiffel || mPlan.layout == Layout::Greenhouse || mPlan.layout == Layout::Topple)
+            mOut->parts[index].goalScale = 0.0f;
         if (index == mOut->parts.Count() - 1 || mPlan.role == Role::Main)
             mOut->archetype = name;
 
         if (mPlan.layout == Layout::Palisade)
+        {
             EmitPalisade();
+            if (mPlan.wall == M::Planks)
+                mOut->parts[index].goalScale = kPlankFenceGoal;
+        }
 
         if (mModern)
             LayoutModern();
@@ -436,8 +471,11 @@ void CastleArchitect::BuildStage(int seed, int index)
         for (auto& wall : mWalls)
             EmitWallFrame(wall);
 
-        EmitExplosives();
-        EmitChests(firstPiece);
+        if (!mOwnExplosives)
+            EmitExplosives();
+
+        if (!mOwnChests)
+            EmitChests(firstPiece);
 
         if (MarkFixed(firstPiece) <= mPlan.budget)
             break;
@@ -525,7 +563,7 @@ int CastleArchitect::MarkFixed(int firstPiece)
         CastlePieceDef& piece = mOut->pieces[i];
         Vec3F min, max;
         PieceBounds(piece, min, max);
-        piece.fixed = max.x < mZone0 - 0.3f || min.x > mZone1 + 0.3f;
+        piece.fixed = piece.fixed || max.x < mZone0 - 0.3f || min.x > mZone1 + 0.3f;
 
         if (!piece.fixed && (mModern || piece.kind == Kind::Brick || piece.material == M::Boards))
             count++;
@@ -699,7 +737,8 @@ void CastleArchitect::BuildSite(int seed, Vector<StagePlan>& plans)
     auto samePlan = [&](const StagePlan& a, const StagePlan& b)
     {
         return a.layout == b.layout && a.width == b.width && a.wall == b.wall && a.roof == b.roof && a.height == b.height &&
-            a.archetype == b.archetype && a.floors == b.floors && a.rise == b.rise && a.shape == b.shape;
+            a.archetype == b.archetype && a.floors == b.floors && a.rise == b.rise && a.shape == b.shape &&
+            a.count == b.count && a.word == b.word;
     };
 
     auto build = [&](int i)
@@ -4428,7 +4467,7 @@ void CastleArchitect::AddJoint(int pieceA, int pieceB, const Vec3F& anchor, floa
 
 void CastleArchitect::PieceBounds(const CastlePieceDef& piece, Vec3F& min, Vec3F& max) const
 {
-    if (piece.shape == Shape::Box)
+    if (piece.shape == Shape::Box || piece.shape == Shape::Ball)
     {
         Vec3F half = piece.size*0.5f;
         Vec3F extent(0.0f, 0.0f, 0.0f);
@@ -4581,18 +4620,36 @@ void CastleArchitect::Finish()
 
 ENUM_META(CastleArchitect::Layout, CastleArchitect__Layout)
 {
+    ENUM_ENTRY(Boulders);
+    ENUM_ENTRY(Bowling);
     ENUM_ENTRY(Bridge);
+    ENUM_ENTRY(Cards);
+    ENUM_ENTRY(Darts);
+    ENUM_ENTRY(Dominoes);
+    ENUM_ENTRY(Eiffel);
     ENUM_ENTRY(Factory);
     ENUM_ENTRY(Fort);
+    ENUM_ENTRY(Gallery);
+    ENUM_ENTRY(Greenhouse);
     ENUM_ENTRY(Hangar);
+    ENUM_ENTRY(Henge);
     ENUM_ENTRY(House);
+    ENUM_ENTRY(Jenga);
     ENUM_ENTRY(Keep);
+    ENUM_ENTRY(Launch);
+    ENUM_ENTRY(Mystery);
     ENUM_ENTRY(Office);
     ENUM_ENTRY(Palisade);
+    ENUM_ENTRY(Rocket);
     ENUM_ENTRY(Skyscraper);
+    ENUM_ENTRY(Stack);
+    ENUM_ENTRY(Stilts);
+    ENUM_ENTRY(Topple);
     ENUM_ENTRY(Tower);
+    ENUM_ENTRY(Village);
     ENUM_ENTRY(Wall);
     ENUM_ENTRY(WaterTower);
+    ENUM_ENTRY(Word);
 }
 END_ENUM_META;
 

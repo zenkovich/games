@@ -365,6 +365,8 @@ void Projectile::OnUpdate(float dt)
                                   PhysicsLayers::All & ~(PhysicsLayers::Debris | PhysicsLayers::Projectile), true);
         b3Body_SetBullet(id, true);
         b3Body_SetLinearVelocity(id, PhysicsUtils::VectorToPhysics(mVelocity));
+        if (auto castle = mCastle.Lock())
+            castle->ForgetShot(id);
         b3Body_SetGravityScale(id, powered ? 0.0f : gravity);
         body->SetIsFixedRotation(keepHeading || powered);
 
@@ -544,6 +546,20 @@ void Projectile::UpdateHarpoon(float dt)
         }
     }
 
+    // A boulder dragged through the site lets go of the hook: it brakes there, before the battery
+    auto castle = mCastle.Lock();
+    bool boulder = false;
+    for (auto& part : dragged)
+    {
+        if (castle && castle->IsBoulderThrough(part))
+        {
+            Unhook();
+            return;
+        }
+
+        boulder = boulder || (castle && castle->IsBoulder(part));
+    }
+
     if (!mPulling)
         return;
 
@@ -563,6 +579,11 @@ void Projectile::UpdateHarpoon(float dt)
         mass += b3Body_GetMass(part);
 
     Vec3F direction = toAnchor*(1.0f/distance);
+
+    // A boulder comes straight down its slope onto what stands below it, not aside to the winch
+    if (boulder)
+        direction = Vec3F(0.0f, direction.y, direction.z).Normalized();
+
     float limit = Math::Min(pullForceMax, pullForce + pullRamp*mHoldTime);
 
     for (auto& part : dragged)
@@ -823,6 +844,9 @@ void Projectile::Stick(b3BodyId other, bool otherValid, const Vec3F& point)
     b3BodyId id = body->GetBodyId();
     auto castle = mCastle.Lock();
 
+    // The hit may have broken what it hit: its body is gone by now
+    otherValid = otherValid && b3Body_IsValid(other);
+
     mStuck = true;
     mFlying = false;
     body->SetIsFixedRotation(false);
@@ -954,7 +978,7 @@ void Projectile::BiteTeeth(b3BodyId other, bool otherValid, const Vec3F& point)
         return;
     }
 
-    if (otherValid && b3Body_GetType(other) == b3_staticBody)
+    if (otherValid && b3Body_IsValid(other) && b3Body_GetType(other) == b3_staticBody)
     {
         mStick = Weld(id, other, point);
         mStickBody = other;

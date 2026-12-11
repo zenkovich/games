@@ -2729,6 +2729,598 @@
    "de": "Einer als Geschenk — tippe zum Einsetzen",
    "fr": "En voici un offert — touche pour l'utiliser",
    "it": "Eccone uno in regalo — tocca per usarlo"
+  },
+  "Бонусный уровень!": {
+   "en": "Bonus level!",
+   "es": "¡Nivel extra!",
+   "pt": "Nível bônus!",
+   "de": "Bonuslevel!",
+   "fr": "Niveau bonus !",
+   "it": "Livello bonus!"
+  },
+  "Бонус": {
+   "en": "Bonus",
+   "es": "Extra",
+   "pt": "Bônus",
+   "de": "Bonus",
+   "fr": "Bonus",
+   "it": "Bonus"
+  },
+  "Хрустальный дворец": {
+   "en": "Crystal Palace",
+   "es": "Palacio de Cristal",
+   "pt": "Palácio de Cristal",
+   "de": "Kristallpalast",
+   "fr": "Palais de cristal",
+   "it": "Palazzo di cristallo"
+  },
+  "Сундучная изба": {
+   "en": "Chest Hut",
+   "es": "Cabaña de Cofres",
+   "pt": "Cabana de Baús",
+   "de": "Truhenhütte",
+   "fr": "Cabane à coffres",
+   "it": "Capanna dei forzieri"
+  },
+  "Карточный домик": {
+   "en": "House of Cards",
+   "es": "Castillo de Naipes",
+   "pt": "Castelo de Cartas",
+   "de": "Kartenhaus",
+   "fr": "Château de cartes",
+   "it": "Castello di carte"
+  },
+  "Динамитная фабрика": {
+   "en": "Dynamite Factory",
+   "es": "Fábrica de Dinamita",
+   "pt": "Fábrica de Dinamite",
+   "de": "Dynamitfabrik",
+   "fr": "Usine à dynamite",
+   "it": "Fabbrica di dinamite"
+  },
+  "Газовый городок": {
+   "en": "Gas Town",
+   "es": "Pueblo del Gas",
+   "pt": "Vila do Gás",
+   "de": "Gasstadt",
+   "fr": "Cité du gaz",
+   "it": "Città del gas"
+  },
+  "Пороховая башня": {
+   "en": "Powder Tower",
+   "es": "Torre de Pólvora",
+   "pt": "Torre de Pólvora",
+   "de": "Pulverturm",
+   "fr": "Tour à poudre",
+   "it": "Torre della polvere"
+  },
+  "Бочковый замок": {
+   "en": "Barrel Castle",
+   "es": "Castillo de Barriles",
+   "pt": "Castelo de Barris",
+   "de": "Fässerburg",
+   "fr": "Château de tonneaux",
+   "it": "Castello di barili"
+  },
+  "Стеклянная высотка": {
+   "en": "Glass Tower Block",
+   "es": "Rascacielos de Cristal",
+   "pt": "Arranha-céu de Vidro",
+   "de": "Gläsernes Hochhaus",
+   "fr": "Tour de verre",
+   "it": "Grattacielo di vetro"
+  },
+  "Бочки": {
+   "en": "Barrels",
+   "es": "Barriles",
+   "pt": "Barris",
+   "de": "Fässer",
+   "fr": "Tonneaux",
+   "it": "Barili"
+  },
+  "Склад": {
+   "en": "Store",
+   "es": "Almacén",
+   "pt": "Armazém",
+   "de": "Lager",
+   "fr": "Entrepôt",
+   "it": "Magazzino"
+  },
+  "Витрина": {
+   "en": "Showcase",
+   "es": "Vitrina",
+   "pt": "Vitrine",
+   "de": "Vitrine",
+   "fr": "Vitrine",
+   "it": "Vetrina"
+  },
+  "Дворец": {
+   "en": "Palace",
+   "es": "Palacio",
+   "pt": "Palácio",
+   "de": "Palast",
+   "fr": "Palais",
+   "it": "Palazzo"
+  },
+  "Домино": {
+   "en": "Dominoes",
+   "es": "Dominó",
+   "pt": "Dominó",
+   "de": "Dominosteine",
+   "fr": "Dominos",
+   "it": "Domino"
+  },
+  "Домик": {
+   "en": "Little House",
+   "es": "Casita",
+   "pt": "Casinha",
+   "de": "Häuschen",
+   "fr": "Maisonnette",
+   "it": "Casetta"
+  },
+  "Ящики": {
+   "en": "Crates",
+   "es": "Cajas",
+   "pt": "Caixotes",
+   "de": "Kisten",
+   "fr": "Caisses",
+   "it": "Casse"
+  },
+  "Фабрика": {
+   "en": "Factory",
+   "es": "Fábrica",
+   "pt": "Fábrica",
+   "de": "Fabrik",
+   "fr": "Usine",
+   "it": "Fabbrica"
+  },
+  "Баллоны": {
+   "en": "Gas Tanks",
+   "es": "Bombonas",
+   "pt": "Botijões",
+   "de": "Gasflaschen",
+   "fr": "Bonbonnes",
+   "it": "Bombole"
+  },
+  "Газгольдер": {
+   "en": "Gasholder",
+   "es": "Gasómetro",
+   "pt": "Gasômetro",
+   "de": "Gasometer",
+   "fr": "Gazomètre",
+   "it": "Gasometro"
+  },
+  "Киоски": {
+   "en": "Kiosks",
+   "es": "Quioscos",
+   "pt": "Quiosques",
+   "de": "Kioske",
+   "fr": "Kiosques",
+   "it": "Chioschi"
+  },
+  "Высотка": {
+   "en": "Tower Block",
+   "es": "Rascacielos",
+   "pt": "Arranha-céu",
+   "de": "Hochhaus",
+   "fr": "Tour",
+   "it": "Grattacielo"
+  },
+  "Бочки рванули!": {
+   "en": "The barrels blew!",
+   "es": "¡Los barriles estallaron!",
+   "pt": "Os barris explodiram!",
+   "de": "Die Fässer sind hochgegangen!",
+   "fr": "Les tonneaux ont sauté !",
+   "it": "I barili sono esplosi!"
+  },
+  "Витрина вдребезги!": {
+   "en": "Showcase smashed!",
+   "es": "¡Vitrina hecha añicos!",
+   "pt": "Vitrine estilhaçada!",
+   "de": "Vitrine zertrümmert!",
+   "fr": "Vitrine en miettes !",
+   "it": "Vetrina in frantumi!"
+  },
+  "Домино посыпалось!": {
+   "en": "The dominoes fell!",
+   "es": "¡Cayó el dominó!",
+   "pt": "O dominó caiu!",
+   "de": "Die Dominosteine fallen!",
+   "fr": "Les dominos tombent !",
+   "it": "Il domino è crollato!"
+  },
+  "Ящики взлетели!": {
+   "en": "The crates went up!",
+   "es": "¡Las cajas volaron!",
+   "pt": "Os caixotes voaram!",
+   "de": "Die Kisten fliegen!",
+   "fr": "Les caisses ont sauté !",
+   "it": "Le casse sono saltate!"
+  },
+  "Баллоны бахнули!": {
+   "en": "The tanks went bang!",
+   "es": "¡Las bombonas reventaron!",
+   "pt": "Os botijões estouraram!",
+   "de": "Die Gasflaschen knallen!",
+   "fr": "Les bonbonnes ont explosé !",
+   "it": "Le bombole sono scoppiate!"
+  },
+  "Стена рванула!": {
+   "en": "The wall blew!",
+   "es": "¡La muralla estalló!",
+   "pt": "A muralha explodiu!",
+   "de": "Die Mauer ist hochgegangen!",
+   "fr": "Le rempart a sauté !",
+   "it": "Il muro è esploso!"
+  },
+  "Киоски вдребезги!": {
+   "en": "Kiosks smashed!",
+   "es": "¡Quioscos hechos añicos!",
+   "pt": "Quiosques estilhaçados!",
+   "de": "Kioske zertrümmert!",
+   "fr": "Kiosques en miettes !",
+   "it": "Chioschi in frantumi!"
+  },
+  "Дозоры рванули!": {
+   "en": "The watchtowers blew!",
+   "es": "¡Las atalayas estallaron!",
+   "pt": "As torres explodiram!",
+   "de": "Die Wachtürme sind hochgegangen!",
+   "fr": "Les tours de guet ont sauté !",
+   "it": "Le torri di guardia sono esplose!"
+  },
+  "Баллоны взлетели!": {
+   "en": "The tanks took off!",
+   "es": "¡Las bombonas despegaron!",
+   "pt": "Os botijões decolaram!",
+   "de": "Die Gasflaschen sind abgehoben!",
+   "fr": "Les bonbonnes ont décollé !",
+   "it": "Le bombole sono decollate!"
+  },
+  "Дженга": {
+   "en": "Jenga",
+   "es": "Jenga",
+   "pt": "Jenga",
+   "de": "Jenga",
+   "fr": "Jenga",
+   "it": "Jenga"
+  },
+  "Дженга рухнула!": {
+   "en": "The jenga fell!",
+   "es": "¡La jenga se cayó!",
+   "pt": "A jenga desabou!",
+   "de": "Der Jenga-Turm ist eingestürzt!",
+   "fr": "La jenga s’est effondrée !",
+   "it": "La jenga è crollata!"
+  },
+  "Карты": {
+   "en": "Cards",
+   "es": "Naipes",
+   "pt": "Cartas",
+   "de": "Karten",
+   "fr": "Cartes",
+   "it": "Carte"
+  },
+  "Карты рассыпались!": {
+   "en": "The cards scattered!",
+   "es": "¡Los naipes se desparramaron!",
+   "pt": "As cartas se espalharam!",
+   "de": "Die Karten sind zerfallen!",
+   "fr": "Les cartes se sont éparpillées !",
+   "it": "Le carte si sono sparpagliate!"
+  },
+  "Кромлех": {
+   "en": "Stone Circle",
+   "es": "Crómlech",
+   "pt": "Cromeleque",
+   "de": "Steinkreis",
+   "fr": "Cromlech",
+   "it": "Cromlech"
+  },
+  "Менгиры": {
+   "en": "Menhirs",
+   "es": "Menhires",
+   "pt": "Menires",
+   "de": "Menhire",
+   "fr": "Menhirs",
+   "it": "Menhir"
+  },
+  "Менгиры повалены!": {
+   "en": "The menhirs are down!",
+   "es": "¡Los menhires cayeron!",
+   "pt": "Os menires caíram!",
+   "de": "Die Menhire sind umgestürzt!",
+   "fr": "Les menhirs sont tombés !",
+   "it": "I menhir sono crollati!"
+  },
+  "Ракеты": {
+   "en": "Rockets",
+   "es": "Cohetes",
+   "pt": "Foguetes",
+   "de": "Raketen",
+   "fr": "Fusées",
+   "it": "Razzi"
+  },
+  "Ракеты взлетели!": {
+   "en": "The rockets took off!",
+   "es": "¡Los cohetes despegaron!",
+   "pt": "Os foguetes decolaram!",
+   "de": "Die Raketen sind gestartet!",
+   "fr": "Les fusées ont décollé !",
+   "it": "I razzi sono decollati!"
+  },
+  "Склады рванули!": {
+   "en": "The warehouses blew!",
+   "es": "¡Los almacenes estallaron!",
+   "pt": "Os armazéns explodiram!",
+   "de": "Die Lagerhäuser sind hochgegangen!",
+   "fr": "Les entrepôts ont sauté !",
+   "it": "I magazzini sono esplosi!"
+  },
+  "Спираль": {
+   "en": "Spiral",
+   "es": "Espiral",
+   "pt": "Espiral",
+   "de": "Spirale",
+   "fr": "Spirale",
+   "it": "Spirale"
+  },
+  "Цирк": {
+   "en": "Circus",
+   "es": "Circo",
+   "pt": "Circo",
+   "de": "Zirkus",
+   "fr": "Cirque",
+   "it": "Circo"
+  },
+  "Штабель": {
+   "en": "Crate Pile",
+   "es": "Pila de cajas",
+   "pt": "Pilha de caixotes",
+   "de": "Kistenstapel",
+   "fr": "Pile de caisses",
+   "it": "Pila di casse"
+  },
+  "Ящики разлетелись!": {
+   "en": "The crates flew apart!",
+   "es": "¡Las cajas volaron!",
+   "pt": "Os caixotes voaram!",
+   "de": "Die Kisten sind auseinandergeflogen!",
+   "fr": "Les caisses ont volé en éclats !",
+   "it": "Le casse sono volate via!"
+  },
+  "Башенки": {
+   "en": "Little Towers",
+   "es": "Torrecitas",
+   "pt": "Torrezinhas",
+   "de": "Türmchen",
+   "fr": "Tourelles",
+   "it": "Torrette"
+  },
+  "Башенки рухнули!": {
+   "en": "The little towers fell!",
+   "es": "¡Las torrecitas cayeron!",
+   "pt": "As torrezinhas caíram!",
+   "de": "Die Türmchen sind eingestürzt!",
+   "fr": "Les tourelles sont tombées !",
+   "it": "Le torrette sono crollate!"
+  },
+  "Башня рухнула!": {
+   "en": "The tower fell!",
+   "es": "¡La torre cayó!",
+   "pt": "A torre caiu!",
+   "de": "Der Turm ist gefallen!",
+   "fr": "La tour est tombée !",
+   "it": "La torre è crollata!"
+  },
+  "В яблочко!": {
+   "en": "Bullseye!",
+   "es": "¡En el blanco!",
+   "pt": "Na mosca!",
+   "de": "Volltreffer!",
+   "fr": "En plein dans le mille !",
+   "it": "Centro perfetto!"
+  },
+  "Валуны": {
+   "en": "Boulders",
+   "es": "Rocas",
+   "pt": "Pedregulhos",
+   "de": "Felsbrocken",
+   "fr": "Rochers",
+   "it": "Massi"
+  },
+  "Все мишени сбиты!": {
+   "en": "All targets down!",
+   "es": "¡Todos los blancos derribados!",
+   "pt": "Todos os alvos derrubados!",
+   "de": "Alle Ziele getroffen!",
+   "fr": "Toutes les cibles à terre !",
+   "it": "Tutti i bersagli abbattuti!"
+  },
+  "Все сокровища наши!": {
+   "en": "All the treasure is ours!",
+   "es": "¡Todo el tesoro es nuestro!",
+   "pt": "Todo o tesouro é nosso!",
+   "de": "Der ganze Schatz gehört uns!",
+   "fr": "Tout le trésor est à nous !",
+   "it": "Tutto il tesoro è nostro!"
+  },
+  "Дартс": {
+   "en": "Darts",
+   "es": "Dardos",
+   "pt": "Dardos",
+   "de": "Darts",
+   "fr": "Fléchettes",
+   "it": "Freccette"
+  },
+  "Домино повалилось!": {
+   "en": "The dominoes are down!",
+   "es": "¡Cayó el dominó!",
+   "pt": "O dominó caiu!",
+   "de": "Die Dominosteine sind gefallen!",
+   "fr": "Les dominos sont tombés !",
+   "it": "Il domino è caduto!"
+  },
+  "Железная башня": {
+   "en": "Iron Tower",
+   "es": "Torre de hierro",
+   "pt": "Torre de ferro",
+   "de": "Eiserner Turm",
+   "fr": "Tour de fer",
+   "it": "Torre di ferro"
+  },
+  "Избы на сваях": {
+   "en": "Huts on Stilts",
+   "es": "Cabañas sobre pilotes",
+   "pt": "Cabanas sobre palafitas",
+   "de": "Hütten auf Stelzen",
+   "fr": "Cabanes sur pilotis",
+   "it": "Capanne su palafitte"
+  },
+  "Избы рухнули!": {
+   "en": "The huts came down!",
+   "es": "¡Las cabañas se vinieron abajo!",
+   "pt": "As cabanas desabaram!",
+   "de": "Die Hütten sind eingestürzt!",
+   "fr": "Les cabanes se sont effondrées !",
+   "it": "Le capanne sono crollate!"
+  },
+  "Кегельбан": {
+   "en": "Bowling Alley",
+   "es": "Bolera",
+   "pt": "Boliche",
+   "de": "Kegelbahn",
+   "fr": "Bowling",
+   "it": "Bowling"
+  },
+  "Кегли": {
+   "en": "Pins",
+   "es": "Bolos",
+   "pt": "Pinos",
+   "de": "Kegel",
+   "fr": "Quilles",
+   "it": "Birilli"
+  },
+  "Огненное слово": {
+   "en": "Fiery Word",
+   "es": "Palabra de fuego",
+   "pt": "Palavra de fogo",
+   "de": "Feuerwort",
+   "fr": "Mot de feu",
+   "it": "Parola di fuoco"
+  },
+  "Пороховой хутор": {
+   "en": "Powder Farmstead",
+   "es": "Granja de pólvora",
+   "pt": "Fazenda da pólvora",
+   "de": "Pulverhof",
+   "fr": "Ferme à poudre",
+   "it": "Fattoria della polvere"
+  },
+  "Слово сгорело!": {
+   "en": "The word burned down!",
+   "es": "¡La palabra ardió!",
+   "pt": "A palavra queimou!",
+   "de": "Das Wort ist verbrannt!",
+   "fr": "Le mot a brûlé !",
+   "it": "La parola è bruciata!"
+  },
+  "Стекло вдребезги!": {
+   "en": "Glass smashed!",
+   "es": "¡Cristal hecho añicos!",
+   "pt": "Vidro em pedaços!",
+   "de": "Glas in Scherben!",
+   "fr": "Verre en miettes !",
+   "it": "Vetro in frantumi!"
+  },
+  "Страйк!": {
+   "en": "Strike!",
+   "es": "¡Pleno!",
+   "pt": "Strike!",
+   "de": "Strike!",
+   "fr": "Strike !",
+   "it": "Strike!"
+  },
+  "Сюрпризы вскрыты!": {
+   "en": "Surprises opened!",
+   "es": "¡Sorpresas abiertas!",
+   "pt": "Surpresas abertas!",
+   "de": "Überraschungen geöffnet!",
+   "fr": "Surprises ouvertes !",
+   "it": "Sorprese aperte!"
+  },
+  "Теплица": {
+   "en": "Greenhouse",
+   "es": "Invernadero",
+   "pt": "Estufa",
+   "de": "Gewächshaus",
+   "fr": "Serre",
+   "it": "Serra"
+  },
+  "Тир": {
+   "en": "Shooting Gallery",
+   "es": "Galería de tiro",
+   "pt": "Tiro ao alvo",
+   "de": "Schießbude",
+   "fr": "Stand de tir",
+   "it": "Tiro a segno"
+  },
+  "Форт под горой": {
+   "en": "Fort Under the Hill",
+   "es": "Fuerte bajo la colina",
+   "pt": "Forte sob o morro",
+   "de": "Fort am Berg",
+   "fr": "Fort sous la colline",
+   "it": "Forte sotto il colle"
+  },
+  "Форт раздавлен!": {
+   "en": "The fort is crushed!",
+   "es": "¡Fuerte aplastado!",
+   "pt": "Forte esmagado!",
+   "de": "Das Fort ist zermalmt!",
+   "fr": "Le fort est écrasé !",
+   "it": "Il forte è schiacciato!"
+  },
+  "Хутор": {
+   "en": "Farmstead",
+   "es": "Granja",
+   "pt": "Fazenda",
+   "de": "Gehöft",
+   "fr": "Ferme",
+   "it": "Fattoria"
+  },
+  "Хутор взлетел!": {
+   "en": "The farmstead blew up!",
+   "es": "¡La granja voló por los aires!",
+   "pt": "A fazenda explodiu!",
+   "de": "Der Hof ist in die Luft geflogen!",
+   "fr": "La ferme a sauté !",
+   "it": "La fattoria è saltata in aria!"
+  },
+  "Ящики-сюрпризы": {
+   "en": "Surprise Crates",
+   "es": "Cajas sorpresa",
+   "pt": "Caixas-surpresa",
+   "de": "Überraschungskisten",
+   "fr": "Caisses surprises",
+   "it": "Casse a sorpresa"
+  },
+  "Бонусные уровни": {
+   "en": "Bonus levels",
+   "es": "Niveles de bonificación",
+   "pt": "Níveis bônus",
+   "de": "Bonuslevel",
+   "fr": "Niveaux bonus",
+   "it": "Livelli bonus"
+  },
+  "Каждый бонусный замок по разу": {
+   "en": "Every bonus castle once",
+   "es": "Cada castillo de bonificación una vez",
+   "pt": "Cada castelo bônus uma vez",
+   "de": "Jede Bonusburg einmal",
+   "fr": "Chaque château bonus une fois",
+   "it": "Ogni castello bonus una volta"
   }
  }
 }

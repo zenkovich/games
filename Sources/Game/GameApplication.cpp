@@ -7,6 +7,7 @@
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2libs/o2libs.h"
+#include "Camera/SlowMotion.h"
 #include "Debug/PerfMeter.h"
 #include "Debug/ScenarioPlayer.h"
 #include "Platform/Device.h"
@@ -35,6 +36,15 @@ void GameApplication::OnStarted()
 	// A game is watched, not touched all the time: the phone must not lock in the middle of a battle
 	Device::KeepAwake(true);
 
+	// CC_FIXED_FPS=30 makes every frame 1/30 of a second of the game however long it takes to draw: the frames saved by
+	// a scenario play back at that rate at the real speed
+	if (const char* fps = getenv("CC_FIXED_FPS"))
+	{
+		float delta = 1.0f/Math::Max((float)atof(fps), 1.0f);
+		SlowMotion::SetFixedDelta(delta);
+		Integration::forcedFrameDeltaTime = delta;
+	}
+
 	// A portrait phone screen; CC_DEVICE=iphone12 gives the size and the safe area of an iPhone 12 for the checks
 	o2Application.SetWindowSize(Vec2I(450, 975));
 	// CC_DEVICE gives the size and the safe area (left, bottom, right, top, points) of a device for the checks
@@ -45,7 +55,8 @@ void GameApplication::OnStarted()
 		{ "promax", 430, 932, BorderF(0.0f, 34.0f, 0.0f, 59.0f) },
 		{ "ipad", 820, 1180, BorderF(0.0f, 20.0f, 0.0f, 24.0f) },
 		{ "android", 412, 915, BorderF(0.0f, 16.0f, 0.0f, 32.0f) },
-		{ "desktop", 1280, 800, BorderF() } };
+		{ "desktop", 1280, 800, BorderF() },
+		{ "preview", 640, 320, BorderF() } };
 	if (const char* device = getenv("CC_DEVICE"))
 	{
 		for (auto& shape : devices)
@@ -60,6 +71,7 @@ void GameApplication::OnStarted()
 				o2Integration.SetSafeAreaOverride(safe);
 				mDeviceSafe = safe;
 				mDeviceSafeSet = true;
+				mColumnOff = String(device) == "preview";
 			}
 		}
 	}
@@ -74,16 +86,20 @@ void GameApplication::OnStarted()
 	// The splash of the launch stays over the view until the game draws its first screen (WorldLook::HideSplash)
 	SplashCover::Show();
 
+	// Before the scene: its "env" lines are read at the scene's start
+	ScenarioPlayer::Start();
+
 	// The battle scene: the same one the editor opens
 	o2Scene.Load(o2Assets.GetBuiltAssetsPath() + mScenePath);
-
-	ScenarioPlayer::Start();
 }
 
 void GameApplication::UpdateColumn()
 {
 	// Up to 4:5 the screen is the game's; wider, the game takes a 3:5 column
 	const float widest = 0.8f, column = 0.6f;
+	if (mColumnOff)
+		return;
+
 	Vec2I content = o2Application.GetContentSize();
 	if (content.x <= 0 || content.y <= 0)
 		return;

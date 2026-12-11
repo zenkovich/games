@@ -40,8 +40,57 @@ namespace PerfMeter
         double vertices = 0.0;
 
         double gpu = 0.0;
+
+        // GPU time by the render passes summed over the window, by the pass label (Android)
+        const int maxGpuPasses = 16;
+        const char* gpuPassNames[maxGpuPasses] = {};
+        double gpuPassSums[maxGpuPasses] = {};
+        int gpuPassesCount = 0;
+
+        void AddGpuPasses()
+        {
+            const char* names[maxGpuPasses];
+            float seconds[maxGpuPasses];
+            int count = o2Render.GetGPUPassTimes(names, seconds, maxGpuPasses);
+            for (int i = 0; i < count; i++)
+            {
+                int slot = 0;
+                while (slot < gpuPassesCount && gpuPassNames[slot] != names[i])
+                    slot++;
+
+                if (slot == gpuPassesCount)
+                {
+                    if (gpuPassesCount == maxGpuPasses)
+                        continue;
+
+                    gpuPassNames[gpuPassesCount++] = names[i];
+                }
+
+                gpuPassSums[slot] += seconds[i];
+            }
+        }
+
+        void PrintGpuPasses(int frames)
+        {
+            if (gpuPassesCount == 0)
+                return;
+
+            char line[640];
+            int used = snprintf(line, sizeof(line), "GPU");
+            for (int i = 0; i < gpuPassesCount && used + 64 < (int)sizeof(line); i++)
+            {
+                used += snprintf(line + used, sizeof(line) - used, " %s=%.2f", gpuPassNames[i], gpuPassSums[i]/frames*1000.0);
+                gpuPassSums[i] = 0.0;
+            }
+
+            o2Debug.Log(line);
+        }
         double lastCpu = 0.0; // Seconds the processor spent on the last frame, measured whether the lines print or not
         Clock::time_point lastStart;
+
+        Clock::time_point fpsStart;
+        int   fpsFrames = -1;
+        float shownFps = 0.0f;
 
 #if defined(O2_PROFILER_ENABLED)
         // Self times of the engine profiler's scopes summed over the window, by name
@@ -142,9 +191,35 @@ namespace PerfMeter
 #endif
     }
 
+    float GetFps()
+    {
+        return shownFps;
+    }
+
+    void SetProfilerShown(bool shown)
+    {
+#if defined(O2_PROFILER_ENABLED)
+        if (auto overlay = ProfilerOverlay::InstancePtr())
+            overlay->SetVisible(shown);
+#endif
+    }
+
+    bool IsProfilerShown()
+    {
+#if defined(O2_PROFILER_ENABLED)
+        if (auto overlay = ProfilerOverlay::InstancePtr())
+            return overlay->IsVisible();
+#endif
+        return false;
+    }
+
     void SetEnabled(bool on)
     {
         enabled = on;
+        // CC_GPUTIME: per-pass GPU times; on Mali the queries slow the frame down, so fps is measured without them
+        if (Render::IsSingletonInitialzed())
+            o2Render.SetGPUPassTiming(on && getenv("CC_GPUTIME") != nullptr);
+
 #if defined(O2_PROFILER_ENABLED)
         // CC_NO_PROF: the frame profiler's scopes stay off, for an outside profiler to see the game as it plays
         if (on && !getenv("CC_NO_PROF"))
@@ -155,6 +230,18 @@ namespace PerfMeter
     void FrameStart()
     {
         lastStart = Clock::now();
+        if (fpsFrames < 0)
+        {
+            fpsStart = lastStart;
+            fpsFrames = 0;
+        }
+        else if (++fpsFrames, Seconds(fpsStart, lastStart) >= 0.5)
+        {
+            shownFps = (float)(fpsFrames/Seconds(fpsStart, lastStart));
+            fpsStart = lastStart;
+            fpsFrames = 0;
+        }
+
         AddProfilerMetrics();
         if (!enabled)
             return;
@@ -168,6 +255,7 @@ namespace PerfMeter
 #if defined(O2_RENDER_GPU_FRAME_TIME)
             gpu += o2Render.GetGPUFrameTime();
 #endif
+            AddGpuPasses();
             frames++;
 #if defined(O2_PROFILER_ENABLED)
             AddProfilerFrame();
@@ -201,6 +289,7 @@ namespace PerfMeter
         }
 
         o2Debug.Log(line);
+        PrintGpuPasses(frames);
 #if defined(O2_PROFILER_ENABLED)
         PrintProfilerWindow(frames);
 #endif

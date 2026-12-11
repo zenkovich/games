@@ -39,8 +39,8 @@ static float2 shadowUV(constant P& p, float3 position)
 
 static float readDepth(texture2d<float> shadowMap, sampler shadowSampler, float2 uv)
 {
-    float4 texel = shadowMap.sample(shadowSampler, uv);
-    return texel.r + texel.g/1024.0;
+    float3 bytes = floor(shadowMap.sample(shadowSampler, uv).rgb*255.0 + 0.5);
+    return dot(bytes, float3(65536.0, 256.0, 1.0))/16777215.0;
 }
 
 template<typename P>
@@ -86,13 +86,19 @@ static float3 glows(constant P& p, float3 position, float3 normal)
     for (int i = 0; i < 4; i++)
     {
         float4 place = p.u_glow[i*3];
+        if (place.w <= 0.0)
+            continue;
+
+        // Out of its reach the square root is not taken
+        float3 toLight = place.xyz - position;
+        float square = dot(toLight, toLight);
+        if (square >= place.w*place.w)
+            continue;
+
         float4 color = p.u_glow[i*3 + 1];
         float4 moment = p.u_glow[i*3 + 2];
-        float3 toLight = place.xyz - position;
-        float distance = length(toLight);
-        float fade = 1.0 - clamp(distance/place.w, 0.0, 1.0);
-        if (fade <= 0.0)
-            continue;
+        float distance = sqrt(square);
+        float fade = 1.0 - distance/place.w;
 
         float strength = moment.x < 0.0 ? 0.75 + 0.25*noise(float2(time*9.0 + float(i)*7.3, float(i))) :
             pow(clamp(1.0 - (time - moment.x)/moment.y, 0.0, 1.0), 1.6);
@@ -173,9 +179,10 @@ static float3 grade(constant P& p, float3 color, float2 pixel)
     color *= p.u_grade[0].x;
 
     // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
-    float3 lin = pow(max(color, float3(0.0)), float3(2.2))*0.6;
-    float3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
-    float3 x = mix(clamp(color, 0.0, 1.0), pow(film, float3(1.0/2.2)), p.u_grade[0].y);
+    // pow(ACES(0.6*c^2.2), 1/2.2) fitted by one rational within 0.2 of 255: the powers cost a phone 2 ms a frame
+    float3 c = max(color, float3(0.0));
+    float3 film = clamp(c*(0.104903 + c*(0.156166 + c*1.03357))/(0.292217 + c*(-0.00631585 + c*(0.263825 + c))), 0.0, 1.0);
+    float3 x = mix(clamp(color, 0.0, 1.0), film, p.u_grade[0].y);
 
     // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, float3(0.299, 0.587, 0.114));
@@ -192,23 +199,39 @@ static float3 grade(constant P& p, float3 color, float2 pixel)
     return clamp(x, 0.0, 1.0);
 }
 
+// How much of a point the fog of the distance and the horizon hide
 template<typename P>
-static float3 finish(constant P& p, float3 color, float3 position, float3 normal, float2 pixel)
+static float fogShare(constant P& p, float3 position)
 {
     float distance = length(p.u_view[0].xyz - position);
     float fog = clamp((distance - p.u_view[0].w)/max(p.u_view[1].w - p.u_view[0].w, 1.0), 0.0, 1.0)*p.u_misc[1].x;
-    float horizon = smoothstep(p.u_look[1].z, p.u_look[1].w, distance);
-    fog = max(fog, horizon);
-    // The haze greens the ground near, the far land goes into the plain haze of the horizon the sky melts into
-    float3 haze = mix(p.u_view[1].rgb, p.u_view[1].rgb*float3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7*(1.0 - horizon));
+    return max(fog, smoothstep(p.u_look[1].z, p.u_look[1].w, distance));
+}
+
+template<typename P>
+static float3 finishFogged(constant P& p, float3 color, float3 position, float3 normal, float2 pixel, float fog)
+{
+    // The haze greens the ground to the horizon, where the land haze of the sky's plains and hills takes it
+    float3 haze = mix(p.u_view[1].rgb, p.u_view[1].rgb*float3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.85);
     color = mix(color, haze, fog);
     return mix(grade(p, color, pixel), p.u_aim[2].rgb, aimMark(p, position));
+}
+
+template<typename P>
+static float3 finish(constant P& p, float3 color, float3 position, float3 normal, float2 pixel)
+{
+    return finishFogged(p, color, position, normal, pixel, fogShare(p, position));
 }
 
 template<typename P>
 static float3 litSurface(constant P& p, texture2d<float> shadowMap, sampler shadowSampler, float3 base, float3 normal,
                          float3 position, float ember, float glint, bool water, float2 pixel)
 {
+    // The light does not show through the full haze of the distance
+    float fog = fogShare(p, position);
+    if (fog >= 0.999)
+        return finishFogged(p, base, position, normal, pixel, fog);
+
     float3 toCamera = normalize(p.u_view[0].xyz - position);
     bool grassy = base.g > base.r*1.05 && base.g > base.b*1.1;
     if (p.u_misc[0].z > 0.0 && normal.z > 0.75 && grassy && !water)
@@ -241,5 +264,5 @@ static float3 litSurface(constant P& p, texture2d<float> shadowMap, sampler shad
     }
 
     color += mix(float3(0.75, 0.08, 0.0), float3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
-    return finish(p, color, position, normal, pixel);
+    return finishFogged(p, color, position, normal, pixel, fog);
 }

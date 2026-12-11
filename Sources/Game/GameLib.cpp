@@ -7,6 +7,7 @@ extern void __RegisterEnum__CastleArchitect__Footprint();
 extern void __RegisterEnum__CastlePieceDef__Kind();
 extern void __RegisterEnum__CastlePieceDef__Shape();
 extern void __RegisterEnum__CastleJointDef__Kind();
+extern void __RegisterEnum__SceneLighting__ShadowLayer();
 extern void __RegisterEnum__SceneLighting__PropsTile();
 extern void __RegisterClass__ViewDirector();
 extern void __RegisterClass__CastleTheme();
@@ -53,6 +54,7 @@ extern void InitializeTypesGameLib()
     __RegisterEnum__CastlePieceDef__Kind();
     __RegisterEnum__CastlePieceDef__Shape();
     __RegisterEnum__CastleJointDef__Kind();
+    __RegisterEnum__SceneLighting__ShadowLayer();
     __RegisterEnum__SceneLighting__PropsTile();
     __RegisterClass__ViewDirector();
     __RegisterClass__CastleTheme();

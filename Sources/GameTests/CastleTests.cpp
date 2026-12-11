@@ -39,6 +39,15 @@ namespace
         return count;
     }
 
+    int CountLoot(const CastleBlueprint& blueprint)
+    {
+        int count = 0;
+        for (auto& piece : blueprint.pieces)
+            count += piece.loot > 0 ? 1 : 0;
+
+        return count;
+    }
+
     int CountJoints(const CastleBlueprint& blueprint, JointKind kind)
     {
         int count = 0;
@@ -184,6 +193,96 @@ TEST(CastlePlan, ParsesModernKeys)
     EXPECT_EQ(plans[4].wall, M::Sheet);
     EXPECT_EQ(plans[5].layout, CastleArchitect::Layout::Bridge);
     EXPECT_EQ(plans[5].wall, M::Steel);
+}
+
+// The odd structures of the bonus levels are read by their names, stand on the ground and put the bombs of the plan in
+// themselves
+TEST(CastlePlan, ParsesTheOddLayouts)
+{
+    Vector<CastleArchitect::StagePlan> plans;
+    int terrain = 0, water = 0;
+    float trees = 1.0f, rocks = 1.0f;
+    ASSERT_TRUE(Castle::ParsePlan("layout=jenga|layout=cards|layout=dominoes|layout=henge|layout=rocket|layout=stack", plans,
+                                  terrain, water, trees, rocks));
+    ASSERT_EQ(plans.Count(), 6);
+    typedef CastleArchitect::Layout Layout;
+    Layout expected[] = { Layout::Jenga, Layout::Cards, Layout::Dominoes, Layout::Henge, Layout::Rocket, Layout::Stack };
+    for (int i = 0; i < 6; i++)
+    {
+        EXPECT_EQ(plans[i].layout, expected[i]);
+
+        CastleArchitect::StagePlan plan = plans[i];
+        plan.width = 10;
+        plan.crates = 1;
+        plan.dynamite = 2;
+        plan.chests = 2;
+        CastleBlueprint blueprint = BuildOne(plan, 11);
+        const CastleStageDef& stage = blueprint.stages[0];
+        EXPECT_NEAR(stage.boundsMin.z, 0.0f, CastleArchitect::Settings().unit*0.1f) << i;
+        EXPECT_GE(CountKind(blueprint, Kind::Explosive), 3) << i;
+        EXPECT_EQ(CountKind(blueprint, Kind::Chest), 2) << i;
+        for (auto& joint : blueprint.joints)
+        {
+            EXPECT_GE(joint.pieceA, 0);
+            EXPECT_LT(joint.pieceB, blueprint.pieces.Count());
+            EXPECT_NE(joint.pieceA, joint.pieceB);
+        }
+    }
+}
+
+// Every bonus layout is read by its name - none falls out of the list the plan is read by - and builds its pieces with
+// valid joints
+TEST(CastlePlan, ParsesTheBonusLayouts)
+{
+    typedef CastleArchitect::Layout Layout;
+    const char* names[] = { "village", "stilts", "word", "darts", "boulders", "mystery", "launch", "eiffel", "greenhouse",
+                            "gallery", "bowling", "topple" };
+    Layout expected[] = { Layout::Village, Layout::Stilts, Layout::Word, Layout::Darts, Layout::Boulders, Layout::Mystery,
+                          Layout::Launch, Layout::Eiffel, Layout::Greenhouse, Layout::Gallery, Layout::Bowling,
+                          Layout::Topple };
+    for (int i = 0; i < 12; i++)
+    {
+        Vector<CastleArchitect::StagePlan> plans;
+        int terrain = 0, water = 0;
+        float trees = 1.0f, rocks = 1.0f;
+        ASSERT_TRUE(Castle::ParsePlan(String("layout=") + names[i] + ",count=4,chests=2,loot=10", plans, terrain, water,
+                                      trees, rocks)) << names[i];
+        ASSERT_EQ(plans.Count(), 1);
+        EXPECT_EQ(plans[0].layout, expected[i]) << names[i];
+
+        CastleBlueprint blueprint = BuildOne(plans[0], 7);
+        EXPECT_GT(blueprint.pieces.Count(), 3) << names[i];
+        if (expected[i] != Layout::Boulders)
+            EXPECT_GE(CountLoot(blueprint), 1) << names[i];
+
+        for (auto& joint : blueprint.joints)
+        {
+            EXPECT_GE(joint.pieceA, 0) << names[i];
+            EXPECT_LT(joint.pieceB, blueprint.pieces.Count()) << names[i];
+            EXPECT_NE(joint.pieceA, joint.pieceB) << names[i];
+        }
+    }
+}
+
+// The toppling line: a chest on every fourth domino and two on the last, each tied to its domino
+TEST(CastleArchitect, ToppleLineCarriesItsChests)
+{
+    CastleArchitect::StagePlan plan;
+    plan.layout = CastleArchitect::Layout::Topple;
+    plan.count = 12;
+    plan.loot = 10;
+    CastleBlueprint blueprint = BuildOne(plan, 3);
+    EXPECT_EQ(CountKind(blueprint, Kind::Chest), 4);
+
+    int tied = 0;
+    for (auto& joint : blueprint.joints)
+    {
+        bool chestA = blueprint.pieces[joint.pieceA].kind == Kind::Chest;
+        bool chestB = blueprint.pieces[joint.pieceB].kind == Kind::Chest;
+        tied += chestA != chestB ? 1 : 0;
+    }
+
+    EXPECT_EQ(tied, 4);
 }
 
 TEST(CastleLoot, EventsAsJson)

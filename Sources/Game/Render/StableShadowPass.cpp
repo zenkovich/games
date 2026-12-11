@@ -2,7 +2,9 @@
 #include "Debug/PerfMeter.h"
 #include "StableShadowPass.h"
 
+#include "Castle/Castle.h"
 #include "Render/SceneLighting.h"
+#include "Render/Scenery.h"
 #include "o2/Render/Pipeline/ScenePasses.h"
 #include "o2/Render/Render.h"
 #include "o2/Scene/Scene.h"
@@ -19,7 +21,8 @@ StableShadowPass::StableShadowPass(const StableShadowPass& other):
     ShadowMapPass(other), sizeStep(other.sizeStep), casterReach(other.casterReach),
     redrawEveryFrame(other.redrawEveryFrame), dirtyInterval(other.dirtyInterval), ownMaterial(other.ownMaterial), vertexShader(other.vertexShader),
     fragmentShader(other.fragmentShader), pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
-    propsVertexShader(other.propsVertexShader), propsFragmentShader(other.propsFragmentShader)
+    propsVertexShader(other.propsVertexShader), propsFragmentShader(other.propsFragmentShader), stillLayer(other.stillLayer),
+    copyVertexShader(other.copyVertexShader), copyFragmentShader(other.copyFragmentShader)
 {
     mLightViewProj.Resize(16);
 }
@@ -135,10 +138,11 @@ void StableShadowPass::Execute(RenderPassContext& context)
     mTexelSize = texel;
 
     mPendingDirty = SceneLighting::TakeShadowsDirty() || mPendingDirty;
+    bool stillDue = SceneLighting::TakeStillShadowsDirty() || moved;
     bool due = mPendingDirty && now - mLastDrawTime >= Math::Max(dirtyInterval, SceneLighting::GetShadowInterval());
-    if (moved || due || redrawEveryFrame || !mDrawn)
+    if (moved || due || stillDue || redrawEveryFrame || !mDrawn)
     {
-        DrawCasters(context, camera);
+        DrawCasters(context, camera, stillDue);
         mPendingDirty = false;
         mLastDrawTime = now;
     }
@@ -147,7 +151,7 @@ void StableShadowPass::Execute(RenderPassContext& context)
     mShadowAvailable = mDrawn;
 }
 
-void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& camera)
+void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& camera, bool stillDue)
 {
     mAxisParam->SetValue({ mDirection.x, mDirection.y, mDirection.z, mDepthNear });
     mScaleParam->SetValue(mDepthScale);
@@ -180,19 +184,42 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
     bool rawAlbedo = ScenePassFilters::IsRawAlbedoMode();
     Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
 
+    // Raw albedo, like the G-buffer pass: meshes that bake lighting into their colors do not fill again
+    ScenePassFilters::SetRawAlbedoMode(true);
+    SceneLighting::SetDrawingShadows(true);
+
+    // The casters staying put are half of the vertices of the map: they are drawn again only when they or the map
+    // change, the moving ones over their copy
+    bool layered = EnsureStillLayer();
+    if (layered && (stillDue || !mStillDrawn))
+    {
+        o2Render.PushRenderTargets({ mStillMap });
+        o2Render.Clear(Color4::White());
+        o2Render.SetCamera(camera);
+        o2Render.SetDepthTestEnabled(true);
+        o2Render.SetOverrideMaterial(mMaterial);
+        SceneLighting::SetShadowLayer(SceneLighting::ShadowLayer::Still);
+        DrawStillCasters(casters);
+        o2Render.SetOverrideMaterial(previousOverride);
+        o2Render.SetDepthTestEnabled(false);
+        o2Render.PopRenderTargets();
+        mStillDrawn = true;
+    }
+
     o2Render.PushRenderTargets({ mShadowMap });
     o2Render.Clear(Color4::White());
     o2Render.SetCamera(camera);
     o2Render.SetDepthTestEnabled(true);
-    o2Render.SetOverrideMaterial(mMaterial);
+    if (layered)
+        CopyStillMap();
 
-    // Raw albedo, like the G-buffer pass: meshes that bake lighting into their colors do not fill again
-    ScenePassFilters::SetRawAlbedoMode(true);
-    SceneLighting::SetDrawingShadows(true);
+    o2Render.SetOverrideMaterial(mMaterial);
+    SceneLighting::SetShadowLayer(layered ? SceneLighting::ShadowLayer::Moving : SceneLighting::ShadowLayer::All);
     {
         ScenePassCategoryScope scope(SceneDrawableCategory::Scene3D);
         Scene3DForwardPass::DrawScene3DContent(casters, false);
     }
+    SceneLighting::SetShadowLayer(SceneLighting::ShadowLayer::All);
     SceneLighting::SetDrawingShadows(false);
     ScenePassFilters::SetRawAlbedoMode(rawAlbedo);
 
@@ -202,6 +229,99 @@ void StableShadowPass::DrawCasters(RenderPassContext& context, const Camera& cam
     o2Render.SetCamera(context.camera);
 
     mDrawn = true;
+}
+
+// The depth goes packed into three bytes: half as much to clear and write out as the engine's half floats
+static TextureFormat MapFormat(bool ownMaterial)
+{
+    return ownMaterial ? TextureFormat::R8G8B8A8 : TextureFormat::R16G16B16A16F;
+}
+
+void StableShadowPass::DrawStillCasters(const RenderPassContext& context)
+{
+    ScenePassCategoryScope scope(SceneDrawableCategory::Scene3D);
+    for (auto& weakComponent : o2Scene.GetDrawable3DComponents())
+    {
+        auto component = weakComponent.Lock();
+        if (!component || !component->IsEnabledInHierarchy() || component->Is3DDrawableTransparent())
+            continue;
+
+        if (!DynamicCast<Castle>(component) && !DynamicCast<Scenery>(component))
+            continue;
+
+        auto actor = component->GetActor();
+        if (actor && Scene3DForwardPass::IsActorInContextLayers(context, actor))
+            component->Draw();
+    }
+}
+
+void StableShadowPass::CopyStillMap()
+{
+    // The depth buffer goes from the near clip at one unit before the map's start to two units past its end
+    float depth = 1.0f/Math::Max(mDepthScale, 1e-6f);
+    mCopyShareParam->SetValue(depth/(depth + 1.0f));
+    mCopyMaterial->InvalidateHash();
+
+    Ref<Material> previousOverride = o2Render.GetOverrideMaterial();
+    o2Render.SetOverrideMaterial(nullptr);
+    mCopyQuad->SetTexture(mStillMap);
+    mCopyQuad->Draw();
+    o2Render.SetOverrideMaterial(previousOverride);
+}
+
+bool StableShadowPass::EnsureStillLayer()
+{
+    if (!stillLayer || !ownMaterial || mCopyFailed || !mShadowMap)
+        return false;
+
+    if (!mCopyMaterial)
+    {
+        mCopyFailed = true;
+        auto vertex = SceneLighting::CompileShader(copyVertexShader, Shader::Type::Vertex);
+        auto fragment = vertex ? SceneLighting::CompileShader(copyFragmentShader, Shader::Type::Fragment) : nullptr;
+        if (!fragment)
+            return false;
+
+        auto material = mmake<Material>();
+        material->SetVertexShader(vertex);
+        material->SetFragmentShader(fragment);
+        material->SetColorAttachmentFormats({ MapFormat(true) });
+        mCopyShareParam = mmake<ShaderParamFloat>("u_depthShare", 1.0f);
+        material->AddParam(mCopyShareParam);
+        if (!material->Build())
+        {
+            o2Debug.LogError("StableShadowPass: the copy shaders are not linked, every caster is drawn on every redraw");
+            return false;
+        }
+
+        mCopyMaterial = material;
+        mCopyQuad = mmake<Mesh>(TextureRef(), 4, 2);
+        mCopyQuad->SetMaterial(mCopyMaterial);
+        Vertex* vertices = mCopyQuad->GetVertices<Vertex>();
+        UInt white = Color4::White().ABGR();
+        vertices[0] = Vertex(-1.0f, 1.0f, 0.0f, white, 0.0f, 0.0f);
+        vertices[1] = Vertex(1.0f, 1.0f, 0.0f, white, 1.0f, 0.0f);
+        vertices[2] = Vertex(1.0f, -1.0f, 0.0f, white, 1.0f, 1.0f);
+        vertices[3] = Vertex(-1.0f, -1.0f, 0.0f, white, 0.0f, 1.0f);
+        VertexIndex* indexes = mCopyQuad->GetIndexes();
+        const VertexIndex triangles[6] = { 0, 1, 2, 0, 2, 3 };
+        for (int i = 0; i < 6; i++)
+            indexes[i] = triangles[i];
+
+        mCopyQuad->vertexCount = 4;
+        mCopyQuad->polyCount = 2;
+        mCopyFailed = false;
+    }
+
+    if (!mStillMap || mStillMap->GetSize() != mShadowMap->GetSize())
+    {
+        mStillMap = TextureRef(mShadowMap->GetSize(), MapFormat(true), Texture::Usage::RenderTarget);
+        mStillMap->SetDepthKept(false);
+        mStillMap->SetFilter(Texture::Filter::Nearest);
+        mStillDrawn = false;
+    }
+
+    return true;
 }
 
 bool StableShadowPass::EnsureMaterial()
@@ -225,7 +345,7 @@ bool StableShadowPass::EnsureMaterial()
     {
         if (!mShadowMap || mShadowMap->GetSize() != Vec2I(mShadowMapSize, mShadowMapSize))
         {
-            mShadowMap = TextureRef(Vec2I(mShadowMapSize, mShadowMapSize), TextureFormat::R16G16B16A16F,
+            mShadowMap = TextureRef(Vec2I(mShadowMapSize, mShadowMapSize), MapFormat(true),
                                     Texture::Usage::RenderTarget);
             mDrawn = false;
         }
@@ -236,7 +356,7 @@ bool StableShadowPass::EnsureMaterial()
                 return false;
 
             mMaterial = mmake<Material>();
-            mMaterial->SetColorAttachmentFormats({ TextureFormat::R16G16B16A16F });
+            mMaterial->SetColorAttachmentFormats({ MapFormat(true) });
             if (!PatchEngineMaterial())
             {
                 mMaterial = nullptr;
@@ -304,7 +424,7 @@ void StableShadowPass::EnsurePieceMaterial()
     auto material = mmake<Material>();
     material->SetVertexShader(vertex);
     material->SetFragmentShader(fragment);
-    material->SetColorAttachmentFormats({ TextureFormat::R16G16B16A16F });
+    material->SetColorAttachmentFormats({ MapFormat(ownMaterial) });
     mPieceAxisParam = mmake<ShaderParamFloatVector>("u_shadowAxis", Vector<float>({ 0.0f, 0.0f, -1.0f, 0.0f }));
     mPieceScaleParam = mmake<ShaderParamFloat>("u_shadowScale", 1.0f);
     material->AddParam(mPieceAxisParam);
@@ -315,6 +435,7 @@ void StableShadowPass::EnsurePieceMaterial()
         return;
     }
 
+    material->SetCullMode(CullMode::Back);
     mPieceMaterial = material;
     SceneLighting::SetPieceShadowMaterial(material);
     mPieceFailed = false;
@@ -336,7 +457,7 @@ void StableShadowPass::EnsurePropsMaterial()
     auto material = mmake<Material>();
     material->SetVertexShader(vertex);
     material->SetFragmentShader(fragment);
-    material->SetColorAttachmentFormats({ TextureFormat::R16G16B16A16F });
+    material->SetColorAttachmentFormats({ MapFormat(ownMaterial) });
 
     TextureSampler atlas;
     atlas.samplerUniformName = "u_propsTex";
@@ -353,6 +474,7 @@ void StableShadowPass::EnsurePropsMaterial()
         return;
     }
 
+    material->SetCullMode(CullMode::Back);
     mPropsMaterial = material;
     SceneLighting::SetPropsShadowMaterial(material);
     mPropsFailed = false;

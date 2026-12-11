@@ -51,6 +51,10 @@ public:
     // speed of the game meanwhile @SCRIPTABLE
     void PlayShow(float seconds, float swing, float closer, float rise, float slow);
 
+    // The crane of PlayShow every time: the camera rises by the degrees and stands back by -closer of the distance,
+    // never down to the ground - for a blast that wants to be seen whole @SCRIPTABLE
+    void PlayCrane(float seconds, float swing, float closer, float rise, float slow);
+
     // Sweeps the camera in over the real seconds from high above the site to its rest pose behind the battery: it
     // starts back times the size of the site away, risen by the degrees and turned around the site by the swing
     // degrees (its sign the side); a press hurries it @SCRIPTABLE
@@ -250,6 +254,7 @@ CLASS_METHODS_META(ViewDirector)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetPivot, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetSite, float, float, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayShow, float, float, float, float, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayCrane, float, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayFlyIn, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, PlayTravel, float, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, StopShow);

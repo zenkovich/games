@@ -54,9 +54,10 @@ static float3 grade(constant SkyParams& p, float3 color, float2 pixel)
     color *= p.u_grade[0].x;
 
     // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
-    float3 lin = pow(max(color, float3(0.0)), float3(2.2))*0.6;
-    float3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
-    float3 x = mix(clamp(color, 0.0, 1.0), pow(film, float3(1.0/2.2)), p.u_grade[0].y);
+    // pow(ACES(0.6*c^2.2), 1/2.2) fitted by one rational within 0.2 of 255: the powers cost a phone 2 ms a frame
+    float3 c = max(color, float3(0.0));
+    float3 film = clamp(c*(0.104903 + c*(0.156166 + c*1.03357))/(0.292217 + c*(-0.00631585 + c*(0.263825 + c))), 0.0, 1.0);
+    float3 x = mix(clamp(color, 0.0, 1.0), film, p.u_grade[0].y);
 
     // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, float3(0.299, 0.587, 0.114));
@@ -85,6 +86,8 @@ fragment float4 fragmentShader(SkyVaryings input [[stage_in]],
     float elevation = input.texCoords.y;
 
     float3 haze = p.u_sky[2].rgb;
+    // The haze over the land, greener and darker than the sky's: the far field, the plains and the feet of the hills
+    float3 landHaze = haze*float3(0.83, 0.94, 0.85);
     float3 color = skyAt(p, u_texture, skySampler, heading, max(elevation, 0.0));
     color = mix(color, haze, (1.0 - smoothstep(0.0, 9.0, elevation))*0.55 + (1.0 - smoothstep(0.0, 2.5, elevation))*0.35);
 
@@ -95,8 +98,9 @@ fragment float4 fragmentShader(SkyVaryings input [[stage_in]],
     float3 hillLight = mix(float3(1.0), p.u_sky[6].rgb, 0.5);
     color = mix(color, mix(far.rgb*hillLight, haze, 0.62), far.a);
     float4 near = hillsAt(p, u_hillsTex, hillsSampler, heading, elevation, p.u_sky[3].y, 0.0, p.u_sky[3].z);
-    float hillsHaze = mix(mix(p.u_sky[4].w, 0.7, p.u_sky[6].w), 0.9, 1.0 - smoothstep(-p.u_sky[3].w, p.u_sky[3].z*0.45, elevation));
-    color = mix(color, mix(near.rgb*hillLight, haze, hillsHaze), near.a);
+    float feet = 1.0 - smoothstep(-p.u_sky[3].w, p.u_sky[3].z*0.45, elevation);
+    float hillsHaze = mix(mix(p.u_sky[4].w, 0.7, p.u_sky[6].w), 0.62, feet);
+    color = mix(color, mix(near.rgb*hillLight, mix(haze, landHaze, feet), hillsHaze), near.a);
 
     float below = smoothstep(0.4, -0.6, elevation);
     if (below > 0.0)
@@ -104,7 +108,7 @@ fragment float4 fragmentShader(SkyVaryings input [[stage_in]],
         float patches = noise1(heading*18.0)*0.6 + noise1(heading*61.0 + 3.0)*0.4;
         float3 land = mix(float3(0.3, 0.46, 0.27), float3(0.42, 0.55, 0.32), patches);
         float3 farHaze = mix(haze, haze*float3(0.8, 0.93, 0.82), 0.7);
-        float3 plains = mix(mix(haze, farHaze, smoothstep(-0.5, -6.0, elevation)), land, smoothstep(-0.5, -8.0, elevation)*0.3);
+        float3 plains = mix(mix(landHaze, farHaze, smoothstep(-0.5, -6.0, elevation)), land, smoothstep(-0.5, -8.0, elevation)*0.3);
         color = mix(color, plains, below*(1.0 - near.a));
     }
 

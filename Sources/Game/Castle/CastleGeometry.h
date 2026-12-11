@@ -80,6 +80,11 @@ namespace CastleGeometry
     void AddCylinder(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& base, float radius,
                      float height, int sides, const Color4& color, const Look& look, const Vec2F& capUV = Vec2F(0.5f, 0.97f));
 
+    // Adds a ball round the center: rings of latitude, the tile wrapped once around; lumps above zero dent and swell
+    // its surface as a boulder's, the same on every build of the same seed
+    void AddBall(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& center, float radius,
+                 int sides, float lumps, UInt seed, const Color4& color, const Look& look);
+
     // Adds splinters sticking out of the end of a box of the half extents at the side of the axis: the place
     // wood broke at. Up to teeth of them, four triangles each
     void AddSplinters(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& half, int axis,

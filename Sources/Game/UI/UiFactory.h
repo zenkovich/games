@@ -14,6 +14,9 @@ public:
     // Copies the template with its children under the parent, enabled and named @SCRIPTABLE
     Ref<Actor> Make(const Ref<Actor>& source, const Ref<Actor>& parent, const String& name);
 
+    // Returns the width the label draws the text at the height with its font and style, 0 for no label @SCRIPTABLE
+    float MeasureText(const Ref<Actor>& label, const WString& text, int height);
+
     SERIALIZABLE(UiFactory);
     CLONEABLE_REF(UiFactory);
 
@@ -42,6 +45,7 @@ CLASS_METHODS_META(UiFactory)
 {
 
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(Ref<Actor>, Make, const Ref<Actor>&, const Ref<Actor>&, const String&);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, MeasureText, const Ref<Actor>&, const WString&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, StepStates, const Ref<Actor>&, float);
 }

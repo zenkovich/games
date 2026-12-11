@@ -4,6 +4,32 @@
 #include <cstdlib>
 
 #if !defined(PLATFORM_IOS) && !defined(PLATFORM_MAC)
+#if defined(PLATFORM_ANDROID)
+#include <EGL/egl.h>
+#include <atomic>
+#include <cmath>
+
+namespace
+{
+    std::atomic<int> thermalStatus{ 0 };
+    float displayRate = 60.0f;
+    int   frameRate = 60;
+    int   swapInterval = 1;
+
+    // On the GL thread: a frame is shown for a whole number of the display's refreshes
+    void ApplySwapInterval()
+    {
+        int interval = (int)std::lround(displayRate/(float)(frameRate > 0 ? frameRate : 60));
+        interval = interval < 1 ? 1 : interval;
+        if (interval == swapInterval)
+            return;
+
+        EGLDisplay display = eglGetCurrentDisplay();
+        if (display != EGL_NO_DISPLAY && eglSwapInterval(display, interval))
+            swapInterval = interval;
+    }
+}
+#endif
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
 
@@ -11,11 +37,6 @@ EM_JS(int, DeviceLanguage, (char* out, int size), {
     var language = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").substring(0, 2).toLowerCase();
     stringToUTF8(language, out, size);
     return 1;
-});
-
-EM_JS(void, DeviceVibrate, (int milliseconds), {
-    if (navigator.vibrate)
-        navigator.vibrate(milliseconds);
 });
 #endif
 
@@ -32,34 +53,53 @@ namespace Device
 #endif
     }
 
-    void Haptic(const String& kind)
-    {
-#if defined(__EMSCRIPTEN__)
-        int milliseconds = kind == "heavy" ? 40 : kind == "medium" ? 25 : kind == "error" ? 60 : kind == "success" ? 30 : 10;
-        DeviceVibrate(milliseconds);
-#endif
-    }
-
-    void HapticPulse(float intensity, float sharpness, float duration)
-    {
-#if defined(__EMSCRIPTEN__)
-        DeviceVibrate((int)(10.0f + 30.0f*intensity + duration*400.0f));
-#endif
-    }
-
     int GetThermalState()
     {
         const char* forced = getenv("CC_THERMAL");
-        return forced ? atoi(forced) : 0;
+        if (forced)
+            return atoi(forced);
+
+#if defined(PLATFORM_ANDROID)
+        // Light is how a phone runs a game, moderate throttles it, severe and above are critical
+        int status = thermalStatus.load();
+        return status >= 3 ? 3 : status;
+#else
+        return 0;
+#endif
     }
 
     void SetFrameRate(int fps)
     {
+#if defined(PLATFORM_ANDROID)
+        frameRate = fps;
+        ApplySwapInterval();
+#endif
     }
 
     int GetFrameRate()
     {
+#if defined(PLATFORM_ANDROID)
+        return (int)std::lround(displayRate/(float)swapInterval);
+#else
         return 0;
+#endif
+    }
+
+    void SetPlatformThermalStatus(int status)
+    {
+#if defined(PLATFORM_ANDROID)
+        thermalStatus = status;
+#endif
+    }
+
+    void SetPlatformDisplayRate(float rate)
+    {
+#if defined(PLATFORM_ANDROID)
+        if (rate > 1.0f)
+            displayRate = rate;
+
+        ApplySwapInterval();
+#endif
     }
 
     void KeepAwake(bool awake)

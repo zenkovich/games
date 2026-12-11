@@ -35,8 +35,13 @@ GameHud = class GameHud extends o2.Component
         this.dockGlide = 9;      // How fast the dock scrolls to the weapon in hands, the share of the way a second
         this.dockInertia = 4;    // How fast a flicked dock slows down, per second
         this.dockStopSpeed = 120; // A finger on a dock gliding faster than this (units a second) stops it and picks nothing
-        this.coinFlight = 1.05;  // Seconds of the clip a coin flies to the counter in (UI/Effects/Fly.anim)
-        this.coinStagger = 0.07; // Seconds between the coins of one chest
+        this.coinBurst = 0.32;   // Seconds the coins of a chest spring out into a heap ...
+        this.coinHold = 0.22;    // ... stay there ...
+        this.coinStagger = 0.08; // ... then leave one after another ...
+        this.coinFlight = 0.62;  // ... and fly this long to the counter
+        this.coinSpin = 9;       // Radians a second a coin turns over in flight
+        this.coinThickness = 9;  // Width of a coin's edge seen side on
+        this.sparkTime = 0.55;   // Seconds a spark of a coin taken by the counter lives
         this.rollTime = 0.5;     // Seconds a counter rolls to its new value
         this.stageStep = 128;    // Distance between the medallions of the stage track when they fit
         this.stageSize = 125;
@@ -88,6 +93,7 @@ GameHud = class GameHud extends o2.Component
         this._coinsTarget = 0;
         this._coinsText = "";
         this._flights = [];
+        this._sparks = [];
         this._time = 0;
         this._gameTime = 0;
         this._timers = [];
@@ -154,7 +160,8 @@ GameHud = class GameHud extends o2.Component
             language: "pause/window/language", sound: "pause/window/sound", music: "pause/window/music",
             haptics: "pause/window/haptics",
             menuList: "menu/list", content: "menu/list/content", campaign: "menu/list/content/campaign",
-            arsenal: "menu/list/content/arsenal", tests: "menu/list/content/tests", bank: "menu/list/content/bank",
+            arsenal: "menu/list/content/arsenal", tests: "menu/list/content/tests", bonus: "menu/list/content/bonus",
+            bank: "menu/list/content/bank",
             menuCoins: "menu/top/coins/value", menuCoinsPill: "menu/top/coins", menuPlay: "menu/play", menuPlayLevel: "menu/play/level",
             settings: "menu/top/settings", tabs: "menu/bottom/tabs", menuBg: "menu/bg", menuPaper: "menu/paper",
             menuBgArsenal: "menu/bg arsenal", menuPaperArsenal: "menu/paper arsenal",
@@ -166,7 +173,7 @@ GameHud = class GameHud extends o2.Component
             shopOne: "bonus shop/window/one", shopPack: "bonus shop/window/pack", shopPackTag: "bonus shop/window/pack/tag",
             shopCoins: "bonus shop/window/coins", shopCoinsValue: "bonus shop/window/coins/value", shopClose: "bonus shop/window/close",
             resultReward: "result/window/panel/reward", resultRewardLabel: "result/window/panel/reward/label",
-            menuBack: "menu/top/back"
+            menuBack: "menu/top/back", fps: "fps"
         };
 
         for (const key in paths)
@@ -337,11 +344,14 @@ GameHud = class GameHud extends o2.Component
                 buttons[i].onClick = handler;
         }
 
-        // The test castles have no tab in the menu: the cheats open their list
-        const tests = this.Find(this._w.cheatGrid, "tests");
-        if (tests && !handlers.tests)
+        // The test castles and the bonus levels have no tab in the menu: the cheats open their lists
+        for (const tab of ["tests", "bonus"])
         {
-            tests.onClick = () =>
+            const button = this.Find(this._w.cheatGrid, tab);
+            if (!button || handlers[tab])
+                continue;
+
+            button.onClick = () =>
             {
                 if (handlers.close)
                     handlers.close();
@@ -350,7 +360,7 @@ GameHud = class GameHud extends o2.Component
                     this._handlers.map();
 
                 if (this._handlers.tab)
-                    this._handlers.tab("tests");
+                    this._handlers.tab(tab);
             };
         }
     }
@@ -374,8 +384,7 @@ GameHud = class GameHud extends o2.Component
     }
 
     // Sets the text and the largest height up to maxHeight at which it fits the width (in steps of 2, not below
-    // minHeight; below that the label's dots end it). lines - the lines a wrapped label may take: the words lose a
-    // part of each line, so a wrapped text is counted wider
+    // minHeight; below that the label's dots end it). lines - the lines a wrapped label may take
     FitText(label, text, maxHeight, minHeight, width, lines, serif)
     {
         const w = width > 1 ? width : label.GetTransform().GetWidth();
@@ -385,12 +394,41 @@ GameHud = class GameHud extends o2.Component
 
     FitHeight(text, maxHeight, minHeight, width, lines, serif)
     {
-        const wrapped = (lines || 1) > 1;
-        const em = wrapped ? this.TextWidth(text, serif)*1.18/lines : this.TextWidth(text, serif);
-        // A wrapped text keeps its words whole: the longest one fits a line
-        const word = wrapped ? Math.max(...String(text).split(" ").map((w) => this.TextWidth(w, serif))) : 0;
         let height = maxHeight;
-        while (height > minHeight && (em*height > width || word*height > width))
+        if ((lines || 1) <= 1)
+        {
+            const em = this.TextWidth(text, serif);
+            while (height > minHeight && em*height > width)
+                height -= 1;
+
+            return height;
+        }
+
+        // A wrapped text breaks between whole words: they are laid out line by line as the label does
+        const words = String(text).split(" ").map((w) => this.TextWidth(w, serif)*1.04);
+        const space = this.TextWidth(" ", serif);
+        const fits = (h) =>
+        {
+            let count = 1, line = 0;
+            for (const w of words)
+            {
+                if (w*h > width)
+                    return false;
+
+                const next = line > 0 ? line + space + w : w;
+                if (next*h > width)
+                {
+                    count++;
+                    line = w;
+                }
+                else
+                    line = next;
+            }
+
+            return count <= lines;
+        };
+
+        while (height > minHeight && !fits(height))
             height -= 1;
 
         return height;
@@ -1240,11 +1278,11 @@ GameHud = class GameHud extends o2.Component
     }
 
     // A tap on the coins taken by the corner of the cheats over them: the coins shown there flash; false - none are
-    // shown (the menu and the windows over the battle have their own)
+    // shown (the windows over the battle have their own)
     TapCoins()
     {
         const w = this._w;
-        const plate = this._open.result ? w.resultTopCoins : !this._open.menu && w.battle.IsEnabled() ? w.coins : null;
+        const plate = this._open.result ? w.resultTopCoins : this._open.menu ? w.menuCoinsPill : w.battle.IsEnabled() ? w.coins : null;
         if (!plate || this._open.pause || this._open.bonusShop || this.IsCoachWaiting())
             return false;
 
@@ -1467,59 +1505,137 @@ GameHud = class GameHud extends o2.Component
         this.FitText(label, text, 30, 14, this.coinRoom);
     }
 
-    // Coins fly from the point of the screen (-1..1) to the counter. A flight is a frame spanned from a point near the
-    // chest to the counter, its clip carries the coin and its trail across it; the counter takes the coins as they come
+    // Coins fly from the point of the screen (-1..1) to the counter: they spring out into a heap around it, turning
+    // over, then leave one after another along a bend and the counter takes each with a burst of sparks
     FlyCoins(x, y, amount)
     {
         this.Init();
-        const flights = this._w.flyCoins.GetChildren();
-        const count = Math.min(8, Math.max(3, Math.round(amount/10)));
+        const flights = this._w.flyCoins.GetChildren().filter((c) => String(c.GetName()).indexOf("flight") == 0);
+        const count = Math.min(10, Math.max(4, Math.round(amount/8)));
         const halfW = this.GetWidth()*0.5;
         const halfH = this.GetHeight()*0.5;
         const to = new Vec2(halfW - this.coinTarget, halfH - 61);
-        let started = 0;
-        for (let i = 0; i < flights.length && started < count; i++)
+        const from = new Vec2(x*halfW, y*halfH);
+        const batch = [];
+        for (let i = 0; i < flights.length && batch.length < count; i++)
         {
             if (this._flights.some((f) => f.index == i))
                 continue;
 
-            started++;
+            const k = batch.length;
+            const angle = k/count*Math.PI*2 + Math.random()*0.5;
+            const radius = 40 + Math.random()*70;
+            const f = { index: i, flight: flights[i], coin: this.Find(flights[i], "coin"), shadow: this.Find(flights[i], "shadow"),
+                        rims: [1, 2, 3, 4, 5].map((r) => this.Find(flights[i], "rim " + r)),
+                        trails: [this.Find(flights[i], "trail 1"), this.Find(flights[i], "trail 2")],
+                        born: this._gameTime, depart: this._gameTime + this.coinBurst + this.coinHold + k*this.coinStagger,
+                        from: from, spot: new Vec2(from.x + Math.cos(angle)*radius, from.y + Math.sin(angle)*radius*0.75),
+                        to: to, bend: (Math.random() - 0.5)*260, spin: Math.random()*6.3, coins: Math.ceil(amount/count),
+                        last: false };
+            f.flight.GetLayout().SetOffsetMin(from);
+            f.flight.GetLayout().SetOffsetMax(from);
+            for (const part of [f.coin, f.shadow].concat(f.rims))
+                part.GetTransform().SetScale2D(new Vec2(0.35, 0.35));
+            f.flight.SetEnabled(true);
+            for (const trail of f.trails)
+                trail.SetTransparency(0);
 
-            // The coin crosses its frame from the bottom left corner to the top right one: the start stays below and
-            // to the left of the counter
-            const from = new Vec2(Math.min(x*halfW + (Math.random() - 0.5)*160, to.x - 40),
-                                  Math.min(y*halfH + (Math.random() - 0.2)*140, to.y - 40));
-            const layout = flights[i].GetLayout();
-            layout.SetOffsetMin(from);
-            layout.SetOffsetMax(to);
-            this._flights.push({ index: i, flight: flights[i], started: false,
-                                 start: this._gameTime + started*this.coinStagger, coins: Math.ceil(amount/count),
-                                 last: started == count });
+            batch.push(f);
+            this._flights.push(f);
         }
 
-        if (started == 0)
+        if (batch.length == 0)
             this._coinsCredited = this._coinsTarget;
+        else
+            batch[batch.length - 1].last = true;
+    }
+
+    // The place of a coin on its way at s (0..1): a bend out to the side and up from the heap to the counter
+    CoinAt(f, s)
+    {
+        const mx = (f.spot.x + f.to.x)*0.5, my = (f.spot.y + f.to.y)*0.5;
+        const dx = f.to.x - f.spot.x, dy = f.to.y - f.spot.y;
+        const length = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+        const cx = mx - dy/length*f.bend, cy = my + dx/length*f.bend + 80;
+        const a = (1 - s)*(1 - s), b = 2*s*(1 - s), c = s*s;
+        return new Vec2(a*f.spot.x + b*cx + c*f.to.x, a*f.spot.y + b*cy + c*f.to.y);
+    }
+
+    PlaceCoin(widget, at, size)
+    {
+        const layout = widget.GetLayout();
+        layout.SetOffsetMin(new Vec2(at.x - size, at.y - size));
+        layout.SetOffsetMax(new Vec2(at.x + size, at.y + size));
     }
 
     UpdateCoins(dt)
     {
+        const now = this._gameTime;
         for (let i = 0; i < this._flights.length; i++)
         {
             const f = this._flights[i];
-            if (!f.started && this._gameTime >= f.start)
+            const age = now - f.born;
+            // A coin turns over: its face narrows with the cosine of the turn and its edge widens with the sine
+            const turn = f.spin + age*this.coinSpin;
+            const flip = Math.max(0.08, Math.abs(Math.cos(turn)));
+            const edge = Math.sin(turn)*Math.sign(Math.cos(turn) || 1);
+            let at, scale, hop = 0;
+            if (now < f.depart)
             {
-                f.started = true;
-                f.flight.SetEnabled(true);
-                this.Replay(f.flight, "fly");
+                const k = Math.min(1, age/this.coinBurst);
+                const out = 1 - Math.pow(1 - k, 3);
+                hop = Math.sin(k*Math.PI)*40;
+                at = new Vec2(f.from.x + (f.spot.x - f.from.x)*out, f.from.y + (f.spot.y - f.from.y)*out + hop +
+                              Math.sin(age*7 + f.spin)*3);
+                // Springs up a little over its size and settles
+                scale = k < 1 ? 0.35 + 0.65*k + Math.sin(k*Math.PI)*0.35 : 1;
+                for (const trail of f.trails)
+                    trail.SetTransparency(0);
             }
-            else if (f.started && this._gameTime >= f.start + this.coinFlight)
+            else
             {
-                f.flight.SetEnabled(false);
-                this._coinsCredited = f.last ? this._coinsTarget : Math.min(this._coinsTarget, this._coinsCredited + f.coins);
-                this.Replay(this._w.coins, "take");
-                this._flights.splice(i--, 1);
+                const k = Math.min(1, (now - f.depart)/this.coinFlight);
+                const s = k*k*(1.7 - 0.7*k);
+                at = this.CoinAt(f, s);
+                scale = 1 - 0.28*s;
+                for (let t = 0; t < f.trails.length; t++)
+                {
+                    const back = Math.max(0, s - 0.07*(t + 1));
+                    const trailAt = this.CoinAt(f, back);
+                    this.PlaceCoin(f.trails[t], new Vec2(trailAt.x - at.x, trailAt.y - at.y), 22 - t*3);
+                    f.trails[t].SetTransparency(s > 0.05 ? 0.45 - t*0.2 : 0);
+                }
+
+                if (k >= 1)
+                {
+                    f.flight.SetEnabled(false);
+                    this._coinsCredited = f.last ? this._coinsTarget : Math.min(this._coinsTarget, this._coinsCredited + f.coins);
+                    this.Replay(this._w.coins, "take");
+                    this.Sparkle(f.to, 5);
+                    this._flights.splice(i--, 1);
+                    continue;
+                }
             }
+
+            const layout = f.flight.GetLayout();
+            layout.SetOffsetMin(at);
+            layout.SetOffsetMax(at);
+            f.coin.GetTransform().SetScale2D(new Vec2(scale*flip, scale));
+            f.coin.SetTransparency(1);
+            // The edge: darker copies of the coin stepping back to its thickness, behind the face
+            for (let r = 0; r < f.rims.length; r++)
+            {
+                this.PlaceCoin(f.rims[r], new Vec2(-edge*this.coinThickness*scale*(r + 1)/f.rims.length, 0), 28);
+                f.rims[r].GetTransform().SetScale2D(new Vec2(scale*flip, scale));
+            }
+
+            // A soft shadow under it, left behind on the ground while the coin hops out of the heap
+            this.PlaceCoin(f.shadow, new Vec2(6*scale, -30*scale - hop), 40);
+            f.shadow.GetTransform().SetScale2D(new Vec2(scale*Math.max(flip, Math.abs(edge)*0.3), scale*0.42*(1 - hop/160)));
+            f.shadow.SetTransparency(0.85 - hop/150);
         }
+
+        this.UpdateSparks();
 
         // Coins not carried by a flight catch up by themselves
         if (this._flights.length == 0)
@@ -1532,6 +1648,49 @@ GameHud = class GameHud extends o2.Component
             const step = Math.max(1, Math.abs(d)*Math.min(1, dt/this.rollTime*3));
             this._coinsShown = Math.abs(d) <= step ? this._coinsCredited : this._coinsShown + Math.sign(d)*step;
             this.ShowCoins(this._coinsShown);
+        }
+    }
+
+    // A burst of star sparks where a coin is taken: one flashes on the spot, the others fly apart turning and fade
+    Sparkle(at, count)
+    {
+        if (!this._sparkPool)
+            this._sparkPool = this._w.flyCoins.GetChildren().filter((c) => String(c.GetName()).indexOf("spark") == 0);
+
+        const pool = this._sparkPool;
+        for (let n = 0; n < count && pool.length > 0; n++)
+        {
+            let index = pool.findIndex((w, i) => !this._sparks.some((s) => s.index == i));
+            if (index < 0)
+                index = this._sparks.shift().index;
+
+            const widget = pool[index];
+            const angle = Math.random()*Math.PI*2;
+            this._sparks.push({ index: index, widget: widget, born: this._gameTime, at: at, dx: Math.cos(angle), dy: Math.sin(angle),
+                                dist: n == 0 ? 0 : 55 + Math.random()*55, size: n == 0 ? 48 : 17 + Math.random()*12,
+                                spin: (Math.random() - 0.5)*(n == 0 ? 60 : 400), life: this.sparkTime*(n == 0 ? 0.6 : 1) });
+            widget.SetEnabled(true);
+        }
+    }
+
+    UpdateSparks()
+    {
+        for (let i = 0; i < this._sparks.length; i++)
+        {
+            const s = this._sparks[i];
+            const k = (this._gameTime - s.born)/s.life;
+            if (k >= 1)
+            {
+                s.widget.SetEnabled(false);
+                this._sparks.splice(i--, 1);
+                continue;
+            }
+
+            const out = s.dist*(1 - (1 - k)*(1 - k));
+            const size = s.size*(k < 0.2 ? 0.4 + 0.6*k/0.2 : 1 - (k - 0.2)/0.8*0.75);
+            this.PlaceCoin(s.widget, new Vec2(s.at.x + s.dx*out, s.at.y + s.dy*out), size);
+            s.widget.GetTransform().SetAngleDegrees(s.spin*k);
+            s.widget.SetTransparency(k < 0.55 ? 1 : 1 - (k - 0.55)/0.45);
         }
     }
 
@@ -1837,7 +1996,7 @@ GameHud = class GameHud extends o2.Component
         const labels = { "battle/actions/release/caption": "Отпустить", "battle/actions/detonate/caption": "Взорвать",
                          "battle/actions/finish/caption": "Готово", "battle/stage banner/sub": "этап пройден!",
                          "result/window/panel/offer/label": "Предложение:", "result/window/offers/title/text": "Совет арсенала",
-                         "templates/card/hard": "Сложный", "templates/row/buy/max": "МАКС", "templates/offer/buy/max": "МАКС",
+                         "templates/row/buy/max": "МАКС", "templates/offer/buy/max": "МАКС",
                          "templates/card/badge/caption": "Уровень" };
         this._badgeCaption = undefined;
         for (const path of Object.keys(labels))
@@ -1939,7 +2098,9 @@ GameHud = class GameHud extends o2.Component
         const height = this.FitHeight(text, 30, 16, room, 1, true);
         caption.SetHeight(height);
         caption.SetText(text);
-        const width = Math.min(room, this.DrawnWidth(text, height, true));
+        // The engine measures the text as it draws it: the table of the advances is a little off at some sizes
+        const measured = this._factory ? this._factory.MeasureText(caption, text, height) : 0;
+        const width = Math.min(room, measured > 0 ? measured : this.DrawnWidth(text, height, true));
         const left = (this.pauseButtonWidth - (this.pauseIcon + shift + gap + width))*0.5;
         icon.GetLayout().SetOffsetMin(new Vec2(left + shift, -25));
         icon.GetLayout().SetOffsetMax(new Vec2(left + shift + this.pauseIcon, 33));
@@ -2237,7 +2398,7 @@ GameHud = class GameHud extends o2.Component
         this._w.menuPlayLevel.SetText(text);
     }
 
-    // chapters - [{ title, sub, cards: [{ number, name, preview, hard }] }] for the campaign and for the test ground:
+    // chapters - [{ title, sub, cards: [{ number, name, preview }] }] for the campaign and for the test ground:
     // one card in a row across the list. The campaign starts with its cards (c_menu); a later chapter has its divider
     BuildCards(tab, chapters)
     {
@@ -2263,7 +2424,7 @@ GameHud = class GameHud extends o2.Component
             {
                 const card = this.Make(this._templates.card, parent, "card " + cards[i].id);
                 this.PlaceTop(card, y, this.cardHeight, this.sideMargin);
-                this.SetPreview(this.Find(card, "preview"), cards[i].preview, cards[i].crop);
+                this.SetPreview(this.Find(card, "preview"), cards[i].preview);
                 this.Find(card, "badge/number").SetText(String(cards[i].number));
                 if (i == 0 && c == 0)
                     this._badgeCaption = this.FitHeight(GameFlow.T("Уровень"), 11, 7, 48);
@@ -2274,7 +2435,6 @@ GameHud = class GameHud extends o2.Component
                     this.FitText(name, cards[i].name, 30, 30, room);
                 else
                     this.FitText(name, cards[i].name, 30, 17, room, 2);
-                this.Find(card, "hard").SetEnabled(!!cards[i].hard);
                 list.items.push({ widget: card, id: cards[i].id, y: y, margin: this.sideMargin, h: this.cardHeight, nameText: cards[i].name,
                                   frame: this.Find(card, "frame"), frameLocked: this.Find(card, "frame locked"),
                                   lock: this.Find(card, "lock"), padlock: this.Find(card, "padlock"), glow: this.Find(card, "glow"),
@@ -2288,23 +2448,10 @@ GameHud = class GameHud extends o2.Component
         this._lists[tab] = list;
     }
 
-    // A preview of a castle (640 x 320) shows the crop round its castle (Config/Previews.json: x, y from the top, width,
-    // height), or its middle, at the proportions of the picture box of the card
-    SetPreview(image, path, crop)
+    // The picture of a castle on its card (UI/Cards, cut out of its preview by Work/castle/levels/cut_cards.py)
+    SetPreview(image, path)
     {
         image.SetImageName(path);
-        const width = Math.round(320*150/139);
-        try
-        {
-            if (crop)
-                image.GetImage().textureSrcRect = { left: crop[0], bottom: crop[1], right: crop[0] + crop[2], top: crop[1] + crop[3] };
-            else
-                image.GetImage().textureSrcRect = { left: (640 - width)*0.5, bottom: 0, right: (640 + width)*0.5, top: 320 };
-        }
-        catch (e)
-        {
-            print("GameHud: no preview crop " + e);
-        }
     }
 
     // The arsenal: the bonuses on top (c_arsenal rows of the template "bonus row"), then the weapons for sale.
@@ -2351,14 +2498,14 @@ GameHud = class GameHud extends o2.Component
             header("bonuses", bonusTitle);
             // One size of the texts for all the bonuses: the longest decides it
             const infoWidth = this.ListItemWidth() - 381;
-            const infoHeight = Math.min(...bonuses.map((bonus) => this.FitHeight(bonus.info, 19, 14, infoWidth, 3)));
+            const infoHeight = Math.min(...bonuses.map((bonus) => this.FitHeight(bonus.info, 19, 13, infoWidth, 2)));
             for (const bonus of bonuses)
             {
                 const row = this.Make(this._templates.bonusRow, parent, "bonus " + bonus.kind);
                 this.PlaceTop(row, y, this.rowHeight, this.sideMargin);
                 this.Find(row, "slot/icon").SetImageName(bonus.icon);
                 this.FitText(this.Find(row, "title"), bonus.title, 34, 22, this.ListItemWidth() - 381, 1, true);
-                this.FitText(this.Find(row, "info"), bonus.info, infoHeight, infoHeight, infoWidth, 3);
+                this.FitText(this.Find(row, "info"), bonus.info, infoHeight, infoHeight, infoWidth, 2);
                 const item = { widget: row, id: "bonus " + bonus.kind, y: y, margin: this.sideMargin, h: this.rowHeight,
                                buy: this.Find(row, "buy"), badge: this.Find(row, "slot/badge"), locked: this.Find(row, "locked"),
                                lockText: this.Find(row, "locked/text"), icon: this.Find(row, "slot/icon") };
@@ -2742,6 +2889,7 @@ GameHud = class GameHud extends o2.Component
         w.campaign.SetEnabled(tab == "campaign");
         w.arsenal.SetEnabled(tab == "arsenal");
         w.tests.SetEnabled(tab == "tests");
+        w.bonus.SetEnabled(tab == "bonus");
         w.bank.SetEnabled(tab == "bank");
         // The big button to the next castle stands over the list of the castles: the list ends with room for it
         w.menuPlay.SetEnabled(tab == "campaign");
@@ -2931,6 +3079,19 @@ GameHud = class GameHud extends o2.Component
         this.Init();
         this._w.cheats.SetEnabled(visible);
         this.UpdateAreas();
+    }
+
+    // The counter of the frames a second in the top left corner
+    SetFps(text)
+    {
+        this.Init();
+        this._w.fps.SetText(text);
+    }
+
+    ShowFps(visible)
+    {
+        this.Init();
+        this._w.fps.SetEnabled(visible);
     }
 
     IsCheatsShown()

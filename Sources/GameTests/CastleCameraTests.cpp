@@ -125,6 +125,19 @@ TEST(SlowMotion, TheSlowestRequestWinsAndShortensTheFixedStep)
 	EXPECT_EQ(o2Integration.fixedFPS, normalFixed);
 }
 
+// A recording's fixed delta lasts every frame at the normal speed too, not only the slowed ones
+TEST(SlowMotion, AFixedDeltaHoldsTheNormalSpeedFrames)
+{
+	SlowMotionGuard guard;
+	SlowMotion::SetFixedDelta(1.0f/30.0f);
+	Settle(1.0f);
+	EXPECT_FLOAT_EQ(Integration::forcedFrameDeltaTime, 1.0f/30.0f);
+
+	SlowMotion::SetFixedDelta(0.0f);
+	Settle(1.0f);
+	EXPECT_EQ(Integration::forcedFrameDeltaTime, 0.0f);
+}
+
 TEST(SlowMotion, PauseKeepsTheFixedStepBounded)
 {
 	SlowMotionGuard guard;

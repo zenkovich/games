@@ -16,6 +16,7 @@
 #include <android/log.h>
 
 #include "GameApplication.h"
+#include "Platform/Device.h"
 #include "o2/O2.h"
 #include "o2/Application/Application.h"
 #include "o2/Application/Input.h"
@@ -51,6 +52,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/)
 extern "C" JNIEXPORT void JNICALL
 Java_com_o2_template_NativeBridge_init(JNIEnv* env,
                                          jclass  /*clazz*/,
+                                         jobject jActivity,
                                          jobject jAssetManager,
                                          jstring jDataPath,
                                          jint    width,
@@ -75,6 +77,7 @@ Java_com_o2_template_NativeBridge_init(JNIEnv* env,
                         width, height, dataPath.Data());
 
     o2::AndroidPlatform::SetJVM(gJavaVM);
+    o2::AndroidPlatform::SetActivity(env->NewGlobalRef(jActivity));
     o2::AndroidPlatform::SetAssetManager(assetManager);
     o2::AndroidPlatform::SetDataPath(dataPath);
     o2::AndroidPlatform::SetResolution(o2::Vec2I(width, height));
@@ -87,6 +90,18 @@ Java_com_o2_template_NativeBridge_init(JNIEnv* env,
     gApp->Initialize();
     O2LIBS_START;
     gApp->Launch();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_pause(JNIEnv* /*env*/, jclass /*clazz*/)
+{
+    o2::AndroidPlatform::SetPaused(true);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_resume(JNIEnv* /*env*/, jclass /*clazz*/)
+{
+    o2::AndroidPlatform::SetPaused(false);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -128,4 +143,16 @@ Java_com_o2_template_NativeBridge_touchUp(JNIEnv* /*env*/, jclass /*clazz*/,
 {
     if (gApp)
         o2Input.OnCursorReleased(static_cast<o2::CursorId>(pointerId));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_thermalStatus(JNIEnv* /*env*/, jclass /*clazz*/, jint status)
+{
+    Device::SetPlatformThermalStatus(status);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_displayRate(JNIEnv* /*env*/, jclass /*clazz*/, jfloat rate)
+{
+    Device::SetPlatformDisplayRate(rate);
 }

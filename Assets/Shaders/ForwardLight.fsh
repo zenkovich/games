@@ -2,7 +2,8 @@
 // and of the ground, the rim, the soft shine, the lights of the fires and explosions, the scorches, the shadows of the
 // clouds, the fog, the aim mark and at the end the grading of the frame
 
-uniform sampler2D u_shadowMap; // Depth along the light: r + g/1024
+uniform sampler2D u_shadowMap; // Depth along the light in three bytes, r the high one
+uniform sampler2D u_noiseTex;  // 512 x 512 random values, repeated: r - for the noise, g - for the hash
 
 uniform vec4 u_sun[2];      // [0] xyz - direction to the sun, w - wrap; [1] rgb - color by intensity
 uniform vec4 u_skyLight[2]; // [0] rgb - light of the sky; [1] rgb - light of the ground, w - rim
@@ -27,15 +28,16 @@ uniform vec4 u_grade[6];    // [0] x - exposure, y - filmic curve, z - lift, w -
 
 float hash(vec2 p)
 {
-    return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453);
+    return texelFetch(u_noiseTex, ivec2(mod(floor(p), 512.0)), 0).g;
 }
 
+// The filtered texels make the smooth value noise: the curve is in the place read between them
 float noise(vec2 p)
 {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f*f*(3.0 - 2.0*f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    return textureLod(u_noiseTex, (mod(i, 512.0) + f + 0.5)/512.0, 0.0).r;
 }
 
 vec2 shadowUV(vec3 position)
@@ -48,8 +50,8 @@ vec2 shadowUV(vec3 position)
 
 float readDepth(vec2 uv)
 {
-    vec4 texel = texture(u_shadowMap, uv);
-    return texel.r + texel.g/1024.0;
+    vec3 bytes = floor(texture(u_shadowMap, uv).rgb*255.0 + 0.5);
+    return dot(bytes, vec3(65536.0, 256.0, 1.0))/16777215.0;
 }
 
 // Share of the sun that gets to the point: looks around it in a disk turned in every pixel, from the outer ring in -
@@ -95,13 +97,19 @@ vec3 glows(vec3 position, vec3 normal)
     for (int i = 0; i < 4; i++)
     {
         vec4 place = u_glow[i*3];
+        if (place.w <= 0.0)
+            continue;
+
+        // Out of its reach the square root is not taken
+        vec3 toLight = place.xyz - position;
+        float square = dot(toLight, toLight);
+        if (square >= place.w*place.w)
+            continue;
+
         vec4 color = u_glow[i*3 + 1];
         vec4 moment = u_glow[i*3 + 2];
-        vec3 toLight = place.xyz - position;
-        float distance = length(toLight);
-        float fade = 1.0 - clamp(distance/place.w, 0.0, 1.0);
-        if (fade <= 0.0)
-            continue;
+        float distance = sqrt(square);
+        float fade = 1.0 - distance/place.w;
 
         float strength = moment.x < 0.0 ? 0.75 + 0.25*noise(vec2(time*9.0 + float(i)*7.3, float(i))) :
             pow(clamp(1.0 - (time - moment.x)/moment.y, 0.0, 1.0), 1.6);
@@ -183,9 +191,10 @@ vec3 grade(vec3 color)
     color *= u_grade[0].x;
 
     // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
-    vec3 lin = pow(max(color, vec3(0.0)), vec3(2.2))*0.6;
-    vec3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
-    vec3 x = mix(clamp(color, 0.0, 1.0), pow(film, vec3(1.0/2.2)), u_grade[0].y);
+    // pow(ACES(0.6*c^2.2), 1/2.2) fitted by one rational within 0.2 of 255: the powers cost a phone 2 ms a frame
+    vec3 c = max(color, vec3(0.0));
+    vec3 film = clamp(c*(0.104903 + c*(0.156166 + c*1.03357))/(0.292217 + c*(-0.00631585 + c*(0.263825 + c))), 0.0, 1.0);
+    vec3 x = mix(clamp(color, 0.0, 1.0), film, u_grade[0].y);
 
     // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, vec3(0.299, 0.587, 0.114));
@@ -202,24 +211,38 @@ vec3 grade(vec3 color)
     return clamp(x, 0.0, 1.0);
 }
 
-// The fog of the distance and the horizon over a lit color, then the grading
-vec3 finish(vec3 color, vec3 position, vec3 normal)
+// How much of a point the fog of the distance and the horizon hide
+float fogShare(vec3 position)
 {
     float distance = length(u_view[0].xyz - position);
     float fog = clamp((distance - u_view[0].w)/max(u_view[1].w - u_view[0].w, 1.0), 0.0, 1.0)*u_misc[1].x;
-    float horizon = smoothstep(u_look[1].z, u_look[1].w, distance);
-    fog = max(fog, horizon);
-    // The haze greens the ground near, the far land goes into the plain haze of the horizon the sky melts into
-    vec3 haze = mix(u_view[1].rgb, u_view[1].rgb*vec3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.7*(1.0 - horizon));
+    return max(fog, smoothstep(u_look[1].z, u_look[1].w, distance));
+}
+
+// The fog over a lit color, then the grading
+vec3 finishFogged(vec3 color, vec3 position, vec3 normal, float fog)
+{
+    // The haze greens the ground to the horizon, where the land haze of the sky's plains and hills takes it
+    vec3 haze = mix(u_view[1].rgb, u_view[1].rgb*vec3(0.8, 0.93, 0.82), smoothstep(0.5, 0.95, normal.z)*0.85);
     color = mix(color, haze, fog);
     // Over the graded color: the mark keeps the exact color of the dashed line
     return mix(grade(color), u_aim[2].rgb, aimMark(position));
+}
+
+vec3 finish(vec3 color, vec3 position, vec3 normal)
+{
+    return finishFogged(color, position, normal, fogShare(position));
 }
 
 // A surface of the world lit: its color, normal and place, the glow of burning coal, the sparkles of the sun on the
 // water. Grass gets lighter and darker patches and no shine; the water takes no scorches
 vec3 litSurface(vec3 base, vec3 normal, vec3 position, float ember, float glint, bool water)
 {
+    // The light does not show through the full haze of the distance
+    float fog = fogShare(position);
+    if (fog >= 0.999)
+        return finishFogged(base, position, normal, fog);
+
     vec3 toCamera = normalize(u_view[0].xyz - position);
     bool grassy = base.g > base.r*1.05 && base.g > base.b*1.1;
     if (u_misc[0].z > 0.0 && normal.z > 0.75 && grassy && !water)
@@ -252,5 +275,5 @@ vec3 litSurface(vec3 base, vec3 normal, vec3 position, float ember, float glint,
     }
 
     color += mix(vec3(0.75, 0.08, 0.0), vec3(1.0, 0.62, 0.16), smoothstep(0.25, 0.9, ember))*ember*2.6;
-    return finish(color, position, normal);
+    return finishFogged(color, position, normal, fog);
 }

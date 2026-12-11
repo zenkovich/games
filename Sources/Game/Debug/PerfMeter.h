@@ -19,6 +19,14 @@ namespace PerfMeter
     // At the start of the update of a frame
     void FrameStart();
 
+    // Returns the frames a second over the last half a second, measured always
+    float GetFps();
+
+    // Shows or hides the engine's profiler panel
+    void SetProfilerShown(bool shown);
+
+    bool IsProfilerShown();
+
     // When the 3D scene starts to draw
     void SceneDrawStart();
 

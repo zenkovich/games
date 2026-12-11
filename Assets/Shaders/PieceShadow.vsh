@@ -1,6 +1,7 @@
 #version 300 es
 
-// The castle pieces into the shadow map, placed by their elements of the data like in PieceInstances.vsh
+// The castle pieces into the shadow map, placed by their elements of the data like in PieceInstances.vsh; glass casts
+// no shadow
 uniform mat4 u_transformMatrix;
 uniform highp sampler2D u_data;
 
@@ -20,6 +21,12 @@ void main()
     vec4 x = element(piece*4);
     vec4 y = element(piece*4 + 1);
     vec4 z = element(piece*4 + 2);
+    if (element(piece*4 + 3).x < -0.5)
+    {
+        v_worldPos = vec3(0.0);
+        gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+        return;
+    }
 
     vec3 local = a_position.xyz;
     vec3 world = vec3(dot(x.xyz, local) + x.w, dot(y.xyz, local) + y.w, dot(z.xyz, local) + z.w);

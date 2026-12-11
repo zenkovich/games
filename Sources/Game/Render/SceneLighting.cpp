@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include "SceneLighting.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "o2/Assets/Assets.h"
@@ -27,7 +28,9 @@ namespace
     Part parts[partsCount];
     SceneLighting::AimMark aimMark;
     bool shadowsDirty = true;
+    bool stillShadowsDirty = true;
     bool drawingShadows = false;
+    SceneLighting::ShadowLayer shadowLayer = SceneLighting::ShadowLayer::All;
 
     SceneLighting::Glow flashes[SceneLighting::maxGlows];
     SceneLighting::Shockwave shockwaves[SceneLighting::maxShockwaves];
@@ -40,9 +43,19 @@ namespace
     Ref<Material> splinterMaterial;
     Ref<Material> piecePropsMaterial;
     Ref<Material> pieceShadowMaterial;
+    Ref<Material> glassMaterial;
+    Function<void()> glassDraw;
+    Function<void()> groundDraw;
+    struct CutPropsDraw
+    {
+        const void*      owner = nullptr;
+        Function<void()> draw;
+    };
+    Vector<CutPropsDraw> cutPropsDraws;
     Ref<Material> terrainMaterial;
     Ref<Material> waterMaterial;
     Ref<Material> propsMaterial;
+    Ref<Material> propsSolidMaterial;
     Ref<Material> propsShadowMaterial;
     TextureRef    propsAtlas;
     RectF         propsAtlasRect;
@@ -204,6 +217,56 @@ const Ref<Material>& SceneLighting::GetPieceMaterial()
     return pieceMaterial;
 }
 
+void SceneLighting::SetGlassDraw(const Function<void()>& draw)
+{
+    glassDraw = draw;
+}
+
+bool SceneLighting::HasGlass()
+{
+    return !glassDraw.IsEmpty();
+}
+
+void SceneLighting::DrawGlass()
+{
+    if (!glassDraw.IsEmpty())
+        glassDraw();
+}
+
+void SceneLighting::SetGroundDraw(const Function<void()>& draw)
+{
+    groundDraw = draw;
+}
+
+void SceneLighting::DrawGround()
+{
+    if (!groundDraw.IsEmpty())
+        groundDraw();
+}
+
+void SceneLighting::SetCutPropsDraw(const void* owner, const Function<void()>& draw)
+{
+    cutPropsDraws.RemoveAll([&](const CutPropsDraw& entry) { return entry.owner == owner; });
+    if (!draw.IsEmpty())
+        cutPropsDraws.Add({ owner, draw });
+}
+
+void SceneLighting::DrawCutProps()
+{
+    for (auto& entry : cutPropsDraws)
+        entry.draw();
+}
+
+void SceneLighting::SetGlassMaterial(const Ref<Material>& material)
+{
+    glassMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetGlassMaterial()
+{
+    return glassMaterial;
+}
+
 void SceneLighting::SetPiecePlainMaterial(const Ref<Material>& material)
 {
     piecePlainMaterial = material;
@@ -262,6 +325,16 @@ void SceneLighting::SetPropsMaterial(const Ref<Material>& material)
 const Ref<Material>& SceneLighting::GetPropsMaterial()
 {
     return propsMaterial;
+}
+
+void SceneLighting::SetPropsSolidMaterial(const Ref<Material>& material)
+{
+    propsSolidMaterial = material;
+}
+
+const Ref<Material>& SceneLighting::GetPropsSolidMaterial()
+{
+    return propsSolidMaterial;
 }
 
 void SceneLighting::SetPropsAtlas(const TextureRef& texture, const RectF& rect)
@@ -407,7 +480,10 @@ void SceneLighting::SetQuality(int level)
 {
     int clamped = Math::Clamp(level, 0, 2);
     if (clamped != quality)
+    {
         shadowsDirty = true;
+        stillShadowsDirty = true;
+    }
 
     quality = clamped;
 }
@@ -493,6 +569,20 @@ float SceneLighting::GetShadowInterval()
     // The high and medium qualities draw the casters again every frame something moves; the low one less often
     const float intervals[3] = { 0.25f, 0.0f, 0.0f };
     return intervals[quality];
+}
+
+void SceneLighting::SortNearFirst(Vector<int>& indices, const Vector<AABB>& boxes)
+{
+    const Vec3F& eye = viewPoint;
+    auto distance = [&](int i)
+    {
+        const AABB& box = boxes[i];
+        Vec3F nearest(Math::Clamp(eye.x, box.min.x, box.max.x), Math::Clamp(eye.y, box.min.y, box.max.y),
+                      Math::Clamp(eye.z, box.min.z, box.max.z));
+        return (nearest - eye).SqrLength();
+    };
+
+    std::stable_sort(indices.begin(), indices.end(), [&](int a, int b) { return distance(a) < distance(b); });
 }
 
 bool SceneLighting::IsVisible(const AABB& box)
@@ -596,6 +686,28 @@ bool SceneLighting::IsDrawingShadows()
     return drawingShadows;
 }
 
+void SceneLighting::SetShadowLayer(ShadowLayer layer)
+{
+    shadowLayer = layer;
+}
+
+SceneLighting::ShadowLayer SceneLighting::GetShadowLayer()
+{
+    return shadowLayer;
+}
+
+void SceneLighting::MarkStillShadowsDirty()
+{
+    stillShadowsDirty = true;
+}
+
+bool SceneLighting::TakeStillShadowsDirty()
+{
+    bool dirty = stillShadowsDirty;
+    stillShadowsDirty = false;
+    return dirty;
+}
+
 void SceneLighting::SetAimMark(const AimMark& mark)
 {
     aimMark = mark;
@@ -606,7 +718,8 @@ const SceneLighting::AimMark& SceneLighting::GetAimMark()
     return aimMark;
 }
 
-Ref<Shader> SceneLighting::CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type)
+Ref<Shader> SceneLighting::CompileShader(const AssetRef<BinaryAsset>& source, Shader::Type type,
+                                         const Vector<String>& defines)
 {
     if (!source)
         return nullptr;
@@ -659,6 +772,17 @@ Ref<Shader> SceneLighting::CompileShader(const AssetRef<BinaryAsset>& source, Sh
         start += included.Length();
     }
 
+    if (!defines.IsEmpty())
+    {
+        String lines;
+        for (auto& define : defines)
+            lines += String("#define ") + define + "\n";
+
+        // GLSL wants its #version first
+        int top = text.StartsWith("#version") ? text.Find("\n") + 1 : 0;
+        text = text.SubStr(0, top) + lines + text.SubStr(top);
+    }
+
     auto shader = mmake<Shader>();
     shader->SetFileName(path);
     if (!shader->Compile(text, type))
@@ -699,6 +823,14 @@ RectF SceneLighting::GetTextureRect(const AssetRef<ImageAsset>& image)
     return part;
 }
 // --- META ---
+
+ENUM_META(SceneLighting::ShadowLayer, SceneLighting__ShadowLayer)
+{
+    ENUM_ENTRY(All);
+    ENUM_ENTRY(Moving);
+    ENUM_ENTRY(Still);
+}
+END_ENUM_META;
 
 ENUM_META(SceneLighting::PropsTile, SceneLighting__PropsTile)
 {

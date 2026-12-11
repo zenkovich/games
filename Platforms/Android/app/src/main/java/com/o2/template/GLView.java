@@ -92,7 +92,7 @@ public final class GLView extends GLSurfaceView {
         @Override
         public void onSurfaceChanged(GL10 gl, int width, int height) {
             if (!initialized) {
-                NativeBridge.init(assetManager, dataPath, width, height);
+                NativeBridge.init(GLView.this.getContext(), assetManager, dataPath, width, height);
                 initialized = true;
             }
         }

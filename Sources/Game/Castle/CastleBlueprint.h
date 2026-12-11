@@ -1,5 +1,6 @@
 #pragma once
 
+#include "o2/Utils/Math/Color.h"
 #include "o2/Utils/Math/Quaternion.h"
 #include "o2/Utils/Math/Vector3.h"
 #include "o2/Utils/Reflection/Enum.h"
@@ -37,7 +38,7 @@ namespace CastleMaterials
 struct CastlePieceDef
 {
     enum class Kind { Brick, Wood, Roof, Door, Pole, Glass, Explosive, Metal, Chest };
-    enum class Shape { Box, Prism, Slab };
+    enum class Shape { Box, Prism, Slab, Ball };
 
     // Style of a piece of a polygonal wall or frame: a prism is drawn as a block, its relief on the faces looking
     // along outward; the architect ties these pieces to the frame itself
@@ -61,11 +62,18 @@ struct CastlePieceDef
     float tip = 0.0f;          // Height of the pointed top drawn over a box: the look only
     bool  fixed = false;       // Stands in the far part of a long barrier: a static body that breaks but never falls
     bool  decor = false;       // A wall round the site that only frames it: static, nothing damages it
+    bool  passing = false;     // A fixed piece that goes to dust once its stage is taken, as a launch tower, not to stand before the next
     int   loot = 0;            // Coins a chest gives when broken or knocked out
     int   style = 0;           // Look inside its kind: 1 an I-profile of a metal member, 2 a wrapped prism; 1 office glass;
                                // blockStyle for any kind
     int   along = -1;          // Axis of its box a segment of a metal member runs along
     float mass = 1.0f;         // Scale of the density of its material
+    Color4 paint = Color4(0, 0, 0, 0); // Its own colour over the material's when not transparent
+    int   look = -1;           // Its own tile of the strip, -1 the material's
+    int   cell = -1;           // A box shows this cell of a grid of 5 by 4 of its tile on every face, -1 the whole tile
+    int   trigger = -1;        // A button: the piece a shot into it sets off - a cylinder vents, a bomb lights its fuse, the rest breaks
+    float thrust = 1.0f;       // Scale of the jet of a venting cylinder: a rocket's engine lifts the whole rocket
+    float lift = 0.0f;         // A rocket's engine: its jet takes it straight up, faster by this every second, world units; 0 - pushes along its axis
 };
 
 // A weld between two pieces; pieceB < 0 welds to the ground. A tie is a soft weld that holds masonry
@@ -104,6 +112,8 @@ struct CastlePartDef
     bool   across = false; // Runs across the whole field
     int    stage = 0;
     int    role = 0;    // Its place on the site, CastleArchitect::Role
+    float  goalScale = 1.0f; // Share of the goal and of the height to lower that take it down: a board fence goes sooner; 0 - no goal, the chests are: boulders to roll, crates to search, a word to burn, a tower to bring down, a glass house to see into, a domino run to send down
+    bool   topples = false;  // A pile standing by its balance: a piece knocked out of its place is gone as a broken one
 };
 
 // A stage of play: the structures taken together, the first is the closest to the player

@@ -24,7 +24,9 @@ public:
         float relief = 1.0f;     // Scale of how far bricks stand out of the walls
     };
 
-    enum class Layout { House, Tower, Palisade, Wall, Fort, Keep, Office, Skyscraper, Factory, WaterTower, Hangar, Bridge };
+    enum class Layout { House, Tower, Palisade, Wall, Fort, Keep, Office, Skyscraper, Factory, WaterTower, Hangar, Bridge,
+                        Jenga, Cards, Dominoes, Henge, Rocket, Stack, Village, Stilts, Word, Darts, Boulders, Mystery,
+                        Launch, Eiffel, Greenhouse, Gallery, Bowling, Topple };
 
     // Where a structure stands on the site. Front: outposts before the outer line; Outer: the outer line across the
     // site, split by a Gate in its middle; Flank: towers at its ends, in pairs; Watch: towers inside its corners;
@@ -66,6 +68,8 @@ public:
         float  shift = 0.0f;    // Units the barrier stands aside of the line of fire
         float  front = 0.0f;    // Units along the line of fire its front stands at, below zero towards the battery
         bool   placed = false;  // The front is given; otherwise the barrier stands its gap before the next one
+        int    count = 0;       // Houses, huts, cubes, rockets of a show structure; 0 by its width
+        String word;            // Letters a word wall shows
         int    stage = -1;      // Stage of play the structure is taken in; -1 - its own, by its order
         Role   role = Role::Free;
     };
@@ -217,6 +221,8 @@ private:
     Vector<Vec3F>     mFloors; // Spots on the floors inside, for chests
     bool              mModern = false; // The barrier counts all its pieces against its budget
     bool              mTallFrame = false; // A frame of many storeys: stiffer and lighter
+    bool              mOwnExplosives = false; // The layout has put the bombs of the plan in itself
+    bool              mOwnChests = false;     // ... and its chests
     Vector<Vec3F>     mColumnTops;     // Tops of the columns of the storey below and their pieces
     Vector<int>       mColumnTopPieces;
 
@@ -267,6 +273,28 @@ private:
     void EmitWaterTower();
     void EmitHangar();
     void EmitBridge();
+    void EmitJenga();
+    void EmitCards();
+    void EmitDominoes();
+    void EmitHenge();
+    void EmitRocket();
+    void EmitStack();
+    void EmitVillage();
+    void EmitStilts();
+    void EmitWord();
+    void EmitDarts();
+    void EmitBoulders();
+    void EmitMystery();
+    void EmitLaunch();
+    void EmitEiffel();
+    void EmitGreenhouse();
+    void EmitGallery();
+    void EmitBowling();
+    void EmitTopple();
+    int  AddLoot(const Vec3F& base, int coins, float scale = 1.0f);
+    void Lift(int firstPiece, int firstJoint, float height, int floor);
+    int  AddDynamite(const Vec3F& base, float angle);
+    int  AddGasTank(const Vec3F& base, float radius, float height);
     int  AddPane(const Vec3F& center, const Vec3F& size, int style, float strength = 1.0f);
     int  AddSheet(const Vector<Vec3F>& corners, int segments, float thickness, int tint, Member* member = nullptr);
     Member AddMember(int material, const Vec3F& from, const Vec3F& to, float width, float height, float strength, float segment,

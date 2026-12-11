@@ -109,6 +109,14 @@ void main()
         return;
     }
 
+    // The details of the ground do not show through the full haze of the distance
+    float fog = fogShare(v_worldPos);
+    if (fog >= 0.999)
+    {
+        o_color = vec4(finishFogged(color, v_worldPos, normal, fog), 1.0);
+        return;
+    }
+
     float footprint = length(fwidth(p));
     bool detailed = u_ground[4].w > 0.5;
 

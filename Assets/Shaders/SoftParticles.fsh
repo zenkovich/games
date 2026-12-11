@@ -16,9 +16,10 @@ vec3 grade(vec3 color)
     color *= u_grade[0].x;
 
     // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
-    vec3 lin = pow(max(color, vec3(0.0)), vec3(2.2))*0.6;
-    vec3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
-    vec3 x = mix(clamp(color, 0.0, 1.0), pow(film, vec3(1.0/2.2)), u_grade[0].y);
+    // pow(ACES(0.6*c^2.2), 1/2.2) fitted by one rational within 0.2 of 255: the powers cost a phone 2 ms a frame
+    vec3 c = max(color, vec3(0.0));
+    vec3 film = clamp(c*(0.104903 + c*(0.156166 + c*1.03357))/(0.292217 + c*(-0.00631585 + c*(0.263825 + c))), 0.0, 1.0);
+    vec3 x = mix(clamp(color, 0.0, 1.0), film, u_grade[0].y);
 
     // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, vec3(0.299, 0.587, 0.114));

@@ -291,6 +291,7 @@ void FlameStream::Rebuild()
     Vector<Vec3F> points, looks;
     int burst = -1;
     int tongues = 0;
+    bool nozzle = mPouredNow;
     auto flush = [&]()
     {
         if (points.Count() >= 2)
@@ -316,8 +317,10 @@ void FlameStream::Rebuild()
         if (!points.IsEmpty() && (drop.burst != burst || (drop.position - points.Last()).Length() > gap))
             flush();
 
-        if (points.IsEmpty() && mPouredNow && drop.burst == mBurst)
+        // Only the first part of the pouring starts at the nozzle: a part past a break would stretch back to it
+        if (points.IsEmpty() && nozzle && drop.burst == mBurst)
         {
+            nozzle = false;
             points.Add(mNozzle);
             looks.Add(Vec3F(startSize*0.22f, 1.0f, drop.born*10.0f + 0.4f));
         }

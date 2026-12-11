@@ -6,6 +6,7 @@
 #include "Render/ForwardScenePass.h"
 #include "Render/SceneLighting.h"
 #include "Render/StableShadowPass.h"
+#include "Debug/PerfMeter.h"
 #include "Platform/Device.h"
 #include "Platform/SplashCover.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
@@ -313,6 +314,21 @@ int WorldLook::GetThermalState() const
 void WorldLook::SetFrameRate(int fps)
 {
     Device::SetFrameRate(fps);
+}
+
+float WorldLook::GetFps() const
+{
+    return PerfMeter::GetFps();
+}
+
+void WorldLook::SetProfilerShown(bool shown)
+{
+    PerfMeter::SetProfilerShown(shown);
+}
+
+bool WorldLook::IsProfilerShown() const
+{
+    return PerfMeter::IsProfilerShown();
 }
 
 void WorldLook::SetEra(int newEra)

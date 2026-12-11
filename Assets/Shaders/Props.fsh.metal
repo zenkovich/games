@@ -45,8 +45,10 @@ fragment float4 fragmentShader(SurfaceVaryings input [[stage_in]],
     float low = floor(lod);
     float4 texel = mix(propsLevel(params, u_propsTex, propsSampler, tile, uv, low),
                        propsLevel(params, u_propsTex, propsSampler, tile, uv, low + 1.0), lod - low);
+#ifndef PROPS_SOLID
     if (texel.a < 0.5)
         discard_fragment();
+#endif
 
     float3 albedo = input.color.rgb*texel.rgb*(tile < 16.0 ? kGain : 1.0);
     return float4(litSurface(params, u_shadowMap, shadowSampler, albedo, normalize(input.normal), input.world, 0.0, 0.0,

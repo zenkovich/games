@@ -12,7 +12,7 @@ class FlameThrower: public Weapon
 {
 public:
     float range = 1500.0f;      // Farthest the flame reaches, world units @SERIALIZABLE @EDITOR_PROPERTY
-    float flameSpeed = 1500.0f; // Speed the fuel leaves the nozzle at @SERIALIZABLE @EDITOR_PROPERTY
+    float flameSpeed = 2000.0f; // Speed the fuel leaves the nozzle at @SERIALIZABLE @EDITOR_PROPERTY
     float glowTime = 0.3f;      // Seconds between the flashes of its light @SERIALIZABLE @EDITOR_PROPERTY
 
     LinkRef<Actor>       stream;       // Child of the muzzle in the 3D layer that holds the fire; its old particles are kept off @SERIALIZABLE @EDITOR_PROPERTY
@@ -53,7 +53,7 @@ END_META;
 CLASS_FIELDS_META(FlameThrower)
 {
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1500.0f).NAME(range);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1500.0f).NAME(flameSpeed);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(2000.0f).NAME(flameSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.3f).NAME(glowTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(stream);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(splashEffect);

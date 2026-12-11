@@ -112,13 +112,16 @@ ForwardScenePass::ForwardScenePass(const ForwardScenePass& other):
     saturation(other.saturation), contrast(other.contrast), brightness(other.brightness),
     shadowTint(other.shadowTint), highlightTint(other.highlightTint), exposure(other.exposure),
     filmic(other.filmic), lift(other.lift), liftColor(other.liftColor), midTint(other.midTint),
-    midTintStrength(other.midTintStrength), flipFrame(other.flipFrame),
+    midTintStrength(other.midTintStrength), flipFrame(other.flipFrame), glassBend(other.glassBend),
+    glassRipple(other.glassRipple), glassTint(other.glassTint), glassMirror(other.glassMirror),
+    glassGlint(other.glassGlint), glassCopyScale(other.glassCopyScale),
     surfaceVertexShader(other.surfaceVertexShader), surfaceFragmentShader(other.surfaceFragmentShader),
     pieceVertexShader(other.pieceVertexShader), pieceFragmentShader(other.pieceFragmentShader),
     splinterFragmentShader(other.splinterFragmentShader),
     terrainFragmentShader(other.terrainFragmentShader), waterFragmentShader(other.waterFragmentShader),
     propsFragmentShader(other.propsFragmentShader), skyVertexShader(other.skyVertexShader),
-    skyFragmentShader(other.skyFragmentShader)
+    skyFragmentShader(other.skyFragmentShader), glassVertexShader(other.glassVertexShader),
+    glassFragmentShader(other.glassFragmentShader)
 {}
 
 ForwardScenePass::~ForwardScenePass()
@@ -136,6 +139,8 @@ ForwardScenePass::~ForwardScenePass()
     giveBack(mTerrain, SceneLighting::GetTerrainMaterial, SceneLighting::SetTerrainMaterial);
     giveBack(mWater, SceneLighting::GetWaterMaterial, SceneLighting::SetWaterMaterial);
     giveBack(mProps, SceneLighting::GetPropsMaterial, SceneLighting::SetPropsMaterial);
+    giveBack(mPropsSolid, SceneLighting::GetPropsSolidMaterial, SceneLighting::SetPropsSolidMaterial);
+    giveBack(mGlass, SceneLighting::GetGlassMaterial, SceneLighting::SetGlassMaterial);
 }
 
 const Vector<float>& ForwardScenePass::GetGrade() const
@@ -145,10 +150,11 @@ const Vector<float>& ForwardScenePass::GetGrade() const
 
 ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
                                                         const Vector<String>& samplers, const String& extraParam,
-                                                        int extraVectors, Ref<ShaderParamFloatVector>* extra)
+                                                        int extraVectors, Ref<ShaderParamFloatVector>* extra,
+                                                        const Vector<String>& defines)
 {
     LitMaterial lit;
-    auto fragment = vertex ? SceneLighting::CompileShader(fragmentShader, Shader::Type::Fragment) : nullptr;
+    auto fragment = vertex ? SceneLighting::CompileShader(fragmentShader, Shader::Type::Fragment, defines) : nullptr;
     if (!fragment)
         return lit;
 
@@ -165,6 +171,12 @@ ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& verte
         sampler.samplerUniformName = name;
         material->AddTextureSampler(sampler);
     }
+
+#if !defined(PLATFORM_MAC) && !defined(PLATFORM_IOS)
+    TextureSampler noiseSampler;
+    noiseSampler.samplerUniformName = "u_noiseTex";
+    material->AddTextureSampler(noiseSampler);
+#endif
 
     for (int i = 0; i < kLightCount; i++)
         lit.params.Add(AddVector(material, kLightNames[i], kLightSizes[i]));
@@ -183,6 +195,10 @@ ForwardScenePass::LitMaterial ForwardScenePass::MakeLit(const Ref<Shader>& verte
         return lit;
     }
 
+#if !defined(PLATFORM_MAC) && !defined(PLATFORM_IOS)
+    material->SetSamplerTextureOverride("u_noiseTex", mNoise);
+#endif
+
     lit.material = material;
     return lit;
 }
@@ -196,6 +212,26 @@ bool ForwardScenePass::EnsureMaterials()
         return false;
 
     mFailed = true;
+    if (!mNoise)
+    {
+        // A noise of the GL shaders is one filtered read of these instead of four hashes by sine, the most of the ground's cost
+        const int side = 512;
+        std::vector<Byte> texels((size_t)side*side*4);
+        UInt state = 2463534242u;
+        for (auto& texel : texels)
+        {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            texel = (Byte)(state >> 24);
+        }
+
+        auto noise = mmake<Texture>();
+        noise->Create(Vec2I(side, side), texels.data(), TextureFormat::R8G8B8A8);
+        noise->SetWrap(Texture::Wrap::Repeat);
+        mNoise = TextureRef(noise);
+    }
+
     auto surfaceVertex = SceneLighting::CompileShader(surfaceVertexShader, Shader::Type::Vertex);
     auto pieceVertex = SceneLighting::CompileShader(pieceVertexShader, Shader::Type::Vertex);
 
@@ -206,6 +242,11 @@ bool ForwardScenePass::EnsureMaterials()
         mSplinter = MakeLit(pieceVertex, splinterFragmentShader, {}, "u_burn", 2, nullptr);
     mTerrain = MakeLit(surfaceVertex, terrainFragmentShader, { "u_groundTex", "u_fieldsTex", "u_paintTex" }, "u_ground", 8, &mGroundParam);
     mWater = MakeLit(surfaceVertex, waterFragmentShader, {}, String(), 0, nullptr);
+    if (glassVertexShader && glassFragmentShader)
+    {
+        auto glassVertex = SceneLighting::CompileShader(glassVertexShader, Shader::Type::Vertex);
+        mGlass = MakeLit(glassVertex, glassFragmentShader, { "u_sceneTex" }, "u_glass", 2, &mGlassParam);
+    }
     if (!mSurface.material)
         return false;
 
@@ -215,6 +256,11 @@ bool ForwardScenePass::EnsureMaterials()
         mProps = MakeLit(surfaceVertex, propsFragmentShader, { "u_propsTex" }, "u_props", 1, &mPropsParam);
         if (mProps.material)
             mProps.material->SetSamplerTextureOverride("u_propsTex", propsAtlas);
+
+        mPropsSolid = MakeLit(surfaceVertex, propsFragmentShader, { "u_propsTex" }, "u_props", 1, &mPropsSolidParam,
+                              { "PROPS_SOLID" });
+        if (mPropsSolid.material)
+            mPropsSolid.material->SetSamplerTextureOverride("u_propsTex", propsAtlas);
 
         mPieceProps = MakeLit(pieceVertex, propsFragmentShader, { "u_propsTex" }, "u_props", 1, &mPiecePropsParam);
         if (mPieceProps.material)
@@ -254,6 +300,24 @@ bool ForwardScenePass::EnsureMaterials()
 
     mBlank = TextureRef(Vec2I(1, 1), TextureFormat::R16G16B16A16F, Texture::Usage::RenderTarget);
     mFrameQuad = mmake<Mesh>(TextureRef(), 4, 2);
+    mCopyQuad = mmake<Mesh>(TextureRef(), 4, 2);
+    if (mGlass.material)
+        mGlass.material->SetSamplerTextureOverride("u_sceneTex", mBlank);
+
+    // The ground is seen from above only and the rest of these is closed or has its open parts both ways (TwoSided)
+    for (auto& material : { mPiece.material, mPieceProps.material, mTerrain.material, mProps.material, mPropsSolid.material })
+    {
+        if (material)
+            material->SetCullMode(CullMode::Back);
+    }
+
+    // All of them write whole pixels: with no blending the GPU drops the ones hidden by later ones before shading them
+    for (auto& material : { mPiece.material, mPiecePlain.material, mSplinter.material, mPieceProps.material, mTerrain.material,
+                            mWater.material, mProps.material, mPropsSolid.material, mSurface.material, mSky })
+    {
+        if (material)
+            material->SetBlendMode(BlendMode::Opaque);
+    }
 
     SceneLighting::SetPieceMaterial(mPiece.material);
     SceneLighting::SetPiecePlainMaterial(mPiecePlain.material);
@@ -262,6 +326,8 @@ bool ForwardScenePass::EnsureMaterials()
     SceneLighting::SetTerrainMaterial(mTerrain.material);
     SceneLighting::SetWaterMaterial(mWater.material);
     SceneLighting::SetPropsMaterial(mProps.material);
+    SceneLighting::SetPropsSolidMaterial(mPropsSolid.material);
+    SceneLighting::SetGlassMaterial(mGlass.material);
 
     mFailed = false;
     return true;
@@ -481,18 +547,17 @@ void ForwardScenePass::OpenFrame()
 
     bool scaled = false;
     Vec2I size = DrawnSize(scaled);
-    if (!scaled)
+    mGlassFrame = mGlass.material && SceneLighting::HasGlass() && size.x >= 2 && size.y >= 2;
+    if (!scaled && !mGlassFrame)
         return;
 
     if (!mFrame || mFrame->GetSize() != size)
-    {
         mFrame = TextureRef(size, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
-        if (mFrame)
-            mFrame->SetDepthKept(false);
-    }
 
     if (!mFrame)
         return;
+
+    mFrame->SetDepthKept(mGlassFrame);
 
     o2Render.PushRenderTargets({ mFrame });
     mFrameOpen = true;
@@ -516,6 +581,39 @@ void ForwardScenePass::PresentFrame(RenderPassContext& context)
     mFrameQuad->Draw();
     o2Render.SetCamera(context.camera);
     o2Render.SetOverrideMaterial(previousOverride);
+}
+
+void ForwardScenePass::DrawGlass(RenderPassContext& context)
+{
+    if (!mFrameOpen || !mGlassFrame || !mGlass.material || !mGlassParam)
+        return;
+
+    float scale = Math::Clamp(glassCopyScale, 0.125f, 1.0f);
+    Vec2I size(Math::Max(2, (int)((float)mFrame->GetSize().x*scale)), Math::Max(2, (int)((float)mFrame->GetSize().y*scale)));
+    if (!mCopy || mCopy->GetSize() != size)
+    {
+        mCopy = TextureRef(size, TextureFormat::R8G8B8A8, Texture::Usage::RenderTarget);
+        if (!mCopy)
+            return;
+
+        mCopy->SetDepthKept(false);
+        mGlass.material->SetSamplerTextureOverride("u_sceneTex", mCopy);
+    }
+
+    o2Render.SetDepthTestEnabled(false);
+    o2Render.PushRenderTargets({ mCopy });
+    FillQuad(mCopyQuad, size, false);
+    mCopyQuad->SetTexture(mFrame);
+    o2Render.SetCamera(Camera::FixedSize(Vec2F((float)size.x, (float)size.y)));
+    mCopyQuad->Draw();
+    o2Render.PopRenderTargets();
+
+    o2Render.SetCamera(context.camera);
+    o2Render.SetDepthTestEnabled(true);
+    mGlassParam->SetValue({ glassBend, Math::Max(glassRipple, 0.1f), Math::Clamp01(glassTint), glassMirror,
+                            zenith.RF(), zenith.GF(), zenith.BF(), glassGlint });
+    mGlass.material->InvalidateHash();
+    SceneLighting::DrawGlass();
 }
 
 void ForwardScenePass::BuildDome()
@@ -639,12 +737,18 @@ void ForwardScenePass::Execute(RenderPassContext& context)
     Apply(mTerrain, shadowMap);
     Apply(mWater, shadowMap);
     Apply(mProps, shadowMap);
+    Apply(mPropsSolid, shadowMap);
     if (mPieceProps.material)
         Apply(mPieceProps, shadowMap);
+    if (mGlass.material)
+        Apply(mGlass, shadowMap);
 
     RectF propsRect = SceneLighting::GetTextureRect(propsTexture);
     if (mPropsParam)
         mPropsParam->SetValue({ propsRect.left, propsRect.top, propsRect.right, propsRect.bottom });
+
+    if (mPropsSolidParam)
+        mPropsSolidParam->SetValue({ propsRect.left, propsRect.top, propsRect.right, propsRect.bottom });
 
     if (mPiecePropsParam)
         mPiecePropsParam->SetValue({ propsRect.left, propsRect.top, propsRect.right, propsRect.bottom });
@@ -663,11 +767,14 @@ void ForwardScenePass::Execute(RenderPassContext& context)
     {
         ScenePassCategoryScope scope(SceneDrawableCategory::Scene3D);
         Scene3DForwardPass::DrawScene3DContent(context, false);
+        SceneLighting::DrawCutProps();
+        SceneLighting::DrawGround();
     }
     ScenePassFilters::SetRawAlbedoMode(rawAlbedo);
     o2Render.SetOverrideMaterial(previousOverride);
 
     DrawSky(context);
+    DrawGlass(context);
     o2Render.SetDepthTestEnabled(false);
 }
 

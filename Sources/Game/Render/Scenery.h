@@ -65,6 +65,9 @@ public:
 private:
     Vector<Ref<Mesh>> mMeshes;      // Casters first
     Vector<AABB>      mMeshBounds;  // Of every mesh: a patch of the land
+    Vector<int>       mMeshCut;     // Of every mesh: 1 when its tiles have holes, drawn after the rest
+    Scenery*          mLateDrawn = nullptr; // The scene pass is given the way to draw the late part of this one
+    int               mDrawnFrame = -1;     // The frame its early part was drawn in: the late one goes with it only
     int         mCasters = 0;
     Ref<Mesh>   mHorizon;
     AABB        mBounds;
@@ -81,6 +84,11 @@ private:
 private:
     void OnUpdate(float dt) override;
     void OnDraw() override;
+    void OnRemoveFromScene() override;
+
+    // The meshes with holes and the far land, by the scene pass after the rest of the opaque world
+    void DrawLate();
+    void DrawMeshes(const Ref<Material>& material, int count, int cut);
 
     String MakeSignature() const;
     String MakeLevelKey() const;
@@ -132,6 +140,9 @@ CLASS_FIELDS_META(Scenery)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(models);
     FIELD().PRIVATE().NAME(mMeshes);
     FIELD().PRIVATE().NAME(mMeshBounds);
+    FIELD().PRIVATE().NAME(mMeshCut);
+    FIELD().PRIVATE().DEFAULT_VALUE(nullptr).NAME(mLateDrawn);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mDrawnFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mCasters);
     FIELD().PRIVATE().NAME(mHorizon);
     FIELD().PRIVATE().NAME(mBounds);
@@ -155,6 +166,9 @@ CLASS_METHODS_META(Scenery)
     FUNCTION().PUBLIC().SIGNATURE(bool, Get3DDrawableBounds, AABB&);
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);
+    FUNCTION().PRIVATE().SIGNATURE(void, OnRemoveFromScene);
+    FUNCTION().PRIVATE().SIGNATURE(void, DrawLate);
+    FUNCTION().PRIVATE().SIGNATURE(void, DrawMeshes, const Ref<Material>&, int, int);
     FUNCTION().PRIVATE().SIGNATURE(String, MakeSignature);
     FUNCTION().PRIVATE().SIGNATURE(String, MakeLevelKey);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildHorizon, Castle*, const Vec2F&, const Vec2F&);

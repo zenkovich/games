@@ -97,6 +97,15 @@ public:
     // Caps the frames per second the screen is drawn at (iOS) @SCRIPTABLE
     void SetFrameRate(int fps);
 
+    // Returns the frames a second over the last half a second @SCRIPTABLE
+    float GetFps() const;
+
+    // Shows or hides the engine's profiler panel (the long tap in the top left corner does too) @SCRIPTABLE
+    void SetProfilerShown(bool shown);
+
+    // Returns true while the profiler panel is shown @SCRIPTABLE
+    bool IsProfilerShown() const;
+
     // Returns true when the run starts as the very first one, its progress kept in memory only (CC_FRESH): for the
     // checks of the first launch and the tutorials, the real save untouched @SCRIPTABLE
     bool IsFreshRun() const;
@@ -208,6 +217,9 @@ CLASS_METHODS_META(WorldLook)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetSystemLanguage);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetThermalState);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFrameRate, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetFps);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetProfilerShown, bool);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsProfilerShown);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsFreshRun);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetEra, int);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(int, GetEra);

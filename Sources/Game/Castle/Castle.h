@@ -175,6 +175,7 @@ public:
 
     float woodHertz = 25.0f;   // Stiffness of the welds of wood to wood: they give a little and spring back @SERIALIZABLE @EDITOR_PROPERTY
     float woodDamping = 0.9f;  // Damping ratio of those welds, the viscosity of wooden frames @SERIALIZABLE @EDITOR_PROPERTY
+    float boulderBrake = 1.2f; // Damping of a boulder past the front of the site: it stops before the battery @SERIALIZABLE @EDITOR_PROPERTY
     float charShade = 0.7f;    // A burning piece darker than this shows charred wood @SERIALIZABLE @EDITOR_PROPERTY
     int   splinterTeeth = 12;  // Splinters on the broken end of a wooden piece @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -194,6 +195,8 @@ public:
 
     float chainDelay = 0.09f;       // Seconds between an explosion and the explosions it sets off @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<ActorAsset> explosionEffect; // Played where a barrel explodes @SERIALIZABLE @EDITOR_PROPERTY
+    float chainFuse = 0.9f;         // Seconds a bomb knocked or caught by a blast burns its fuse before it goes off; 0 - at once @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<ActorAsset> fuseEffect; // Sparks of a burning fuse @SERIALIZABLE @EDITOR_PROPERTY
 
     float collapseSpeed = 240.0f;   // Speed the top of a taken stage slumps with, less down to its foot, world units a second @SERIALIZABLE @EDITOR_PROPERTY
     float collapseInward = 0.35f;   // Share of that speed towards the middle of its structure, the rest scatters @SERIALIZABLE @EDITOR_PROPERTY
@@ -372,6 +375,19 @@ public:
     // 1 - as their materials say @SCRIPTABLE
     void SetBlastScale(float scale);
 
+    // Sets the fuse of the bombs set off by a blast or a knock for the level, seconds; negative - chainFuse @SCRIPTABLE
+    void SetChainFuse(float seconds);
+
+    // Sets how a fire spreads on the level: seconds between its tries, the chance of a try, its reach in world
+    // units; negative - fireSpreadTime, fireSpreadChance, fireReach @SCRIPTABLE
+    void SetFireSpread(float step, float chance, float reach);
+
+    // Sets protectAhead: the stages past the one in play stand static and take no damage until their turn @SCRIPTABLE
+    void SetProtectAhead(bool protect);
+
+    // Returns how many bombs burn their fuses now @SCRIPTABLE
+    int GetLitCount() const;
+
     // Returns how hard the pieces have hit the ground and each other since the last call: weight by speed @SCRIPTABLE
     float TakeRumble();
 
@@ -473,11 +489,23 @@ public:
     // least damaged structure on the side of the battery; for the bot of a skilled player @SCRIPTABLE
     String PickWeakSpot(int stage) const;
 
+    // Returns where one of the pieces of the stage of a kind stands, as PickTarget, or {} without any: "bomb", "crate"
+    // (powder), "chest", "rich" (the chest of the most coins first), "button", "ball", "wood", "timber", "front" (the
+    // nearest to the battery first), "low" (the lowest first) or any piece; the index-th of them from the left, wrapping round.
+    // For a scripted player @SCRIPTABLE
+    String PickSpot(int stage, const String& what, int index) const;
+
     // Returns the coins in the chests not opened yet @SCRIPTABLE
     int GetLootLeft() const;
 
     // Returns the number of the chests not opened yet @SCRIPTABLE
     int GetChestsLeft() const;
+
+    // Returns the number of the chests the stage was built with @SCRIPTABLE
+    int GetStageChests(int stage) const;
+
+    // Returns the number of the chests of the stage not opened yet @SCRIPTABLE
+    int GetStageChestsLeft(int stage) const;
 
     // Returns where the world point is seen through the view camera as JSON {"x":0,"y":0,"depth":0}: x and y from -1
     // to 1 across the view from its center, y up; depth is the distance in front of the camera, below zero behind it @SCRIPTABLE
@@ -549,6 +577,15 @@ public:
     // Returns the index of the piece the physics body belongs to, -1 when it is not a castle piece
     int FindPiece(b3BodyId body) const;
 
+    // Is the body a boulder
+    bool IsBoulder(b3BodyId body) const;
+
+    // Is the body a boulder gone through to the front of the site
+    bool IsBoulderThrough(b3BodyId body) const;
+
+    // A shot launched anew - a spare one again - may set off a button again
+    void ForgetShot(b3BodyId body);
+
     // Breaks the piece at once, whatever strength it has left
     void BreakPiece(int index);
 
@@ -605,6 +642,9 @@ public:
     // Returns true for iron
     bool IsPieceMetal(int index) const;
 
+    // Returns true for the bombs: barrels, powder, dynamite and gas
+    bool IsPieceExplosive(int index) const;
+
     // Damages the piece; it breaks once the damage reaches its strength
     void DamagePieceBy(int index, float amount);
 
@@ -631,6 +671,7 @@ private:
         CastlePieceDef::Kind kind = CastlePieceDef::Kind::Brick;
         int      stage = 0;
         Vec3F    home;         // Where the body stood when built, world space
+        Vec3F    upLocal;      // The axis of its body that stood upright at home
         Vec3F    center;       // Middle of the piece in the space of its body
         Vec3F    position;     // Middle of the piece in the world, as it was drawn last
         Vec3F    half;         // Half extents of a box piece, zero for the other shapes
@@ -657,9 +698,16 @@ private:
         int      burnLevel = 0;    // How burnt it is drawn, 0..kBurnLevels, kept in the alpha of its vertices
         float    spreadTimer = 0.0f;
         float    fuse = -1.0f;
+        float    lit = -1.0f;      // Seconds the fuse of a bomb set off has left
+        float    litTotal = 0.0f;
+        float    litSpark = 0.0f;
         float    vent = -1.0f;   // Seconds a venting cylinder has left
         float    expire = -1.0f; // Time a shard goes at
         int      loot = 0;
+        int      trigger = -1;   // The piece a button sets off when hit, -1 for the rest
+        float    thrust = 1.0f;  // Scale of the jet of a venting cylinder
+        float    lift = 0.0f;    // Speed a rocket's engine gains upwards every second of its jet, world units
+        float    climb = 0.0f;   // Speed of a rocket's engine climbing now
         int      generation = 0; // 1 for a shard of a pane, 2 for a shard of a shard
         int      outline = -1;   // Shape of a shard in mOutlines
         int      skinFirst = 0;  // Its vertices that follow the segments it is joined to, in mSkin
@@ -681,6 +729,7 @@ private:
         bool     scenery = false;  // ... given by the scenery for the level
         bool     charred = false;
         bool     decor = false;
+        bool     passing = false; // Goes to dust once its stage is taken
         bool     rubble = false;  // Frozen for good as a heap of a taken stage
 
         bool operator==(const Piece& other) const { return false; }
@@ -708,6 +757,7 @@ private:
     {
         Ref<Mesh> mesh;
         int       firstVertex = 0;
+        bool      glass = false; // Holds glass, drawn again by the glass pass
 
         bool operator==(const Chunk& other) const { return false; }
     };
@@ -727,6 +777,8 @@ private:
         bool  taken = false;
         float standing = 0.0f; // Weight of its pieces still in their places, of this frame
         float top = 0.0f;      // Height under which nearly all of them stand
+        float goalScale = 1.0f;
+        bool  topples = false;
         String name;
 
         bool operator==(const Stage& other) const { return false; }
@@ -773,6 +825,7 @@ private:
         float impulse = 0.0f;
         float ignite = 0.6f;
         float delay = 0.0f;
+        int   stage = -1;
 
         bool operator==(const Blast& other) const { return false; }
     };
@@ -873,6 +926,7 @@ private:
     Vector<int>    mCollapsing; // Pieces of the taken stages slumping and not frozen yet
     Vector<int>    mVanishing;  // Rubble trimmed off the heaps, shrinking away
     Vector<int>    mBurning;
+    Vector<int>    mLit;      // Bombs burning their fuses
     Vector<FireView> mFires;
     Vector<int>    mFlowing;  // Plastic joints yielding now
     Vector<int>    mShards;   // Shards of glass alive
@@ -942,6 +996,10 @@ private:
                                         // scale with its place, then its shade and how burnt it is
     bool      mPaletteDirty = false;    // The palette has changed since it was sent to draw
     int       mFragmentChunk = -1;
+    bool      mHasGlass = false;      // Some pieces are of glass: the scene pass draws them see-through
+    bool      mGlassShown = false;    // The scene pass is given the way to draw the glass
+    bool      mGroundShown = false;   // The scene pass is given the ways to draw the ground and the decor with holes
+    int       mDrawnFrame = -1;       // The frame the castle was last drawn in
     int       mRubbleChunk = -1;  // Mesh the frozen fragments are moved to, out of the slots of the fragments
     int       mRubbleVertices = 0;
     int       mRubbleTriangles = 0;
@@ -964,9 +1022,18 @@ private:
     float       mTrees = 1.0f;          // Density of the kit of the level
     float       mRocks = 1.0f;
     float       mBlastScale = 1.0f;
+    float       mLevelFuse = -1.0f;
+    float       mLevelFireStep = -1.0f;
+    float       mLevelFireChance = -1.0f;
+    float       mLevelFireReach = -1.0f;
+    bool        mDirectDamage = false; // The damage dealt now comes from a shot straight into the piece
+    int         mDamageStage = -1;     // Stage of the blast or the piece dealing the damage now; -1 none of them
+    uint64_t    mDamageShot = 0;       // Body of the shot dealing the damage now, 0 none
+    std::vector<uint64_t> mTriggerShots; // Shots that set off a button: one each, however they bounce
     float       mRumble = 0.0f;
     Vector<Ref<Mesh>> mDecorMeshes;    // Casters first
     Vector<AABB>      mDecorBounds;    // Of every mesh: a mesh is a patch of the land, the ones out of the view are not drawn
+    Vector<int>       mDecorCut;       // Of every mesh: 1 when its tiles have holes, drawn by the cut-out material after the rest
     int         mDecorCasters = 0;
     Ref<Mesh>   mWaterMesh;
     std::vector<b3BodyId> mDecorBodies;
@@ -1016,12 +1083,17 @@ private:
     int   mShardsThisFrame = 0;
     int   mLootLeft = 0;
     int   mChestsLeft = 0;
+    Vector<int> mStageChests;     // Chests of every stage as built
+    Vector<int> mStageChestsLeft; // ... and not opened yet
 
 private:
     void OnStart() override;
     void OnUpdate(float dt) override;
     void OnFixedUpdate(float dt) override;
     void OnDraw() override;
+    void DrawGlass();
+    void DrawGround();
+    void DrawDecor(const Ref<Material>& material, int count, int cut);
     void OnRemoveFromScene() override;
     void Forget();
     void SetDefaultMaterials();
@@ -1098,7 +1170,10 @@ private:
     b3BodyId TakeShardBody(const Vec3F& position, const b3Quat& rotation, const Vec3F& velocity, const Vec3F& spin);
     void UpdateShards();
     void UpdateVents(float dt);
+    void UpdateBoulders();
+    float GetSiteFront() const;
     void StartVent(int index);
+    void FireTrigger(int index);
     void OpenChest(const Piece& piece);
     void SpawnCoins(const Vec3F& position, int count);
     void DamagePiece(int index, float amount);
@@ -1154,6 +1229,8 @@ private:
     void UpdateHardFlash();
     void StartBurning(int index);
     void UpdateFires(float dt);
+    bool LightFuse(int index);
+    void UpdateFuses(float dt);
     void UpdateFireViews();
     void SetBurnLevel(Piece& piece, int level);
     void CarryFire(const Piece& parent, int index);
@@ -1319,6 +1396,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(viewCamera);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(25.0f).NAME(woodHertz);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(woodDamping);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.2f).NAME(boulderBrake);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.7f).NAME(charShade);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(12).NAME(splinterTeeth);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(75.0f).NAME(displacedDistance);
@@ -1334,6 +1412,8 @@ CLASS_FIELDS_META(Castle)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3).NAME(breakEffectsPerFrame);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.09f).NAME(chainDelay);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(explosionEffect);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(chainFuse);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fuseEffect);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(240.0f).NAME(collapseSpeed);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(collapseInward);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.25f).NAME(collapseFoot);
@@ -1452,6 +1532,7 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mCollapsing);
     FIELD().PRIVATE().NAME(mVanishing);
     FIELD().PRIVATE().NAME(mBurning);
+    FIELD().PRIVATE().NAME(mLit);
     FIELD().PRIVATE().NAME(mFires);
     FIELD().PRIVATE().NAME(mFlowing);
     FIELD().PRIVATE().NAME(mShards);
@@ -1490,6 +1571,10 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().NAME(mPalette);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mPaletteDirty);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mFragmentChunk);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mHasGlass);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mGlassShown);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mGroundShown);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mDrawnFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mRubbleChunk);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mRubbleVertices);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mRubbleTriangles);
@@ -1509,9 +1594,18 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mTrees);
     FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mRocks);
     FIELD().PRIVATE().DEFAULT_VALUE(1.0f).NAME(mBlastScale);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLevelFuse);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLevelFireStep);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLevelFireChance);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1.0f).NAME(mLevelFireReach);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mDirectDamage);
+    FIELD().PRIVATE().DEFAULT_VALUE(-1).NAME(mDamageStage);
+    FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mDamageShot);
+    FIELD().PRIVATE().NAME(mTriggerShots);
     FIELD().PRIVATE().DEFAULT_VALUE(0.0f).NAME(mRumble);
     FIELD().PRIVATE().NAME(mDecorMeshes);
     FIELD().PRIVATE().NAME(mDecorBounds);
+    FIELD().PRIVATE().NAME(mDecorCut);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mDecorCasters);
     FIELD().PRIVATE().NAME(mWaterMesh);
     FIELD().PRIVATE().NAME(mDecorBodies);
@@ -1555,6 +1649,8 @@ CLASS_FIELDS_META(Castle)
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mShardsThisFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mLootLeft);
     FIELD().PRIVATE().DEFAULT_VALUE(0).NAME(mChestsLeft);
+    FIELD().PRIVATE().NAME(mStageChests);
+    FIELD().PRIVATE().NAME(mStageChestsLeft);
     FIELD().PRIVATE().NAME(mGroundWays);
     FIELD().PRIVATE().NAME(mGroundWayWidths);
 }
@@ -1579,6 +1675,10 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, IsStageAcross, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetQuality, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetBlastScale, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetChainFuse, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFireSpread, float, float, float);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetProtectAhead, bool);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetLitCount);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, TakeRumble);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetGroundHeight, float, float);
     FUNCTION().PUBLIC().SIGNATURE(bool, GetTerrainRect, Vec2F&, Vec2F&);
@@ -1609,8 +1709,11 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetChests);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, PickTarget, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, PickWeakSpot, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, PickSpot, int, const String&, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetLootLeft);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetChestsLeft);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetStageChests, int);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetStageChestsLeft, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, ProjectToView, float, float, float);
     FUNCTION().PUBLIC().SIGNATURE(Vec3F, ViewPoint, const Vec3F&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(bool, Sabotage, int);
@@ -1631,6 +1734,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE_STATIC(bool, ParsePlan, const String&, Vector<CastleArchitect::StagePlan>&, int&, int&, float&, float&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(String, LootJson, const Vector<int>&, const Vector<Vec3F>&, const Vector<Vec3F>&);
     FUNCTION().PUBLIC().SIGNATURE(int, FindPiece, b3BodyId);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsBoulder, b3BodyId);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsBoulderThrough, b3BodyId);
+    FUNCTION().PUBLIC().SIGNATURE(void, ForgetShot, b3BodyId);
     FUNCTION().PUBLIC().SIGNATURE(void, BreakPiece, int);
     FUNCTION().PUBLIC().SIGNATURE(void, Explode, const Vec3F&, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, TakeBigBlast, float);
@@ -1649,6 +1755,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE(float, GetPieceThickness, int);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsPieceWood, int);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsPieceMetal, int);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsPieceExplosive, int);
     FUNCTION().PUBLIC().SIGNATURE(void, DamagePieceBy, int, float);
     FUNCTION().PUBLIC().SIGNATURE(void, TintPiece, int, const Color4&, float);
     FUNCTION().PUBLIC().SIGNATURE(void, FindPieces, const Vec3F&, float, Vector<int>&);
@@ -1661,6 +1768,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, OnUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnFixedUpdate, float);
     FUNCTION().PRIVATE().SIGNATURE(void, OnDraw);
+    FUNCTION().PRIVATE().SIGNATURE(void, DrawGlass);
+    FUNCTION().PRIVATE().SIGNATURE(void, DrawGround);
+    FUNCTION().PRIVATE().SIGNATURE(void, DrawDecor, const Ref<Material>&, int, int);
     FUNCTION().PRIVATE().SIGNATURE(void, OnRemoveFromScene);
     FUNCTION().PRIVATE().SIGNATURE(void, Forget);
     FUNCTION().PRIVATE().SIGNATURE(void, SetDefaultMaterials);
@@ -1726,7 +1836,10 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(b3BodyId, TakeShardBody, const Vec3F&, const b3Quat&, const Vec3F&, const Vec3F&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateShards);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateVents, float);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateBoulders);
+    FUNCTION().PRIVATE().SIGNATURE(float, GetSiteFront);
     FUNCTION().PRIVATE().SIGNATURE(void, StartVent, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, FireTrigger, int);
     FUNCTION().PRIVATE().SIGNATURE(void, OpenChest, const Piece&);
     FUNCTION().PRIVATE().SIGNATURE(void, SpawnCoins, const Vec3F&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, DamagePiece, int, float);
@@ -1758,6 +1871,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateHardFlash);
     FUNCTION().PRIVATE().SIGNATURE(void, StartBurning, int);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFires, float);
+    FUNCTION().PRIVATE().SIGNATURE(bool, LightFuse, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, UpdateFuses, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFireViews);
     FUNCTION().PRIVATE().SIGNATURE(void, SetBurnLevel, Piece&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, CarryFire, const Piece&, int);

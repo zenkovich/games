@@ -797,3 +797,49 @@ void CastleGeometry::AddCylinder(std::vector<PieceVertex>& vertices, std::vector
         }
     }
 }
+
+void CastleGeometry::AddBall(std::vector<PieceVertex>& vertices, std::vector<UInt>& indexes, const Vec3F& center, float radius,
+                             int sides, float lumps, UInt seed, const Color4& color, const Look& look)
+{
+    sides = Math::Max(6, sides);
+    int rings = Math::Max(3, sides/2);
+
+    // A few smooth bumps over the sphere: sums of waves along fixed directions
+    float phase[6];
+    for (int i = 0; i < 6; i++)
+        phase[i] = (float)((seed*(2654435761u + (UInt)i*40503u)) >> 8 & 1023)/1023.0f*Math::PI()*2.0f;
+
+    auto surface = [&](const Vec3F& dir)
+    {
+        float bump = std::sin(dir.x*2.3f + phase[0])*std::cos(dir.y*1.9f + phase[1]) +
+            0.6f*std::sin(dir.z*3.1f + phase[2] + dir.x*1.3f) + 0.4f*std::cos(dir.y*3.7f + phase[3] + dir.z*2.1f);
+        return radius*(1.0f + lumps*bump*0.33f);
+    };
+
+    UInt first = (UInt)vertices.size();
+    for (int r = 0; r <= rings; r++)
+    {
+        float v = (float)r/(float)rings;
+        float polar = Math::PI()*v;
+        for (int i = 0; i <= sides; i++)
+        {
+            float u = (float)i/(float)sides;
+            float angle = Math::PI()*2.0f*u;
+            Vec3F dir(std::sin(polar)*std::cos(angle), std::sin(polar)*std::sin(angle), -std::cos(polar));
+            float shade = 0.78f + 0.22f*v;
+            AddVertex(vertices, center + dir*surface(dir), dir, TilePoint(look.tile, u, v), Shade(color, shade));
+        }
+    }
+
+    for (int r = 0; r < rings; r++)
+    {
+        for (int i = 0; i < sides; i++)
+        {
+            UInt a = first + (UInt)(r*(sides + 1) + i);
+            UInt b = a + (UInt)(sides + 1);
+            const UInt quad[6] = { a, a + 1, b + 1, a, b + 1, b };
+            for (UInt index : quad)
+                indexes.push_back(index);
+        }
+    }
+}

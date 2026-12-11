@@ -31,6 +31,7 @@ protected:
 	BorderF mDeviceSafe;           // The safe area of the device emulated for the checks (CC_DEVICE)
 	bool    mDeviceSafeSet = false;
 	float   mColumnSide = -1.0f;   // Points the portrait column leaves at each side of a wide screen
+	bool    mColumnOff = false;    // The landscape frames of the menu previews (CC_DEVICE=preview) take the whole screen
 
 	// A wide screen (a desktop, a laptop's browser) shows the game in a portrait column in its middle: the safe area takes
 	// the sides, the HUD paints them with its pattern and the camera frames the column as a phone's screen

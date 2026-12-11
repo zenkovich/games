@@ -99,6 +99,24 @@ void ViewDirector::PlayShow(float seconds, float swing, float closer, float rise
     }
 }
 
+void ViewDirector::PlayCrane(float seconds, float swing, float closer, float rise, float slow)
+{
+    mMove = Move::Show;
+    mTime = 0.0f;
+    mLength = Math::Max(0.5f, seconds);
+    mSpeed = 1.0f;
+    mHurry = false;
+    mSlow = slow;
+    mOrbiting = false;
+
+    float rising = Math::Max(rise, 5.0f);
+    mKeys[0] = MakeKey(0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
+    mKeys[1] = MakeKey(0.25f, swing*0.2f, rising*0.9f, 1.0f - closer*0.6f, -1.0f);
+    mKeys[2] = MakeKey(0.75f, swing*0.4f, rising*1.2f, 1.0f - closer, -2.0f);
+    mKeys[3] = MakeKey(1.0f, 0.0f, 0.0f, 1.0f, 0.0f);
+    mKeysCount = 4;
+}
+
 void ViewDirector::PlayFlyIn(float seconds, float back, float rise, float swing)
 {
     mMove = Move::FlyIn;

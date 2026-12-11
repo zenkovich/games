@@ -346,3 +346,89 @@ TEST(CastleShapes, PolygonsStandBreakAndBurn)
         EXPECT_GT(castle.GetStageDestruction(0), 0.02f);
     }
 }
+
+// The odd structures of the bonus levels stand still awake with their bombs inside; a bomb shot goes off at once and
+// lights the fuses of the ones near it, which go off later, one by one
+TEST(CastleNovelty, StandAwakeAndBombsGoOffByFuses)
+{
+    const float unit = CastleArchitect::Settings().unit;
+    for (const char* plan : { "layout=jenga,crates=2,dynamite=1,chests=2", "layout=cards,width=10,crates=2,dynamite=2,chests=1",
+                              "layout=dominoes,width=10,dynamite=3,chests=2", "layout=henge,width=10,crates=1,dynamite=4,chests=2",
+                              "layout=rocket,barrels=2,crates=1,chests=2", "layout=stack,width=8,crates=3,barrels=1,chests=2" })
+    {
+        SCOPED_TRACE(plan);
+        ShapeFixture fixture(plan);
+        Castle& castle = *fixture.castle;
+        ASSERT_GT(castle.GetPiecesCount(), 15);
+        EXPECT_EQ(castle.GetChestsLeft(), String(plan).Contains("chests=1") ? 1 : 2);
+
+        Vector<int> bombs;
+        Vector<Vec3F> before;
+        for (int i = 0; i < castle.GetPieceSlots(); i++)
+        {
+            before.Add(castle.IsPieceAlive(i) ? castle.GetPiecePosition(i) : Vec3F());
+            if (castle.IsPieceExplosive(i))
+                bombs.Add(i);
+        }
+
+        EXPECT_GE(bombs.Count(), 3);
+
+        castle.WakeAll();
+        fixture.Step(240);
+        int moved = 0;
+        float worst = 0.0f;
+        for (int i = 0; i < before.Count(); i++)
+        {
+            if (!castle.IsPieceAlive(i))
+                continue;
+
+            float shift = (castle.GetPiecePosition(i) - before[i]).Length();
+            worst = Math::Max(worst, shift);
+            moved += shift > unit*0.2f ? 1 : 0;
+        }
+
+        EXPECT_EQ(moved, 0) << worst/unit;
+        EXPECT_LT(castle.GetStageDestruction(0), 0.01f);
+        if (!String(plan).Contains("jenga"))
+            continue;
+
+        castle.SetChainFuse(0.6f);
+        castle.DamagePieceBy(bombs[0], 1e6f);
+        EXPECT_FALSE(castle.IsPieceAlive(bombs[0]));
+        fixture.Step(20);
+        EXPECT_GT(castle.GetLitCount(), 0);
+        int alive = 0;
+        for (int bomb : bombs)
+            alive += castle.IsPieceAlive(bomb) ? 1 : 0;
+
+        EXPECT_GT(alive, 0) << "the next bombs wait for their fuses";
+        fixture.Step(360);
+        EXPECT_EQ(castle.GetLitCount(), 0);
+        for (int bomb : bombs)
+            EXPECT_FALSE(castle.IsPieceAlive(bomb));
+
+        EXPECT_GT(castle.GetStageDestruction(0), 0.2f);
+    }
+}
+
+// A domino tipped over onto its neighbour stays near its home and still counts as down
+TEST(CastleNovelty, TiltedPiecesOfTopplingStructuresAreDown)
+{
+    ShapeFixture fixture("layout=dominoes,width=10,dynamite=3,chests=2");
+    Castle& castle = *fixture.castle;
+    fixture.Step(2);
+    EXPECT_LT(castle.GetStageProgress(0, 0.65f), 0.05f);
+
+    b3Quat tilt = b3MakeQuatFromAxisAngle(b3Vec3{ 1.0f, 0.0f, 0.0f }, 50.0f*Math::PI()/180.0f);
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+    {
+        if (!castle.IsPieceAlive(i) || castle.IsPieceExplosive(i))
+            continue;
+
+        b3BodyId body = castle.GetPieceBody(i);
+        b3Body_SetTransform(body, b3Body_GetPosition(body), b3MulQuat(tilt, b3Body_GetRotation(body)));
+    }
+
+    fixture.Step(1);
+    EXPECT_GT(castle.GetStageProgress(0, 0.65f), 0.95f);
+}

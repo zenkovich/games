@@ -61,9 +61,10 @@ vec3 grade(vec3 color)
     color *= u_grade[0].x;
 
     // A film's response: the tones through a filmic curve in linear light - a deep toe, a soft shoulder - and back
-    vec3 lin = pow(max(color, vec3(0.0)), vec3(2.2))*0.6;
-    vec3 film = clamp((lin*(2.51*lin + 0.03))/(lin*(2.43*lin + 0.59) + 0.14), 0.0, 1.0);
-    vec3 x = mix(clamp(color, 0.0, 1.0), pow(film, vec3(1.0/2.2)), u_grade[0].y);
+    // pow(ACES(0.6*c^2.2), 1/2.2) fitted by one rational within 0.2 of 255: the powers cost a phone 2 ms a frame
+    vec3 c = max(color, vec3(0.0));
+    vec3 film = clamp(c*(0.104903 + c*(0.156166 + c*1.03357))/(0.292217 + c*(-0.00631585 + c*(0.263825 + c))), 0.0, 1.0);
+    vec3 x = mix(clamp(color, 0.0, 1.0), film, u_grade[0].y);
 
     // Saturation, and vibrance: the dull colors gain more than the vivid ones
     float luma = dot(x, vec3(0.299, 0.587, 0.114));
@@ -87,6 +88,8 @@ void main()
     float elevation = v_texCoords.y;
 
     vec3 haze = u_sky[2].rgb;
+    // The haze over the land, greener and darker than the sky's: the far field, the plains and the feet of the hills
+    vec3 landHaze = haze*vec3(0.83, 0.94, 0.85);
     vec3 color = skyAt(heading, max(elevation, 0.0));
     color = mix(color, haze, (1.0 - smoothstep(0.0, 9.0, elevation))*0.55 + (1.0 - smoothstep(0.0, 2.5, elevation))*0.35);
 
@@ -97,8 +100,9 @@ void main()
     vec3 hillLight = mix(vec3(1.0), u_sky[6].rgb, 0.5);
     color = mix(color, mix(far.rgb*hillLight, haze, 0.62), far.a);
     vec4 near = hillsAt(heading, elevation, u_sky[3].y, 0.0, u_sky[3].z);
-    float hillsHaze = mix(mix(u_sky[4].w, 0.7, u_sky[6].w), 0.9, 1.0 - smoothstep(-u_sky[3].w, u_sky[3].z*0.45, elevation));
-    color = mix(color, mix(near.rgb*hillLight, haze, hillsHaze), near.a);
+    float feet = 1.0 - smoothstep(-u_sky[3].w, u_sky[3].z*0.45, elevation);
+    float hillsHaze = mix(mix(u_sky[4].w, 0.7, u_sky[6].w), 0.62, feet);
+    color = mix(color, mix(near.rgb*hillLight, mix(haze, landHaze, feet), hillsHaze), near.a);
 
     float below = smoothstep(0.4, -0.6, elevation);
     if (below > 0.0)
@@ -106,7 +110,7 @@ void main()
         float patches = noise1(heading*18.0)*0.6 + noise1(heading*61.0 + 3.0)*0.4;
         vec3 land = mix(vec3(0.3, 0.46, 0.27), vec3(0.42, 0.55, 0.32), patches);
         vec3 farHaze = mix(haze, haze*vec3(0.8, 0.93, 0.82), 0.7);
-        vec3 plains = mix(mix(haze, farHaze, smoothstep(-0.5, -6.0, elevation)), land, smoothstep(-0.5, -8.0, elevation)*0.3);
+        vec3 plains = mix(mix(landHaze, farHaze, smoothstep(-0.5, -6.0, elevation)), land, smoothstep(-0.5, -8.0, elevation)*0.3);
         color = mix(color, plains, below*(1.0 - near.a));
     }
 

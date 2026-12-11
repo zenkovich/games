@@ -1,6 +1,7 @@
 {
     "Type": "o2::ImageAsset::Meta",
     "Value": {
-        "mId": "5b7c915926603dcefe53c3a6509e4c3e"
+        "mId": "5b7c915926603dcefe53c3a6509e4c3e",
+        "atlasId": "6f0dc151a6b2ecc2a2d9f41ddcfc57ab"
     }
 }

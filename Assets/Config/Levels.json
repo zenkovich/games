@@ -107,10 +107,10 @@
    "upgrade": 170
   },
   "fire": {
-   "from": 14,
-   "price": 700,
+   "from": 6,
+   "price": 300,
    "shots": 1,
-   "upgrade": 200,
+   "upgrade": 120,
    "aimError": [
     130,
     100,
@@ -151,10 +151,10 @@
    "upgrade": 450
   },
   "flamethrower": {
-   "from": 6,
-   "price": 300,
+   "from": 14,
+   "price": 700,
    "shots": 1,
-   "upgrade": 120
+   "upgrade": 200
   },
   "gatling": {
    "from": 50,
@@ -201,18 +201,18 @@
   },
   {
    "title": "Промышленная эпоха",
-   "from": 41
+   "from": 44
   },
   {
    "title": "Современность",
-   "from": 71
+   "from": 77
   }
  ],
  "bonuses": {
   "from": {
    "saboteur": 2,
    "tornado": 7,
-   "nuke": 10
+   "nuke": 60
   },
   "gift": 1,
   "price": {
@@ -13366,6 +13366,779 @@
     0.35
    ],
    "shots": 36.6
+  }
+ ],
+ "bonusLevels": {
+  "at": [
+   15,
+   25,
+   35,
+   45,
+   55,
+   65,
+   75
+  ],
+  "every": 15,
+  "pay": 1.5
+ },
+ "bonusCastles": [
+  {
+   "name": "Пороховой хутор",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Хутор",
+     "kind": "buildings",
+     "fall": "Хутор взлетел!",
+     "parts": [
+      {
+       "layout": "village",
+       "count": 3,
+       "crates": 1,
+       "barrels": 1,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Хутор",
+     "kind": "buildings",
+     "fall": "Хутор взлетел!",
+     "parts": [
+      {
+       "layout": "village",
+       "count": 4,
+       "crates": 1,
+       "barrels": 1,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Хутор",
+     "kind": "buildings",
+     "fall": "Хутор взлетел!",
+     "parts": [
+      {
+       "layout": "village",
+       "count": 5,
+       "crates": 1,
+       "barrels": 1,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Хутор",
+     "kind": "buildings",
+     "fall": "Хутор взлетел!",
+     "parts": [
+      {
+       "layout": "village",
+       "count": 6,
+       "crates": 1,
+       "barrels": 1,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 10
+   },
+   "cannon": 10,
+   "shots": 10,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "trees": 1.3,
+   "near": 0
+  },
+  {
+   "name": "Кегельбан",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Кегли",
+     "kind": "buildings",
+     "fall": "Страйк!",
+     "parts": [
+      {
+       "layout": "bowling",
+       "count": 3,
+       "loot": 10,
+       "gap": 16
+      }
+     ]
+    },
+    {
+     "name": "Кегли",
+     "kind": "buildings",
+     "fall": "Страйк!",
+     "parts": [
+      {
+       "layout": "bowling",
+       "count": 4,
+       "loot": 10,
+       "gap": 16
+      }
+     ]
+    },
+    {
+     "name": "Кегли",
+     "kind": "buildings",
+     "fall": "Страйк!",
+     "parts": [
+      {
+       "layout": "bowling",
+       "count": 5,
+       "height": 1.2,
+       "loot": 10,
+       "gap": 16
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 12
+   },
+   "cannon": 12,
+   "shots": 12,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Дартс",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Дартс",
+     "kind": "buildings",
+     "fall": "В яблочко!",
+     "parts": [
+      {
+       "layout": "darts",
+       "width": 22,
+       "loot": 4
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 12
+   },
+   "cannon": 12,
+   "shots": 12,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.1,
+    0.25
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Избы на сваях",
+   "terrain": "valley",
+   "stages": [
+    {
+     "name": "Избы на сваях",
+     "kind": "buildings",
+     "fall": "Избы рухнули!",
+     "parts": [
+      {
+       "layout": "stilts",
+       "count": 2,
+       "loot": 25,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Избы на сваях",
+     "kind": "buildings",
+     "fall": "Избы рухнули!",
+     "parts": [
+      {
+       "layout": "stilts",
+       "count": 3,
+       "height": 1.2,
+       "loot": 25,
+       "gap": 14
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 6,
+    "flamethrower": 3,
+    "harpoon": 4
+   },
+   "cannon": 6,
+   "shots": 13,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "water": "lakes",
+   "near": 0
+  },
+  {
+   "name": "Карточный домик",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Карточный домик",
+     "kind": "buildings",
+     "fall": "Карты рассыпались!",
+     "parts": [
+      {
+       "layout": "cards",
+       "width": 9,
+       "chests": 5,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Карточный домик",
+     "kind": "buildings",
+     "fall": "Карты рассыпались!",
+     "parts": [
+      {
+       "layout": "cards",
+       "width": 17,
+       "chests": 12,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 10
+   },
+   "cannon": 10,
+   "shots": 10,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Тир",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Тир",
+     "kind": "buildings",
+     "fall": "Все мишени сбиты!",
+     "parts": [
+      {
+       "layout": "gallery",
+       "width": 12,
+       "loot": 12,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Тир",
+     "kind": "buildings",
+     "fall": "Все мишени сбиты!",
+     "parts": [
+      {
+       "layout": "gallery",
+       "width": 17,
+       "loot": 12,
+       "gap": 8,
+       "shift": 22
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "gatling": 6,
+    "grapeshot": 4,
+    "cannon": 4
+   },
+   "cannon": 4,
+   "shots": 14,
+   "goal": 0.9,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Ящики-сюрпризы",
+   "terrain": "hills",
+   "stages": [
+    {
+     "name": "Ящики-сюрпризы",
+     "kind": "buildings",
+     "fall": "Сюрпризы вскрыты!",
+     "parts": [
+      {
+       "layout": "mystery",
+       "count": 6,
+       "chests": 3,
+       "loot": 20,
+       "gap": 10
+      }
+     ]
+    },
+    {
+     "name": "Ящики-сюрпризы",
+     "kind": "buildings",
+     "fall": "Сюрпризы вскрыты!",
+     "parts": [
+      {
+       "layout": "mystery",
+       "count": 9,
+       "chests": 5,
+       "loot": 20,
+       "gap": 10
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 6,
+    "catapult": 3,
+    "mortar": 3,
+    "gatling": 3,
+    "harpoon": 2
+   },
+   "cannon": 6,
+   "shots": 17,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "rocks": 0.6,
+   "near": 0
+  },
+  {
+   "name": "Огненное слово",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Огненное слово",
+     "kind": "buildings",
+     "fall": "Слово сгорело!",
+     "parts": [
+      {
+       "layout": "word",
+       "word": "yes",
+       "crates": 6,
+       "loot": 20,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Огненное слово",
+     "kind": "buildings",
+     "fall": "Слово сгорело!",
+     "parts": [
+      {
+       "layout": "word",
+       "word": "wow",
+       "crates": 6,
+       "loot": 20,
+       "gap": 14
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "fire": 4,
+    "flamethrower": 3
+   },
+   "cannon": 0,
+   "shots": 7,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 2.5,
+   "protect": true,
+   "fire": [
+    0.5,
+    1.0,
+    10
+   ],
+   "near": 0
+  },
+  {
+   "name": "Космодром",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Космодром",
+     "kind": "buildings",
+     "fall": "Ракеты взлетели!",
+     "parts": [
+      {
+       "layout": "launch",
+       "count": 3,
+       "loot": 30,
+       "gap": 18
+      }
+     ]
+    },
+    {
+     "name": "Космодром",
+     "kind": "buildings",
+     "fall": "Ракеты взлетели!",
+     "parts": [
+      {
+       "layout": "launch",
+       "count": 3,
+       "height": 1.25,
+       "loot": 40,
+       "gap": 18
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 10
+   },
+   "cannon": 10,
+   "shots": 10,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Железная башня",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Железная башня",
+     "kind": "buildings",
+     "fall": "Башня рухнула!",
+     "parts": [
+      {
+       "layout": "eiffel",
+       "height": 1.1,
+       "crates": 2,
+       "chests": 3,
+       "loot": 30,
+       "gap": 16
+      }
+     ]
+    },
+    {
+     "name": "Железная башня",
+     "kind": "buildings",
+     "fall": "Башня рухнула!",
+     "parts": [
+      {
+       "layout": "eiffel",
+       "height": 1.3,
+       "crates": 2,
+       "chests": 3,
+       "loot": 40,
+       "gap": 16
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "harpoon": 4,
+    "cannon": 6
+   },
+   "cannon": 6,
+   "shots": 10,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "trees": 1.2,
+   "near": 0
+  },
+  {
+   "name": "Теплица",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Теплица",
+     "kind": "buildings",
+     "fall": "Стекло вдребезги!",
+     "parts": [
+      {
+       "layout": "greenhouse",
+       "width": 17,
+       "height": 1.5,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    },
+    {
+     "name": "Теплица",
+     "kind": "buildings",
+     "fall": "Стекло вдребезги!",
+     "parts": [
+      {
+       "layout": "greenhouse",
+       "width": 21,
+       "height": 1.6,
+       "loot": 15,
+       "gap": 14
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 6,
+    "gatling": 5,
+    "grapeshot": 3
+   },
+   "cannon": 6,
+   "shots": 14,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Валуны",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Форт под горой",
+     "kind": "buildings",
+     "fall": "Форт раздавлен!",
+     "parts": [
+      {
+       "layout": "fort",
+       "wall": "timber",
+       "width": 19,
+       "height": 0.4,
+       "chests": 3,
+       "loot": 30,
+       "gap": 3
+      },
+      {
+       "layout": "boulders",
+       "count": 3,
+       "width": 17,
+       "height": 1.8,
+       "rise": 12,
+       "gap": 20,
+       "stage": 0
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "harpoon": 6
+   },
+   "cannon": 0,
+   "shots": 6,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0
+  },
+  {
+   "name": "Домино",
+   "terrain": "field",
+   "stages": [
+    {
+     "name": "Домино",
+     "kind": "buildings",
+     "fall": "Домино повалилось!",
+     "parts": [
+      {
+       "layout": "topple",
+       "count": 13,
+       "loot": 12
+      }
+     ]
+    },
+    {
+     "name": "Домино",
+     "kind": "buildings",
+     "fall": "Домино повалилось!",
+     "parts": [
+      {
+       "layout": "topple",
+       "count": 17,
+       "height": 0.9,
+       "loot": 12
+      }
+     ]
+    },
+    {
+     "name": "Домино",
+     "kind": "buildings",
+     "fall": "Домино повалилось!",
+     "parts": [
+      {
+       "layout": "topple",
+       "count": 21,
+       "height": 0.8,
+       "loot": 12
+      }
+     ]
+    }
+   ],
+   "arsenal": {
+    "cannon": 6
+   },
+   "cannon": 6,
+   "shots": 6,
+   "goal": 0.7,
+   "stars": [
+    0,
+    0.15,
+    0.35
+   ],
+   "coinStars": [
+    0,
+    0.45,
+    0.8
+   ],
+   "blast": 1.0,
+   "fuse": 0.8,
+   "protect": true,
+   "near": 0,
+   "view": "high"
   }
  ],
  "tests": [

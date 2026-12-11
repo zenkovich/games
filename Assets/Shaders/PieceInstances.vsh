@@ -11,9 +11,9 @@ in vec4 a_color;
 in vec2 a_texCoords;
 in vec3 a_normal;
 
-out vec4 v_color;
+out mediump vec4 v_color;
 out vec2 v_texCoords;
-out vec3 v_normal;
+out mediump vec3 v_normal;
 out vec3 v_worldPos;
 
 vec4 element(int i)
@@ -29,6 +29,17 @@ void main()
     vec4 y = element(piece*4 + 1);
     vec4 z = element(piece*4 + 2);
     vec4 look = element(piece*4 + 3);
+    // Glass has its shade below zero: its own pass draws it over the frame behind it
+    if (look.x < -0.5)
+    {
+        v_color = vec4(0.0);
+        v_texCoords = vec2(0.0);
+        v_normal = vec3(0.0, 0.0, 1.0);
+        v_worldPos = vec3(0.0);
+        gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+        return;
+    }
+
 
     vec3 local = a_position.xyz;
     vec3 world = vec3(dot(x.xyz, local) + x.w, dot(y.xyz, local) + y.w, dot(z.xyz, local) + z.w);

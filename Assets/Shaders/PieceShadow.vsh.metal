@@ -15,11 +15,17 @@ vertex ShadowVaryings vertexShader(uint vertexID [[vertex_id]],
     float4 x = u_data[piece*4];
     float4 y = u_data[piece*4 + 1];
     float4 z = u_data[piece*4 + 2];
+    ShadowVaryings output;
+    if (u_data[piece*4 + 3].x < -0.5)
+    {
+        output.position = float4(0.0, 0.0, -2.0, 1.0);
+        output.world = float3(0.0);
+        return output;
+    }
 
     float3 local = float3(input.x, input.y, input.z);
     float3 world = float3(dot(x.xyz, local) + x.w, dot(y.xyz, local) + y.w, dot(z.xyz, local) + z.w);
 
-    ShadowVaryings output;
     output.position = uniforms.mvpMatrix*float4(world, 1.0);
     output.world = world;
     return output;

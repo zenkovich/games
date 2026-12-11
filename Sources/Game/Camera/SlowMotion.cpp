@@ -85,7 +85,8 @@ namespace SlowMotion
         }
         else
         {
-            Integration::forcedFrameDeltaTime = 0.0f;
+            // A fixed delta holds the whole game to it, not only the slow parts: a recording runs at the speed it plays
+            Integration::forcedFrameDeltaTime = fixedDelta;
             integration.fixedFPS = normalFixedFPS;
         }
     }

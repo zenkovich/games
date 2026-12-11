@@ -87,6 +87,13 @@ public:
     float  midTintStrength = 0.0f;  // ... and its share @SERIALIZABLE @EDITOR_PROPERTY
     bool   flipFrame = true;        // Lays a smaller frame over the screen upside down @SERIALIZABLE @EDITOR_PROPERTY
 
+    float  glassBend = 0.0015f;     // How far the ripples of the glass bend the view behind it, in parts of the frame @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassRipple = 22.0f;     // Size of the ripples in the world @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassTint = 0.35f;       // How much the glass tints the view with its own color @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassMirror = 0.9f;      // How much it mirrors the sky at a grazing angle @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassGlint = 3.0f;       // Strength of the sun's glint in it @SERIALIZABLE @EDITOR_PROPERTY
+    float  glassCopyScale = 0.5f;   // Size of the copy of the frame the glass bends, of the frame's @SERIALIZABLE @EDITOR_PROPERTY
+
     AssetRef<BinaryAsset> surfaceVertexShader;   // The surfaces whose vertices are in the world @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> surfaceFragmentShader; // The plain surfaces: scenery, houses, weapons, flags @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> pieceVertexShader;     // The castle pieces placed by the vertex data @SERIALIZABLE @EDITOR_PROPERTY
@@ -97,6 +104,8 @@ public:
     AssetRef<BinaryAsset> propsFragmentShader;   // The props painted with the tiles of the props atlas @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> skyVertexShader;       // The dome of the sky @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> skyFragmentShader;     // @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> glassVertexShader;     // Only the glass of the castle pieces, placed by the vertex data @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> glassFragmentShader;   // The see-through glass over the copy of the frame @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     // Default constructor
@@ -135,12 +144,17 @@ private:
     LitMaterial mTerrain;    // The ground
     LitMaterial mWater;      // The water
     LitMaterial mProps;      // The scenery and the landscape kit
+    LitMaterial mPropsSolid; // ... of the tiles without holes, nothing cut out
     LitMaterial mSurface;    // Everything else, the override of the scene's drawing
+    LitMaterial mGlass;      // The see-through glass of the castle pieces
 
     Ref<ShaderParamFloatVector> mGroundParam;    // u_ground of the ground
     Ref<ShaderParamFloatVector> mPropsParam;     // u_props of the props
+    Ref<ShaderParamFloatVector> mPropsSolidParam; // ... and of the solid ones
     Ref<ShaderParamFloatVector> mPiecePropsParam; // ... and of the pieces drawn with models of the props
+    Ref<ShaderParamFloatVector> mGlassParam;     // u_glass of the glass
     TextureRef                  mBlank;          // Bound as the shadow map when there are no shadows
+    TextureRef                  mNoise;          // Random values for the noise of the GL shaders, a different one in each channel
 
     Ref<Material>               mSky;          // The dome of the sky
     Ref<ShaderParamFloatVector> mSkyParam;     // u_sky
@@ -156,6 +170,9 @@ private:
     TextureRef mFrame;          // The smaller frame, when the quality asks for one
     bool       mFrameOpen = false; // The smaller frame is drawn into now
     Ref<Mesh>  mFrameQuad;      // The quad laying it over the screen
+    bool       mGlassFrame = false; // The frame is drawn for the glass: its depth is kept for the glass after the copy
+    TextureRef mCopy;           // The copy of the frame the glass bends
+    Ref<Mesh>  mCopyQuad;       // The quad copying the frame into it
 
     Vector<String> mParamNames;   // Names of the lighting parameters, in the order of mValues
     Vector<int>    mParamSizes;   // Their float4 counts
@@ -167,10 +184,10 @@ private:
     bool EnsureMaterials();
 
     // Makes a lit material of the shaders with the lighting parameters, the shadow map sampler, the extra samplers and
-    // an extra parameter of the vectors' count
+    // an extra parameter of the vectors' count; the fragment shader compiled with the defines
     LitMaterial MakeLit(const Ref<Shader>& vertex, const AssetRef<BinaryAsset>& fragmentShader,
                         const Vector<String>& samplers, const String& extraParam, int extraVectors,
-                        Ref<ShaderParamFloatVector>* extra);
+                        Ref<ShaderParamFloatVector>* extra, const Vector<String>& defines = {});
 
     // Fills mValues and mGrade for this frame
     void UpdateValues(RenderPassContext& context);
@@ -187,7 +204,10 @@ private:
     // Draws the dome where nothing stands
     void DrawSky(RenderPassContext& context);
 
-    // Opens the frame of the size the quality asks for
+    // Copies the frame drawn so far and draws the castle's glass over it, bending the copy
+    void DrawGlass(RenderPassContext& context);
+
+    // Opens the frame of the size the quality asks for, or of the screen's for the glass
     void OpenFrame();
     Vec2I DrawnSize(bool& scaled) const;
 };
@@ -276,6 +296,12 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Color4(255, 255, 255, 255)).NAME(midTint);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(midTintStrength);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(flipFrame);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0015f).NAME(glassBend);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(22.0f).NAME(glassRipple);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.35f).NAME(glassTint);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.9f).NAME(glassMirror);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(glassGlint);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.5f).NAME(glassCopyScale);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(surfaceVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(surfaceFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
@@ -286,6 +312,8 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(skyVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(skyFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(glassVertexShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(glassFragmentShader);
     FIELD().PRIVATE().NAME(mPiece);
     FIELD().PRIVATE().NAME(mPiecePlain);
     FIELD().PRIVATE().NAME(mSplinter);
@@ -293,11 +321,16 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().NAME(mTerrain);
     FIELD().PRIVATE().NAME(mWater);
     FIELD().PRIVATE().NAME(mProps);
+    FIELD().PRIVATE().NAME(mPropsSolid);
     FIELD().PRIVATE().NAME(mSurface);
+    FIELD().PRIVATE().NAME(mGlass);
     FIELD().PRIVATE().NAME(mGroundParam);
     FIELD().PRIVATE().NAME(mPropsParam);
+    FIELD().PRIVATE().NAME(mPropsSolidParam);
     FIELD().PRIVATE().NAME(mPiecePropsParam);
+    FIELD().PRIVATE().NAME(mGlassParam);
     FIELD().PRIVATE().NAME(mBlank);
+    FIELD().PRIVATE().NAME(mNoise);
     FIELD().PRIVATE().NAME(mSky);
     FIELD().PRIVATE().NAME(mSkyParam);
     FIELD().PRIVATE().NAME(mSkyGradeParam);
@@ -310,6 +343,9 @@ CLASS_FIELDS_META(ForwardScenePass)
     FIELD().PRIVATE().NAME(mFrame);
     FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mFrameOpen);
     FIELD().PRIVATE().NAME(mFrameQuad);
+    FIELD().PRIVATE().DEFAULT_VALUE(false).NAME(mGlassFrame);
+    FIELD().PRIVATE().NAME(mCopy);
+    FIELD().PRIVATE().NAME(mCopyQuad);
     FIELD().PRIVATE().NAME(mParamNames);
     FIELD().PRIVATE().NAME(mParamSizes);
     FIELD().PRIVATE().NAME(mValues);
@@ -325,12 +361,13 @@ CLASS_METHODS_META(ForwardScenePass)
     FUNCTION().PUBLIC().SIGNATURE(void, PresentFrame, RenderPassContext&);
     FUNCTION().PUBLIC().SIGNATURE(const Vector<float>&, GetGrade);
     FUNCTION().PRIVATE().SIGNATURE(bool, EnsureMaterials);
-    FUNCTION().PRIVATE().SIGNATURE(LitMaterial, MakeLit, const Ref<Shader>&, const AssetRef<BinaryAsset>&, const Vector<String>&, const String&, int, Ref<ShaderParamFloatVector>*);
+    FUNCTION().PRIVATE().SIGNATURE(LitMaterial, MakeLit, const Ref<Shader>&, const AssetRef<BinaryAsset>&, const Vector<String>&, const String&, int, Ref<ShaderParamFloatVector>*, const Vector<String>&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateValues, RenderPassContext&);
     FUNCTION().PRIVATE().SIGNATURE(void, Apply, const LitMaterial&, const TextureRef&);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateCastleParams);
     FUNCTION().PRIVATE().SIGNATURE(void, BuildDome);
     FUNCTION().PRIVATE().SIGNATURE(void, DrawSky, RenderPassContext&);
+    FUNCTION().PRIVATE().SIGNATURE(void, DrawGlass, RenderPassContext&);
     FUNCTION().PRIVATE().SIGNATURE(void, OpenFrame);
     FUNCTION().PRIVATE().SIGNATURE(Vec2I, DrawnSize, bool&);
 }

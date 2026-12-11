@@ -86,6 +86,24 @@ void CastleArchitect::LayoutModern()
         case Layout::Factory: EmitFactory(); break;
         case Layout::WaterTower: EmitWaterTower(); break;
         case Layout::Hangar: EmitHangar(); break;
+        case Layout::Jenga: EmitJenga(); break;
+        case Layout::Cards: EmitCards(); break;
+        case Layout::Dominoes: EmitDominoes(); break;
+        case Layout::Henge: EmitHenge(); break;
+        case Layout::Rocket: EmitRocket(); break;
+        case Layout::Stack: EmitStack(); break;
+        case Layout::Village: EmitVillage(); break;
+        case Layout::Stilts: EmitStilts(); break;
+        case Layout::Word: EmitWord(); break;
+        case Layout::Darts: EmitDarts(); break;
+        case Layout::Boulders: EmitBoulders(); break;
+        case Layout::Mystery: EmitMystery(); break;
+        case Layout::Launch: EmitLaunch(); break;
+        case Layout::Eiffel: EmitEiffel(); break;
+        case Layout::Greenhouse: EmitGreenhouse(); break;
+        case Layout::Gallery: EmitGallery(); break;
+        case Layout::Bowling: EmitBowling(); break;
+        case Layout::Topple: EmitTopple(); break;
         default: EmitBridge(); break;
     }
 }

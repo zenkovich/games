@@ -32,6 +32,7 @@ GameFlow = class GameFlow extends o2.Component
         this.stageGoal = 0.625;      // Share of every structure of a stage knocked out of its place that takes it, when the config has none
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.winDelay = 1.2;         // Seconds the fall of the last stage is shown before the result window
+        this.coinStars = [0, 0.45, 0.8]; // Shares of the coins of a bonus level for its stars
         this.settleTime = 1.6;       // Real seconds the decisive hit plays out before the stage is finished off
         this.burstDelay = 0.45;      // Real seconds between the charges at its foot going off and its fall
         this.holdTime = 3.0;         // Real seconds the camera holds still on a fallen stage once its dust has settled
@@ -77,11 +78,11 @@ GameFlow = class GameFlow extends o2.Component
         this.showSwing = 40;         // Degrees the camera swings around the barrier
         this.showCloser = -0.08;     // Share of the distance the show comes closer by: below zero it stands back
         this.showGap = 7;            // Seconds of the battle between two shows at least
-        this.introSeconds = 3.4;     // Real seconds the camera flies in over the site at the start of a level
-        this.introBack = 1.1;        // It starts this many sizes of the site away ...
-        this.introRise = 17;         // ... this many degrees over it ...
-        this.introRiseHigh = 34;     // ... over a pass, a mountain or a crag ...
-        this.introSwing = 115;       // ... and turned around it by these degrees, to either side in turn
+        this.introSeconds = 4.0;     // Real seconds the camera flies in over the site at the start of a level
+        this.introBack = 0.9;        // It starts this many sizes of the site away ...
+        this.introRise = 15;         // ... this many degrees over it ...
+        this.introRiseHigh = 32;     // ... over a pass, a mountain or a crag ...
+        this.introSwing = 150;       // ... and turned around it by these degrees, to either side in turn
 
         // Shots sold after a defeat: this many for the cannon and one for the strongest weapon at hand
         this.offerShots = 3;
@@ -116,7 +117,8 @@ GameFlow = class GameFlow extends o2.Component
         this.layoutNames = { Palisade: "Частокол", Wall: "Стена", Fort: "Форт", House: "Дом", Tower: "Башня",
                              Fortress: "Замок", Citadel: "Цитадель", Spires: "Замок", Row: "Замок", Ziggurat: "Замок",
                              Office: "Офис", Skyscraper: "Небоскрёб", Factory: "Завод", WaterTower: "Водокачка",
-                             Hangar: "Ангар", Bridge: "Мост" };
+                             Hangar: "Ангар", Bridge: "Мост", Jenga: "Дженга", Cards: "Карточный домик", Dominoes: "Домино",
+                             Henge: "Кромлех", Rocket: "Ракета", Stack: "Штабель" };
 
         this.names = { cannon: "Пушка", ballista: "Баллиста", catapult: "Катапульта", mortar: "Мортира", grapeshot: "Картечь",
                        harpoon: "Кошка", rocket: "Ракета", cluster: "Кассетный", mine: "Мины", fire: "Огонь",
@@ -166,6 +168,7 @@ GameFlow = class GameFlow extends o2.Component
         this.playsCapSave = 150;     // ... and in the save on the other platforms
 
         this._bonusNuke = null;      // The nuke armed by its bonus till it is fired: { index, ammo, had }
+        this._bonusQueued = null;    // A bonus tapped while a flight played: it acts once the battle is in hand
         this._nukeWatch = 0;         // Real seconds left to wait for the fired nuke to go off
         this._nukeSlowLeft = 0;      // ... and the slow motion of its blast
         this._bonusShop = null;      // The bonus whose purchase window is open
@@ -219,11 +222,16 @@ GameFlow = class GameFlow extends o2.Component
         this._cornerTime = -1;       // Seconds the corner of the cheats is held, -1 - no press on it
         this._cornerPresses = 0;
         this._cheats = false;
+        this._fpsShown = true;      // The counter of the frames a second in the corner, switched by the cheats
+        this._fpsValue = -1;
         this._endless = false;
         this._allWeapons = false;
         this._titles = [];
         this._mode = "campaign";
         this._test = 0;
+        this._bonusList = false;     // A bonus level started from the list of the cheats: it leaves the progress as it is
+        this._near = -1;
+        this._levelView = null;
         this._tab = "campaign";
         this._viewName = "";
         this._viewAnimation = null;
@@ -240,6 +248,7 @@ GameFlow = class GameFlow extends o2.Component
         this._shotBudget = 5;        // Strength the level takes, in shots of a plain cannon
         this._shotPlan = null;       // Shots of every weapon of the battery this level
         this._hardLevel = false;
+        this._bonusLevel = false;
         this._offerRows = [];
         this._shownStars = 0;
         this._showTimer = 0;
@@ -330,7 +339,7 @@ GameFlow = class GameFlow extends o2.Component
         }
 
         const progress = this.LoadProgress();
-        this._level = Math.max(this.startLevel, Math.min(progress.level || 1, (this._config.levels || []).length || 1));
+        this._level = Math.max(this.startLevel, Math.min(progress.level || 1, this.CampaignCount() || 1));
         this._qualityMode = progress.qualityMode !== undefined ? progress.qualityMode : "auto";
         this.ApplyQuality(progress.quality !== undefined ? progress.quality : 2);
         this._hud.SetCoins(progress.coins || 0, true);
@@ -361,6 +370,7 @@ GameFlow = class GameFlow extends o2.Component
         this.UpdateHeat(realDt);
         this._hud.Tick(realDt);
         this.UpdateCheatCorner(realDt);
+        this.UpdateFps();
         this.UpdateDelayedCoach(realDt);
         this.UpdateBankOver(realDt);
         this.UpdateStageFlash(realDt);
@@ -376,7 +386,8 @@ GameFlow = class GameFlow extends o2.Component
         {
             const before = this._hardHits;
             this._hardHits += hardHits;
-            if (Math.floor(this._hardHits/this.hardHintEvery) > Math.floor(before/this.hardHintEvery))
+            // A bonus castle is a toy as a whole: its booth or stand is no wall to warn about
+            if (Math.floor(this._hardHits/this.hardHintEvery) > Math.floor(before/this.hardHintEvery) && !this._bonusLevel)
                 this._hardHint = this.hardHintTime;
         }
         else if (this._hardHint > 0)
@@ -554,14 +565,15 @@ GameFlow = class GameFlow extends o2.Component
             if (this._timer >= this.winDelay && !controlled)
             {
                 this._timer = -1e9;
-                this.PlayShow(GameFlow.T("Полный разгром"), () => this.Finish(true));
+                this.PlayShow(GameFlow.T(this._bonusLevel ? "Все сокровища наши!" : "Полный разгром"), () => this.Finish(true));
             }
         }
-        else if (empty && armed == 0 && (landed || this._emptyTimer >= this.lostShotWait))
+        else if (empty && armed == 0 && (landed || this._emptyTimer >= this.lostShotWait) && this._castle.GetLitCount() == 0)
         {
+            // A bonus level is never lost: when the shots are out the coins taken are the prize
             this._timer += dt;
             if (this._timer >= this.settleDelay)
-                this.Finish(false);
+                this.Finish(this._bonusLevel);
         }
         else
             this._timer = 0;
@@ -595,7 +607,15 @@ GameFlow = class GameFlow extends o2.Component
             if (this._taken[k])
                 continue;
 
-            const progress = this._castle.GetStageProgress(k, this._goal);
+            let progress = this._castle.GetStageProgress(k, this._goal);
+            // A bonus stage with chests is taken once they are all open, whatever still stands
+            const chests = this._bonusLevel ? this._castle.GetStageChests(k) : 0;
+            if (chests > 0)
+            {
+                const left = this._castle.GetStageChestsLeft(k);
+                progress = Math.max(progress, left == 0 ? 1 : 0.95*(1 - left/chests));
+            }
+
             this._shares[k] = progress;
             if (k == this._stage)
                 this._share = progress;
@@ -829,7 +849,7 @@ GameFlow = class GameFlow extends o2.Component
         if (!this._viewAnimation)
             return;
 
-        const view = this.weaponViews[this._titles[selected]] || this.defaultView;
+        const view = this._levelView || this.weaponViews[this._titles[selected]] || this.defaultView;
         this._lastSelected = selected;
         if (view == this._viewName)
             return;
@@ -878,12 +898,18 @@ GameFlow = class GameFlow extends o2.Component
     StartLevel()
     {
         this.EndBattle();
+        this._bonusQueued = null;
         const entry = this.CurrentEntry();
         const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
 
         SlowReset(this._director);
         // The powder of an early level goes off weaker: its key "blast"
         this._castle.SetBlastScale(entry && entry.level.blast !== undefined ? entry.level.blast : 1);
+        this._castle.SetChainFuse(entry && entry.level.fuse !== undefined ? entry.level.fuse : -1);
+        const fire = entry && entry.level.fire ? entry.level.fire : [-1, -1, -1];
+        this._castle.SetFireSpread(fire[0], fire[1], fire[2]);
+        // A bonus castle's structures behind wait for their turn untouched: the stray shots and debris pass them by
+        this._castle.SetProtectAhead(!!(entry && entry.level.protect));
         if (entry)
             this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round));
         else
@@ -895,6 +921,15 @@ GameFlow = class GameFlow extends o2.Component
         this._stars = (entry && entry.level.stars) || this._config.stars || this.starShares;
         this._goal = (entry && entry.level.goal) || this._config.stageGoal || this.stageGoal;
         this._hardLevel = !!(entry && entry.level.wall);
+        this._bonusLevel = !!(entry && entry.bonus);
+        // A bonus level lends its own weapons with their shots ("arsenal": { title: shots }); its stars are for the coins
+        this._arsenal = entry && entry.level.arsenal && this._mode != "test" ? entry.level.arsenal : null;
+        this._coinStars = (entry && entry.level.coinStars) || this.coinStars;
+        // A show castle is looked at closer: "near" - the open ground before it instead of fireNear and its share of the width
+        this._near = entry && entry.level.near !== undefined ? entry.level.near : -1;
+        // ... and "view" - from that view of the camera whatever the weapon, as a domino run from above
+        this._levelView = entry && entry.level.view ? entry.level.view : null;
+        this._lootTotal = this._castle.GetLootLeft();
         this._hardHits = 0;
         this._hardHint = 0;
         this.ArmBattery();
@@ -954,7 +989,8 @@ GameFlow = class GameFlow extends o2.Component
         this._castle.FlashStage(this._stage);
         this.BattleTutorials();
         const count = this._stages.length;
-        const title = this._mode == "test" ? GameFlow.T("Полигон") : (this._hardLevel ? GameFlow.T("Крепкий орешек!") : GameFlow.T("Уровень {0}", this._level));
+        const title = this._mode == "test" ? GameFlow.T("Полигон") : this._bonusLevel ? GameFlow.T("Бонусный уровень!") :
+            this._hardLevel ? GameFlow.T("Крепкий орешек!") : GameFlow.T("Уровень {0}", this._level);
         this._hud.ShowBanner(count > 1 ? title + GameFlow.T(" · этапов: {0}", count) : title);
         this.BeginPlay();
     }
@@ -996,10 +1032,16 @@ GameFlow = class GameFlow extends o2.Component
         const levels = [];
         const progress = this.LoadProgress();
         // The nuke is a bonus: its button arms it, it is never one of the weapons, not even with all of them on
+        const arsenal = this._arsenal;
         for (let i = 0; i < this._titles.length; i++)
-            available.push(this._titles[i] != "nuke" && (this._allWeapons || test || this.IsOwned(this._titles[i], progress)));
+        {
+            if (arsenal)
+                available.push((arsenal[this._titles[i]] || 0) > 0);
+            else
+                available.push(this._titles[i] != "nuke" && (this._allWeapons || test || this.IsOwned(this._titles[i], progress)));
+        }
 
-        this._shotPlan = this.PlanShots(available);
+        this._shotPlan = arsenal ? this._titles.map((t) => arsenal[t] || 0) : this.PlanShots(available);
         for (let i = 0; i < this._titles.length; i++)
         {
             const level = this.UpgradeLevel(i);
@@ -1008,7 +1050,7 @@ GameFlow = class GameFlow extends o2.Component
             this._weapons.SetWeaponUpgrade(i, level);
             this._weapons.SetWeaponAimError(i, this.AimError(level, this._titles[i]));
             this._weapons.SetWeaponAvailable(i, has);
-            this._weapons.SetWeaponAmmo(i, has ? this.WeaponShots(i) + this.StockShots(i) : 0);
+            this._weapons.SetWeaponAmmo(i, has ? this.WeaponShots(i) + (arsenal ? 0 : this.StockShots(i)) : 0);
             levels.push(level);
 
             if (has && first < 0)
@@ -1303,7 +1345,7 @@ GameFlow = class GameFlow extends o2.Component
         const share = this.LevelShare();
         const stars = win ? this.CountStars() : 0;
         const test = this._mode == "test";
-        const firstWin = win && !test && (this.LoadProgress().level || 1) <= this._level;
+        const firstWin = win && !test && !this._bonusList && (this.LoadProgress().level || 1) <= this._level;
         const coins = test ? 0 : win ? this.SaveProgress(stars) : this.PayLoss(share);
         const reward = firstWin ? this.GiveReward() : [];
         const progress = this.LoadProgress();
@@ -1329,6 +1371,20 @@ GameFlow = class GameFlow extends o2.Component
     {
         if (this._endless || this._mode == "test")
             return 3;
+
+        // A bonus level: by the share of its coins taken
+        if (this._bonusLevel)
+        {
+            const share = this._lootTotal > 0 ? this._chestCoins/this._lootTotal : 1;
+            let stars = 1;
+            for (let i = 1; i < this._coinStars.length; i++)
+            {
+                if (share >= this._coinStars[i] - 1e-6)
+                    stars = i + 1;
+            }
+
+            return Math.min(3, stars);
+        }
 
         const left = this._ammoTotal > 0 ? this._weapons.GetTotalAmmo()/this._ammoTotal : 0;
         let stars = 1;
@@ -1569,6 +1625,21 @@ GameFlow = class GameFlow extends o2.Component
             return;
         }
 
+        // From the list of the bonus levels a won one leads to the next of them, the last back to the list
+        if (this._bonusList && this._state == "won")
+        {
+            const next = this.BonusLevels().find((n) => n > this._level);
+            if (!next)
+            {
+                this.OpenMenu("bonus");
+                return;
+            }
+
+            this._level = next;
+            this.StartLevel();
+            return;
+        }
+
         if (this._state == "won")
             this._level++;
 
@@ -1644,6 +1715,14 @@ GameFlow = class GameFlow extends o2.Component
             return;
         }
 
+        // A flight of the camera or a stage coming down is hurried as a tap on the field does: the bonus acts after it
+        if (!this._paused && !this.IsCoachWaiting() && this.HurryFlight())
+        {
+            this._bonusQueued = kind;
+            this.Haptic("light");
+            return;
+        }
+
         if (this._state != "play" || this._paused || this.IsCoachWaiting() || this._taken[this._stage] || this.IsFalling(this._stage))
         {
             this._hud.ShowToast(GameFlow.T("Сейчас нельзя"));
@@ -1685,6 +1764,16 @@ GameFlow = class GameFlow extends o2.Component
         if (index < 0)
             return;
 
+        // The test ground and the endless cheat pay nothing for it, but it has to be in the battery to come into the hands
+        if ((this._endless || this._mode == "test") && (!this._weapons.IsWeaponAvailable(index) || this._weapons.GetAmmo(index) == 0))
+        {
+            const had = this._weapons.IsWeaponAvailable(index);
+            this._weapons.SetWeaponAvailable(index, true);
+            this._weapons.SetWeaponAmmo(index, 1);
+            if (!had)
+                this._hud.LayoutWeapons(this._titles.map((t, i) => this._weapons.IsWeaponAvailable(i)));
+        }
+
         if (!this._bonusNuke && !this._endless && this._mode != "test")
         {
             const had = this._weapons.IsWeaponAvailable(index);
@@ -1718,6 +1807,16 @@ GameFlow = class GameFlow extends o2.Component
     // The nuke's charge goes when its shot has gone; a bonus just bought is shown for a tap once the battle is in play
     UpdateBonuses(dt)
     {
+        if (this._bonusQueued && (this._state == "won" || this._state == "lost"))
+            this._bonusQueued = null;
+
+        if (this._bonusQueued && this._state == "play" && this._falls.length == 0 && !this._paused && !this.IsCoachWaiting())
+        {
+            const kind = this._bonusQueued;
+            this._bonusQueued = null;
+            this.UseBonus(kind);
+        }
+
         if (this._bonusCoach && this._state == "play" && !this._coaching)
         {
             const kind = this._bonusCoach;
@@ -1740,7 +1839,7 @@ GameFlow = class GameFlow extends o2.Component
 
                 // The camera cranes up and back to see the whole blast; the world slows a little when it goes off
                 if (this._director)
-                    this._director.PlayShow(this.nukeShow.seconds, 0, this.nukeShow.closer, this.nukeShow.rise, 0.9);
+                    this._director.PlayCrane(this.nukeShow.seconds, 0, this.nukeShow.closer, this.nukeShow.rise, 0.9);
 
                 this._nukeWatch = this.nukeShow.seconds;
             }
@@ -2430,18 +2529,20 @@ GameFlow = class GameFlow extends o2.Component
 
     BuildMenu()
     {
-        const levels = this._config.levels || [];
+        const count = this.CampaignCount();
         const eras = this._config.chapters || [{ title: "Средневековье", from: 1 }];
-        const crops = this.LoadPreviewCrops();
         const chapters = [];
         for (let i = 0; i < eras.length; i++)
         {
             const first = eras[i].from;
-            const last = i + 1 < eras.length ? eras[i + 1].from - 1 : levels.length;
+            const last = i + 1 < eras.length ? eras[i + 1].from - 1 : count;
             const cards = [];
             for (let n = first; n <= last; n++)
-                cards.push({ id: n, number: n, name: levels[n - 1].name ? GameFlow.T(levels[n - 1].name) : GameFlow.T("Замок {0}", n), preview: "UI/Previews/level_" + Pad(n) + ".png",
-                             crop: crops["level_" + Pad(n)], hard: !!levels[n - 1].wall });
+            {
+                const entry = this.LevelConfig(n);
+                cards.push({ id: n, number: n, name: entry.level.name ? GameFlow.T(entry.level.name) : GameFlow.T("Замок {0}", n),
+                             preview: "UI/Cards/" + entry.preview + ".png" });
+            }
 
             chapters.push({ title: GameFlow.T("Глава {0} · {1}", i + 1, GameFlow.T(eras[i].title)), sub: GameFlow.T("Замки {0}–{1}", first, last), cards: cards });
         }
@@ -2450,8 +2551,12 @@ GameFlow = class GameFlow extends o2.Component
 
         const tests = this._config.tests || [];
         const testCards = tests.map((t, i) => ({ id: i, number: i + 1, name: t.name ? GameFlow.T(t.name) : GameFlow.T("Тест {0}", i + 1),
-                                                 preview: "UI/Previews/test_" + Pad(i + 1) + ".png" }));
+                                                 preview: "UI/Cards/test_" + Pad(i + 1) + ".png" }));
         this._hud.BuildCards("tests", [{ title: GameFlow.T("Полигон"), sub: GameFlow.T("Все орудия, бесконечные выстрелы"), cards: testCards }]);
+
+        const bonusCards = this.BonusLevels().map((n) => ({ id: n, number: n, name: GameFlow.T(this.LevelConfig(n).level.name),
+                                                            preview: "UI/Cards/" + this.LevelConfig(n).preview + ".png" }));
+        this._hud.BuildCards("bonus", [{ title: GameFlow.T("Бонусные уровни"), sub: GameFlow.T("Каждый бонусный замок по разу"), cards: bonusCards }]);
 
         const T = GameFlow.T;
         this._hud.BuildArsenal(T("Бонусы"), this.bonusKinds.map((kind) => ({ kind: kind, icon: this.bonusArt[kind], title: T(this.bonusNames[kind]),
@@ -2459,7 +2564,7 @@ GameFlow = class GameFlow extends o2.Component
                                T("Орудия"), this.ArsenalWeapons().map((i) => ({ index: i, icon: "UI/icon_" + this._titles[i] + ".png" })));
     }
 
-    // The weapons of the arsenal: those of the shop, by their index in the battery
+    // The weapons of the arsenal: those of the shop, by their index in the battery, in the order they open
     ArsenalWeapons()
     {
         const out = [];
@@ -2469,7 +2574,8 @@ GameFlow = class GameFlow extends o2.Component
                 out.push(i);
         }
 
-        return out;
+        const from = (i) => this._shop[this._titles[i]].from || 0;
+        return out.sort((a, b) => from(a) - from(b) || a - b);
     }
 
 
@@ -2481,14 +2587,16 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.SetCoins(progress.coins || 0, true);
 
         const cards = {};
-        const levels = this._config.levels || [];
-        const current = Math.min(opened, levels.length);
-        for (let n = 1; n <= levels.length; n++)
+        const count = this.CampaignCount();
+        const current = Math.min(opened, count);
+        for (let n = 1; n <= count; n++)
             cards[n] = { stars: stars[n] || 0, locked: n > opened, current: n == current };
 
         this._hud.ShowCards("campaign", cards);
         this._hud.ShowCards("tests", {});
-        this._hud.SetPlayLevel(GameFlow.T("Уровень {0}", current) + (levels[current - 1] ? " · " + GameFlow.T(levels[current - 1].name) : ""));
+        this._hud.ShowCards("bonus", {});
+        const entry = this.LevelConfig(current);
+        this._hud.SetPlayLevel(GameFlow.T("Уровень {0}", current) + (entry && entry.level.name ? " · " + GameFlow.T(entry.level.name) : ""));
 
         this._hud.ShowUpgrades(this.ArsenalWeapons().map((i) => this.ShopRow(i, progress)));
         this._hud.ShowBonusRows(this.bonusKinds.map((kind) => this.BonusRow(kind, progress)));
@@ -3231,17 +3339,18 @@ GameFlow = class GameFlow extends o2.Component
             detonate: () => this._weapons.DetonateCharges(),
             next: () => this.NextLevel(),
             retry: () => this.StartLevel(),
-            toMenu: () => this.OpenMenu(this._mode == "test" ? "tests" : "campaign"),
+            toMenu: () => this.OpenMenu(this._mode == "test" ? "tests" : this._bonusList ? "bonus" : "campaign"),
             buy: () => this.BuyShots(),
             tab: (name) => { this._tab = name; this.RefreshMenu(); },
             bank: (id) => this.BuyBank(id),
             play: () =>
             {
                 const progress = this.LoadProgress();
-                const target = Math.min(Math.max(1, progress.level || 1), (this._config.levels || []).length || 1);
-                if (this._mode == "test" || this._level != target || this._state != "intro")
+                const target = Math.min(Math.max(1, progress.level || 1), this.CampaignCount() || 1);
+                if (this._mode == "test" || this._bonusList || this._level != target || this._state != "intro")
                 {
                     this._mode = "campaign";
+                    this._bonusList = false;
                     this._level = target;
                     this._seedShift = 0;
                     this.StartLevel();
@@ -3259,6 +3368,7 @@ GameFlow = class GameFlow extends o2.Component
                 }
 
                 this._mode = tab == "tests" ? "test" : "campaign";
+                this._bonusList = tab == "bonus";
                 this._test = tab == "tests" ? id : this._test;
                 this._level = tab == "tests" ? this._level : id;
                 this._seedShift = 0;
@@ -3342,7 +3452,8 @@ GameFlow = class GameFlow extends o2.Component
         {
             const byHeight = (top - ground - this.cameraHeight)/Math.tan(this.topViewAngle*Math.PI/180);
             const view = Math.max(byWidth, byHeight) - this.cameraBack;
-            const distance = Math.min(reachFrom(ground), Math.max(this.fireMin, this.fireNear + this.fireWidth*box.width, view));
+            const open = this._near >= 0 ? this._near : this.fireNear + this.fireWidth*box.width;
+            const distance = Math.min(reachFrom(ground), Math.max(this.fireMin, open, view));
             y = box.front - distance;
             ground = c.GetGroundHeight(x, y);
         }
@@ -3549,21 +3660,6 @@ GameFlow = class GameFlow extends o2.Component
         }
     }
 
-    // The crops of the castles' previews on their cards (Work/castle/ui/preview_crops.py)
-    LoadPreviewCrops()
-    {
-        try
-        {
-            const asset = new o2.AssetRefDataAsset("Config/Previews.json").Get();
-            return asset ? JSON.parse(asset.GetJson()) : {};
-        }
-        catch (error)
-        {
-            print("GameFlow: previews config is broken: " + error);
-            return {};
-        }
-    }
-
     LoadProgress()
     {
         if (typeof o2libs === "undefined" || !o2libs.Saves || this._freshRun)
@@ -3592,10 +3688,11 @@ GameFlow = class GameFlow extends o2.Component
         const coins = this._config.coins || {};
         const before = (progress.levelStars || [])[this._level] || 0;
         const first = (progress.level || 1) <= this._level;
-        const pay = (coins.perLevel || 15) + (coins.perLevelGrowth || 0)*this._level;
+        const pay = ((coins.perLevel || 15) + (coins.perLevelGrowth || 0)*this._level)*this.BonusPay();
         const paid = Math.floor(pay*(first ? 1 : (coins.replayShare || 0.5))) + (coins.perStar || 10)*Math.max(0, stars - before);
 
-        progress.level = Math.max(progress.level || 1, this._level + 1);
+        if (!this._bonusList)
+            progress.level = Math.max(progress.level || 1, this._level + 1);
         // An array: the saves drop objects with number keys
         const levelStars = progress.levelStars || [];
         while (levelStars.length <= this._level)
@@ -3605,6 +3702,12 @@ GameFlow = class GameFlow extends o2.Component
         progress.coins = (progress.coins || 0) + paid;
         this.WriteProgress(progress);
         return paid;
+    }
+
+    // A bonus level pays more
+    BonusPay()
+    {
+        return this._bonusLevel && this._mode != "test" ? ((this._config.bonusLevels || {}).pay || 1) : 1;
     }
 
     // A lost try pays a little for the share of the level knocked down, so the shop stays in reach. Returns the coins
@@ -3689,19 +3792,83 @@ GameFlow = class GameFlow extends o2.Component
     }
 
     // Levels past the end of the config repeat its last ones wider, every round a bit harder
+    // A bonus level takes its easy castle from "bonusCastles" in turn; the others go through "levels" by their own count
     LevelConfig(level)
     {
         const levels = this._config.levels || [];
         if (levels.length == 0)
             return null;
 
-        if (level <= levels.length)
-            return { level: levels[level - 1], round: 0 };
+        const bonus = this.BonusIndex(level);
+        if (bonus >= 0)
+        {
+            const list = this._config.bonusCastles;
+            return { level: list[bonus%list.length], round: 0, bonus: true, preview: "bonus_" + Pad(bonus%list.length + 1) };
+        }
+
+        const regular = level - this.BonusCount(level);
+        if (regular <= levels.length)
+            return { level: levels[regular - 1], round: 0, preview: "level_" + Pad(regular) };
 
         const from = Math.min(Math.max(1, this._config.repeatFrom || 1), levels.length);
         const span = levels.length - from + 1;
-        const past = level - levels.length - 1;
-        return { level: levels[from - 1 + past%span], round: 1 + Math.floor(past/span) };
+        const past = regular - levels.length - 1;
+        return { level: levels[from - 1 + past%span], round: 1 + Math.floor(past/span), preview: "level_" + Pad(from + past%span) };
+    }
+
+    // The place of a level among the bonus ones (the numbers of "bonusLevels.at", then every "every" after the last)
+    // or -1
+    BonusIndex(level)
+    {
+        const rule = this._config.bonusLevels;
+        if (!rule || !(this._config.bonusCastles || []).length)
+            return -1;
+
+        const at = rule.at || [];
+        const index = at.indexOf(level);
+        if (index >= 0)
+            return index;
+
+        const last = at.length > 0 ? at[at.length - 1] : 0;
+        return rule.every > 0 && level > last && (level - last)%rule.every == 0 ? at.length - 1 + (level - last)/rule.every : -1;
+    }
+
+    // The bonus levels up to this one, itself included
+    BonusCount(level)
+    {
+        const rule = this._config.bonusLevels;
+        if (!rule || !(this._config.bonusCastles || []).length)
+            return 0;
+
+        const at = rule.at || [];
+        const last = at.length > 0 ? at[at.length - 1] : 0;
+        return at.filter((n) => n <= level).length + (rule.every > 0 && level > last ? Math.floor((level - last)/rule.every) : 0);
+    }
+
+    // The first level of every bonus castle, in their order
+    BonusLevels()
+    {
+        const count = (this._config.bonusCastles || []).length;
+        const last = this.CampaignCount() + count*100;
+        const out = [];
+        for (let n = 1; out.length < count && n <= last; n++)
+        {
+            if (this.BonusIndex(n) == out.length)
+                out.push(n);
+        }
+
+        return out;
+    }
+
+    // The levels of the campaign: those of the config with the bonus ones among them
+    CampaignCount()
+    {
+        const count = (this._config.levels || []).length;
+        let total = count;
+        while (total - this.BonusCount(total) < count)
+            total++;
+
+        return total;
     }
 
     // The plan the castle is built by: structures by '|', their keys by ','; a stage of several structures gives each
@@ -3799,6 +3966,19 @@ GameFlow = class GameFlow extends o2.Component
         }
     }
 
+    UpdateFps()
+    {
+        if (!this._fpsShown || !this._look)
+            return;
+
+        const fps = Math.round(this._look.GetFps());
+        if (fps == this._fpsValue)
+            return;
+
+        this._fpsValue = fps;
+        this._hud.SetFps("FPS " + fps);
+    }
+
     ShowCheats(visible)
     {
         this._cheats = visible;
@@ -3818,6 +3998,8 @@ GameFlow = class GameFlow extends o2.Component
             this._hud.SetCheatCaption("all_weapons", "Все орудия: " + (this._allWeapons ? "вкл" : "выкл"));
             this._hud.SetCheatCaption("quality", this.QualityCaption());
             this._hud.SetCheatCaption("stats", "Статистика: " + this.LoadPlays().records.length);
+            this._hud.SetCheatCaption("profiler", "Профайлер: " + (this._look && this._look.IsProfilerShown() ? "вкл" : "выкл"));
+            this._hud.SetCheatCaption("fps", "FPS: " + (this._fpsShown ? "вкл" : "выкл"));
         }
     }
 
@@ -3825,6 +4007,7 @@ GameFlow = class GameFlow extends o2.Component
     {
         this._level = Math.max(1, level);
         this._mode = "campaign";
+        this._bonusList = false;
         this._seedShift = 0;
         this.ShowCheats(false);
         this._hud.ShowMenu(false);
@@ -3882,7 +4065,7 @@ GameFlow = class GameFlow extends o2.Component
             open_all: () =>
             {
                 const progress = this.LoadProgress();
-                progress.level = Math.max(progress.level || 1, (this._config.levels || []).length);
+                progress.level = Math.max(progress.level || 1, this.CampaignCount());
                 this.WriteProgress(progress);
                 this.RefreshMenu();
                 this.ShowCheats(true);
@@ -3908,6 +4091,21 @@ GameFlow = class GameFlow extends o2.Component
                 }
 
                 this.GoToLevel(1);
+            },
+            profiler: () =>
+            {
+                const shown = this._look && this._look.IsProfilerShown();
+                if (this._look)
+                    this._look.SetProfilerShown(!shown);
+
+                this.ShowCheats(shown);
+            },
+            fps: () =>
+            {
+                this._fpsShown = !this._fpsShown;
+                this._fpsValue = -1;
+                this._hud.ShowFps(this._fpsShown);
+                this.ShowCheats(true);
             },
             close: () => this.ShowCheats(false)
         };

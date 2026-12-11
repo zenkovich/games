@@ -2,6 +2,7 @@
 
 #include "o2/Assets/Types/BinaryAsset.h"
 #include "o2/Render/Camera.h"
+#include "o2/Render/Meshes/Mesh.h"
 #include "o2/Render/Pipeline/DeferredPasses.h"
 #include "o2/Render/Resources/Material.h"
 #include "o2/Render/Resources/TextureRef.h"
@@ -13,7 +14,7 @@ using namespace o2;
 // covers only the parts of the world the game names (the castle, the battery) with a square that
 // changes size by whole steps and moves by whole texels, so the shadows stay still and sharp. It is
 // drawn again only when something casting shadows has moved. The map keeps the depth along the light
-// in two channels: r and g/1024. It is the engine's shadow pass with its own fitting and shaders, so
+// in three bytes, r the high one. It is the engine's shadow pass with its own fitting and shaders, so
 // the engine's lighting pass finds the map where it looks for it; its texel count is mShadowMapSize
 class StableShadowPass: public ShadowMapPass
 {
@@ -23,6 +24,7 @@ public:
     bool  redrawEveryFrame = false; // Draws the map every frame, moved or not @SERIALIZABLE @EDITOR_PROPERTY
     float dirtyInterval = 0.0f;     // Moving casters draw the map again at most this often, seconds; 0 - every frame they move: a turning thing shaded by a map a frame behind flickers @SERIALIZABLE @EDITOR_PROPERTY
     bool  ownMaterial = false;      // Draws with a material of its own instead of the engine's one with the shaders swapped @SERIALIZABLE @EDITOR_PROPERTY
+    bool  stillLayer = true;        // The casters staying put through a level are drawn into a map of their own when it moves, its copy under the rest every time; needs ownMaterial @SERIALIZABLE @EDITOR_PROPERTY
 
     AssetRef<BinaryAsset> vertexShader;   // Writes the depth along the light, GLSL text @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> fragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
@@ -32,6 +34,9 @@ public:
 
     AssetRef<BinaryAsset> propsVertexShader;   // The props into the map, their leaves cut out by the atlas @SERIALIZABLE @EDITOR_PROPERTY
     AssetRef<BinaryAsset> propsFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
+
+    AssetRef<BinaryAsset> copyVertexShader;   // The map of the casters staying put into the shadow map with its depth @SERIALIZABLE @EDITOR_PROPERTY
+    AssetRef<BinaryAsset> copyFragmentShader; // @SERIALIZABLE @EDITOR_PROPERTY
 
 public:
     StableShadowPass();
@@ -77,6 +82,12 @@ protected:
     Ref<ShaderParamFloat>       mPropsScaleParam;
     Ref<ShaderParamFloatVector> mPropsAtlasParam;
     bool                        mPropsFailed = false;
+    TextureRef                  mStillMap;        // The casters staying put
+    bool                        mStillDrawn = false;
+    Ref<Material>               mCopyMaterial;    // Lays the map of the casters staying put into the shadow map
+    Ref<ShaderParamFloat>       mCopyShareParam;
+    Ref<Mesh>                   mCopyQuad;
+    bool                        mCopyFailed = false;
     bool          mMaterialFailed = false;
     bool          mPatched = false;
     float         mStateLogTime = 0.0f;
@@ -95,7 +106,10 @@ protected:
     bool PatchEngineMaterial();
     void EnsurePieceMaterial();
     void EnsurePropsMaterial();
-    void DrawCasters(RenderPassContext& context, const Camera& camera);
+    bool EnsureStillLayer();
+    void DrawCasters(RenderPassContext& context, const Camera& camera, bool stillDue);
+    void DrawStillCasters(const RenderPassContext& context);
+    void CopyStillMap();
 };
 // --- META ---
 
@@ -111,12 +125,15 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(redrawEveryFrame);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(dirtyInterval);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(ownMaterial);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(true).NAME(stillLayer);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(vertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(fragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(pieceFragmentShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsVertexShader);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(propsFragmentShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(copyVertexShader);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(copyFragmentShader);
     FIELD().PROTECTED().NAME(mAxisParam);
     FIELD().PROTECTED().NAME(mScaleParam);
     FIELD().PROTECTED().NAME(mPieceMaterial);
@@ -128,6 +145,12 @@ CLASS_FIELDS_META(StableShadowPass)
     FIELD().PROTECTED().NAME(mPropsScaleParam);
     FIELD().PROTECTED().NAME(mPropsAtlasParam);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPropsFailed);
+    FIELD().PROTECTED().NAME(mStillMap);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mStillDrawn);
+    FIELD().PROTECTED().NAME(mCopyMaterial);
+    FIELD().PROTECTED().NAME(mCopyShareParam);
+    FIELD().PROTECTED().NAME(mCopyQuad);
+    FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mCopyFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mMaterialFailed);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mPatched);
     FIELD().PROTECTED().DEFAULT_VALUE(0.0f).NAME(mStateLogTime);
@@ -158,7 +181,10 @@ CLASS_METHODS_META(StableShadowPass)
     FUNCTION().PROTECTED().SIGNATURE(bool, PatchEngineMaterial);
     FUNCTION().PROTECTED().SIGNATURE(void, EnsurePieceMaterial);
     FUNCTION().PROTECTED().SIGNATURE(void, EnsurePropsMaterial);
-    FUNCTION().PROTECTED().SIGNATURE(void, DrawCasters, RenderPassContext&, const Camera&);
+    FUNCTION().PROTECTED().SIGNATURE(bool, EnsureStillLayer);
+    FUNCTION().PROTECTED().SIGNATURE(void, DrawCasters, RenderPassContext&, const Camera&, bool);
+    FUNCTION().PROTECTED().SIGNATURE(void, DrawStillCasters, const RenderPassContext&);
+    FUNCTION().PROTECTED().SIGNATURE(void, CopyStillMap);
 }
 END_META;
 // --- END META ---

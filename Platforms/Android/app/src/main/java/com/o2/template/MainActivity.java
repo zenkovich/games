@@ -1,7 +1,11 @@
 package com.o2.template;
 
+import android.content.Context;
+import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.view.Display;
 import android.view.RoundedCorner;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -15,12 +19,17 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 public final class MainActivity extends AppCompatActivity {
     private GLView glView;
+    private PowerManager.OnThermalStatusChangedListener thermalListener;
+    private DisplayManager.DisplayListener displayListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // Made by the app, the external files folder is the app's own: a scenario pushed there by adb can be read
+        getExternalFilesDir(null);
 
         // The game draws under the cutout and the hidden system bars; the safe area tells it where they are
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -31,6 +40,8 @@ public final class MainActivity extends AppCompatActivity {
                 : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(attributes);
         }
+
+        preferSixtyHertz();
 
         glView = new GLView(this, getAssets(), getFilesDir().getAbsolutePath());
         setContentView(glView);
@@ -48,6 +59,30 @@ public final class MainActivity extends AppCompatActivity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus)
             hideSystemBars();
+    }
+
+    // The game draws 60 frames a second: a 120 Hz screen shows them unevenly and heats the phone for nothing
+    private void preferSixtyHertz() {
+        Display display = getWindowManager().getDefaultDisplay();
+        Display.Mode current = display.getMode();
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth() && mode.getPhysicalHeight() == current.getPhysicalHeight()
+                && Math.abs(mode.getRefreshRate() - 60.0f) < 1.0f) {
+                WindowManager.LayoutParams attributes = getWindow().getAttributes();
+                attributes.preferredDisplayModeId = mode.getModeId();
+                getWindow().setAttributes(attributes);
+                break;
+            }
+        }
+    }
+
+    private void reportDisplayRate() {
+        final float rate = getWindowManager().getDefaultDisplay().getRefreshRate();
+        glView.queueEvent(() -> NativeBridge.displayRate(rate));
+    }
+
+    private void reportThermalStatus(final int status) {
+        glView.queueEvent(() -> NativeBridge.thermalStatus(status));
     }
 
     private void hideSystemBars() {
@@ -87,6 +122,11 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (Build.VERSION.SDK_INT >= 29 && thermalListener != null)
+            ((PowerManager)getSystemService(Context.POWER_SERVICE)).removeThermalStatusListener(thermalListener);
+        if (displayListener != null)
+            ((DisplayManager)getSystemService(Context.DISPLAY_SERVICE)).unregisterDisplayListener(displayListener);
+        NativeBridge.pause();
         glView.onPause();
     }
 
@@ -94,5 +134,21 @@ public final class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         glView.onResume();
+        NativeBridge.resume();
+
+        if (Build.VERSION.SDK_INT >= 29) {
+            PowerManager power = (PowerManager)getSystemService(Context.POWER_SERVICE);
+            thermalListener = this::reportThermalStatus;
+            power.addThermalStatusListener(getMainExecutor(), thermalListener);
+            reportThermalStatus(power.getCurrentThermalStatus());
+        }
+
+        displayListener = new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int displayId) {}
+            @Override public void onDisplayRemoved(int displayId) {}
+            @Override public void onDisplayChanged(int displayId) { reportDisplayRate(); }
+        };
+        ((DisplayManager)getSystemService(Context.DISPLAY_SERVICE)).registerDisplayListener(displayListener, null);
+        reportDisplayRate();
     }
 }

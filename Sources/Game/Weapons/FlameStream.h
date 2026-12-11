@@ -28,10 +28,10 @@ public:
     float endSize = 340.0f;      // ... and at the end of its way @SERIALIZABLE @EDITOR_PROPERTY
     float stickTime = 0.4f;      // Seconds a drop burns where it hit @SERIALIZABLE @EDITOR_PROPERTY
     float contactRadius = 45.0f; // Flammable pieces this close to where a drop hits catch fire @SERIALIZABLE @EDITOR_PROPERTY
-    float push = 0.15f;          // Kilograms of fuel in a drop: it pushes what it hits by its momentum @SERIALIZABLE @EDITOR_PROPERTY
+    float push = 0.1f;           // Kilograms of fuel in a drop: it pushes what it hits by its momentum @SERIALIZABLE @EDITOR_PROPERTY
     float heatTime = 0.1f;       // Seconds between the scorches where the drops hit @SERIALIZABLE @EDITOR_PROPERTY
     float heatRadius = 60.0f;    // ... their radius ... @SERIALIZABLE @EDITOR_PROPERTY
-    float heatDamage = 0.22f;    // ... and damage @SERIALIZABLE @EDITOR_PROPERTY
+    float heatDamage = 0.19f;    // ... and damage @SERIALIZABLE @EDITOR_PROPERTY
     float splashTime = 0.12f;    // Seconds between the splashes of fire where drops hit @SERIALIZABLE @EDITOR_PROPERTY
     int   maxDrops = 160;        // @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -141,10 +141,10 @@ CLASS_FIELDS_META(FlameStream)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(340.0f).NAME(endSize);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.4f).NAME(stickTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(45.0f).NAME(contactRadius);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.15f).NAME(push);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.1f).NAME(push);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.1f).NAME(heatTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(60.0f).NAME(heatRadius);
-    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.22f).NAME(heatDamage);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.19f).NAME(heatDamage);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.12f).NAME(splashTime);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(160).NAME(maxDrops);
     FIELD().PRIVATE().NAME(mDrops);

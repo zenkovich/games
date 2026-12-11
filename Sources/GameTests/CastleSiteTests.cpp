@@ -11,6 +11,7 @@
 #include "rapidjson/document.h"
 
 #include <cmath>
+#include <vector>
 #include <fstream>
 #include <sstream>
 
@@ -111,8 +112,9 @@ namespace
         "stage=3,layout=keep,role=main,width=16,wall=stone,archetype=fortress";
 }
 
-// Every level of the campaign is one site: its structures stand apart, each on its own ground, the stages one behind
-// another from the player, pairs mirrored, every stage narrow enough for the portrait view
+// Every level of the campaign and every castle of its bonus levels is one site: its structures stand apart, each on its
+// own ground, the stages one behind another from the player, pairs mirrored, every stage narrow enough for the
+// portrait view - a bonus row along the horizon a little wider
 TEST(CastleSite, EveryLevelIsALogicalSite)
 {
     rapidjson::Document document;
@@ -120,13 +122,24 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
     const rapidjson::Value& levels = document["levels"];
     ASSERT_EQ(levels.Size(), 100u);
 
-    const float unit = CastleArchitect::Settings().unit;
+    std::vector<std::pair<const rapidjson::Value*, String>> sites;
     for (rapidjson::SizeType n = 0; n < levels.Size(); n++)
+        sites.push_back({ &levels[n], String("level ") + String((int)n + 1) });
+
+    ASSERT_TRUE(document.HasMember("bonusCastles"));
+    const rapidjson::Value& bonus = document["bonusCastles"];
+    ASSERT_GE(bonus.Size(), 1u);
+    for (rapidjson::SizeType n = 0; n < bonus.Size(); n++)
+        sites.push_back({ &bonus[n], String("bonus castle ") + String((int)n + 1) });
+
+    const float unit = CastleArchitect::Settings().unit;
+    for (size_t n = 0; n < sites.size(); n++)
     {
-        SCOPED_TRACE(String("level ") + String((int)n + 1));
-        CastleBlueprint blueprint = BuildPlan(PlanOf(levels[n]), (int)(n + 1)*7919);
+        const rapidjson::Value& level = *sites[n].first;
+        SCOPED_TRACE(sites[n].second);
+        CastleBlueprint blueprint = BuildPlan(PlanOf(level), (int)(n + 1)*7919);
         const auto& parts = blueprint.parts;
-        ASSERT_EQ(blueprint.stages.Count(), (int)levels[n]["stages"].Size());
+        ASSERT_EQ(blueprint.stages.Count(), (int)level["stages"].Size());
 
         for (int i = 0; i < parts.Count(); i++)
         {
@@ -158,7 +171,7 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
             float middle = (stage.zoneMin.y + stage.zoneMax.y)*0.5f;
             EXPECT_GE(middle, previous - unit*2.5f) << stage.name.Data();
             previous = Math::Max(previous, middle);
-            EXPECT_LE(stage.zoneMax.x - stage.zoneMin.x, unit*35.0f) << stage.name.Data();
+            EXPECT_LE(stage.zoneMax.x - stage.zoneMin.x, unit*(n >= levels.Size() ? 40.0f : 35.0f)) << stage.name.Data();
         }
 
         // No barrier stands alone to be walked round: an outer line and an inner one are closed by their walls. The
@@ -230,7 +243,7 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
         closed({ Role::Outer, Role::Gate, Role::Flank }, Role::Enclosure);
         closed({ Role::Inner, Role::InnerFlank }, Role::InnerEnclosure);
 
-        bool river = levels[n].HasMember("water") && String(levels[n]["water"].GetString()) == "river";
+        bool river = level.HasMember("water") && String(level["water"].GetString()) == "river";
         for (auto& part : parts)
         {
             if (part.name != "Bridge")
@@ -424,6 +437,119 @@ TEST(CastleStages, OneStructureAloneDoesNotTakeAStage)
 
     EXPECT_GT(castle.GetStageDestruction(0), 0.2f);
     EXPECT_LT(castle.GetStageProgress(0, 0.2f), 1.0f);
+}
+
+// Boulders rolled down onto a fort are its weapon, not its goal: gone from their height, they take nothing of the stage
+TEST(CastleStages, BouldersAreNoGoalOfTheirStage)
+{
+    CastleFixture fixture("stage=0,layout=house,role=row,width=7,wall=planks|stage=0,layout=boulders,role=row,count=2");
+    Castle& castle = *fixture.castle;
+    ASSERT_EQ(castle.GetStagePartsCount(0), 2);
+
+    float thickest = 0.0f;
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+        thickest = Math::Max(thickest, castle.IsPieceAlive(i) ? castle.GetPieceThickness(i) : 0.0f);
+
+    Vector<int> boulders;
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+    {
+        if (castle.IsPieceAlive(i) && castle.GetPieceThickness(i) > thickest*0.8f &&
+            castle.GetPiecePosition(i).z < castle.GetPieceThickness(i))
+            boulders.Add(i);
+    }
+
+    ASSERT_EQ(boulders.Count(), 2);
+    for (int boulder : boulders)
+        castle.BreakPiece(boulder);
+
+    fixture.Step(10);
+    EXPECT_LT(castle.GetStageProgress(0, 0.4f), 0.05f);
+}
+
+// A hit anywhere on a hut of the powder village blows it up from inside: its wall lights the crate within
+TEST(CastleStages, VillageHutWallLightsItsCrate)
+{
+    CastleFixture fixture("stage=0,layout=village,role=row,count=2,crates=1,barrels=1");
+    Castle& castle = *fixture.castle;
+
+    int wall = -1;
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+    {
+        if (castle.IsPieceAlive(i) && !castle.IsPieceExplosive(i) &&
+            (wall < 0 || castle.GetPiecePosition(i).x < castle.GetPiecePosition(wall).x))
+            wall = i;
+    }
+
+    ASSERT_GE(wall, 0);
+    ASSERT_EQ(castle.GetLitCount(), 0);
+    castle.DamagePieceBy(wall, 1.0f);
+    EXPECT_EQ(castle.GetLitCount(), 1);
+}
+
+// Every console of the launch site fires its own rocket: the pieces nearest to the battery are the desks and buttons
+TEST(CastleStages, LaunchConsolesFireTheirRockets)
+{
+    CastleFixture fixture("stage=0,layout=launch,role=row,count=3,loot=30");
+    Castle& castle = *fixture.castle;
+
+    float front = 1e9f;
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+    {
+        if (castle.IsPieceAlive(i))
+            front = Math::Min(front, castle.GetPiecePosition(i).y);
+    }
+
+    std::vector<int> consoles;
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+    {
+        if (castle.IsPieceAlive(i) && castle.GetPiecePosition(i).y < front + 40.0f)
+            consoles.push_back(i);
+    }
+
+    std::sort(consoles.begin(), consoles.end(), [&](int a, int b) { return castle.GetPiecePosition(a).x < castle.GetPiecePosition(b).x; });
+    ASSERT_EQ(consoles.size(), 6u);
+    for (int k = 0; k < 3; k++)
+    {
+        castle.DamagePieceBy(consoles[(size_t)(k*2 + 1)], 1.0f);
+        EXPECT_EQ(castle.GetLitCount(), k + 1) << "console " << k;
+    }
+}
+
+// The boulders lie over the whole width of the fort below them; one gone through to the front of the site brakes there
+TEST(CastleStages, BouldersSpreadOverTheFortAndBrakePastIt)
+{
+    CastleFixture fixture("stage=0,layout=fort,role=front,width=17,wall=timber,height=0.4,chests=3,loot=30,gap=3|"
+                          "stage=0,layout=boulders,role=row,count=3,width=17,height=1.8,rise=12,gap=20");
+    Castle& castle = *fixture.castle;
+
+    std::vector<int> boulders;
+    float front = 1e9f;
+    for (int i = 0; i < castle.GetPieceSlots(); i++)
+    {
+        if (!castle.IsPieceAlive(i))
+            continue;
+
+        front = Math::Min(front, castle.GetPiecePosition(i).y);
+        if (castle.IsBoulder(castle.GetPieceBody(i)))
+            boulders.push_back(i);
+    }
+
+    std::sort(boulders.begin(), boulders.end(), [&](int a, int b) { return castle.GetPiecePosition(a).x < castle.GetPiecePosition(b).x; });
+    ASSERT_EQ(boulders.size(), 3u);
+    EXPECT_GT(castle.GetPiecePosition(boulders[2]).x - castle.GetPiecePosition(boulders[0]).x, 500.0f);
+
+    b3BodyId rolled = castle.GetPieceBody(boulders[0]);
+    b3BodyId lying = castle.GetPieceBody(boulders[1]);
+    EXPECT_FALSE(castle.IsBoulderThrough(rolled));
+
+    Vec3F at = castle.GetPiecePosition(boulders[0]);
+    b3Body_SetTransform(rolled, PhysicsUtils::ToPhysics(Vec3F(at.x, front - 300.0f, at.z)), b3Body_GetRotation(rolled));
+    EXPECT_TRUE(castle.IsBoulderThrough(rolled));
+
+    fixture.Step(1);
+    EXPECT_NEAR(b3Body_GetLinearDamping(rolled), castle.boulderBrake, 1e-4f);
+    EXPECT_FALSE(castle.IsBoulderThrough(lying));
+    EXPECT_LT(b3Body_GetLinearDamping(lying), castle.boulderBrake*0.5f);
 }
 
 // A bridge spans its river along the road: water under its middle, dry banks under its piers, and a ford beside it

@@ -323,7 +323,6 @@ endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_sources(Game PRIVATE "Platforms/iOS/Game/main.mm")
-    target_link_libraries(Game PRIVATE "-framework CoreHaptics")
 
     set_target_properties(Game PROPERTIES
         MACOSX_BUNDLE TRUE
