@@ -1,5 +1,6 @@
 package com.o2.template;
 
+import android.app.Activity;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
@@ -12,14 +13,13 @@ import android.view.RoundedCorner;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-public final class MainActivity extends AppCompatActivity {
+public final class MainActivity extends Activity {
     private GLView glView;
     private PowerManager.OnThermalStatusChangedListener thermalListener;
     private DisplayManager.DisplayListener displayListener;

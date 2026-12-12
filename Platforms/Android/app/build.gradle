@@ -42,6 +42,9 @@ android {
 
         manifestPlaceholders = [appLabel: gameTitle]
 
+        // The game has no Android strings of its own: the translations are the libraries'
+        resourceConfigurations += ['en']
+
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -88,10 +91,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // R8 strips the appcompat code the game never touches — most of the
-            // dex is that library. Keep rules live in proguard-rules.pro; the JNI
-            // ones matter, since a renamed native method breaks the link only at
-            // runtime.
+            // R8 strips the androidx code the game never touches. Keep rules live in
+            // proguard-rules.pro; the JNI ones matter, since a renamed native method
+            // breaks the link only at runtime.
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
@@ -113,12 +115,23 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    packagingOptions {
+        // Deflated in the APK (16 -> 6 MB), unpacked at install
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += ['kotlin/**', 'META-INF/**', 'DebugProbesKt.bin']
+        }
+    }
+
     // Assets are pre-built by the host (AssetsBuilder) into BuiltAssets/Android.
     // ProjectSettings.json lives at the project root (not inside BuiltAssets) and
     // is staged into a generated-assets dir by the copyProjectSettings task below.
     sourceSets {
         main {
-            assets.srcDirs += ['../../../BuiltAssets/Android',
+            // -PbuiltAssets=... takes a packed copy of them instead
+            assets.srcDirs += [project.findProperty('builtAssets') ?: '../../../BuiltAssets/Android',
                                "${buildDir}/generated/projectSettingsAssets"]
         }
     }
@@ -139,7 +152,7 @@ tasks.whenTaskAdded { task ->
     }
 }
 
-// androidx.appcompat 1.7 pulls kotlin-stdlib 1.8.22, but AGP ships 1.6.21 for
+// androidx.core pulls kotlin-stdlib 1.8.22, but AGP ships 1.6.21 for
 // kotlin-stdlib-jdk7/jdk8 — D8 then finds duplicate classes. Kotlin 1.8+ merges
 // jdk7/jdk8 stubs into kotlin-stdlib itself, so pin the whole family to 1.8.22.
 configurations.all {
@@ -151,7 +164,7 @@ configurations.all {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.13.0'
 }
 
 // Loud, because a debug-signed APK looks completely normal until someone else
