@@ -45,7 +45,7 @@
                                         "animation state graph window",
                                         "pipeline window"
                                     ],
-                                    "active": "pipeline window"
+                                    "active": "scene window"
                                 },
                                 {
                                     "anchors": {
@@ -92,6 +92,6 @@
             ]
         }
     },
-    "mLastLoadedScene": "Main.scn",
+    "mLastLoadedScene": "Orchard.scn",
     "mLastPipelineAsset": "Unnamed"
 }

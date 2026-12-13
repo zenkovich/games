@@ -57,3 +57,7 @@ xcuserdata
 *DS_Store.meta
 
 /Work/
+
+/tools/Orchard/node_modules/
+
+/AssetsBuilder.log

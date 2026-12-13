@@ -1,0 +1,208 @@
+{
+    "Layers": [
+        {
+            "mName": "Default"
+        },
+        {
+            "mName": "Island"
+        },
+        {
+            "mName": "Overlay"
+        }
+    ],
+    "DefaultLayer": "Default",
+    "Tags": null,
+    "Actors": [
+        {
+            "Type": "o2::CameraActor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "Orchard Camera",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "Island"
+                    }
+                },
+                "drawLayers": {
+                    "mAllLayers": false,
+                    "mLayers": [
+                        "Island"
+                    ]
+                },
+                "fillColor": {
+                    "r": 58,
+                    "g": 199,
+                    "b": 230,
+                    "a": 255
+                },
+                "mType": "Perspective",
+                "mPipeline": {
+                    "Type": "o2::DeferredPipeline",
+                    "Value": {
+                        "mPasses": [
+                            {
+                                "Type": "o2::ShadowMapPass",
+                                "Value": {}
+                            },
+                            {
+                                "Type": "o2::GBufferPass",
+                                "Value": {}
+                            },
+                            {
+                                "Type": "o2::DeferredLightingPass",
+                                "Value": {
+                                    "mAmbient": 0.6800000071525574
+                                }
+                            },
+                            {
+                                "Type": "o2::Scene3DTransparentPass",
+                                "Value": {
+                                    "useDepthTest": false
+                                }
+                            },
+                            {
+                                "Type": "o2::Scene2DPass",
+                                "Value": {}
+                            }
+                        ]
+                    }
+                },
+                "mFov": 0.6108652353286743,
+                "mNearClip": 30.0,
+                "mFarClip": 6800.0,
+                "Id": 4341109827806604372,
+                "Transform": {
+                    "position": {
+                        "x": 0.0,
+                        "y": -1710.0,
+                        "z": 2353.0
+                    },
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    },
+                    "eulerAngles": {
+                        "x": 0.6283185482025147,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                }
+            }
+        },
+        {
+            "Type": "o2::Actor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "Morning light",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "Island"
+                    }
+                },
+                "Id": 1090458500372113235,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    },
+                    "eulerAngles": {
+                        "x": 0.47999998927116396,
+                        "y": -0.36000001430511477,
+                        "z": 0.0
+                    }
+                },
+                "Components": [
+                    {
+                        "Type": "o2::LightComponent",
+                        "Data": {
+                            "mIntensity": 0.4300000071525574,
+                            "mId": 14848086860665248736
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "o2::CameraActor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "Interface",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "Overlay"
+                    }
+                },
+                "drawLayers": {
+                    "mAllLayers": false,
+                    "mLayers": [
+                        "Overlay"
+                    ]
+                },
+                "fillBackground": false,
+                "mType": "FittedSize",
+                "mFixedOrFittedSize": {
+                    "x": 540.0,
+                    "y": 960.0
+                },
+                "mUnits": "Pixels",
+                "Id": 9962536725636881869,
+                "Transform": {
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    }
+                }
+            }
+        },
+        {
+            "Type": "o2::Actor",
+            "Value": {
+                "mInheritDrawingDepthFromParent": false,
+                "mName": "Orchard",
+                "mSceneLayer": {
+                    "Type": "o2::SceneLayer",
+                    "Value": {
+                        "mName": "Overlay"
+                    }
+                },
+                "Id": 8757125967289701964,
+                "Transform": {
+                    "size": {
+                        "x": 540.0,
+                        "y": 960.0,
+                        "z": 0.0
+                    },
+                    "pivot": {
+                        "x": 0.5,
+                        "y": 0.5,
+                        "z": 0.0
+                    }
+                },
+                "Components": [
+                    {
+                        "Type": "o2::ScriptableComponent",
+                        "Data": {
+                            "mId": 3601720943431048006,
+                            "mScript": {
+                                "id": "17f678daeb6f47ed0a36fd2f2300ccdb",
+                                "path": "Orchard/Orchard.js"
+                            }
+                        }
+                    },
+                    {
+                        "Type": "OrchardView",
+                        "Data": {
+                            "mId": 6200460959822034195
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}

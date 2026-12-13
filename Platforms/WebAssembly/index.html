@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>o2 Template</title>
+    <title>Мозгоферма</title>
+    <link rel="icon" href="data:,">
     <style>
         html, body {
             margin: 0;
@@ -11,7 +12,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: #101014;
+            background: radial-gradient(circle at 50% 35%, #176873, #192943 78%);
             color: #eee;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
@@ -24,8 +25,11 @@
         }
         canvas#canvas {
             display: block;
-            width: 100vw;
-            height: 100vh;
+            height: min(100dvh, 177.77778vw);
+            aspect-ratio: 9/16;
+            width: min(56.25dvh, 100vw);
+            touch-action: none;
+            box-shadow: 0 0 80px #10233a80;
             background: #000;
             outline: none;
         }
@@ -115,7 +119,7 @@
             onAbort: function (reason) { console.error('[shell.onAbort]', reason); },
             onExit: function (code) { console.log('[shell.onExit]', code); }
         };
-        Module.setStatus('Downloading…');
+        Module.setStatus('Загрузка…');
         window.onerror = function () { Module.setStatus('Error — check console'); };
     </script>
     {{{ SCRIPT }}}
