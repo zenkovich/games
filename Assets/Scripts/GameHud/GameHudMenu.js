@@ -83,12 +83,12 @@ GameHudMenu = class GameHudMenu
                 const card = this.Make(this._templates.card, parent, "card " + cards[i].id);
                 this.PlaceTop(card, y, this.cardHeight, this.sideMargin);
                 this.SetPreview(this.Find(card, "preview"), cards[i].preview);
-                this.Find(card, "badge/number").SetText(String(cards[i].number));
+                this.FitText(this.Find(card, "badge/number"), String(cards[i].number), 30, 18, this.cardNumberWidth);
                 if (i == 0 && c == 0)
                     this._badgeCaption = this.FitHeight(GameFlow.T("Уровень"), 11, 7, 48);
                 this.Find(card, "badge/caption").SetHeight(this._badgeCaption);
                 const name = this.Find(card, "name");
-                const room = this.ListItemWidth() - 402;
+                const room = this.ListItemWidth() - this.cardNameInset;
                 if (this.TextWidth(cards[i].name)*30 <= room)
                     this.FitText(name, cards[i].name, 30, 30, room);
                 else

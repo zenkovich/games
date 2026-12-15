@@ -1,0 +1,8 @@
+{
+    "Type": "o2::ImageAsset::Meta",
+    "Value": {
+        "mId": "89305731240f8e92fc75127b61f52e58",
+        "atlasId": "6f0dc151a6b2ecc2a2d9f41ddcfc57ab",
+        "defaultMode": "FixedAspect"
+    }
+}

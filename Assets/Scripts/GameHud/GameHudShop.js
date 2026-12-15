@@ -128,7 +128,7 @@ GameHudShop = class GameHudShop
         for (let i = 0; i < cards.length; i++)
         {
             const item = cards[i];
-            const room = width - 402;
+            const room = width - this.cardNameInset;
             if (this.TextWidth(item.nameText)*30 <= room)
                 this.FitText(item.name, item.nameText, 30, 30, room);
             else

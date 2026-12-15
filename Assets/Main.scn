@@ -33819,14 +33819,14 @@
                                                             "Type": "o2::Image",
                                                             "Data": {
                                                                 "mInheritDrawingDepthFromParent": true,
-                                                                "mName": "logo",
+                                                                "mName": "crown",
                                                                 "mSceneLayer": {
                                                                     "Type": "o2::SceneLayer",
                                                                     "Value": {
                                                                         "mName": "2D"
                                                                     }
                                                                 },
-                                                                "Id": 8009856939845824288,
+                                                                "Id": 8828392486427596340,
                                                                 "Transform": {
                                                                     "anchorMin": {
                                                                         "x": 0.5,
@@ -33837,12 +33837,12 @@
                                                                         "y": 0.0
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": -160.0,
-                                                                        "y": -26.0
+                                                                        "x": -120.0,
+                                                                        "y": -30.0
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 160.0,
-                                                                        "y": 66.0
+                                                                        "x": 120.0,
+                                                                        "y": 82.0
                                                                     },
                                                                     "pivot": {
                                                                         "x": 0.5,
@@ -33860,77 +33860,17 @@
                                                                                 "Type": "o2::Sprite",
                                                                                 "Value": {
                                                                                     "mImageAsset": {
-                                                                                        "id": "6e07aa4eeb5fae4db75dbc1c803f4971",
-                                                                                        "path": "UI/Kit/logo.png"
+                                                                                        "id": "89305731240f8e92fc75127b61f52e58",
+                                                                                        "path": "UI/Kit/crown_header.png"
                                                                                     }
                                                                                 }
                                                                             },
-                                                                            "mUID": 5122659432369045474,
+                                                                            "mUID": 8685763511784816466,
                                                                             "mDepth": 0.0
                                                                         }
                                                                     }
                                                                 ],
-                                                                "States": [],
-                                                                "Children": [
-                                                                    {
-                                                                        "Type": "o2::Image",
-                                                                        "Data": {
-                                                                            "mInheritDrawingDepthFromParent": true,
-                                                                            "mName": "crown",
-                                                                            "mSceneLayer": {
-                                                                                "Type": "o2::SceneLayer",
-                                                                                "Value": {
-                                                                                    "mName": "2D"
-                                                                                }
-                                                                            },
-                                                                            "Id": 8828392486427596340,
-                                                                            "Transform": {
-                                                                                "anchorMin": {
-                                                                                    "x": 0.5,
-                                                                                    "y": 1.0
-                                                                                },
-                                                                                "anchorMax": {
-                                                                                    "x": 0.5,
-                                                                                    "y": 1.0
-                                                                                },
-                                                                                "offsetMin": {
-                                                                                    "x": -33.0,
-                                                                                    "y": -38.0
-                                                                                },
-                                                                                "offsetMax": {
-                                                                                    "x": 33.0,
-                                                                                    "y": 17.0
-                                                                                },
-                                                                                "pivot": {
-                                                                                    "x": 0.5,
-                                                                                    "y": 0.5,
-                                                                                    "z": 0.0
-                                                                                }
-                                                                            },
-                                                                            "InternalWidgets": [],
-                                                                            "Layers": [
-                                                                                {
-                                                                                    "Type": "o2::WidgetLayer",
-                                                                                    "Value": {
-                                                                                        "name": "image",
-                                                                                        "mDrawable": {
-                                                                                            "Type": "o2::Sprite",
-                                                                                            "Value": {
-                                                                                                "mImageAsset": {
-                                                                                                    "id": "2fdba52f672f44cabe4fa3040e342ea5",
-                                                                                                    "path": "UI/Kit/ic_crown.png"
-                                                                                                }
-                                                                                            }
-                                                                                        },
-                                                                                        "mUID": 8685763511784816466,
-                                                                                        "mDepth": 0.0
-                                                                                    }
-                                                                                }
-                                                                            ],
-                                                                            "States": []
-                                                                        }
-                                                                    }
-                                                                ]
+                                                                "States": []
                                                             }
                                                         }
                                                     ]
@@ -51287,19 +51227,19 @@
                                                                 "Id": 880503860203653306,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 72,
+                                                                        "x": 104.0,
                                                                         "y": -69.5
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 222,
+                                                                        "x": 254.0,
                                                                         "y": 69.5
                                                                     },
                                                                     "pivot": {
@@ -51345,19 +51285,19 @@
                                                                 "Id": 2956899268458195991,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 72,
+                                                                        "x": 104.0,
                                                                         "y": -69.5
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 222,
+                                                                        "x": 254.0,
                                                                         "y": 69.5
                                                                     },
                                                                     "pivot": {
@@ -51411,19 +51351,19 @@
                                                                 "Id": 3950906729129125858,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 72,
+                                                                        "x": 104.0,
                                                                         "y": -69.5
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 222,
+                                                                        "x": 254.0,
                                                                         "y": 69.5
                                                                     },
                                                                     "pivot": {
@@ -51483,19 +51423,19 @@
                                                                 "Id": 4377324642414716946,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 72,
+                                                                        "x": 104.0,
                                                                         "y": -69.5
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 222,
+                                                                        "x": 254.0,
                                                                         "y": 69.5
                                                                     },
                                                                     "pivot": {
@@ -51616,20 +51556,20 @@
                                                                 "Id": 3497004314052788167,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 0,
+                                                                        "x": 0.0,
                                                                         "y": 0.5
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 12,
-                                                                        "y": -30
+                                                                        "x": 12.0,
+                                                                        "y": -30.0
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": 64,
-                                                                        "y": 30
+                                                                        "x": 96.0,
+                                                                        "y": 30.0
                                                                     },
                                                                     "pivot": {
                                                                         "x": 0.5,
@@ -51793,20 +51733,20 @@
                                                                 "Id": 3292426269168682782,
                                                                 "Transform": {
                                                                     "anchorMin": {
-                                                                        "x": 0,
-                                                                        "y": 1
+                                                                        "x": 0.0,
+                                                                        "y": 1.0
                                                                     },
                                                                     "anchorMax": {
-                                                                        "x": 1,
-                                                                        "y": 1
+                                                                        "x": 1.0,
+                                                                        "y": 1.0
                                                                     },
                                                                     "offsetMin": {
-                                                                        "x": 238,
-                                                                        "y": -150
+                                                                        "x": 270.0,
+                                                                        "y": -150.0
                                                                     },
                                                                     "offsetMax": {
-                                                                        "x": -157,
-                                                                        "y": -18
+                                                                        "x": -117.0,
+                                                                        "y": -18.0
                                                                     },
                                                                     "pivot": {
                                                                         "x": 0.5,
