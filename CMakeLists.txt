@@ -677,6 +677,33 @@ if(O2_TESTS AND NOT EMSCRIPTEN AND NOT ANDROID)
         WORKING_DIRECTORY $<TARGET_FILE_DIR:GameUITests>
     )
 
+    # The game's objects in the windows of the editor (rendered: the editor's UI over a real window)
+    if(O2_EDITOR)
+        file(GLOB_RECURSE GameEditorUITests_SOURCES "Sources/GameEditorUITests/*.cpp")
+        add_executable(GameEditorUITests ${GameEditorUITests_SOURCES})
+
+        target_include_directories(GameEditorUITests PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/o2/Tests/EditorTests/Sources/uitests"
+        )
+
+        target_link_libraries(GameEditorUITests PRIVATE
+            GTest::gtest
+            EditorLib
+        )
+        add_dependencies(GameEditorUITests EditorLib BuildAssets BuildEditorAssets)
+
+        if(MSVC)
+            target_compile_options(GameEditorUITests PRIVATE ${O2_MSVC_MP_FLAG} "/Zc:__cplusplus" "/bigobj")
+        endif()
+
+        set_target_output_directories(GameEditorUITests)
+        set_target_properties(GameEditorUITests PROPERTIES FOLDER Game)
+
+        o2_gtest_discover_tests(GameEditorUITests
+            WORKING_DIRECTORY $<TARGET_FILE_DIR:GameEditorUITests>
+        )
+    endif()
+
     o2libs_add_tests()
     if(TARGET o2libsTests)
         o2_gtest_discover_tests(o2libsTests

@@ -216,6 +216,13 @@ void Castle::OnStart()
 void Castle::Forget()
 {
     mSelf = this;
+#if IS_EDITOR
+    // The objects of the editor's tree belong to the component this one was cloned from
+    mEditables.Clear();
+    mEditableGroups.Clear();
+    mEditablesAsked = false;
+    mEditablesShown = false;
+#endif
     mPieces.Clear();
     mJoints.Clear();
     mChunks.Clear();
@@ -359,6 +366,10 @@ void Castle::OnUpdate(float dt)
 
     if (logStats)
         UpdateStats(frameTime, timer.GetTime());
+
+#if IS_EDITOR
+    UpdateEditables(dt);
+#endif
 
     mDrawTime = 0.0f;
 }
@@ -776,6 +787,10 @@ void Castle::Clear()
 {
     if (mSelf != this)
         return;
+
+#if IS_EDITOR
+    ForgetEditables();
+#endif
 
     ClearTornado();
 
