@@ -82,7 +82,7 @@ GameFlowProgress = class GameFlowProgress
 
         try
         {
-            return asset ? JSON.parse(asset.GetJson()) : { levels: [] };
+            return this.ApplyBalance(asset ? JSON.parse(asset.GetJson()) : { levels: [] });
         }
         catch (error)
         {
@@ -118,7 +118,7 @@ GameFlowProgress = class GameFlowProgress
         const coins = this._config.coins || {};
         const before = (progress.levelStars || [])[this._level] || 0;
         const first = (progress.level || 1) <= this._level;
-        const pay = ((coins.perLevel || 15) + (coins.perLevelGrowth || 0)*this._level)*this.BonusPay();
+        const pay = this.LevelPay(this._level)*this.BonusPay();
         const paid = Math.floor(pay*(first ? 1 : (coins.replayShare || 0.5))) +
                      (coins.perStar || 10)*Math.max(0, stars - before);
 
@@ -135,6 +135,29 @@ GameFlowProgress = class GameFlowProgress
         return paid;
     }
 
+    // The coins a level pays at its first win, before its stars and chests
+    LevelPay(level)
+    {
+        const coins = this._config.coins || {};
+        return (coins.perLevel || 15) + (coins.perLevelGrowth || 0)*level;
+    }
+
+    // A bonus castle's chests hold "loot" level pays ("lootPay" of its own) in all, by its chests' coins at scale 1
+    // ("lootBase"); without them, as much more as the levels around it pay over the first bonus level
+    LootScale(entry)
+    {
+        const bonus = this._config.bonusLevels || {};
+        if (!entry || !entry.bonus || this._mode == "test")
+            return 1;
+
+        const castle = entry.level || {};
+        const pays = castle.lootPay || bonus.loot || 0;
+        if (castle.lootBase > 0 && pays > 0)
+            return pays*this.LevelPay(this._level)/castle.lootBase;
+
+        return bonus.lootFrom ? Math.max(1, this.LevelPay(this._level)/this.LevelPay(bonus.lootFrom)) : 1;
+    }
+
     BonusPay()
     {
         return this._bonusLevel && this._mode != "test" ? ((this._config.bonusLevels || {}).pay || 1) : 1;
@@ -146,8 +169,8 @@ GameFlowProgress = class GameFlowProgress
         const progress = this.LoadProgress();
         const coins = this._config.coins || {};
         const first = (progress.level || 1) <= this._level;
-        const pay = (coins.perLevel || 15) + (coins.perLevelGrowth || 0)*this._level;
-        const paid = Math.floor(pay*(first ? 1 : (coins.replayShare || 0.5))*(coins.lossShare || 0)*share);
+        const paid = Math.floor(this.LevelPay(this._level)*(first ? 1 : (coins.replayShare || 0.5))*
+                                (coins.lossShare || 0)*share);
         if (paid <= 0)
             return 0;
 
@@ -279,7 +302,7 @@ GameFlowProgress = class GameFlowProgress
     }
 
     // Structures split by '|', their keys by ','; a stage's structures each get its number, the ground goes first
-    PlanText(level, round)
+    PlanText(level, round, lootScale)
     {
         const structures = [];
         level.stages.forEach((stage, index) =>
@@ -299,6 +322,8 @@ GameFlowProgress = class GameFlowProgress
                 value = Math.min(value + round*0.15, 0.9);
             else if (key == "budget")
                 value = Math.round(value*(1 + round*0.1));
+            else if (key == "loot" && lootScale && lootScale != 1)
+                value = Math.max(1, Math.round(value*lootScale));
 
             return key + "=" + value;
         }).concat(index == 0 ? this.LevelKeys(level) : []).join(",")).join("|");

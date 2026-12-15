@@ -381,6 +381,12 @@ GameFlowBonuses = class GameFlowBonuses
         this.SetWorldDrawn(true);
         const progress = this.LoadProgress();
         this._hud.SetCoins(progress.coins || 0, true);
+        if (this._continueShort)
+        {
+            this._continueShort = false;
+            this._hud.UpdateOffer(this.ContinueOffer(progress));
+        }
+
         if (back && this._bonusShop)
             this._hud.ShowBonusShop(this.BonusShopInfo(this._bonusShop));
 

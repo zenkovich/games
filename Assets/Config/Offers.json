@@ -1,0 +1,396 @@
+{
+ "popupGap": 3,
+ "offers": [
+  {
+   "id": "starter",
+   "title": "Набор новичка",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 2500,
+   "weapons": [
+    "harpoon"
+   ],
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 48,
+   "priority": 50,
+   "when": {
+    "event": "win",
+    "levelFrom": 8,
+    "levelTo": 60
+   }
+  },
+  {
+   "id": "rescue",
+   "title": "Спасательный набор",
+   "image": "UI/Bank/bank_coins_2.png",
+   "price": "$0.99",
+   "oldPrice": "$2.99",
+   "tag": "-66%",
+   "coins": 2000,
+   "bonuses": {
+    "saboteur": 2
+   },
+   "hours": 2,
+   "cooldownHours": 24,
+   "priority": 40,
+   "when": {
+    "event": "continueShort"
+   }
+  },
+  {
+   "id": "comeback",
+   "title": "Не сдавайся!",
+   "image": "UI/Bank/bank_coins_3.png",
+   "price": "$2.99",
+   "oldPrice": "$8.99",
+   "tag": "-66%",
+   "coins": 5500,
+   "bonuses": {
+    "tornado": 2,
+    "nuke": 1
+   },
+   "popup": true,
+   "hours": 6,
+   "cooldownHours": 48,
+   "priority": 30,
+   "when": {
+    "event": "loss",
+    "lossStreak": 3,
+    "levelFrom": 20
+   }
+  },
+  {
+   "id": "vip",
+   "title": "Королевская казна",
+   "image": "UI/Bank/bank_coins_5.png",
+   "price": "$9.99",
+   "oldPrice": "$24.99",
+   "tag": "-60%",
+   "coins": 25000,
+   "bonuses": {
+    "tornado": 3,
+    "nuke": 3
+   },
+   "popup": true,
+   "hours": 24,
+   "cooldownHours": 96,
+   "priority": 10,
+   "when": {
+    "event": "win",
+    "payer": true,
+    "levelFrom": 25
+   }
+  },
+  {
+   "id": "weapon_harpoon",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 4000,
+   "weapons": [
+    "harpoon"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "harpoon"
+   }
+  },
+  {
+   "id": "weapon_flamethrower",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 4000,
+   "weapons": [
+    "flamethrower"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "flamethrower"
+   }
+  },
+  {
+   "id": "weapon_rocket",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 4000,
+   "weapons": [
+    "rocket"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "rocket"
+   }
+  },
+  {
+   "id": "weapon_cluster",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 4000,
+   "weapons": [
+    "cluster"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "cluster"
+   }
+  },
+  {
+   "id": "weapon_mine",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 4000,
+   "weapons": [
+    "mine"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "mine"
+   }
+  },
+  {
+   "id": "weapon_chainshot",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$2.99",
+   "oldPrice": "$8.99",
+   "tag": "-66%",
+   "coins": 6000,
+   "weapons": [
+    "chainshot"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "chainshot"
+   }
+  },
+  {
+   "id": "weapon_acid",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 10100,
+   "weapons": [
+    "acid"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "acid"
+   }
+  },
+  {
+   "id": "weapon_saw",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 10100,
+   "weapons": [
+    "saw"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "saw"
+   }
+  },
+  {
+   "id": "chapter_2",
+   "title": "Новая эпоха: {0}",
+   "chapter": "Глина и песок",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 33,
+    "levelTo": 37
+   }
+  },
+  {
+   "id": "chapter_3",
+   "title": "Новая эпоха: {0}",
+   "chapter": "Средневековье",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 67,
+    "levelTo": 71
+   }
+  },
+  {
+   "id": "chapter_4",
+   "title": "Новая эпоха: {0}",
+   "chapter": "Промышленная эпоха",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 137,
+    "levelTo": 141
+   }
+  },
+  {
+   "id": "chapter_5",
+   "title": "Новая эпоха: {0}",
+   "chapter": "Современность",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9500,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 206,
+    "levelTo": 210
+   }
+  },
+  {
+   "id": "chapter_6",
+   "title": "Новая эпоха: {0}",
+   "chapter": "Мегаполис",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 12000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 271,
+    "levelTo": 275
+   }
+  }
+ ]
+}

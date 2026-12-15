@@ -1,15 +1,29 @@
 // The result of a level: the panel, the reward, the stars
 GameHudResult = class GameHudResult
 {
-    // share - destroyed 0..1, offer - null or { shots, price, affordable, note }, reward - [{ icon, count, name }]
-    ShowResult(win, stars, share, coins, chests, toMenu, offer, reward)
+    // The price and the note of the shots on sale, the window's layout kept
+    UpdateOffer(offer)
+    {
+        this.Init();
+        const w = this._w;
+        if (!offer)
+            return;
+
+        w.offerPrice.SetText(String(offer.price));
+        w.offerBuy.SetTransparency(offer.affordable ? 1 : 0.55);
+        this.FitText(w.offerNote, offer.note || "", 19, 14, 420, 1, true);
+    }
+
+    // share - destroyed 0..1 (coins taken in a bonus), offer - null or { shots, price, affordable, note },
+    // reward - [{ icon, count, name }]
+    ShowResult(win, stars, share, coins, chests, toMenu, offer, reward, bonus)
     {
         this.Init();
 
         const w = this._w;
         this.FitText(w.resultTitle, GameFlow.T(win ? "Победа!" : "Замок устоял"), 40, 26, 500, 1, true);
         w.crown.SetEnabled(win);
-        w.resultPercent.SetText(GameFlow.T("Разрушено {0}%", Math.floor(share*100 + 0.001)));
+        w.resultPercent.SetText(GameFlow.T(bonus ? "Собрано монет: {0}%" : "Разрушено {0}%", Math.floor(share*100 + 0.001)));
         const fill = Math.max(0, Math.min(1, share));
         w.resultBarFill.SetEnabled(fill > 0.04);
         w.resultBarFill.GetLayout().SetOffsetMax(new Vec2(5 + Math.max(26, 430*fill), -3));
@@ -57,9 +71,7 @@ GameHudResult = class GameHudResult
             this.PlaceIn(w.offerDivider2, 98, y + 199, 525, 9);
             this.FitText(w.offerTitle, GameFlow.T("Ещё +{0} выстрела: добей замок!", offer.shots), 24, 16, 272, 2,
                          true);
-            w.offerPrice.SetText(String(offer.price));
-            w.offerBuy.SetTransparency(offer.affordable ? 1 : 0.55);
-            this.FitText(w.offerNote, offer.note || "", 19, 14, 420, 1, true);
+            this.UpdateOffer(offer);
             y += 202;
         }
         else

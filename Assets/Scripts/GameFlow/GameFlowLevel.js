@@ -5,6 +5,8 @@ GameFlowLevel = class GameFlowLevel
     {
         this.EndBattle();
         this._bonusQueued = null;
+        this.ReloadConfigIfStale();
+        this.UpdateAttributes();
         const entry = this.CurrentEntry();
         const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
 
@@ -24,7 +26,7 @@ GameFlowLevel = class GameFlowLevel
             this._state = "loading";
             this._paused = false;
             this._weapons.ClearProjectiles();
-            this._castle.BeginBuildLevel(seed, this.PlanText(entry.level, entry.round));
+            this._castle.BeginBuildLevel(seed, this.PlanText(entry.level, entry.round, this.LootScale(entry)));
             this._hud.ShowLoading(true);
             if (this._look)
                 this._look.SetGroundHurry(this.loadingBakeHurry);
@@ -34,12 +36,14 @@ GameFlowLevel = class GameFlowLevel
         }
 
         if (entry)
-            this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round));
+            this._castle.BuildLevel(seed, this.PlanText(entry.level, entry.round, this.LootScale(entry)));
         else
             this._castle.Generate(seed, this._level);
 
         this.SetUpLevel(entry);
         this.PlayIntro();
+        if (!this._booting)
+            this.ShowPendingOffer();
     }
 
     // The loading screen goes once the land is drawn as it will stay: props placed, ground colors baked
@@ -93,6 +97,7 @@ GameFlowLevel = class GameFlowLevel
         this._timer = 0;
         this.PlayIntro();
         this.UpdateInput();
+        this.ShowPendingOffer();
     }
 
     SetUpLevel(entry)
@@ -100,6 +105,8 @@ GameFlowLevel = class GameFlowLevel
         this._cannonShots = entry && entry.level.cannon !== undefined ? entry.level.cannon : 5;
         this._shotBudget = entry && entry.level.shots !== undefined ? entry.level.shots :
             this._cannonShots*((this._config.ammo || {}).budgetScale || 1);
+        if (this._mode == "campaign" && !(entry && entry.bonus))
+            this._shotBudget *= this.ShotsScale(this._level);
         this._stars = (entry && entry.level.stars) || this._config.stars || this.starShares;
         this._goal = (entry && entry.level.goal) || this._config.stageGoal || this.stageGoal;
         this._hardLevel = !!(entry && entry.level.wall);
@@ -121,6 +128,7 @@ GameFlowLevel = class GameFlowLevel
         this._stages = this.StageInfos(entry, count);
         this._taken = [];
         this._shares = [];
+        this._judgeMark = 0;
         for (let i = 0; i < count; i++)
         {
             this._taken.push(false);
@@ -212,16 +220,19 @@ GameFlowLevel = class GameFlowLevel
         const progress = this.LoadProgress();
         // The nuke is a bonus: its button arms it, it is never a regular weapon
         const arsenal = this._arsenal;
+        const trial = this.LevelTrial(progress);
         for (let i = 0; i < this._titles.length; i++)
         {
             if (arsenal)
                 available.push((arsenal[this._titles[i]] || 0) > 0);
             else
-                available.push(this._titles[i] != "nuke" &&
-                               (this._allWeapons || test || this.IsOwned(this._titles[i], progress)));
+                available.push(this._titles[i] != "nuke" && (this._allWeapons || test ||
+                               this.IsOwned(this._titles[i], progress) || (trial[this._titles[i]] || 0) > 0));
         }
 
         this._shotPlan = arsenal ? this._titles.map((t) => arsenal[t] || 0) : this.PlanShots(available);
+        // A weapon lent for the battle where it goes on sale: tried before it is bought
+        this._shotPlan = this._shotPlan.map((shots, i) => Math.max(shots, trial[this._titles[i]] || 0));
         for (let i = 0; i < this._titles.length; i++)
         {
             const level = this.UpgradeLevel(i);
@@ -244,6 +255,22 @@ GameFlowLevel = class GameFlowLevel
         this._hud.LayoutWeapons(available);
         this._hud.SetWeaponUpgrades(levels);
         this._lastSelected = -1;
+    }
+
+    // "trial": { title: shots } of the level, the weapons of it not owned yet; none in the proving ground or a replay
+    LevelTrial(progress)
+    {
+        const entry = this.CurrentEntry();
+        const trial = entry && entry.round == 0 && this._mode == "campaign" && !this._allWeapons ? entry.level.trial : null;
+        const out = {};
+        for (const title of Object.keys(trial || {}))
+        {
+            if (!this.IsOwned(title, progress))
+                out[title] = trial[title];
+        }
+
+        this._trial = out;
+        return out;
     }
 
     // A weapon joining after a defeat brings a share of the level's shot budget
@@ -515,20 +542,21 @@ GameFlowLevel = class GameFlowLevel
         const firstWin = win && !test && !this._bonusList && (this.LoadProgress().level || 1) <= this._level;
         const coins = test ? 0 : win ? this.SaveProgress(stars) : this.PayLoss(share);
         const reward = firstWin ? this.GiveReward() : [];
-        const progress = this.LoadProgress();
-        this._hud.SetCoins(progress.coins || 0, true);
-
-        let offer = null;
-        if (!win && !test && this._offers < this.offerTimes)
+        if (!test && !this._bonusLevel)
         {
-            const price = this.OfferPrice();
-            const have = progress.coins || 0;
-            offer = { shots: this.offerShots + 1, price: price, affordable: have >= price,
-                      note: have >= price ? GameFlow.T("У тебя {0} монет", have) :
-                            GameFlow.T("Не хватает монет: есть {0}", have) };
+            this.CountLoss(win);
+            const lent = Object.keys(this._trial || {});
+            if (win && lent.length)
+                this.OfferEvent("trialWin", { weapon: lent[0] });
+            else
+                this.OfferEvent(win ? "win" : "loss");
         }
 
-        this._hud.ShowResult(win, stars, share, coins, this._chestCoins, test, offer, reward);
+        const progress = this.LoadProgress();
+        this._hud.SetCoins(progress.coins || 0, true);
+        const taken = this._bonusLevel ? (this._lootTotal > 0 ? this._chestCoins/this._lootTotal : 1) : share;
+        this._hud.ShowResult(win, stars, taken, coins, this._chestCoins, test, this.ContinueOffer(progress), reward,
+                             !!this._bonusLevel);
         this.PlayResult(win, coins, stars);
         this.ShowOffers();
         this.OfferTutorial(win);

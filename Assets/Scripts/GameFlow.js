@@ -10,6 +10,7 @@ include("Scripts/GameFlow/GameFlowTutorials.js");
 include("Scripts/GameFlow/GameFlowCamera.js");
 include("Scripts/GameFlow/GameFlowProgress.js");
 include("Scripts/GameFlow/GameFlowCheats.js");
+include("Scripts/GameFlow/GameFlowLiveOps.js");
 
 GameFlow = class GameFlow extends o2.Component
 {
@@ -37,6 +38,7 @@ GameFlow = class GameFlow extends o2.Component
         this.starShares = [0, 0.15, 0.35]; // Share of shots left for 1, 2, 3 stars (config default)
         this.stageGoal = 0.625;      // Share of each structure knocked out that takes a stage (config default)
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
+        this.burnStall = 4.5;        // ... while fire or acid still eats the castle: seconds it gives way no more
         this.winDelay = 1.2;         // Seconds the fall of the last stage is shown before the result window
         this.coinStars = [0, 0.45, 0.8]; // Shares of the coins of a bonus level for its stars
         this.settleTime = 1.6;       // Real seconds the decisive hit plays out before the stage is finished off
@@ -91,9 +93,6 @@ GameFlow = class GameFlow extends o2.Component
         this.introSwing = 150;       // ... and turned around it by these degrees, to either side in turn
 
         // Shots sold after a defeat: this many for the cannon and one for the strongest weapon at hand
-        this.offerShots = 3;
-        this.offerPrice = 60;        // Coins of the first offer of a level; every next one costs half as much again
-        this.offerTimes = 2;         // Offers of one level at most
 
         // Quality: 0 low, 1 medium, 2 high; auto starts high and steps down while frames are slow
         this.autoWindow = 3.0;       // Seconds of the battle the frame time is averaged over
@@ -194,6 +193,7 @@ GameFlow = class GameFlow extends o2.Component
         this._taken = [];
         this._share = 0;             // Progress of the stage in play to its goal
         this._shares = [];           // ... and of every stage, in turn or not
+        this._judgeMark = 0;         // How far the stages had given way when the shots ran out, last seen
         this._falls = [];            // Stages knocked down to their goal and being finished off: { stage, phase, left }
         this._holdTimer = 0;         // Real seconds left to look at a fallen stage before the battery moves on
         this._holdTime = 0;
@@ -266,6 +266,9 @@ GameFlow = class GameFlow extends o2.Component
         this._move = null;
         this._introSide = 1;
         this._offers = 0;
+        this._continueShort = false; // The bank over the result was opened for the shots on sale
+        this._configStale = false;   // A remote config came: the balance reloads at the next level
+        this._offersConfig = null;
         this._chestCoins = 0;
         this._paused = false;
         this._playerPos = { x: 0, y: 0, z: 0 };
@@ -335,11 +338,13 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.Translate();
         this.BuildMenu();
 
-        // A fetched remote config rebuilds the bank
+        // A fetched remote config rebuilds the bank; the balance applies from the next level
         if (typeof o2libs !== "undefined" && o2libs.RemoteConfig && o2libs.RemoteConfig.OnChanged)
         {
             o2libs.RemoteConfig.OnChanged(() =>
             {
+                this._configStale = true;
+                this._offersConfig = null;
                 this._bankKey = null;
                 if (this._bankOver)
                     this.ShowBankOver();
@@ -633,7 +638,7 @@ GameFlow = class GameFlow extends o2.Component
 
 // The methods of its parts in Scripts/GameFlow/, copied the way the class has its own
 for (const part of [GameFlowRules, GameFlowLevel, GameFlowShop, GameFlowBonuses, GameFlowPlays, GameFlowMenu,
-                    GameFlowTutorials, GameFlowCamera, GameFlowProgress, GameFlowCheats])
+                    GameFlowTutorials, GameFlowCamera, GameFlowProgress, GameFlowCheats, GameFlowLiveOps])
 {
     for (const name of Object.getOwnPropertyNames(part.prototype))
     {

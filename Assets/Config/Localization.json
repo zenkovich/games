@@ -3329,6 +3329,1878 @@
    "de": "Wird geladen...",
    "fr": "Chargement...",
    "it": "Caricamento..."
+  },
+  "Заимка": {
+   "en": "The Hunting Lodge",
+   "es": "El refugio de caza",
+   "pt": "O refúgio de caça",
+   "de": "Die Jagdhütte",
+   "fr": "Le relais de chasse",
+   "it": "Il capanno di caccia"
+  },
+  "Сторожевые вышки": {
+   "en": "The Watchtowers",
+   "es": "Las atalayas",
+   "pt": "As atalaias",
+   "de": "Die Wachtürme",
+   "fr": "Les tours de guet",
+   "it": "Le torri di guardia"
+  },
+  "Сухой хутор": {
+   "en": "The Dry Farmstead",
+   "es": "La granja seca",
+   "pt": "A granja seca",
+   "de": "Der trockene Hof",
+   "fr": "La ferme sèche",
+   "it": "La fattoria secca"
+  },
+  "Медвежий угол": {
+   "en": "Bear's Corner",
+   "es": "El rincón del oso",
+   "pt": "O canto do urso",
+   "de": "Bärenwinkel",
+   "fr": "Le coin de l'ours",
+   "it": "L'angolo dell'orso"
+  },
+  "Смолокурня": {
+   "en": "The Tar Works",
+   "es": "La destilería de brea",
+   "pt": "A destilaria de breu",
+   "de": "Die Teerbrennerei",
+   "fr": "La goudronnerie",
+   "it": "La distilleria di catrame"
+  },
+  "Бобровая запруда": {
+   "en": "The Beaver Dam",
+   "es": "El dique de castores",
+   "pt": "O dique dos castores",
+   "de": "Der Biberdamm",
+   "fr": "Le barrage des castors",
+   "it": "La diga dei castori"
+  },
+  "Ярмарка": {
+   "en": "The Fair",
+   "es": "La feria",
+   "pt": "A feira",
+   "de": "Der Jahrmarkt",
+   "fr": "La foire",
+   "it": "La fiera"
+  },
+  "Лесная застава": {
+   "en": "The Forest Outpost",
+   "es": "El puesto del bosque",
+   "pt": "O posto da floresta",
+   "de": "Der Waldposten",
+   "fr": "L'avant-poste forestier",
+   "it": "L'avamposto nel bosco"
+  },
+  "Пасека": {
+   "en": "The Apiary",
+   "es": "El colmenar",
+   "pt": "O apiário",
+   "de": "Die Imkerei",
+   "fr": "Le rucher",
+   "it": "L'apiario"
+  },
+  "Острог воеводы": {
+   "en": "The Voivode's Stockade",
+   "es": "La empalizada del voivoda",
+   "pt": "A paliçada do voivoda",
+   "de": "Die Palisade des Woiwoden",
+   "fr": "Le fort du voïvode",
+   "it": "La palizzata del voivoda"
+  },
+  "Рыбацкая деревня": {
+   "en": "The Fishing Village",
+   "es": "El pueblo pesquero",
+   "pt": "A vila de pescadores",
+   "de": "Das Fischerdorf",
+   "fr": "Le village de pêcheurs",
+   "it": "Il villaggio di pescatori"
+  },
+  "Погост": {
+   "en": "The Churchyard",
+   "es": "El camposanto",
+   "pt": "O adro",
+   "de": "Der Kirchhof",
+   "fr": "L'enclos paroissial",
+   "it": "Il sagrato"
+  },
+  "Конный двор": {
+   "en": "The Horse Yard",
+   "es": "El patio de caballos",
+   "pt": "O pátio dos cavalos",
+   "de": "Der Pferdehof",
+   "fr": "La cour des chevaux",
+   "it": "La corte dei cavalli"
+  },
+  "Мельница на ручье": {
+   "en": "The Brook Mill",
+   "es": "El molino del arroyo",
+   "pt": "O moinho do riacho",
+   "de": "Die Bachmühle",
+   "fr": "Le moulin du ruisseau",
+   "it": "Il mulino sul ruscello"
+  },
+  "Острог на взгорье": {
+   "en": "The Hilltop Stockade",
+   "es": "La empalizada de la colina",
+   "pt": "A paliçada da colina",
+   "de": "Die Palisade am Hügel",
+   "fr": "Le fortin de la colline",
+   "it": "La palizzata sulla collina"
+  },
+  "Дегтярня": {
+   "en": "The Pitch Hut",
+   "es": "La choza de la pez",
+   "pt": "A cabana do piche",
+   "de": "Die Pechhütte",
+   "fr": "La cabane à poix",
+   "it": "La capanna della pece"
+  },
+  "Лесной хутор": {
+   "en": "The Woodland Farm",
+   "es": "La granja del bosque",
+   "pt": "A quinta da floresta",
+   "de": "Der Waldhof",
+   "fr": "La ferme des bois",
+   "it": "La fattoria nel bosco"
+  },
+  "Порубежье": {
+   "en": "The Borderland",
+   "es": "La frontera",
+   "pt": "A fronteira",
+   "de": "Das Grenzland",
+   "fr": "Les marches",
+   "it": "La marca di confine"
+  },
+  "Ладейная пристань": {
+   "en": "The Boat Landing",
+   "es": "El embarcadero",
+   "pt": "O ancoradouro",
+   "de": "Die Bootsanlegestelle",
+   "fr": "L'embarcadère",
+   "it": "L'approdo delle barche"
+  },
+  "Деревянный кремль": {
+   "en": "The Wooden Kremlin",
+   "es": "El kremlin de madera",
+   "pt": "O kremlin de madeira",
+   "de": "Der hölzerne Kreml",
+   "fr": "Le kremlin de bois",
+   "it": "Il cremlino di legno"
+  },
+  "Глинобитный двор": {
+   "en": "The Mud-Brick Yard",
+   "es": "El patio de adobe",
+   "pt": "O pátio de adobe",
+   "de": "Der Lehmhof",
+   "fr": "La cour en pisé",
+   "it": "Il cortile di fango"
+  },
+  "Лавки": {
+   "en": "Shops",
+   "es": "Tiendas",
+   "pt": "Lojas",
+   "de": "Läden",
+   "fr": "Échoppes",
+   "it": "Botteghe"
+  },
+  "Лавки разрушены!": {
+   "en": "The shops are down!",
+   "es": "¡Las tiendas cayeron!",
+   "pt": "As lojas caíram!",
+   "de": "Die Läden sind hin!",
+   "fr": "Les échoppes sont à terre !",
+   "it": "Le botteghe sono crollate!"
+  },
+  "Монастырь": {
+   "en": "Monastery",
+   "es": "Monasterio",
+   "pt": "Mosteiro",
+   "de": "Kloster",
+   "fr": "Monastère",
+   "it": "Monastero"
+  },
+  "Караван-сарай": {
+   "en": "The Caravanserai",
+   "es": "El caravasar",
+   "pt": "O caravançarai",
+   "de": "Die Karawanserei",
+   "fr": "Le caravansérail",
+   "it": "Il caravanserraglio"
+  },
+  "Скит отшельника": {
+   "en": "The Hermitage",
+   "es": "La ermita",
+   "pt": "A ermida",
+   "de": "Die Einsiedelei",
+   "fr": "L'ermitage",
+   "it": "L'eremo"
+  },
+  "Оазис": {
+   "en": "The Oasis",
+   "es": "El oasis",
+   "pt": "O oásis",
+   "de": "Die Oase",
+   "fr": "L'oasis",
+   "it": "L'oasi"
+  },
+  "Гончарная слобода": {
+   "en": "The Potters' Quarter",
+   "es": "El barrio alfarero",
+   "pt": "O bairro dos oleiros",
+   "de": "Das Töpferviertel",
+   "fr": "Le quartier des potiers",
+   "it": "Il borgo dei vasai"
+  },
+  "Песчаная крепость": {
+   "en": "The Sand Fortress",
+   "es": "La fortaleza de arena",
+   "pt": "A fortaleza de areia",
+   "de": "Die Sandfestung",
+   "fr": "La forteresse de sable",
+   "it": "La fortezza di sabbia"
+  },
+  "Город-крепость": {
+   "en": "The Fortress City",
+   "es": "La ciudad fortaleza",
+   "pt": "A cidade-fortaleza",
+   "de": "Die Festungsstadt",
+   "fr": "La cité-forteresse",
+   "it": "La città fortezza"
+  },
+  "Торговый погост": {
+   "en": "The Trading Post",
+   "es": "La factoría",
+   "pt": "O entreposto",
+   "de": "Der Handelsposten",
+   "fr": "Le comptoir",
+   "it": "La stazione commerciale"
+  },
+  "Храм на холме": {
+   "en": "The Hill Temple",
+   "es": "El templo de la colina",
+   "pt": "O templo da colina",
+   "de": "Der Hügeltempel",
+   "fr": "Le temple de la colline",
+   "it": "Il tempio sulla collina"
+  },
+  "Базар": {
+   "en": "The Bazaar",
+   "es": "El bazar",
+   "pt": "O bazar",
+   "de": "Der Basar",
+   "fr": "Le bazar",
+   "it": "Il bazar"
+  },
+  "Пустынный форт": {
+   "en": "The Desert Fort",
+   "es": "El fuerte del desierto",
+   "pt": "O forte do deserto",
+   "de": "Das Wüstenfort",
+   "fr": "Le fort du désert",
+   "it": "Il forte del deserto"
+  },
+  "Крепость": {
+   "en": "Fortress",
+   "es": "Fortaleza",
+   "pt": "Fortaleza",
+   "de": "Festung",
+   "fr": "Forteresse",
+   "it": "Fortezza"
+  },
+  "Дворец визиря": {
+   "en": "The Vizier's Palace",
+   "es": "El palacio del visir",
+   "pt": "O palácio do vizir",
+   "de": "Der Palast des Wesirs",
+   "fr": "Le palais du vizir",
+   "it": "Il palazzo del visir"
+  },
+  "Минарет": {
+   "en": "The Minaret",
+   "es": "El minarete",
+   "pt": "O minarete",
+   "de": "Das Minarett",
+   "fr": "Le minaret",
+   "it": "Il minareto"
+  },
+  "Каменный круг": {
+   "en": "Stone Circle",
+   "es": "Círculo de piedra",
+   "pt": "Círculo de pedra",
+   "de": "Steinkreis",
+   "fr": "Cercle de pierres",
+   "it": "Cerchio di pietre"
+  },
+  "Круг разбит!": {
+   "en": "The circle is broken!",
+   "es": "¡El círculo se rompió!",
+   "pt": "O círculo caiu!",
+   "de": "Der Kreis ist zerschlagen!",
+   "fr": "Le cercle est brisé !",
+   "it": "Il cerchio è spezzato!"
+  },
+  "Дворец султана": {
+   "en": "The Sultan's Palace",
+   "es": "El palacio del sultán",
+   "pt": "O palácio do sultão",
+   "de": "Der Sultanspalast",
+   "fr": "Le palais du sultan",
+   "it": "Il palazzo del sultano"
+  },
+  "Глиняная цитадель": {
+   "en": "The Clay Citadel",
+   "es": "La ciudadela de barro",
+   "pt": "A cidadela de barro",
+   "de": "Die Lehmzitadelle",
+   "fr": "La citadelle d'argile",
+   "it": "La cittadella d'argilla"
+  },
+  "Кузнечная слобода": {
+   "en": "The Smiths' Quarter",
+   "es": "El barrio de herreros",
+   "pt": "O bairro dos ferreiros",
+   "de": "Das Schmiedeviertel",
+   "fr": "Le quartier des forgerons",
+   "it": "Il borgo dei fabbri"
+  },
+  "Колодец в пустыне": {
+   "en": "The Desert Well",
+   "es": "El pozo del desierto",
+   "pt": "O poço do deserto",
+   "de": "Der Wüstenbrunnen",
+   "fr": "Le puits du désert",
+   "it": "Il pozzo nel deserto"
+  },
+  "Храм": {
+   "en": "Temple",
+   "es": "Templo",
+   "pt": "Templo",
+   "de": "Tempel",
+   "fr": "Temple",
+   "it": "Tempio"
+  },
+  "Финиковая роща": {
+   "en": "The Date Grove",
+   "es": "El palmeral",
+   "pt": "O palmeiral",
+   "de": "Der Dattelhain",
+   "fr": "La palmeraie",
+   "it": "Il palmeto"
+  },
+  "Красная крепость": {
+   "en": "The Red Fort",
+   "es": "El fuerte rojo",
+   "pt": "O forte vermelho",
+   "de": "Das Rote Fort",
+   "fr": "Le fort rouge",
+   "it": "Il forte rosso"
+  },
+  "Солнечный храм": {
+   "en": "The Sun Temple",
+   "es": "El templo del sol",
+   "pt": "O templo do sol",
+   "de": "Der Sonnentempel",
+   "fr": "Le temple du soleil",
+   "it": "Il tempio del sole"
+  },
+  "Сенокос": {
+   "en": "The Hayfield",
+   "es": "El henar",
+   "pt": "O campo de feno",
+   "de": "Die Heuwiese",
+   "fr": "Le pré de fauche",
+   "it": "Il prato da fieno"
+  },
+  "Баронский замок": {
+   "en": "The Baron's Castle",
+   "es": "El castillo del barón",
+   "pt": "O castelo do barão",
+   "de": "Die Burg des Barons",
+   "fr": "Le château du baron",
+   "it": "Il castello del barone"
+  },
+  "Аббатство": {
+   "en": "The Abbey",
+   "es": "La abadía",
+   "pt": "A abadia",
+   "de": "Die Abtei",
+   "fr": "L'abbaye",
+   "it": "L'abbazia"
+  },
+  "Мастерские": {
+   "en": "Workshops",
+   "es": "Talleres",
+   "pt": "Oficinas",
+   "de": "Werkstätten",
+   "fr": "Ateliers",
+   "it": "Officine"
+  },
+  "Мастерские разрушены!": {
+   "en": "The workshops are down!",
+   "es": "¡Los talleres cayeron!",
+   "pt": "As oficinas caíram!",
+   "de": "Die Werkstätten sind hin!",
+   "fr": "Les ateliers sont à terre !",
+   "it": "Le officine sono crollate!"
+  },
+  "Замок у мельницы": {
+   "en": "The Mill Castle",
+   "es": "El castillo del molino",
+   "pt": "O castelo do moinho",
+   "de": "Die Mühlenburg",
+   "fr": "Le château du moulin",
+   "it": "Il castello del mulino"
+  },
+  "Старый замок в промзоне": {
+   "en": "The Old Castle in the Works",
+   "es": "El viejo castillo fabril",
+   "pt": "O velho castelo fabril",
+   "de": "Die alte Burg im Werk",
+   "fr": "Le vieux château de l'usine",
+   "it": "Il vecchio castello in fabbrica"
+  },
+  "Город у дюн": {
+   "en": "The Town by the Dunes",
+   "es": "La ciudad de las dunas",
+   "pt": "A cidade das dunas",
+   "de": "Die Stadt an den Dünen",
+   "fr": "La ville des dunes",
+   "it": "La città delle dune"
+  },
+  "Турнирное поле": {
+   "en": "The Tournament Field",
+   "es": "El campo del torneo",
+   "pt": "O campo do torneio",
+   "de": "Der Turnierplatz",
+   "fr": "Le champ du tournoi",
+   "it": "Il campo del torneo"
+  },
+  "Охотничий замок": {
+   "en": "The Hunting Castle",
+   "es": "El castillo de caza",
+   "pt": "O castelo de caça",
+   "de": "Das Jagdschloss",
+   "fr": "Le château de chasse",
+   "it": "Il castello di caccia"
+  },
+  "Епископский двор": {
+   "en": "The Bishop's Court",
+   "es": "La corte del obispo",
+   "pt": "A corte do bispo",
+   "de": "Der Bischofshof",
+   "fr": "La cour de l'évêque",
+   "it": "La corte del vescovo"
+  },
+  "Конюшни": {
+   "en": "Stables",
+   "es": "Establos",
+   "pt": "Estábulos",
+   "de": "Ställe",
+   "fr": "Écuries",
+   "it": "Scuderie"
+  },
+  "Конюшни разрушены!": {
+   "en": "The stables are down!",
+   "es": "¡Los establos cayeron!",
+   "pt": "Os estábulos caíram!",
+   "de": "Die Ställe sind hin!",
+   "fr": "Les écuries sont à terre !",
+   "it": "Le scuderie sono crollate!"
+  },
+  "Замок у переправы": {
+   "en": "The Crossing Castle",
+   "es": "El castillo del paso",
+   "pt": "O castelo da travessia",
+   "de": "Die Burg an der Furt",
+   "fr": "Le château du passage",
+   "it": "Il castello del guado"
+  },
+  "Медресе": {
+   "en": "The Madrasa",
+   "es": "La madrasa",
+   "pt": "A madraça",
+   "de": "Die Medrese",
+   "fr": "La médersa",
+   "it": "La madrasa"
+  },
+  "Собор среди фабрик": {
+   "en": "The Cathedral among Factories",
+   "es": "La catedral entre fábricas",
+   "pt": "A catedral entre fábricas",
+   "de": "Der Dom zwischen Fabriken",
+   "fr": "La cathédrale des usines",
+   "it": "La cattedrale tra le fabbriche"
+  },
+  "Крепость графа": {
+   "en": "The Count's Fortress",
+   "es": "La fortaleza del conde",
+   "pt": "A fortaleza do conde",
+   "de": "Die Festung des Grafen",
+   "fr": "La forteresse du comte",
+   "it": "La fortezza del conte"
+  },
+  "Твердыня короля": {
+   "en": "The King's Stronghold",
+   "es": "El bastión del rey",
+   "pt": "O bastião do rei",
+   "de": "Die Königsfeste",
+   "fr": "La forteresse du roi",
+   "it": "La roccaforte del re"
+  },
+  "Монастырь у озера": {
+   "en": "The Lake Monastery",
+   "es": "El monasterio del lago",
+   "pt": "O mosteiro do lago",
+   "de": "Das Seekloster",
+   "fr": "Le monastère du lac",
+   "it": "Il monastero sul lago"
+  },
+  "Сторожевой замок": {
+   "en": "The Guard Castle",
+   "es": "El castillo de guardia",
+   "pt": "O castelo de guarda",
+   "de": "Die Wachburg",
+   "fr": "Le château de garde",
+   "it": "Il castello di guardia"
+  },
+  "Город ремесленников": {
+   "en": "The Craftsmen's Town",
+   "es": "La villa de artesanos",
+   "pt": "A vila dos artesãos",
+   "de": "Die Handwerkerstadt",
+   "fr": "La ville des artisans",
+   "it": "La città degli artigiani"
+  },
+  "Ханский двор": {
+   "en": "The Khan's Court",
+   "es": "La corte del kan",
+   "pt": "A corte do cã",
+   "de": "Der Hof des Khans",
+   "fr": "La cour du khan",
+   "it": "La corte del khan"
+  },
+  "Замок на острове": {
+   "en": "The Island Castle",
+   "es": "El castillo de la isla",
+   "pt": "O castelo da ilha",
+   "de": "Die Inselburg",
+   "fr": "Le château de l'île",
+   "it": "Il castello sull'isola"
+  },
+  "Винодельня": {
+   "en": "The Winery",
+   "es": "La bodega",
+   "pt": "A adega",
+   "de": "Das Weingut",
+   "fr": "Le domaine viticole",
+   "it": "La cantina"
+  },
+  "Великий собор": {
+   "en": "The Great Cathedral",
+   "es": "La gran catedral",
+   "pt": "A grande catedral",
+   "de": "Der große Dom",
+   "fr": "La grande cathédrale",
+   "it": "La grande cattedrale"
+  },
+  "Кремль в городе": {
+   "en": "The Kremlin in Town",
+   "es": "El kremlin en la ciudad",
+   "pt": "O kremlin na cidade",
+   "de": "Der Kreml in der Stadt",
+   "fr": "Le kremlin en ville",
+   "it": "Il cremlino in città"
+  },
+  "Крепость-ксар": {
+   "en": "The Ksar",
+   "es": "El ksar",
+   "pt": "O ksar",
+   "de": "Der Ksar",
+   "fr": "Le ksar",
+   "it": "Lo ksar"
+  },
+  "Замок трёх башен": {
+   "en": "Three Towers Castle",
+   "es": "El castillo de las tres torres",
+   "pt": "O castelo das três torres",
+   "de": "Die Dreiturmburg",
+   "fr": "Le château des trois tours",
+   "it": "Il castello delle tre torri"
+  },
+  "Рыцарский двор": {
+   "en": "The Knights' Court",
+   "es": "La corte de los caballeros",
+   "pt": "A corte dos cavaleiros",
+   "de": "Der Ritterhof",
+   "fr": "La cour des chevaliers",
+   "it": "La corte dei cavalieri"
+  },
+  "Гранитный бастион": {
+   "en": "The Granite Bastion",
+   "es": "El bastión de granito",
+   "pt": "O bastião de granito",
+   "de": "Die Granitbastion",
+   "fr": "Le bastion de granit",
+   "it": "Il bastione di granito"
+  },
+  "Северный перевал": {
+   "en": "The Northern Pass",
+   "es": "El paso del norte",
+   "pt": "A passagem do norte",
+   "de": "Der Nordpass",
+   "fr": "Le col du nord",
+   "it": "Il passo del nord"
+  },
+  "Неприступная твердыня": {
+   "en": "The Impregnable Hold",
+   "es": "La fortaleza inexpugnable",
+   "pt": "A fortaleza inexpugnável",
+   "de": "Die uneinnehmbare Feste",
+   "fr": "La place imprenable",
+   "it": "La roccaforte inespugnabile"
+  },
+  "Древний город": {
+   "en": "The Ancient Town",
+   "es": "La ciudad antigua",
+   "pt": "A cidade antiga",
+   "de": "Die alte Stadt",
+   "fr": "La ville antique",
+   "it": "La città antica"
+  },
+  "Терем у дороги": {
+   "en": "The Roadside Manor",
+   "es": "La mansión del camino",
+   "pt": "O solar da estrada",
+   "de": "Das Gutshaus an der Straße",
+   "fr": "Le manoir de la route",
+   "it": "Il maniero sulla strada"
+  },
+  "Ледяная крепость": {
+   "en": "The Ice Fortress",
+   "es": "La fortaleza de hielo",
+   "pt": "A fortaleza de gelo",
+   "de": "Die Eisfestung",
+   "fr": "La forteresse de glace",
+   "it": "La fortezza di ghiaccio"
+  },
+  "Фьорд": {
+   "en": "The Fjord",
+   "es": "El fiordo",
+   "pt": "O fiorde",
+   "de": "Der Fjord",
+   "fr": "Le fjord",
+   "it": "Il fiordo"
+  },
+  "Голубиная башня": {
+   "en": "The Dovecote Tower",
+   "es": "El palomar",
+   "pt": "O pombal",
+   "de": "Der Taubenturm",
+   "fr": "Le pigeonnier",
+   "it": "La colombaia"
+  },
+  "Орлиное гнездо": {
+   "en": "The Eagle's Nest",
+   "es": "El nido del águila",
+   "pt": "O ninho da águia",
+   "de": "Das Adlernest",
+   "fr": "Le nid d'aigle",
+   "it": "Il nido dell'aquila"
+  },
+  "Цитадель королей": {
+   "en": "The Citadel of Kings",
+   "es": "La ciudadela de los reyes",
+   "pt": "A cidadela dos reis",
+   "de": "Die Zitadelle der Könige",
+   "fr": "La citadelle des rois",
+   "it": "La cittadella dei re"
+  },
+  "Цитадель ярла": {
+   "en": "The Jarl's Citadel",
+   "es": "La ciudadela del jarl",
+   "pt": "A cidadela do jarl",
+   "de": "Die Zitadelle des Jarls",
+   "fr": "La citadelle du jarl",
+   "it": "La cittadella dello jarl"
+  },
+  "Горный монастырь": {
+   "en": "The Mountain Monastery",
+   "es": "El monasterio de montaña",
+   "pt": "O mosteiro da montanha",
+   "de": "Das Bergkloster",
+   "fr": "Le monastère de montagne",
+   "it": "Il monastero di montagna"
+  },
+  "Музей под открытым небом": {
+   "en": "The Open-Air Museum",
+   "es": "El museo al aire libre",
+   "pt": "O museu ao ar livre",
+   "de": "Das Freilichtmuseum",
+   "fr": "L'écomusée",
+   "it": "Il museo all'aperto"
+  },
+  "Волчья яма": {
+   "en": "The Wolf Pit",
+   "es": "La trampa de lobos",
+   "pt": "A armadilha de lobos",
+   "de": "Die Wolfsgrube",
+   "fr": "La fosse aux loups",
+   "it": "La fossa dei lupi"
+  },
+  "Драконий утёс": {
+   "en": "Dragon Cliff",
+   "es": "El acantilado del dragón",
+   "pt": "A falésia do dragão",
+   "de": "Die Drachenklippe",
+   "fr": "La falaise du dragon",
+   "it": "La rupe del drago"
+  },
+  "Серый замок": {
+   "en": "The Grey Castle",
+   "es": "El castillo gris",
+   "pt": "O castelo cinzento",
+   "de": "Die graue Burg",
+   "fr": "Le château gris",
+   "it": "Il castello grigio"
+  },
+  "Стражи ущелья": {
+   "en": "The Gorge Wardens",
+   "es": "Los guardianes del desfiladero",
+   "pt": "Os guardiões do desfiladeiro",
+   "de": "Die Schluchtwächter",
+   "fr": "Les gardiens de la gorge",
+   "it": "I guardiani della gola"
+  },
+  "Ветряки": {
+   "en": "The Windmills",
+   "es": "Los molinos",
+   "pt": "Os moinhos",
+   "de": "Die Windmühlen",
+   "fr": "Les moulins à vent",
+   "it": "I mulini a vento"
+  },
+  "Крепость двух колец": {
+   "en": "The Two-Ring Fortress",
+   "es": "La fortaleza de dos anillos",
+   "pt": "A fortaleza dos dois anéis",
+   "de": "Die Zweiringfestung",
+   "fr": "La forteresse aux deux enceintes",
+   "it": "La fortezza dai due anelli"
+  },
+  "Железные ворота": {
+   "en": "The Iron Gates",
+   "es": "Las puertas de hierro",
+   "pt": "Os portões de ferro",
+   "de": "Die eisernen Tore",
+   "fr": "Les portes de fer",
+   "it": "Le porte di ferro"
+  },
+  "Прядильня": {
+   "en": "The Spinning Mill",
+   "es": "La hilandería",
+   "pt": "A fiação",
+   "de": "Die Spinnerei",
+   "fr": "La filature",
+   "it": "La filanda"
+  },
+  "Замок-отель": {
+   "en": "The Castle Hotel",
+   "es": "El castillo hotel",
+   "pt": "O castelo-hotel",
+   "de": "Das Schlosshotel",
+   "fr": "Le château-hôtel",
+   "it": "Il castello albergo"
+  },
+  "Чугунный гигант": {
+   "en": "The Cast-Iron Giant",
+   "es": "El gigante de hierro",
+   "pt": "O gigante de ferro fundido",
+   "de": "Der gusseiserne Riese",
+   "fr": "Le géant de fonte",
+   "it": "Il gigante di ghisa"
+  },
+  "Замок у ледника": {
+   "en": "The Glacier Castle",
+   "es": "El castillo del glaciar",
+   "pt": "O castelo do glaciar",
+   "de": "Die Gletscherburg",
+   "fr": "Le château du glacier",
+   "it": "Il castello del ghiacciaio"
+  },
+  "Паровая мельница": {
+   "en": "The Steam Mill",
+   "es": "El molino de vapor",
+   "pt": "O moinho a vapor",
+   "de": "Die Dampfmühle",
+   "fr": "Le moulin à vapeur",
+   "it": "Il mulino a vapore"
+  },
+  "Угольный склад": {
+   "en": "The Coal Yard",
+   "es": "El depósito de carbón",
+   "pt": "O depósito de carvão",
+   "de": "Das Kohlenlager",
+   "fr": "Le dépôt de charbon",
+   "it": "Il deposito di carbone"
+  },
+  "Кирпичный двор": {
+   "en": "The Brickyard",
+   "es": "La ladrillera",
+   "pt": "A olaria",
+   "de": "Die Ziegelei",
+   "fr": "La briqueterie",
+   "it": "La fornace"
+  },
+  "Шаткая башня": {
+   "en": "Wobbly Tower",
+   "es": "Torre tambaleante",
+   "pt": "Torre bamba",
+   "de": "Wackelturm",
+   "fr": "Tour branlante",
+   "it": "Torre traballante"
+  },
+  "Королевский арсенал": {
+   "en": "The Royal Arsenal",
+   "es": "El arsenal real",
+   "pt": "O arsenal real",
+   "de": "Das königliche Arsenal",
+   "fr": "L'arsenal royal",
+   "it": "L'arsenale reale"
+  },
+  "Полуночная цитадель": {
+   "en": "The Midnight Citadel",
+   "es": "La ciudadela de medianoche",
+   "pt": "A cidadela da meia-noite",
+   "de": "Die Mitternachtszitadelle",
+   "fr": "La citadelle de minuit",
+   "it": "La cittadella di mezzanotte"
+  },
+  "Старый город": {
+   "en": "The Old Town",
+   "es": "El casco antiguo",
+   "pt": "A cidade velha",
+   "de": "Die Altstadt",
+   "fr": "La vieille ville",
+   "it": "Il centro storico"
+  },
+  "Стекольный завод": {
+   "en": "The Glassworks",
+   "es": "La fábrica de vidrio",
+   "pt": "A vidraria",
+   "de": "Die Glashütte",
+   "fr": "La verrerie",
+   "it": "La vetreria"
+  },
+  "Пристань пароходов": {
+   "en": "The Steamer Pier",
+   "es": "El muelle de vapores",
+   "pt": "O cais dos vapores",
+   "de": "Der Dampferanleger",
+   "fr": "L'embarcadère des vapeurs",
+   "it": "Il molo dei vaporetti"
+  },
+  "Сортировочная станция": {
+   "en": "The Freight Yard",
+   "es": "La estación de clasificación",
+   "pt": "A estação de triagem",
+   "de": "Der Rangierbahnhof",
+   "fr": "La gare de triage",
+   "it": "Lo scalo merci"
+  },
+  "Каменный страж": {
+   "en": "The Stone Warden",
+   "es": "El guardián de piedra",
+   "pt": "O guardião de pedra",
+   "de": "Der Steinwächter",
+   "fr": "Le gardien de pierre",
+   "it": "Il guardiano di pietra"
+  },
+  "Литейная": {
+   "en": "The Foundry",
+   "es": "La fundición",
+   "pt": "A fundição",
+   "de": "Die Gießerei",
+   "fr": "La fonderie",
+   "it": "La fonderia"
+  },
+  "Монастырь у завода": {
+   "en": "The Monastery by the Plant",
+   "es": "El monasterio de la planta",
+   "pt": "O mosteiro da fábrica",
+   "de": "Das Kloster am Werk",
+   "fr": "Le monastère de l'usine",
+   "it": "Il monastero della fabbrica"
+  },
+  "Горная застава": {
+   "en": "The Mountain Outpost",
+   "es": "El puesto de montaña",
+   "pt": "O posto da montanha",
+   "de": "Der Bergposten",
+   "fr": "L'avant-poste de montagne",
+   "it": "L'avamposto di montagna"
+  },
+  "Котельная": {
+   "en": "The Boiler House",
+   "es": "La sala de calderas",
+   "pt": "A casa das caldeiras",
+   "de": "Das Kesselhaus",
+   "fr": "La chaufferie",
+   "it": "Il locale caldaie"
+  },
+  "Фабрика паровозов": {
+   "en": "The Locomotive Works",
+   "es": "La fábrica de locomotoras",
+   "pt": "A fábrica de locomotivas",
+   "de": "Das Lokomotivwerk",
+   "fr": "L'usine de locomotives",
+   "it": "La fabbrica di locomotive"
+  },
+  "Табачная фабрика": {
+   "en": "The Tobacco Factory",
+   "es": "La tabacalera",
+   "pt": "A fábrica de tabaco",
+   "de": "Die Tabakfabrik",
+   "fr": "La manufacture de tabac",
+   "it": "La manifattura tabacchi"
+  },
+  "Каменоломня": {
+   "en": "The Quarry",
+   "es": "La cantera",
+   "pt": "A pedreira",
+   "de": "Der Steinbruch",
+   "fr": "La carrière",
+   "it": "La cava"
+  },
+  "Крепость-музей": {
+   "en": "The Fortress Museum",
+   "es": "La fortaleza museo",
+   "pt": "A fortaleza-museu",
+   "de": "Die Festung als Museum",
+   "fr": "La forteresse-musée",
+   "it": "La fortezza museo"
+  },
+  "Бумажная фабрика": {
+   "en": "The Paper Mill",
+   "es": "La papelera",
+   "pt": "A fábrica de papel",
+   "de": "Die Papierfabrik",
+   "fr": "La papeterie",
+   "it": "La cartiera"
+  },
+  "Канатная фабрика": {
+   "en": "The Ropeworks",
+   "es": "La cordelería",
+   "pt": "A cordoaria",
+   "de": "Die Seilerei",
+   "fr": "La corderie",
+   "it": "La corderia"
+  },
+  "Замок в дубраве": {
+   "en": "The Oakwood Castle",
+   "es": "El castillo del robledal",
+   "pt": "O castelo do carvalhal",
+   "de": "Die Eichenwaldburg",
+   "fr": "Le château de la chênaie",
+   "it": "Il castello del querceto"
+  },
+  "Машинный зал": {
+   "en": "The Engine Hall",
+   "es": "La sala de máquinas",
+   "pt": "A sala das máquinas",
+   "de": "Die Maschinenhalle",
+   "fr": "La salle des machines",
+   "it": "La sala macchine"
+  },
+  "Рабочий посёлок": {
+   "en": "The Workers' Village",
+   "es": "El poblado obrero",
+   "pt": "A vila operária",
+   "de": "Die Arbeitersiedlung",
+   "fr": "La cité ouvrière",
+   "it": "Il villaggio operaio"
+  },
+  "Пороховой завод": {
+   "en": "The Powder Mill",
+   "es": "La fábrica de pólvora",
+   "pt": "A fábrica de pólvora",
+   "de": "Die Pulvermühle",
+   "fr": "La poudrerie",
+   "it": "Il polverificio"
+  },
+  "Индустриальная крепость": {
+   "en": "The Industrial Fortress",
+   "es": "La fortaleza industrial",
+   "pt": "A fortaleza industrial",
+   "de": "Die Industriefestung",
+   "fr": "La forteresse industrielle",
+   "it": "La fortezza industriale"
+  },
+  "Тёмный бор": {
+   "en": "The Dark Pinewood",
+   "es": "El pinar oscuro",
+   "pt": "O pinhal escuro",
+   "de": "Der dunkle Kiefernwald",
+   "fr": "La pinède sombre",
+   "it": "La pineta oscura"
+  },
+  "Мельница в городе": {
+   "en": "The Mill in Town",
+   "es": "El molino en la ciudad",
+   "pt": "O moinho na cidade",
+   "de": "Die Mühle in der Stadt",
+   "fr": "Le moulin en ville",
+   "it": "Il mulino in città"
+  },
+  "Шахтёрский городок": {
+   "en": "The Mining Town",
+   "es": "El pueblo minero",
+   "pt": "A vila mineira",
+   "de": "Die Bergbaustadt",
+   "fr": "La ville minière",
+   "it": "La città mineraria"
+  },
+  "Насосная станция": {
+   "en": "The Pumping Station",
+   "es": "La estación de bombeo",
+   "pt": "A estação de bombagem",
+   "de": "Das Pumpwerk",
+   "fr": "La station de pompage",
+   "it": "La stazione di pompaggio"
+  },
+  "Королевская казна": {
+   "en": "Royal Treasury",
+   "es": "Tesoro real",
+   "pt": "Tesouro real",
+   "de": "Königsschatz",
+   "fr": "Trésor royal",
+   "it": "Tesoro reale"
+  },
+  "Автобаза": {
+   "en": "The Truck Depot",
+   "es": "La base de camiones",
+   "pt": "A base de camiões",
+   "de": "Der Fuhrpark",
+   "fr": "Le dépôt de camions",
+   "it": "Il deposito dei camion"
+  },
+  "Радиостанция": {
+   "en": "The Radio Station",
+   "es": "La emisora",
+   "pt": "A estação de rádio",
+   "de": "Der Radiosender",
+   "fr": "La station de radio",
+   "it": "La stazione radio"
+  },
+  "Башня среди высоток": {
+   "en": "The Tower among High-Rises",
+   "es": "La torre entre rascacielos",
+   "pt": "A torre entre arranha-céus",
+   "de": "Der Turm zwischen Hochhäusern",
+   "fr": "La tour parmi les gratte-ciel",
+   "it": "La torre tra i grattacieli"
+  },
+  "Кожевенный завод": {
+   "en": "The Tannery",
+   "es": "La curtiduría",
+   "pt": "O curtume",
+   "de": "Die Gerberei",
+   "fr": "La tannerie",
+   "it": "La conceria"
+  },
+  "Аэропорт": {
+   "en": "The Airport",
+   "es": "El aeropuerto",
+   "pt": "O aeroporto",
+   "de": "Der Flughafen",
+   "fr": "L'aéroport",
+   "it": "L'aeroporto"
+  },
+  "Штаб-квартира": {
+   "en": "The Headquarters",
+   "es": "El cuartel general",
+   "pt": "O quartel-general",
+   "de": "Das Hauptquartier",
+   "fr": "Le quartier général",
+   "it": "Il quartier generale"
+  },
+  "Торговый центр": {
+   "en": "The Shopping Mall",
+   "es": "El centro comercial",
+   "pt": "O centro comercial",
+   "de": "Das Einkaufszentrum",
+   "fr": "Le centre commercial",
+   "it": "Il centro commerciale"
+  },
+  "Замок ветров": {
+   "en": "The Castle of Winds",
+   "es": "El castillo de los vientos",
+   "pt": "O castelo dos ventos",
+   "de": "Die Burg der Winde",
+   "fr": "Le château des vents",
+   "it": "Il castello dei venti"
+  },
+  "Стадион": {
+   "en": "The Stadium",
+   "es": "El estadio",
+   "pt": "O estádio",
+   "de": "Das Stadion",
+   "fr": "Le stade",
+   "it": "Lo stadio"
+  },
+  "Ракета взлетела!": {
+   "en": "The rocket took off!",
+   "es": "¡El cohete despegó!",
+   "pt": "O foguete decolou!",
+   "de": "Die Rakete ist gestartet!",
+   "fr": "La fusée a décollé !",
+   "it": "Il razzo è decollato!"
+  },
+  "Научный институт": {
+   "en": "The Research Institute",
+   "es": "El instituto de investigación",
+   "pt": "O instituto de pesquisa",
+   "de": "Das Forschungsinstitut",
+   "fr": "L'institut de recherche",
+   "it": "L'istituto di ricerca"
+  },
+  "Усадьба в пригороде": {
+   "en": "The Suburban Estate",
+   "es": "La finca suburbana",
+   "pt": "A quinta suburbana",
+   "de": "Das Gut am Stadtrand",
+   "fr": "Le domaine de banlieue",
+   "it": "La tenuta in periferia"
+  },
+  "Гостиница": {
+   "en": "The Hotel",
+   "es": "El hotel",
+   "pt": "O hotel",
+   "de": "Das Hotel",
+   "fr": "L'hôtel",
+   "it": "L'albergo"
+  },
+  "Мыловарня": {
+   "en": "The Soap Works",
+   "es": "La jabonería",
+   "pt": "A saboaria",
+   "de": "Die Seifensiederei",
+   "fr": "La savonnerie",
+   "it": "Il saponificio"
+  },
+  "Почтамт": {
+   "en": "The Post Office",
+   "es": "La oficina de correos",
+   "pt": "Os correios",
+   "de": "Das Postamt",
+   "fr": "La grande poste",
+   "it": "L'ufficio postale"
+  },
+  "Автозавод": {
+   "en": "The Car Plant",
+   "es": "La planta de autos",
+   "pt": "A fábrica de automóveis",
+   "de": "Das Autowerk",
+   "fr": "L'usine automobile",
+   "it": "La fabbrica di auto"
+  },
+  "Нефтеперегонный завод": {
+   "en": "The Oil Refinery",
+   "es": "La refinería",
+   "pt": "A refinaria",
+   "de": "Die Raffinerie",
+   "fr": "La raffinerie",
+   "it": "La raffineria"
+  },
+  "Контейнерный терминал": {
+   "en": "The Container Terminal",
+   "es": "La terminal de contenedores",
+   "pt": "O terminal de contentores",
+   "de": "Das Containerterminal",
+   "fr": "Le terminal à conteneurs",
+   "it": "Il terminal container"
+  },
+  "Неприступный бункер": {
+   "en": "The Impregnable Bunker",
+   "es": "El búnker inexpugnable",
+   "pt": "O bunker inexpugnável",
+   "de": "Der uneinnehmbare Bunker",
+   "fr": "Le bunker imprenable",
+   "it": "Il bunker inespugnabile"
+  },
+  "Фабрика игрушек": {
+   "en": "The Toy Factory",
+   "es": "La fábrica de juguetes",
+   "pt": "A fábrica de brinquedos",
+   "de": "Die Spielzeugfabrik",
+   "fr": "La fabrique de jouets",
+   "it": "La fabbrica di giocattoli"
+  },
+  "Храм у вокзала": {
+   "en": "The Temple by the Station",
+   "es": "El templo de la estación",
+   "pt": "O templo da estação",
+   "de": "Der Tempel am Bahnhof",
+   "fr": "Le temple de la gare",
+   "it": "Il tempio della stazione"
+  },
+  "Телебашня": {
+   "en": "The TV Tower",
+   "es": "La torre de televisión",
+   "pt": "A torre de televisão",
+   "de": "Der Fernsehturm",
+   "fr": "La tour de télévision",
+   "it": "La torre della televisione"
+  },
+  "Дамба": {
+   "en": "The Dam",
+   "es": "La presa",
+   "pt": "A barragem",
+   "de": "Der Staudamm",
+   "fr": "Le barrage",
+   "it": "La diga"
+  },
+  "Метеостанция": {
+   "en": "The Weather Station",
+   "es": "La estación meteorológica",
+   "pt": "A estação meteorológica",
+   "de": "Die Wetterstation",
+   "fr": "La station météo",
+   "it": "La stazione meteo"
+  },
+  "Часовой завод": {
+   "en": "The Clock Works",
+   "es": "La relojería",
+   "pt": "A fábrica de relógios",
+   "de": "Die Uhrenfabrik",
+   "fr": "L'horlogerie",
+   "it": "La fabbrica di orologi"
+  },
+  "Центр управления": {
+   "en": "The Control Center",
+   "es": "El centro de control",
+   "pt": "O centro de controlo",
+   "de": "Die Kommandozentrale",
+   "fr": "Le centre de contrôle",
+   "it": "Il centro di controllo"
+  },
+  "Секретная лаборатория": {
+   "en": "The Secret Lab",
+   "es": "El laboratorio secreto",
+   "pt": "O laboratório secreto",
+   "de": "Das Geheimlabor",
+   "fr": "Le laboratoire secret",
+   "it": "Il laboratorio segreto"
+  },
+  "Вертолётная площадка": {
+   "en": "The Helipad",
+   "es": "El helipuerto",
+   "pt": "O heliporto",
+   "de": "Der Hubschrauberlandeplatz",
+   "fr": "L'héliport",
+   "it": "L'eliporto"
+  },
+  "Цитадель среди цехов": {
+   "en": "The Citadel among Workshops",
+   "es": "La ciudadela entre talleres",
+   "pt": "A cidadela entre oficinas",
+   "de": "Die Zitadelle zwischen Werkhallen",
+   "fr": "La citadelle des ateliers",
+   "it": "La cittadella tra le officine"
+  },
+  "Морская крепость": {
+   "en": "The Sea Fortress",
+   "es": "La fortaleza marina",
+   "pt": "A fortaleza marítima",
+   "de": "Die Seefestung",
+   "fr": "La forteresse marine",
+   "it": "La fortezza sul mare"
+  },
+  "Ангары у моря": {
+   "en": "The Seaside Hangars",
+   "es": "Los hangares del mar",
+   "pt": "Os hangares à beira-mar",
+   "de": "Die Hangars am Meer",
+   "fr": "Les hangars du littoral",
+   "it": "Gli hangar sul mare"
+  },
+  "Электроподстанция": {
+   "en": "The Substation",
+   "es": "La subestación",
+   "pt": "A subestação",
+   "de": "Das Umspannwerk",
+   "fr": "Le poste électrique",
+   "it": "La sottostazione"
+  },
+  "Город-сад": {
+   "en": "The Garden City",
+   "es": "La ciudad jardín",
+   "pt": "A cidade-jardim",
+   "de": "Die Gartenstadt",
+   "fr": "La cité-jardin",
+   "it": "La città giardino"
+  },
+  "Таможня": {
+   "en": "The Customs House",
+   "es": "La aduana",
+   "pt": "A alfândega",
+   "de": "Das Zollamt",
+   "fr": "La douane",
+   "it": "La dogana"
+  },
+  "Киностудия": {
+   "en": "The Film Studio",
+   "es": "El estudio de cine",
+   "pt": "O estúdio de cinema",
+   "de": "Das Filmstudio",
+   "fr": "Le studio de cinéma",
+   "it": "Lo studio cinematografico"
+  },
+  "Сухой док": {
+   "en": "The Dry Dock",
+   "es": "El dique seco",
+   "pt": "A doca seca",
+   "de": "Das Trockendock",
+   "fr": "La cale sèche",
+   "it": "Il bacino di carenaggio"
+  },
+  "Кампус": {
+   "en": "The Campus",
+   "es": "El campus",
+   "pt": "O campus",
+   "de": "Der Campus",
+   "fr": "Le campus",
+   "it": "Il campus"
+  },
+  "Деревня у стройки": {
+   "en": "The Village by the Site",
+   "es": "La aldea de la obra",
+   "pt": "A aldeia da obra",
+   "de": "Das Dorf an der Baustelle",
+   "fr": "Le village du chantier",
+   "it": "Il villaggio del cantiere"
+  },
+  "Логистический центр": {
+   "en": "The Logistics Hub",
+   "es": "El centro logístico",
+   "pt": "O centro logístico",
+   "de": "Das Logistikzentrum",
+   "fr": "Le centre logistique",
+   "it": "Il polo logistico"
+  },
+  "Энергетический узел": {
+   "en": "The Power Hub",
+   "es": "El nodo energético",
+   "pt": "O nó energético",
+   "de": "Der Energieknoten",
+   "fr": "Le nœud énergétique",
+   "it": "Il nodo energetico"
+  },
+  "Пожарная часть": {
+   "en": "The Fire Station",
+   "es": "El cuartel de bomberos",
+   "pt": "O quartel de bombeiros",
+   "de": "Die Feuerwache",
+   "fr": "La caserne de pompiers",
+   "it": "La caserma dei pompieri"
+  },
+  "Стеклянная башня": {
+   "en": "The Glass Tower",
+   "es": "La torre de cristal",
+   "pt": "A torre de vidro",
+   "de": "Der Glasturm",
+   "fr": "La tour de verre",
+   "it": "La torre di vetro"
+  },
+  "Высотки": {
+   "en": "High-Rises",
+   "es": "Rascacielos",
+   "pt": "Arranha-céus",
+   "de": "Hochhäuser",
+   "fr": "Tours",
+   "it": "Grattacieli"
+  },
+  "Высотки рухнули!": {
+   "en": "The high-rises fell!",
+   "es": "¡Los rascacielos cayeron!",
+   "pt": "Os arranha-céus caíram!",
+   "de": "Die Hochhäuser sind gefallen!",
+   "fr": "Les tours sont tombées !",
+   "it": "I grattacieli sono crollati!"
+  },
+  "Деловой квартал": {
+   "en": "The Business District",
+   "es": "El distrito financiero",
+   "pt": "O distrito financeiro",
+   "de": "Das Geschäftsviertel",
+   "fr": "Le quartier d'affaires",
+   "it": "Il quartiere degli affari"
+  },
+  "Сити": {
+   "en": "The City",
+   "es": "La City",
+   "pt": "A City",
+   "de": "Die City",
+   "fr": "La City",
+   "it": "La City"
+  },
+  "Высотки у реки": {
+   "en": "The River High-Rises",
+   "es": "Los rascacielos del río",
+   "pt": "Os arranha-céus do rio",
+   "de": "Die Hochhäuser am Fluss",
+   "fr": "Les tours du fleuve",
+   "it": "I grattacieli sul fiume"
+  },
+  "Пентхаус": {
+   "en": "The Penthouse",
+   "es": "El ático",
+   "pt": "A cobertura",
+   "de": "Das Penthouse",
+   "fr": "Le penthouse",
+   "it": "L'attico"
+  },
+  "Медиацентр": {
+   "en": "The Media Center",
+   "es": "El centro de medios",
+   "pt": "O centro de mídia",
+   "de": "Das Medienzentrum",
+   "fr": "Le centre des médias",
+   "it": "Il centro media"
+  },
+  "Ретранслятор": {
+   "en": "The Relay Tower",
+   "es": "La torre repetidora",
+   "pt": "A torre repetidora",
+   "de": "Der Sendemast",
+   "fr": "Le relais hertzien",
+   "it": "Il ripetitore"
+  },
+  "Замок над метро": {
+   "en": "The Castle over the Metro",
+   "es": "El castillo sobre el metro",
+   "pt": "O castelo sobre o metro",
+   "de": "Die Burg über der U-Bahn",
+   "fr": "Le château sur le métro",
+   "it": "Il castello sopra la metro"
+  },
+  "Корпоративный кампус": {
+   "en": "The Corporate Campus",
+   "es": "El campus corporativo",
+   "pt": "O campus corporativo",
+   "de": "Der Firmencampus",
+   "fr": "Le campus d'entreprise",
+   "it": "Il campus aziendale"
+  },
+  "Стеклянный атриум": {
+   "en": "The Glass Atrium",
+   "es": "El atrio de cristal",
+   "pt": "O átrio de vidro",
+   "de": "Das Glasatrium",
+   "fr": "L'atrium de verre",
+   "it": "L'atrio di vetro"
+  },
+  "Торговая галерея": {
+   "en": "The Shopping Arcade",
+   "es": "La galería comercial",
+   "pt": "A galeria comercial",
+   "de": "Die Einkaufspassage",
+   "fr": "La galerie marchande",
+   "it": "La galleria commerciale"
+  },
+  "Неоновый квартал": {
+   "en": "The Neon Quarter",
+   "es": "El barrio de neón",
+   "pt": "O bairro de néon",
+   "de": "Das Neonviertel",
+   "fr": "Le quartier néon",
+   "it": "Il quartiere al neon"
+  },
+  "Бетонный завод": {
+   "en": "The Concrete Plant",
+   "es": "La planta de hormigón",
+   "pt": "A central de betão",
+   "de": "Das Betonwerk",
+   "fr": "La centrale à béton",
+   "it": "L'impianto di calcestruzzo"
+  },
+  "Монолит": {
+   "en": "The Monolith",
+   "es": "El monolito",
+   "pt": "O monólito",
+   "de": "Der Monolith",
+   "fr": "Le monolithe",
+   "it": "Il monolite"
+  },
+  "Финансовый центр": {
+   "en": "The Financial Center",
+   "es": "El centro financiero",
+   "pt": "O centro financeiro",
+   "de": "Das Finanzzentrum",
+   "fr": "Le centre financier",
+   "it": "Il centro finanziario"
+  },
+  "Дата-центр": {
+   "en": "The Data Center",
+   "es": "El centro de datos",
+   "pt": "O centro de dados",
+   "de": "Das Rechenzentrum",
+   "fr": "Le centre de données",
+   "it": "Il data center"
+  },
+  "Форт в порту": {
+   "en": "The Harbour Fort",
+   "es": "El fuerte del puerto",
+   "pt": "O forte do porto",
+   "de": "Das Hafenfort",
+   "fr": "Le fort du port",
+   "it": "Il forte del porto"
+  },
+  "Отель-небоскрёб": {
+   "en": "The Skyscraper Hotel",
+   "es": "El hotel rascacielos",
+   "pt": "O hotel arranha-céu",
+   "de": "Das Hochhaushotel",
+   "fr": "L'hôtel gratte-ciel",
+   "it": "L'hotel grattacielo"
+  },
+  "Набережная": {
+   "en": "The Embankment",
+   "es": "El malecón",
+   "pt": "A orla",
+   "de": "Die Uferpromenade",
+   "fr": "Les quais",
+   "it": "Il lungofiume"
+  },
+  "Автострада": {
+   "en": "The Highway",
+   "es": "La autopista",
+   "pt": "A autoestrada",
+   "de": "Die Autobahn",
+   "fr": "L'autoroute",
+   "it": "L'autostrada"
+  },
+  "Стройка века": {
+   "en": "The Build of the Century",
+   "es": "La obra del siglo",
+   "pt": "A obra do século",
+   "de": "Die Baustelle des Jahrhunderts",
+   "fr": "Le chantier du siècle",
+   "it": "Il cantiere del secolo"
+  },
+  "Башня над облаками": {
+   "en": "The Tower Above the Clouds",
+   "es": "La torre sobre las nubes",
+   "pt": "A torre acima das nuvens",
+   "de": "Der Turm über den Wolken",
+   "fr": "La tour au-dessus des nuages",
+   "it": "La torre sopra le nuvole"
+  },
+  "Технополис": {
+   "en": "The Technopolis",
+   "es": "La tecnópolis",
+   "pt": "A tecnópole",
+   "de": "Die Technopolis",
+   "fr": "La technopole",
+   "it": "La tecnopoli"
+  },
+  "Арт-кластер": {
+   "en": "The Art Cluster",
+   "es": "El distrito artístico",
+   "pt": "O polo artístico",
+   "de": "Das Kunstquartier",
+   "fr": "Le pôle artistique",
+   "it": "Il distretto dell'arte"
+  },
+  "Центральная площадь": {
+   "en": "The Central Square",
+   "es": "La plaza central",
+   "pt": "A praça central",
+   "de": "Der Zentralplatz",
+   "fr": "La place centrale",
+   "it": "La piazza centrale"
+  },
+  "Парк аттракционов": {
+   "en": "The Amusement Park",
+   "es": "El parque de atracciones",
+   "pt": "O parque de diversões",
+   "de": "Der Freizeitpark",
+   "fr": "Le parc d'attractions",
+   "it": "Il luna park"
+  },
+  "Глиняный квартал": {
+   "en": "The Clay Quarter",
+   "es": "El barrio de barro",
+   "pt": "O bairro de barro",
+   "de": "Das Lehmviertel",
+   "fr": "Le quartier d'argile",
+   "it": "Il quartiere d'argilla"
+  },
+  "Башня ветров": {
+   "en": "The Wind Tower",
+   "es": "La torre de los vientos",
+   "pt": "A torre dos ventos",
+   "de": "Der Windturm",
+   "fr": "La tour des vents",
+   "it": "La torre dei venti"
+  },
+  "Новый центр": {
+   "en": "The New Downtown",
+   "es": "El nuevo centro",
+   "pt": "O novo centro",
+   "de": "Die neue Innenstadt",
+   "fr": "Le nouveau centre",
+   "it": "Il nuovo centro"
+  },
+  "Мегабашня": {
+   "en": "The Megatower",
+   "es": "La megatorre",
+   "pt": "A megatorre",
+   "de": "Der Megaturm",
+   "fr": "La mégatour",
+   "it": "La megatorre"
+  },
+  "Остров небоскрёбов": {
+   "en": "Skyscraper Island",
+   "es": "La isla de rascacielos",
+   "pt": "A ilha dos arranha-céus",
+   "de": "Die Hochhausinsel",
+   "fr": "L'île aux gratte-ciel",
+   "it": "L'isola dei grattacieli"
+  },
+  "Музей": {
+   "en": "The Museum",
+   "es": "El museo",
+   "pt": "O museu",
+   "de": "Das Museum",
+   "fr": "Le musée",
+   "it": "Il museo"
+  },
+  "Вокзал будущего": {
+   "en": "The Station of the Future",
+   "es": "La estación del futuro",
+   "pt": "A estação do futuro",
+   "de": "Der Bahnhof der Zukunft",
+   "fr": "La gare du futur",
+   "it": "La stazione del futuro"
+  },
+  "Купол": {
+   "en": "The Dome",
+   "es": "La cúpula",
+   "pt": "A cúpula",
+   "de": "Die Kuppel",
+   "fr": "Le dôme",
+   "it": "La cupola"
+  },
+  "Квартал небоскрёбов": {
+   "en": "The Tower Block",
+   "es": "La manzana de torres",
+   "pt": "O quarteirão das torres",
+   "de": "Der Hochhausblock",
+   "fr": "L'îlot des tours",
+   "it": "L'isolato delle torri"
+  },
+  "Морской вокзал": {
+   "en": "The Sea Terminal",
+   "es": "La terminal marítima",
+   "pt": "O terminal marítimo",
+   "de": "Das Seeterminal",
+   "fr": "La gare maritime",
+   "it": "La stazione marittima"
+  },
+  "Небесный сад": {
+   "en": "The Sky Garden",
+   "es": "El jardín del cielo",
+   "pt": "O jardim suspenso",
+   "de": "Der Himmelsgarten",
+   "fr": "Le jardin suspendu",
+   "it": "Il giardino pensile"
+  },
+  "Станция связи": {
+   "en": "The Signal Station",
+   "es": "La estación de señales",
+   "pt": "A estação de sinais",
+   "de": "Die Funkstation",
+   "fr": "La station de transmission",
+   "it": "La stazione di segnalazione"
+  },
+  "Острог у шахты": {
+   "en": "The Stockade by the Mine",
+   "es": "La empalizada de la mina",
+   "pt": "A paliçada da mina",
+   "de": "Die Palisade an der Mine",
+   "fr": "Le fortin de la mine",
+   "it": "La palizzata della miniera"
+  },
+  "Деревня": {
+   "en": "The Village",
+   "es": "La aldea",
+   "pt": "A aldeia",
+   "de": "Das Dorf",
+   "fr": "Le village",
+   "it": "Il villaggio"
+  },
+  "Глина и песок": {
+   "en": "Clay and Sand",
+   "es": "Barro y arena",
+   "pt": "Barro e areia",
+   "de": "Lehm und Sand",
+   "fr": "Argile et sable",
+   "it": "Argilla e sabbia"
+  },
+  "Мегаполис": {
+   "en": "The Megacity",
+   "es": "La megalópolis",
+   "pt": "A megalópole",
+   "de": "Die Megastadt",
+   "fr": "La mégapole",
+   "it": "La megalopoli"
+  },
+  "Набор новичка": {
+   "en": "Starter Pack",
+   "es": "Pack de inicio",
+   "pt": "Pacote inicial",
+   "de": "Starterpaket",
+   "fr": "Pack de départ",
+   "it": "Pacchetto iniziale"
+  },
+  "Спасательный набор": {
+   "en": "Rescue Pack",
+   "es": "Pack de rescate",
+   "pt": "Pacote de resgate",
+   "de": "Rettungspaket",
+   "fr": "Pack de secours",
+   "it": "Pacchetto di soccorso"
+  },
+  "Не сдавайся!": {
+   "en": "Don't Give Up!",
+   "es": "¡No te rindas!",
+   "pt": "Não desista!",
+   "de": "Gib nicht auf!",
+   "fr": "N'abandonne pas !",
+   "it": "Non mollare!"
+  },
+  "Оставь себе: {0}": {
+   "en": "Keep it: {0}",
+   "es": "Quédatela: {0}",
+   "pt": "Fique com ela: {0}",
+   "de": "Behalte sie: {0}",
+   "fr": "Garde-la : {0}",
+   "it": "Tienila: {0}"
+  },
+  "Новая эпоха: {0}": {
+   "en": "New Era: {0}",
+   "es": "Nueva era: {0}",
+   "pt": "Nova era: {0}",
+   "de": "Neue Ära: {0}",
+   "fr": "Nouvelle ère : {0}",
+   "it": "Nuova era: {0}"
+  },
+  "Орудие на пробу: {0}!": {
+   "en": "Weapon on loan: {0}!",
+   "es": "Arma de prueba: {0}!",
+   "pt": "Arma de teste: {0}!",
+   "de": "Waffe zur Probe: {0}!",
+   "fr": "Arme à l'essai : {0} !",
+   "it": "Arma in prova: {0}!"
+  },
+  "Предложение закончится через {0} ч {1} мин": {
+   "en": "Offer ends in {0} h {1} min",
+   "es": "La oferta termina en {0} h {1} min",
+   "pt": "A oferta termina em {0} h {1} min",
+   "de": "Angebot endet in {0} Std. {1} Min.",
+   "fr": "L'offre se termine dans {0} h {1} min",
+   "it": "L'offerta termina tra {0} h {1} min"
+  },
+  "Предложение закончится через {0} мин": {
+   "en": "Offer ends in {0} min",
+   "es": "La oferta termina en {0} min",
+   "pt": "A oferta termina em {0} min",
+   "de": "Angebot endet in {0} Min.",
+   "fr": "L'offre se termine dans {0} min",
+   "it": "L'offerta termina tra {0} min"
+  },
+  "Собрано монет: {0}%": {
+   "en": "Coins collected: {0}%",
+   "es": "Monedas recogidas: {0}%",
+   "pt": "Moedas coletadas: {0}%",
+   "de": "Münzen gesammelt: {0}%",
+   "fr": "Pièces récoltées : {0} %",
+   "it": "Monete raccolte: {0}%"
+  },
+  "Пороховая слобода": {
+   "en": "Powder Quarter",
+   "es": "Barrio de la pólvora",
+   "pt": "Bairro da pólvora",
+   "de": "Pulverviertel",
+   "fr": "Quartier de la poudre",
+   "it": "Borgo della polvere"
+  },
+  "Королевский кегельбан": {
+   "en": "Royal Bowling Alley",
+   "es": "Bolera real",
+   "pt": "Boliche real",
+   "de": "Königliche Kegelbahn",
+   "fr": "Bowling royal",
+   "it": "Bowling reale"
+  },
+  "Турнир по дартсу": {
+   "en": "Darts Tournament",
+   "es": "Torneo de dardos",
+   "pt": "Torneio de dardos",
+   "de": "Dartturnier",
+   "fr": "Tournoi de fléchettes",
+   "it": "Torneo di freccette"
+  },
+  "Деревня на сваях": {
+   "en": "Stilt Village",
+   "es": "Aldea sobre pilotes",
+   "pt": "Vila sobre estacas",
+   "de": "Pfahldorf",
+   "fr": "Village sur pilotis",
+   "it": "Villaggio su palafitte"
+  },
+  "Карточный дворец": {
+   "en": "Palace of Cards",
+   "es": "Palacio de naipes",
+   "pt": "Palácio de cartas",
+   "de": "Kartenpalast",
+   "fr": "Palais de cartes",
+   "it": "Palazzo di carte"
+  },
+  "Ярмарочный тир": {
+   "en": "Fair Shooting Gallery",
+   "es": "Tiro de feria",
+   "pt": "Tiro ao alvo da feira",
+   "de": "Jahrmarkt-Schießbude",
+   "fr": "Stand de tir forain",
+   "it": "Tiro a segno della fiera"
+  },
+  "Склад сюрпризов": {
+   "en": "Surprise Warehouse",
+   "es": "Almacén de sorpresas",
+   "pt": "Armazém de surpresas",
+   "de": "Überraschungslager",
+   "fr": "Entrepôt à surprises",
+   "it": "Magazzino delle sorprese"
+  },
+  "Огненные письмена": {
+   "en": "Fiery Letters",
+   "es": "Letras de fuego",
+   "pt": "Letras de fogo",
+   "de": "Feuerschrift",
+   "fr": "Lettres de feu",
+   "it": "Lettere di fuoco"
+  },
+  "Стальная башня": {
+   "en": "Steel Tower",
+   "es": "Torre de acero",
+   "pt": "Torre de aço",
+   "de": "Stahlturm",
+   "fr": "Tour d'acier",
+   "it": "Torre d'acciaio"
   }
  }
 }

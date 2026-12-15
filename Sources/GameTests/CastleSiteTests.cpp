@@ -11,7 +11,7 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
     rapidjson::Document document;
     ASSERT_TRUE(LoadLevels(document));
     const rapidjson::Value& levels = document["levels"];
-    ASSERT_EQ(levels.Size(), 100u);
+    ASSERT_EQ(levels.Size(), 300u);
 
     std::vector<std::pair<const rapidjson::Value*, String>> sites;
     for (rapidjson::SizeType n = 0; n < levels.Size(); n++)

@@ -92,16 +92,43 @@ GameFlowRules = class GameFlowRules
         else if (empty && armed == 0 && (landed || this._emptyTimer >= this.lostShotWait) &&
                  this._castle.GetLitCount() == 0)
         {
-            // A bonus level is never lost: with the shots out, the coins taken are the prize
+            // Fire and acid go on eating the castle after the last shot: judged once it stops giving way
+            const done = this.DoneShare();
+            if (done > this._judgeMark + 1e-3)
+            {
+                this._judgeMark = done;
+                this._timer = 0;
+            }
+
+            const eating = this._castle.GetBurningCount() > 0 || this._weapons.GetCorrodingPieces() > 0;
             this._timer += dt;
-            if (this._timer >= this.settleDelay)
+            // A bonus level is never lost: with the shots out, the coins taken are the prize
+            if (this._timer >= (eating ? this.burnStall : this.settleDelay))
                 this.Finish(this._bonusLevel);
         }
         else
+        {
             this._timer = 0;
+            this._judgeMark = this.DoneShare();
+        }
 
         // A shot sent over the hills is not waited for long once the ammo is out
         this._emptyTimer = empty && armed == 0 ? this._emptyTimer + dt : 0;
+    }
+
+    // Every stage's way to its fall summed up: grows while anything still gives way
+    DoneShare()
+    {
+        let done = 0;
+        for (let k = 0; k < this._taken.length; k++)
+            done += this._taken[k] ? 1 : Math.min(1, this._shares[k] || 0);
+
+        return done;
+    }
+
+    LevelDone()
+    {
+        return this._taken.length > 0 && this.LeftCount() == 0;
     }
 
     LeftCount()
@@ -247,6 +274,7 @@ GameFlowRules = class GameFlowRules
         if (last)
         {
             this._timer = 0;
+            this.UpdateInput();
             return;
         }
 
@@ -337,7 +365,8 @@ GameFlowRules = class GameFlowRules
     {
         const orbiting = this._director && this._director.IsOrbiting();
         const showing = this._director && this._director.IsShowPlaying() && this._state != "intro";
-        const free = (this._state == "play" || this._state == "intro") && !this._cheats && !this._paused &&
+        const won = this._state == "play" && this.LevelDone();
+        const free = (this._state == "play" || this._state == "intro") && !won && !this._cheats && !this._paused &&
                      !this._tapHold && !this.IsCoachWaiting() &&
                      !this._hud.IsMenuShown() && !this._hud.IsResultShown() && !orbiting && !showing;
         if (this._director)

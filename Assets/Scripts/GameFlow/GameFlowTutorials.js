@@ -183,7 +183,9 @@ GameFlowTutorials = class GameFlowTutorials
                       mine: "Мины липнут к стенам: жми «Взорвать»", gatling: "Держи палец — орудие бьёт очередью",
                       flamethrower: "Держи палец — струя огня" };
         this._weaponTaught = true;
-        this.Coach({ name: "pick_" + title, title: T("Новое орудие: {0}!", name), icon: WeaponIcon(title), wait: false,
+        const lent = !!(this._trial && this._trial[title]);
+        this.Coach({ name: "pick_" + title, title: T(lent ? "Орудие на пробу: {0}!" : "Новое орудие: {0}!", name),
+                     icon: WeaponIcon(title), wait: false,
                      hideBonuses: true,
                      target: () => this._hud.WeaponButton(index), show: () => this._hud.RevealSlot(index),
                      text: T(this.descriptions[title] || "") + ". " + T("Нажми на него, чтобы взять в руки") });
