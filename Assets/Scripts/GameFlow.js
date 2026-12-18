@@ -283,6 +283,8 @@ GameFlow = class GameFlow extends o2.Component
 
         const corner = this.cheatCorner.Get();
         this._corner = corner ? corner.GetComponent("AimArea") : null;
+        this._fpsShown = this.CheatsAllowed();
+        this._hud.ShowFps(this._fpsShown);
         const field = this.field.Get();
         this._field = field ? field.GetComponent("AimArea") : null;
 
