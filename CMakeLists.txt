@@ -12,6 +12,7 @@ option(O2_WASM_EDITOR "Enables building the editor for WebAssembly" OFF)
 # other on a device.
 set(_game_info_file "${CMAKE_CURRENT_SOURCE_DIR}/GameInfo.json")
 if(EXISTS "${_game_info_file}" AND NOT CMAKE_VERSION VERSION_LESS 3.19)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_game_info_file}")
     file(READ "${_game_info_file}" _game_info_json)
     foreach(_pair "GAME_TITLE:title" "GAME_BUNDLE_ID:bundleId"
                   "GAME_VERSION:version" "GAME_BUILD_NUMBER:build")
@@ -32,12 +33,80 @@ if(NOT GAME_BUNDLE_ID)
     set(GAME_BUNDLE_ID "com.o2.template")
 endif()
 if(NOT GAME_VERSION)
-    set(GAME_VERSION "1.0")
+    set(GAME_VERSION "1.0.0")
 endif()
 if(NOT GAME_BUILD_NUMBER)
     set(GAME_BUILD_NUMBER "1")
 endif()
-message(STATUS "Game: ${GAME_TITLE} — ${GAME_BUNDLE_ID} ${GAME_VERSION} (${GAME_BUILD_NUMBER})")
+if(NOT GAME_BUILD_NUMBER MATCHES "^[0-9]+$")
+    message(FATAL_ERROR "GameInfo.json: build is a whole number, not ${GAME_BUILD_NUMBER}")
+endif()
+
+# What the build is (o2libs/Core/BuildMacros.h has the macros): Debug - the cheats and the stage services, Production -
+# what players get; the store it is made for; the environment of the services, empty - by the configuration.
+# tools/store_build.py sets them for a store build, a plain build is a Debug one for no store.
+set(GAME_CONFIG "Debug" CACHE STRING "Debug (cheats, the stage services) or Production (what players get)")
+set_property(CACHE GAME_CONFIG PROPERTY STRINGS Debug Production)
+set(GAME_STORE "None" CACHE STRING "The store the build is made for: None, AppStore, GooglePlay, YandexGames or Poki")
+set_property(CACHE GAME_STORE PROPERTY STRINGS None AppStore GooglePlay YandexGames Poki)
+set(GAME_ENVIRONMENT "" CACHE STRING "The services: stage or production; empty - stage for Debug, production for Production")
+set_property(CACHE GAME_ENVIRONMENT PROPERTY STRINGS "" stage production)
+set(GAME_COMMIT "" CACHE STRING "The commit a store build is made from")
+set(GAME_BUILD_DATE "" CACHE STRING "The day a store build is made, YYYY-MM-DD")
+
+if(NOT GAME_CONFIG MATCHES "^(Debug|Production)$")
+    message(FATAL_ERROR "GAME_CONFIG is Debug or Production, not ${GAME_CONFIG}")
+endif()
+if(NOT GAME_ENVIRONMENT MATCHES "^(|stage|production)$")
+    message(FATAL_ERROR "GAME_ENVIRONMENT is stage, production or empty, not ${GAME_ENVIRONMENT}")
+endif()
+# A store takes one platform's package
+set(_game_store_platforms "None:any" "AppStore:iOS" "GooglePlay:Android" "YandexGames:Emscripten" "Poki:Emscripten")
+set(_game_store_known OFF)
+foreach(_pair ${_game_store_platforms})
+    string(REPLACE ":" ";" _pair "${_pair}")
+    list(GET _pair 0 _store)
+    list(GET _pair 1 _platform)
+    if(GAME_STORE STREQUAL _store)
+        set(_game_store_known ON)
+        if(NOT _platform STREQUAL "any" AND NOT CMAKE_SYSTEM_NAME STREQUAL _platform)
+            message(FATAL_ERROR "GAME_STORE=${GAME_STORE} is a build for ${_platform}, this one is for ${CMAKE_SYSTEM_NAME}")
+        endif()
+    endif()
+endforeach()
+if(NOT _game_store_known)
+    message(FATAL_ERROR "GAME_STORE is None, AppStore, GooglePlay, YandexGames or Poki, not ${GAME_STORE}")
+endif()
+
+# The stable part is the game library's definitions; the version, the build number, the commit and the day go into a
+# generated header that only what includes o2libs/Core/BuildMacros.h reads - a new build number recompiles a few files
+set(GAME_BUILD_DEFINITIONS "GAME_ENVIRONMENT=\"${GAME_ENVIRONMENT}\"")
+if(GAME_CONFIG STREQUAL "Production")
+    list(APPEND GAME_BUILD_DEFINITIONS GAME_CONFIG_DEBUG=0 GAME_CONFIG_PRODUCTION=1)
+else()
+    list(APPEND GAME_BUILD_DEFINITIONS GAME_CONFIG_DEBUG=1 GAME_CONFIG_PRODUCTION=0)
+endif()
+foreach(_pair "AppStore:APPSTORE" "GooglePlay:GOOGLEPLAY" "YandexGames:YANDEX" "Poki:POKI" "None:NONE")
+    string(REPLACE ":" ";" _pair "${_pair}")
+    list(GET _pair 0 _store)
+    list(GET _pair 1 _macro)
+    if(GAME_STORE STREQUAL _store)
+        list(APPEND GAME_BUILD_DEFINITIONS GAME_STORE_${_macro}=1)
+    else()
+        list(APPEND GAME_BUILD_DEFINITIONS GAME_STORE_${_macro}=0)
+    endif()
+endforeach()
+
+set(GAME_GENERATED_DIR "${CMAKE_BINARY_DIR}/GameGenerated")
+file(WRITE "${GAME_GENERATED_DIR}/GameBuildVersion.h.new"
+    "#pragma once\n"
+    "#define GAME_VERSION \"${GAME_VERSION}\"\n"
+    "#define GAME_BUILD_NUMBER ${GAME_BUILD_NUMBER}\n"
+    "#define GAME_COMMIT \"${GAME_COMMIT}\"\n"
+    "#define GAME_BUILD_DATE \"${GAME_BUILD_DATE}\"\n")
+configure_file("${GAME_GENERATED_DIR}/GameBuildVersion.h.new" "${GAME_GENERATED_DIR}/GameBuildVersion.h" COPYONLY)
+
+message(STATUS "Game: ${GAME_TITLE} — ${GAME_BUNDLE_ID} ${GAME_VERSION} (${GAME_BUILD_NUMBER}), ${GAME_CONFIG}, store ${GAME_STORE}")
 
 # Empty team = unsigned build: compiles, but produces no installable .ipa.
 set(IOS_DEVELOPMENT_TEAM "" CACHE STRING "Apple Developer Team ID used to sign iOS builds")
@@ -218,7 +287,10 @@ if (GameLib_OBJC_SOURCES)
 endif()
 
 target_sources(GameLib PRIVATE ${GameLib_SOURCES})
-target_include_directories(GameLib PUBLIC "Sources/Game")
+target_include_directories(GameLib PUBLIC "Sources/Game" "${GAME_GENERATED_DIR}")
+# The game's sources and everything that links them - the entry points, the tests, the editor - see the build's macros;
+# the engine does not, so a new build number recompiles the game alone
+target_compile_definitions(GameLib PUBLIC ${GAME_BUILD_DEFINITIONS})
 
 if(ANDROID)
     # NDK lld is more aggressive than ld64 about pruning archive members even
@@ -309,9 +381,9 @@ endif()
 
 # The icon of the game's executable: the icon resource on Windows, the Finder icon on Mac (the Dock and window icon is
 # set at the start by GameApplication)
-if (WIN32)
+if (WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Platforms/Icon/Game.rc")
     target_sources(Game PRIVATE "Platforms/Icon/Game.rc")
-elseif (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+elseif (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Platforms/Icon/Game.icns")
     add_custom_command(TARGET Game POST_BUILD
         COMMAND osascript -l JavaScript "${CMAKE_CURRENT_SOURCE_DIR}/o2/Editor/Platforms/AppIcon/SetFileIcon.js"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Platforms/Icon/Game.icns" "$<TARGET_FILE:Game>" > /dev/null || true
@@ -335,7 +407,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set_target_properties(Game PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_GUI_IDENTIFIER "${GAME_BUNDLE_ID}"
-        MACOSX_BUNDLE_BUNDLE_VERSION "${GAME_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${GAME_BUILD_NUMBER}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${GAME_VERSION}"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Platforms/iOS/Game/Info.plist"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
@@ -361,9 +433,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     endif()
 
     # The home screen icon from the asset catalog
-    target_sources(Game PRIVATE "Platforms/iOS/Game/Assets.xcassets")
-    set_source_files_properties("Platforms/iOS/Game/Assets.xcassets" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    set_target_properties(Game PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Platforms/iOS/Game/Assets.xcassets")
+        target_sources(Game PRIVATE "Platforms/iOS/Game/Assets.xcassets")
+        set_source_files_properties("Platforms/iOS/Game/Assets.xcassets" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        set_target_properties(Game PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
+    endif()
 
     # Add launch storyboard to the bundle
     target_sources(Game PRIVATE "Platforms/iOS/Game/Launch Screen.storyboard")
@@ -648,6 +722,8 @@ if(O2_TESTS AND NOT EMSCRIPTEN AND NOT ANDROID)
         target_compile_options(GameTests PRIVATE ${O2_MSVC_MP_FLAG} "/Zc:__cplusplus" "/bigobj")
     endif()
 
+    target_compile_definitions(GameTests PRIVATE GAME_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
     set_target_output_directories(GameTests)
     set_target_properties(GameTests PROPERTIES FOLDER Game)
 
@@ -678,8 +754,8 @@ if(O2_TESTS AND NOT EMSCRIPTEN AND NOT ANDROID)
     )
 
     # The game's objects in the windows of the editor (rendered: the editor's UI over a real window)
-    if(O2_EDITOR)
-        file(GLOB_RECURSE GameEditorUITests_SOURCES "Sources/GameEditorUITests/*.cpp")
+    file(GLOB_RECURSE GameEditorUITests_SOURCES "Sources/GameEditorUITests/*.cpp")
+    if(O2_EDITOR AND GameEditorUITests_SOURCES)
         add_executable(GameEditorUITests ${GameEditorUITests_SOURCES})
 
         target_include_directories(GameEditorUITests PRIVATE

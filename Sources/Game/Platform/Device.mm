@@ -24,7 +24,7 @@ namespace Device
 
     int GetThermalState()
     {
-        if (const char* forced = getenv("CC_THERMAL"))
+        if (const char* forced = getenv("GAME_THERMAL"))
             return atoi(forced);
 
         switch ([[NSProcessInfo processInfo] thermalState])

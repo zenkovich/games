@@ -59,7 +59,7 @@ namespace Device
 
     int GetThermalState()
     {
-        const char* forced = getenv("CC_THERMAL");
+        const char* forced = getenv("GAME_THERMAL");
         if (forced)
             return atoi(forced);
 

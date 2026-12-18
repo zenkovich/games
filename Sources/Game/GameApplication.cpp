@@ -82,6 +82,8 @@ void GameApplication::OnStarted()
 #endif
 
 	O2LIBS_START;
+	o2Debug.Log("Castle Crush " + o2Build.GetDisplayVersion() + ", store " + o2Build.GetStoreName() +
+				", services " + o2Build.GetEnvironment());
 
 	// The splash of the launch stays over the view until the game draws its first screen (WorldLook::HideSplash)
 	SplashCover::Show();
@@ -140,10 +142,13 @@ void GameApplication::OnUpdate(float dt)
 	mSplashTime += dt;
 	if (mSplashTime < 0.5f)
 		SplashCover::Show();
-	else if (mSplashTime > 10.0f && SplashCover::IsShown())
+	else if (mSplashTime > 10.0f && (SplashCover::IsShown() || !o2StoreSdk.IsLoadingFinished()))
+	{
 		SplashCover::Hide(0.3f);
+		o2StoreSdk.LoadingFinished();
+	}
 
-	o2Application.windowCaption = String("Castle Crush") +
+	o2Application.windowCaption = String("Castle Crush ") + o2Build.GetDisplayVersion() +
 		"; FPS: " + (String)((int)o2Time.GetFPS());
 }
 

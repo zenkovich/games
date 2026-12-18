@@ -10,7 +10,7 @@ namespace Device
     // Returns the language the device is set to, its two letter code in lower case ("en", "ru"); "en" when unknown
     String GetLanguage();
 
-    // Returns how hot the device runs: 0 nominal .. 3 critical (0 where the system is not asked); CC_THERMAL forces it
+    // Returns how hot the device runs: 0 nominal .. 3 critical (0 where the system is not asked); GAME_THERMAL forces it
     int GetThermalState();
 
     // Caps the frames per second the screen is drawn at (iOS, Android; elsewhere nothing happens)

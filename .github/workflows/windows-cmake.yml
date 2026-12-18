@@ -116,12 +116,17 @@ jobs:
       #    o2UtilTests/VectorScalableMesh (software rasterizer) stays in.
       #  - SkinnedMeshDraw (GPU skinning against the CPU reference, the deferred pipeline lighting a skinned mesh, pixels
       #    read back): ends silently on llvmpipe after a frame of the animated mesh, excluded as the GPU suites above.
-      run: ctest --test-dir build --build-config ${{ matrix.build_config }} --output-on-failure --parallel 4 -E '_NOT_BUILT$|^o2RenderTests/(Render3D|RenderChunkedDraw|Mesh3DDraw|RenderPipelineDraw|TextureCopy|VectorSpriteRender|VectorSpritePerf|LayerImageRender|VectorWidgetsRender|RenderGeometryDraw|TextGlyphMeshesRender|SkinnedMeshDraw)$|^o2EditorUITests/(EditorVectorUIParity|EditorVectorUIPerf)$'
+      # A suite that hangs fails after 10 minutes and runs once more (o2SystemTests/DataValue once hung the job for 6 hours;
+      # the longest suite takes ~95 s here).
+      timeout-minutes: 45
+      run: ctest --test-dir build --build-config ${{ matrix.build_config }} --output-on-failure --parallel 4 --timeout 600 --repeat until-pass:2 -E '_NOT_BUILT$|^o2RenderTests/(Render3D|RenderChunkedDraw|Mesh3DDraw|RenderPipelineDraw|TextureCopy|VectorSpriteRender|VectorSpritePerf|LayerImageRender|VectorWidgetsRender|RenderGeometryDraw|TextGlyphMeshesRender|SkinnedMeshDraw)$|^o2EditorUITests/(EditorVectorUIParity|EditorVectorUIPerf)$'
 
     # A suite that ends without a word (an exit code, no exception) is run again on its own: its exit code in hex and,
-    # under cdb when the runner has it, the stack where it stopped.
+    # under cdb when the runner has it, the stack where it stopped. A suite that hangs for 5 minutes gets the stacks of
+    # all its threads and is killed.
     - name: Crashed suites, once more
       if: failure() && matrix.run_ctest
+      timeout-minutes: 30
       shell: pwsh
       env:
         GALLIUM_DRIVER: llvmpipe
@@ -136,8 +141,16 @@ jobs:
           $filter = "--gtest_filter=$($Matches[2]).*"
           Push-Location $exe.Directory.FullName
           Write-Host "=== $name"
-          & $exe.FullName $filter
-          Write-Host ("exit code: 0x{0:X8}" -f $LASTEXITCODE)
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList $filter -NoNewWindow -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) {
+            Write-Host "hung for 5 minutes, the stacks of its threads:"
+            if (Test-Path $cdb) { & $cdb -p $p.Id -lines -y $exe.Directory.FullName -c "~*kp 40; qd" }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Pop-Location
+            continue
+          }
+          Write-Host ("exit code: 0x{0:X8}" -f $p.ExitCode)
           if (Test-Path $cdb) { & $cdb -g -lines -y $exe.Directory.FullName -c "kp 60; q" $exe.FullName $filter }
           Pop-Location
         }

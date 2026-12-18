@@ -14,8 +14,17 @@ def gameInfo = gameInfoFile.exists()
 // the branch; GameInfo.json stays the default for plain Studio / gradlew builds.
 def gameTitle = project.findProperty('gameTitle') ?: gameInfo.title ?: 'o2 Template'
 def gameApplicationId = project.findProperty('gameApplicationId') ?: gameInfo.bundleId ?: 'com.o2.template'
-def gameVersionName = project.findProperty('gameVersionName') ?: gameInfo.version ?: '1.0'
+def gameVersionName = project.findProperty('gameVersionName') ?: gameInfo.version ?: '1.0.0'
 def gameVersionCode = (project.findProperty('gameVersionCode') ?: gameInfo.build ?: 1) as int
+
+// What the build is - CMake's GAME_CONFIG, GAME_STORE, GAME_ENVIRONMENT (o2libs/Core/BuildMacros.h). A plain build, debug
+// or release, is a Debug one for no store: the cheats and the stage services. The Play build is
+// -PgameConfig=Production -PgameStore=GooglePlay (tools/store_build.py googleplay)
+def gameConfig = project.findProperty('gameConfig') ?: 'Debug'
+def gameStore = project.findProperty('gameStore') ?: 'None'
+def gameEnvironment = project.findProperty('gameEnvironment') ?: ''
+def gameCommit = project.findProperty('gameCommit') ?: ''
+def gameBuildDate = project.findProperty('gameBuildDate') ?: ''
 
 // Release signing. Without a keystore the release build falls back to the debug
 // key, which is fine locally and NOT fine for anything published: debug.keystore
@@ -54,7 +63,14 @@ android {
                 arguments '-DANDROID_STL=c++_static',
                           '-DANDROID_PLATFORM=android-24',
                           '-DO2_EDITOR=OFF',
-                          '-DO2_TESTS=OFF'
+                          '-DO2_TESTS=OFF',
+                          "-DGAME_CONFIG=${gameConfig}",
+                          "-DGAME_STORE=${gameStore}",
+                          "-DGAME_ENVIRONMENT=${gameEnvironment}",
+                          "-DGAME_COMMIT=${gameCommit}",
+                          "-DGAME_BUILD_DATE=${gameBuildDate}",
+                          "-DGAME_VERSION=${gameVersionName}",
+                          "-DGAME_BUILD_NUMBER=${gameVersionCode}"
                 targets 'Game'
             }
         }
