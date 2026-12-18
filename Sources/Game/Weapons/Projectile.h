@@ -23,6 +23,7 @@ public:
     bool  metalStops = false;      // Iron is not pierced @SERIALIZABLE @EDITOR_PROPERTY
     float spin = 0.0f;             // Spin around its up axis, radians a second @SERIALIZABLE @EDITOR_PROPERTY
     float spinDecay = 0.0f;        // Share of spin lost a second after the first hit @SERIALIZABLE @EDITOR_PROPERTY
+    float tumble = 0.0f;           // Turns end over end in flight, radians a second: a lobbed shot @SERIALIZABLE @EDITOR_PROPERTY
     float discRadius = 0.0f;       // Adds a disc of this radius to the body: a saw @SERIALIZABLE @EDITOR_PROPERTY
     float discThickness = 14.0f;   // @SERIALIZABLE @EDITOR_PROPERTY
     float discDensity = 3.0f;      // @SERIALIZABLE @EDITOR_PROPERTY
@@ -290,6 +291,7 @@ CLASS_FIELDS_META(Projectile)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(metalStops);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(spin);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(spinDecay);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(tumble);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.0f).NAME(discRadius);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(14.0f).NAME(discThickness);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(discDensity);

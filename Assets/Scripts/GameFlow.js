@@ -23,6 +23,7 @@ GameFlow = class GameFlow extends o2.Component
         this.player = new o2.LinkRefActor();      // Root of the camera and the battery, moved to frame the barrier
         this.hud = new o2.LinkRefActor();         // Actor with the GameHud script
         this.cheatCorner = new o2.LinkRefActor(); // Actor with the AimArea of the corner that opens the cheats
+        this.cheatTabs = new o2.LinkRefActor();   // Actor with the AimArea of the cheats' tab strip
         this.field = new o2.LinkRefActor();       // Actor with the AimArea of the field (a tap ends the hold)
         this.view = new o2.LinkRefActor();        // Pivot of the camera with the AnimationComponent of its views
         this.cameraRig = new o2.LinkRefActor();   // Camera rig with the AnimationComponent of its shakes
@@ -35,12 +36,10 @@ GameFlow = class GameFlow extends o2.Component
         this.startLevel = 1;
         this.seedStep = 7919;        // Seeds of the levels go by this step
 
-        this.starShares = [0, 0.15, 0.35]; // Share of shots left for 1, 2, 3 stars (config default)
         this.stageGoal = 0.625;      // Share of each structure knocked out that takes a stage (config default)
         this.settleDelay = 3.0;      // Seconds after the last shot has landed before the level is judged
         this.burnStall = 4.5;        // ... while fire or acid still eats the castle: seconds it gives way no more
         this.winDelay = 1.2;         // Seconds the fall of the last stage is shown before the result window
-        this.coinStars = [0, 0.45, 0.8]; // Shares of the coins of a bonus level for its stars
         this.settleTime = 1.6;       // Real seconds the decisive hit plays out before the stage is finished off
         this.burstDelay = 0.45;      // Real seconds between the charges at its foot going off and its fall
         this.holdTime = 3.0;         // Real seconds the camera holds still on a fallen stage once its dust has settled
@@ -212,7 +211,6 @@ GameFlow = class GameFlow extends o2.Component
         this.loadingBakeHurry = 4;       // Times faster the colors of the ground are baked behind it
         this._loading = null;        // The level being built behind the loading screen
         this._ammoTotal = 0;         // Shots of the level, the ones bought after a defeat too
-        this._stars = [0, 0.15, 0.35];
         this._goal = 0.4;
         this._state = "menu";
         this._timer = 0;
@@ -260,7 +258,6 @@ GameFlow = class GameFlow extends o2.Component
         this._hardLevel = false;
         this._bonusLevel = false;
         this._offerRows = [];
-        this._shownStars = 0;
         this._showTimer = 0;
         this._afterShow = null;
         this._move = null;
@@ -269,6 +266,8 @@ GameFlow = class GameFlow extends o2.Component
         this._continueShort = false; // The bank over the result was opened for the shots on sale
         this._configStale = false;   // A remote config came: the balance reloads at the next level
         this._offersConfig = null;
+        this._cheatPage = "level";
+        this._remoteOff = false;     // The cheats turned the remote configs off: the game runs on the files of Config/
         this._chestCoins = 0;
         this._paused = false;
         this._playerPos = { x: 0, y: 0, z: 0 };
@@ -316,7 +315,6 @@ GameFlow = class GameFlow extends o2.Component
                             list, list ? list.GetComponent("AimArea") : null);
 
         this._config = this.LoadConfig();
-        this._stars = this._config.stars || this.starShares;
         this._goal = this._config.stageGoal || this.stageGoal;
         this._shop = this._config.shop || {};
 
@@ -334,6 +332,8 @@ GameFlow = class GameFlow extends o2.Component
 
         this._hud.MakeWeapons(names, icons);
         this._hud.Bind(this.Handlers());
+        const cheatTabs = this.cheatTabs.Get();
+        this._hud.BindCheatTabs(cheatTabs, cheatTabs ? cheatTabs.GetComponent("AimArea") : null);
         this._hud.BindCheats(this.CheatHandlers());
         this._hud.Translate();
         this.BuildMenu();
@@ -579,15 +579,16 @@ GameFlow = class GameFlow extends o2.Component
             bonusClose: () => this.CloseBonusShop(),
             pause: () => this.Pause(true),
             resume: () => this.Pause(false),
-            restart: () => { this.Pause(false); this.StartLevel(); },
-            map: () => { this.Pause(false); this.OpenMenu("campaign"); },
+            restart: () => this.LeaveLevel(() => { this.Pause(false); this.StartLevel(); }),
+            map: () => this.LeaveLevel(() => { this.Pause(false); this.OpenMenu("campaign"); }),
             quality: () => this.CycleQuality(),
             settings: () => this.Pause(true),
             release: () => this._weapons.ReleaseHook(),
             detonate: () => this._weapons.DetonateCharges(),
             next: () => this.NextLevel(),
-            retry: () => this.StartLevel(),
-            toMenu: () => this.OpenMenu(this._mode == "test" ? "tests" : this._bonusList ? "bonus" : "campaign"),
+            retry: () => this.LeaveLevel(() => this.StartLevel()),
+            toMenu: () => this.LeaveLevel(() => this.OpenMenu(this._mode == "test" ? "tests" :
+                                                              this._bonusList ? "bonus" : "campaign")),
             buy: () => this.BuyShots(),
             tab: (name) => { this._tab = name; this.RefreshMenu(); },
             bank: (id) => this.BuyBank(id),
@@ -625,8 +626,12 @@ GameFlow = class GameFlow extends o2.Component
             },
             upgrade: (index) =>
             {
+                const owned = this.IsOwned(this._titles[index]);
                 if (!this.Buy(index))
                     return;
+
+                if (!owned)
+                    this.MarkTutorial("buy_offer");
 
                 this.EndCoach("upgrade");
                 this.RefreshMenu();
@@ -655,6 +660,12 @@ WeaponIcon = function(title)
 Pad = function(n)
 {
     return n < 10 ? "0" + n : String(n);
+};
+
+// The menu card of a level: its own ("card"), drawn wherever it stood when the cards were made, or by its number
+CardName = function(level, regular)
+{
+    return level.card || "level_" + Pad(regular);
 };
 
 SlowReset = function(director)

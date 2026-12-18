@@ -1,0 +1,352 @@
+{
+  "title": "Банк",
+  "description": "Наборы монет в банке и главный набор сверху. Заменяет Assets/Config/Bank.json.",
+  "type": "object",
+  "properties": {
+    "featured": {
+      "type": "object",
+      "required": [
+        "id",
+        "coins",
+        "price"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "title": {
+          "type": "string",
+          "title": "Заголовок"
+        },
+        "image": {
+          "type": "string",
+          "title": "Картинка",
+          "format": "image",
+          "imageRoot": "Assets/",
+          "enum": [
+            "UI/Bank/bank_offer.png",
+            "UI/Bank/bank_coins_1.png",
+            "UI/Bank/bank_coins_2.png",
+            "UI/Bank/bank_coins_3.png",
+            "UI/Bank/bank_coins_4.png",
+            "UI/Bank/bank_coins_5.png",
+            "UI/Bank/bank_coins_6.png"
+          ],
+          "enumTitles": [
+            "Сундук",
+            "Монеты 1",
+            "Монеты 2",
+            "Монеты 3",
+            "Монеты 4",
+            "Монеты 5",
+            "Монеты 6"
+          ],
+          "enumIcons": [
+            "Assets/UI/Bank/bank_offer.png",
+            "Assets/UI/Bank/bank_coins_1.png",
+            "Assets/UI/Bank/bank_coins_2.png",
+            "Assets/UI/Bank/bank_coins_3.png",
+            "Assets/UI/Bank/bank_coins_4.png",
+            "Assets/UI/Bank/bank_coins_5.png",
+            "Assets/UI/Bank/bank_coins_6.png"
+          ],
+          "widget": "select"
+        },
+        "coins": {
+          "type": "integer",
+          "minimum": 0,
+          "format": "money",
+          "unit": "монет",
+          "title": "Монеты",
+          "maximum": 300000
+        },
+        "weapons": {
+          "type": "array",
+          "title": "Оружие",
+          "items": {
+            "type": "string",
+            "enum": [
+              "cannon",
+              "catapult",
+              "ballista",
+              "harpoon",
+              "mortar",
+              "flamethrower",
+              "fire",
+              "grapeshot",
+              "rocket",
+              "chainshot",
+              "gatling",
+              "cluster",
+              "mine",
+              "tesla",
+              "acid",
+              "saw",
+              "nuke"
+            ],
+            "enumTitles": [
+              "Пушка",
+              "Катапульта",
+              "Баллиста",
+              "Кошка",
+              "Мортира",
+              "Огнемёт",
+              "Огонь",
+              "Картечь",
+              "Ракета",
+              "Цепные ядра",
+              "Гатлинг",
+              "Кассетный",
+              "Мины",
+              "Тесла",
+              "Кислота",
+              "Пила",
+              "Ядерная бомба"
+            ],
+            "enumIcons": [
+              "Assets/UI/Weapons/icon_cannon.png",
+              "Assets/UI/Weapons/icon_catapult.png",
+              "Assets/UI/Weapons/icon_ballista.png",
+              "Assets/UI/Weapons/icon_harpoon.png",
+              "Assets/UI/Weapons/icon_mortar.png",
+              "Assets/UI/Weapons/icon_flamethrower.png",
+              "Assets/UI/Weapons/icon_fire.png",
+              "Assets/UI/Weapons/icon_grapeshot.png",
+              "Assets/UI/Weapons/icon_rocket.png",
+              "Assets/UI/Weapons/icon_chainshot.png",
+              "Assets/UI/Weapons/icon_gatling.png",
+              "Assets/UI/Weapons/icon_cluster.png",
+              "Assets/UI/Weapons/icon_mine.png",
+              "Assets/UI/Weapons/icon_tesla.png",
+              "Assets/UI/Weapons/icon_acid.png",
+              "Assets/UI/Weapons/icon_saw.png",
+              "Assets/UI/Weapons/icon_nuke.png"
+            ]
+          },
+          "layout": "table"
+        },
+        "price": {
+          "type": "string",
+          "title": "Цена",
+          "pattern": "^\\$\\d+\\.\\d\\d$",
+          "enum": [
+            "$0.99",
+            "$1.99",
+            "$2.99",
+            "$4.99",
+            "$9.99",
+            "$19.99",
+            "$49.99",
+            "$99.99"
+          ],
+          "widget": "select"
+        },
+        "oldPrice": {
+          "type": "string",
+          "title": "Старая цена",
+          "pattern": "^\\$\\d+\\.\\d\\d$"
+        },
+        "bonus": {
+          "type": "integer",
+          "title": "Бонус",
+          "unit": "%",
+          "description": "Подпись «+N%» на карточке",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "tag": {
+          "type": "string",
+          "title": "Ярлык",
+          "placeholder": "-66%",
+          "maxLength": 8
+        },
+        "once": {
+          "type": "boolean",
+          "title": "Один раз"
+        }
+      },
+      "title": "Главный набор",
+      "icon": "⭐",
+      "description": "Большая карточка сверху банка, пока нет активного оффера"
+    },
+    "packs": {
+      "type": "array",
+      "title": "Наборы монет",
+      "layout": "cards",
+      "itemTitle": "{coins} монет · {price}",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "coins",
+          "price"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "title": {
+            "type": "string",
+            "title": "Заголовок"
+          },
+          "image": {
+            "type": "string",
+            "title": "Картинка",
+            "format": "image",
+            "imageRoot": "Assets/",
+            "enum": [
+              "UI/Bank/bank_offer.png",
+              "UI/Bank/bank_coins_1.png",
+              "UI/Bank/bank_coins_2.png",
+              "UI/Bank/bank_coins_3.png",
+              "UI/Bank/bank_coins_4.png",
+              "UI/Bank/bank_coins_5.png",
+              "UI/Bank/bank_coins_6.png"
+            ],
+            "enumTitles": [
+              "Сундук",
+              "Монеты 1",
+              "Монеты 2",
+              "Монеты 3",
+              "Монеты 4",
+              "Монеты 5",
+              "Монеты 6"
+            ],
+            "enumIcons": [
+              "Assets/UI/Bank/bank_offer.png",
+              "Assets/UI/Bank/bank_coins_1.png",
+              "Assets/UI/Bank/bank_coins_2.png",
+              "Assets/UI/Bank/bank_coins_3.png",
+              "Assets/UI/Bank/bank_coins_4.png",
+              "Assets/UI/Bank/bank_coins_5.png",
+              "Assets/UI/Bank/bank_coins_6.png"
+            ],
+            "widget": "select"
+          },
+          "coins": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "money",
+            "unit": "монет",
+            "title": "Монеты",
+            "maximum": 300000
+          },
+          "weapons": {
+            "type": "array",
+            "title": "Оружие",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cannon",
+                "catapult",
+                "ballista",
+                "harpoon",
+                "mortar",
+                "flamethrower",
+                "fire",
+                "grapeshot",
+                "rocket",
+                "chainshot",
+                "gatling",
+                "cluster",
+                "mine",
+                "tesla",
+                "acid",
+                "saw",
+                "nuke"
+              ],
+              "enumTitles": [
+                "Пушка",
+                "Катапульта",
+                "Баллиста",
+                "Кошка",
+                "Мортира",
+                "Огнемёт",
+                "Огонь",
+                "Картечь",
+                "Ракета",
+                "Цепные ядра",
+                "Гатлинг",
+                "Кассетный",
+                "Мины",
+                "Тесла",
+                "Кислота",
+                "Пила",
+                "Ядерная бомба"
+              ],
+              "enumIcons": [
+                "Assets/UI/Weapons/icon_cannon.png",
+                "Assets/UI/Weapons/icon_catapult.png",
+                "Assets/UI/Weapons/icon_ballista.png",
+                "Assets/UI/Weapons/icon_harpoon.png",
+                "Assets/UI/Weapons/icon_mortar.png",
+                "Assets/UI/Weapons/icon_flamethrower.png",
+                "Assets/UI/Weapons/icon_fire.png",
+                "Assets/UI/Weapons/icon_grapeshot.png",
+                "Assets/UI/Weapons/icon_rocket.png",
+                "Assets/UI/Weapons/icon_chainshot.png",
+                "Assets/UI/Weapons/icon_gatling.png",
+                "Assets/UI/Weapons/icon_cluster.png",
+                "Assets/UI/Weapons/icon_mine.png",
+                "Assets/UI/Weapons/icon_tesla.png",
+                "Assets/UI/Weapons/icon_acid.png",
+                "Assets/UI/Weapons/icon_saw.png",
+                "Assets/UI/Weapons/icon_nuke.png"
+              ]
+            },
+            "layout": "table"
+          },
+          "price": {
+            "type": "string",
+            "title": "Цена",
+            "pattern": "^\\$\\d+\\.\\d\\d$",
+            "enum": [
+              "$0.99",
+              "$1.99",
+              "$2.99",
+              "$4.99",
+              "$9.99",
+              "$19.99",
+              "$49.99",
+              "$99.99"
+            ],
+            "widget": "select"
+          },
+          "oldPrice": {
+            "type": "string",
+            "title": "Старая цена",
+            "pattern": "^\\$\\d+\\.\\d\\d$"
+          },
+          "bonus": {
+            "type": "integer",
+            "title": "Бонус",
+            "unit": "%",
+            "description": "Подпись «+N%» на карточке",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "tag": {
+            "type": "string",
+            "title": "Ярлык",
+            "enum": [
+              "popular",
+              "best"
+            ],
+            "enumTitles": [
+              "Популярное",
+              "Выгоднее всего"
+            ]
+          },
+          "once": {
+            "type": "boolean",
+            "title": "Один раз"
+          }
+        }
+      }
+    }
+  }
+}

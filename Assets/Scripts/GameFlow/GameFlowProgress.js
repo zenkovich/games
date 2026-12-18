@@ -111,31 +111,24 @@ GameFlowProgress = class GameFlowProgress
         o2libs.Saves.Save();
     }
 
-    // A replay pays a share of the pay, every new star pays once; returns the coins paid
-    SaveProgress(stars)
+    // A replay pays a share of the pay; returns the coins paid
+    SaveProgress()
     {
         const progress = this.LoadProgress();
         const coins = this._config.coins || {};
-        const before = (progress.levelStars || [])[this._level] || 0;
         const first = (progress.level || 1) <= this._level;
         const pay = this.LevelPay(this._level)*this.BonusPay();
-        const paid = Math.floor(pay*(first ? 1 : (coins.replayShare || 0.5))) +
-                     (coins.perStar || 10)*Math.max(0, stars - before);
+        const paid = Math.floor(pay*(first ? 1 : (coins.replayShare || 0.5)));
 
         if (!this._bonusList)
             progress.level = Math.max(progress.level || 1, this._level + 1);
-        // An array: the saves drop objects with number keys
-        const levelStars = progress.levelStars || [];
-        while (levelStars.length <= this._level)
-            levelStars.push(0);
-        levelStars[this._level] = Math.max(before, stars);
-        progress.levelStars = levelStars;
+        delete progress.levelStars;
         progress.coins = (progress.coins || 0) + paid;
         this.WriteProgress(progress);
         return paid;
     }
 
-    // The coins a level pays at its first win, before its stars and chests
+    // The coins a level pays at its first win, before its chests
     LevelPay(level)
     {
         const coins = this._config.coins || {};
@@ -177,6 +170,66 @@ GameFlowProgress = class GameFlowProgress
         progress.coins = (progress.coins || 0) + paid;
         this.WriteProgress(progress);
         return paid;
+    }
+
+    // The chests' coins of the level in play are at stake until it is won: leaving it otherwise takes them back
+    StakeCoins(progress, coins)
+    {
+        progress.coins = (progress.coins || 0) + coins;
+        progress.stake = (progress.stake || 0) + coins;
+    }
+
+    // Coins spent come from those at stake first
+    SpendCoins(progress, price)
+    {
+        progress.coins = (progress.coins || 0) - price;
+        progress.stake = Math.max(0, (progress.stake || 0) - price);
+    }
+
+    StakeLeft()
+    {
+        return Math.min(this.LoadProgress().stake || 0, this.LoadProgress().coins || 0);
+    }
+
+    SecureStake()
+    {
+        const progress = this.LoadProgress();
+        if (!progress.stake)
+            return;
+
+        progress.stake = 0;
+        this.WriteProgress(progress);
+    }
+
+    // Takes back the coins at stake; returns how many
+    ForfeitStake()
+    {
+        const progress = this.LoadProgress();
+        if (!progress.stake)
+            return 0;
+
+        const lost = Math.min(progress.stake, progress.coins || 0);
+        progress.coins = (progress.coins || 0) - lost;
+        progress.stake = 0;
+        this.WriteProgress(progress);
+        this._hud.SetCoins(progress.coins, true);
+        return lost;
+    }
+
+    // A level not won is left only after a yes while coins are at stake
+    LeaveLevel(action)
+    {
+        const stake = this.StakeLeft();
+        if (stake <= 0 || this._state == "won")
+        {
+            action();
+            return;
+        }
+
+        this._hud.ShowConfirm({ title: GameFlow.T("Выйти?"),
+                                text: GameFlow.T("Вы потеряете накопленные монеты: {0}. Точно выйти?", stake),
+                                leave: GameFlow.T("Выйти"), stay: GameFlow.T("Остаться") },
+                              () => { this.ForfeitStake(); action(); });
     }
 
     UpgradeLevel(index)
@@ -239,13 +292,13 @@ GameFlowProgress = class GameFlowProgress
 
         const regular = level - this.BonusCount(level);
         if (regular <= levels.length)
-            return { level: levels[regular - 1], round: 0, preview: "level_" + Pad(regular) };
+            return { level: levels[regular - 1], round: 0, preview: CardName(levels[regular - 1], regular) };
 
         const from = Math.min(Math.max(1, this._config.repeatFrom || 1), levels.length);
         const span = levels.length - from + 1;
         const past = regular - levels.length - 1;
         return { level: levels[from - 1 + past%span], round: 1 + Math.floor(past/span),
-                 preview: "level_" + Pad(from + past%span) };
+                 preview: CardName(levels[from - 1 + past%span], from + past%span) };
     }
 
     // Place among the bonus levels ("bonusLevels.at", then every "every" after the last), or -1

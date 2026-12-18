@@ -98,7 +98,7 @@ GameHudMenu = class GameHudMenu
                                   frame: this.Find(card, "frame"), frameLocked: this.Find(card, "frame locked"),
                                   lock: this.Find(card, "lock"), padlock: this.Find(card, "padlock"),
                                   glow: this.Find(card, "glow"),
-                                  stars: this.Find(card, "stars"), name: name,
+                                  name: name,
                                   badge: this.Find(card, "badge"), preview: this.Find(card, "preview"), state: "" });
                 y += this.cardHeight + this.cardGap;
             }

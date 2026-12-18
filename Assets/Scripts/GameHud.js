@@ -10,6 +10,7 @@ include("Scripts/GameHud/GameHudCoach.js");
 include("Scripts/GameHud/GameHudMenu.js");
 include("Scripts/GameHud/GameHudShop.js");
 include("Scripts/GameHud/GameHudList.js");
+include("Scripts/GameHud/GameHudCheats.js");
 
 GameHud = class GameHud extends o2.Component
 {
@@ -90,7 +91,7 @@ GameHud = class GameHud extends o2.Component
         this._dockSpeed = 0;      // Units a second a flicked dock glides on
         this._placedWidth = -1;
         this._percent = -1;
-        this._thresholds = [];
+        this._barWidth = -1;
         this._hint = "";
         this._tab = "campaign";
         this._lists = {};
@@ -107,7 +108,7 @@ GameHud = class GameHud extends o2.Component
         this._time = 0;
         this._gameTime = 0;
         this._timers = [];
-        this._open = { result: false, pause: false, menu: false, bonusShop: false, loading: false };
+        this._open = { result: false, pause: false, menu: false, bonusShop: false, confirm: false, loading: false };
         this._closing = {};
         this._stagesUsed = false;
         this._stagesKey = "";
@@ -130,7 +131,7 @@ GameHud = class GameHud extends o2.Component
             battle: "battle", pause: "pause", result: "result", menu: "menu", templates: "templates",
             top: "battle/top", pauseButton: "battle/top/pause", levelTitle: "battle/top/level/title",
             levelName: "battle/top/level/name",
-            bar: "battle/top/bar", barFill: "battle/top/bar/fill", barStars: "battle/top/bar/stars",
+            bar: "battle/top/bar", barFill: "battle/top/bar/fill",
             percent: "battle/top/bar/percent", stages: "battle/top/stages",
             coins: "battle/top/coins", coinsValue: "battle/top/coins/value",
             hint: "battle/hint", hintText: "battle/hint/text",
@@ -143,7 +144,7 @@ GameHud = class GameHud extends o2.Component
             cinemaCaption: "battle/cinema/caption", flyCoins: "battle/fly coins",
             rays: "result/rays", confetti: "result/confetti", ribbon: "result/window/ribbon",
             resultTitle: "result/window/ribbon/title", crown: "result/window/ribbon/crown",
-            resultStars: "result/window/stars", panel: "result/window/panel", emblem: "result/window/emblem",
+            panel: "result/window/panel", emblem: "result/window/emblem",
             heralds: "result/window/ribbon/heralds", resultWindow: "result/window",
             coach: "coach", coachDimTop: "coach/dim top", coachDimBottom: "coach/dim bottom",
             coachDimLeft: "coach/dim left", coachDimRight: "coach/dim right", coachHole: "coach/hole",
@@ -184,13 +185,17 @@ GameHud = class GameHud extends o2.Component
             menuBgArsenal: "menu/bg arsenal", menuPaperArsenal: "menu/paper arsenal",
             menuCover: "menu/cover", menuPaperCap: "menu/paper cap",
             menuArc: "menu/top/arc", menuArcArsenal: "menu/top/arc arsenal",
-            cheats: "cheats", cheatGrid: "cheats/grid", cheatInfo: "cheats/info",
+            cheats: "cheats", cheatGrid: "cheats/grid", cheatInfo: "cheats/grid/page_level/level card/info",
+            cheatTabs: "cheats/tabs", cheatTabRow: "cheats/tabs/row",
             bonuses: "battle/bonuses", bonusShop: "bonus shop", shopWindow: "bonus shop/window",
             shopTitle: "bonus shop/window/ribbon/title",
             shopArt: "bonus shop/window/art", shopText: "bonus shop/window/text", shopHave: "bonus shop/window/have",
             shopOne: "bonus shop/window/one", shopPack: "bonus shop/window/pack",
             shopPackTag: "bonus shop/window/pack/tag", shopCoins: "bonus shop/window/coins",
             shopCoinsValue: "bonus shop/window/coins/value", shopClose: "bonus shop/window/close",
+            confirm: "confirm", confirmTitle: "confirm/window/ribbon/title", confirmText: "confirm/window/text",
+            confirmLeave: "confirm/window/leave", confirmStay: "confirm/window/stay",
+            confirmClose: "confirm/window/close",
             resultReward: "result/window/panel/reward", resultRewardLabel: "result/window/panel/reward/label",
             menuBack: "menu/top/back", fps: "fps",
             loading: "loading", loadingSpinner: "loading/spinner", loadingCaption: "loading/caption"
@@ -246,10 +251,6 @@ GameHud = class GameHud extends o2.Component
                                     glow: part.GetLayer("glow"), text: null, iconName: "", scale: 1, fill: -1 });
         }
 
-        this._barMarks = this._w.barStars.GetChildren();
-        for (let i = 0; i < this._barMarks.length; i++)
-            this._barMarks[i].SetStateForcible("pop", true);
-
         this._w.cinema.SetEnabled(true);
         this._w.cinema.SetStateForcible("on", false);
         this._w.battle.SetStateForcible("away", false);
@@ -266,7 +267,7 @@ GameHud = class GameHud extends o2.Component
         // A press on a window that is closing is not taken: its buttons stay visible a moment longer
         const call = (name, screen) => () =>
         {
-            if (screen && this._closing[screen] !== undefined)
+            if ((screen && this._closing[screen] !== undefined) || this._open.confirm)
                 return;
 
             if (this._handlers[name])
@@ -307,6 +308,9 @@ GameHud = class GameHud extends o2.Component
             };
         }
         w.shopClose.onClick = call("bonusClose", "bonusShop");
+        w.confirmLeave.onClick = () => this.AnswerConfirm(true);
+        w.confirmStay.onClick = () => this.AnswerConfirm(false);
+        w.confirmClose.onClick = () => this.AnswerConfirm(false);
         w.shopOne.onClick = () => this.ShopPressed(false);
         w.shopPack.onClick = () => this.ShopPressed(true);
         this._bonusButtons = {};
@@ -346,39 +350,6 @@ GameHud = class GameHud extends o2.Component
             if (this._handlers.play)
                 this._handlers.play();
         };
-    }
-
-    BindCheats(handlers)
-    {
-        this.Init();
-
-        const buttons = this._w.cheatGrid.GetChildren();
-        for (let i = 0; i < buttons.length; i++)
-        {
-            const handler = handlers[buttons[i].GetName()];
-            if (handler)
-                buttons[i].onClick = handler;
-        }
-
-        // The test castles and the bonus levels have no tab in the menu: the cheats open their lists
-        for (const tab of ["tests", "bonus"])
-        {
-            const button = this.Find(this._w.cheatGrid, tab);
-            if (!button || handlers[tab])
-                continue;
-
-            button.onClick = () =>
-            {
-                if (handlers.close)
-                    handlers.close();
-
-                if (this._handlers.map)
-                    this._handlers.map();
-
-                if (this._handlers.tab)
-                    this._handlers.tab(tab);
-            };
-        }
     }
 
     // Text width in height units; a letter is drawn about 1.3 em wide at a text height (with a margin)
@@ -519,6 +490,7 @@ GameHud = class GameHud extends o2.Component
         this.UpdateTimers();
         this.UpdateDock(dt);
         this.UpdateList(dt);
+        this.UpdateCheatTabs(dt);
         this.PlaceCoach();
         this.UpdateCoins(dt);
         this.UpdateResult();
@@ -607,13 +579,6 @@ GameHud = class GameHud extends o2.Component
         return !!(w.loading && this._open.loading && w.loading.GetTransparency() >= 0.999);
     }
 
-    ShowCheats(visible)
-    {
-        this.Init();
-        this._w.cheats.SetEnabled(visible);
-        this.UpdateAreas();
-    }
-
     SetFps(text)
     {
         this.Init();
@@ -626,28 +591,12 @@ GameHud = class GameHud extends o2.Component
         this._w.fps.SetEnabled(visible);
     }
 
-    SetCheatInfo(text)
-    {
-        this.Init();
-        this._w.cheatInfo.SetText(text);
-    }
-
-    SetCheatCaption(name, caption)
-    {
-        this.Init();
-        const buttons = this._w.cheatGrid.GetChildren();
-        for (let i = 0; i < buttons.length; i++)
-        {
-            if (buttons[i].GetName() == name)
-                buttons[i].SetCaption(caption);
-        }
-    }
-
     // The press areas listen only while their screens are on top
     UpdateAreas()
     {
         const w = this._w;
-        const overlay = this._open.result || this._open.pause || this._open.bonusShop || w.cheats.IsEnabled() ||
+        const overlay = this._open.result || this._open.pause || this._open.bonusShop || this._open.confirm ||
+                        w.cheats.IsEnabled() ||
                         this.IsCoachWaiting();
         const battle = w.battle.IsEnabled() && !this._open.menu && !overlay;
         if (this._stripActor && this._stripActor.IsEnabled() != battle)
@@ -707,7 +656,7 @@ GameHud = class GameHud extends o2.Component
 
 // The methods of its parts in Scripts/GameHud/, copied the way the class has its own
 for (const part of [GameHudBattle, GameHudDock, GameHudBonuses, GameHudCoins, GameHudResult, GameHudPause, GameHudCoach,
-                    GameHudMenu, GameHudShop, GameHudList])
+                    GameHudMenu, GameHudShop, GameHudList, GameHudCheats])
 {
     for (const name of Object.getOwnPropertyNames(part.prototype))
     {

@@ -84,6 +84,11 @@ void Castle::SetFocusStage(int stage)
     UpdateFocus();
 }
 
+int Castle::GetFocusStage() const
+{
+    return mFocusStage;
+}
+
 void Castle::ProtectStages()
 {
     bool released = false;

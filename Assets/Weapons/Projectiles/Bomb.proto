@@ -46,6 +46,7 @@
                 {
                     "Type": "Projectile",
                     "Data": {
+                        "tumble": 7.0,
                         "lifetime": 8.0,
                         "explosionRadius": 210.0,
                         "explosionDamage": 8.4,

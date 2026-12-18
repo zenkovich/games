@@ -3,6 +3,8 @@
 
 #include "CastleTestHelpers.h"
 
+#include <algorithm>
+
 using namespace CastleTestHelpers;
 
 // Every level and bonus castle is one site: structures apart on own ground, stages in depth, pairs mirrored
@@ -28,7 +30,7 @@ TEST(CastleSite, EveryLevelIsALogicalSite)
     {
         const rapidjson::Value& level = *sites[n].first;
         SCOPED_TRACE(sites[n].second);
-        CastleBlueprint blueprint = BuildPlan(PlanOf(level), (int)(n + 1)*7919);
+        CastleBlueprint blueprint = BuildPlan(PlanOf(level), LevelSeed(level, (int)n + 1));
         const auto& parts = blueprint.parts;
         ASSERT_EQ(blueprint.stages.Count(), (int)level["stages"].Size());
 
@@ -342,4 +344,84 @@ TEST(CastleSite, FramingWallsGiveWayOnlyToABattering)
 
     EXPECT_FALSE(castle.IsPieceAlive(hard)) << "a battering breaks it";
     EXPECT_GE(blasts, 2) << "blasts of " << damage;
+}
+
+namespace
+{
+    // The steepest rise or fall of the way over a stretch of about 200 units, the ditches it bridges left out
+    float SteepestOfWay(const Castle& castle, int way, const std::vector<std::pair<Vec2F, Vec2F>>& bridged, Vec2F& where)
+    {
+        const std::vector<Vec2F>& points = castle.GetGroundWay(way);
+        float steepest = 0.0f;
+        for (size_t i = 0; i + 5 < points.size(); i++)
+        {
+            Vec2F a = points[i], b = points[i + 5];
+            bool overBridge = false;
+            for (auto& banks : bridged)
+            {
+                Vec2F along = banks.second - banks.first;
+                float length = along.Length();
+                Vec2F dir = along/Math::Max(length, 1.0f);
+                for (Vec2F p : { a, b, (a + b)*0.5f })
+                {
+                    float t = (p - banks.first).Dot(dir);
+                    float side = Math::Abs((p - banks.first).Cross(dir));
+                    overBridge = overBridge || (t > -60.0f && t < length + 60.0f && side < 150.0f);
+                }
+            }
+
+            if (overBridge)
+                continue;
+
+            float slope = Math::Abs(castle.GetGroundHeight(b.x, b.y) - castle.GetGroundHeight(a.x, a.y))/
+                          Math::Max((b - a).Length(), 1.0f);
+            if (slope > steepest)
+            {
+                steepest = slope;
+                where = a;
+            }
+        }
+
+        return steepest;
+    }
+}
+
+// The road from the field to the gate climbs and falls gently all the way; where it dips into a ditch a bridge spans it
+TEST(CastleSite, RoadsClimbGently)
+{
+    rapidjson::Document document;
+    ASSERT_TRUE(LoadLevels(document));
+    std::vector<const rapidjson::Value*> order;
+    CampaignOrder(document, order);
+
+    std::vector<std::pair<float, int>> slopes;
+    for (size_t n = 0; n < order.size(); n++)
+    {
+        SceneCleanGuard guard;
+        Ref<Actor> actor = MakeActor("castle");
+        Ref<Castle> castle = actor->AddComponent<Castle>();
+        castle->generateOnStart = false;
+        castle->decor.Clear();
+        TickFrame(0.016f);
+        castle->BuildLevel(LevelSeed(*order[n], (int)n + 1), PlanOf(*order[n]));
+
+        ASSERT_GE(castle->GetGroundWaysCount(), 2) << "level " << n + 1;
+        std::vector<Vec3F> banks;
+        castle->GetRoadGaps(banks);
+        std::vector<std::pair<Vec2F, Vec2F>> bridged;
+        for (size_t k = 0; k + 1 < banks.size(); k += 2)
+            bridged.push_back({ Vec2F(banks[k].x, banks[k].y), Vec2F(banks[k + 1].x, banks[k + 1].y) });
+
+        Vec2F where;
+        float slope = SteepestOfWay(*castle, 0, bridged, where);
+        slopes.push_back({ slope, (int)n + 1 });
+        EXPECT_LT(slope, 0.36f) << "level " << n + 1 << " at " << where.x << ", " << where.y;
+        castle->Clear();
+    }
+
+    std::sort(slopes.begin(), slopes.end(), [](auto& a, auto& b) { return a.first > b.first; });
+    String top;
+    for (size_t i = 0; i < Math::Min<size_t>(slopes.size(), 15); i++)
+        top += String(slopes[i].second) + ":" + String(slopes[i].first) + " ";
+    printf("RoadsClimbGently steepest %s\n", top.Data());
 }

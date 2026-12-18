@@ -239,7 +239,7 @@ void Castle::UpdateFireViews()
     {
         if (fire.piece >= 0 &&
             (fire.piece >= mPieces.Count() || !mPieces[fire.piece].alive || !mPieces[fire.piece].burning))
-            fire.piece = -1;
+            FadeFireView(fire);
 
         if (fire.piece >= 0)
             assigned++;
@@ -250,7 +250,7 @@ void Castle::UpdateFireViews()
     {
         if (mFires[i].piece >= 0)
         {
-            mFires[i].piece = -1;
+            FadeFireView(mFires[i]);
             assigned--;
         }
     }
@@ -288,13 +288,15 @@ void Castle::UpdateFireViews()
         if (best < 0)
             break;
 
+        // An idle view first; a dying one only when there are as many views as flames shown at most
         FireView* free = nullptr;
         for (auto& fire : mFires)
         {
-            if (fire.piece < 0)
+            if (fire.piece < 0 && (!fire.fading || (!free && mFires.Count() >= maxFires)))
             {
                 free = &fire;
-                break;
+                if (!fire.fading)
+                    break;
             }
         }
 
@@ -324,19 +326,35 @@ void Castle::UpdateFireViews()
             free = &mFires.Last();
         }
 
-        free->piece = best;
+        StartFireView(*free, best);
         assigned++;
     }
 
     float budget = (Math::Max(fireBudget, 1.0f) - 1.0f)*(float)Math::Max(maxFires, 1);
     for (auto& fire : mFires)
     {
-        bool used = fire.piece >= 0;
-        if (fire.actor->IsEnabled() != used)
-            fire.actor->SetEnabled(used);
+        if (fire.fading)
+        {
+            bool alive = false;
+            for (auto& emitter : fire.emitters)
+                alive = alive || emitter->IsAliveParticles();
 
-        if (!used)
+            if (!alive)
+            {
+                fire.fading = false;
+                fire.actor->SetEnabled(false);
+            }
+
             continue;
+        }
+
+        if (fire.piece < 0)
+        {
+            if (fire.actor->IsEnabled())
+                fire.actor->SetEnabled(false);
+
+            continue;
+        }
 
         const Piece& piece = mPieces[fire.piece];
         Vec3F half = piece.half.SqrLength() > 0.0f ? piece.half : Vec3F(piece.reach, piece.reach, piece.reach)*0.6f;
@@ -369,6 +387,32 @@ void Castle::UpdateFireViews()
             emitter->SetMaxParticles(Math::Max(1, Math::CeilToInt((float)fire.limits[k]*scale*share)));
         }
     }
+}
+
+void Castle::StartFireView(FireView& fire, int piece)
+{
+    for (auto& emitter : fire.emitters)
+    {
+        emitter->KillAllParticles();
+        emitter->Play();
+    }
+
+    fire.piece = piece;
+    fire.fading = false;
+    fire.actor->transform->SetWorldPosition(mPieces[piece].position);
+    if (!fire.actor->IsEnabled())
+        fire.actor->SetEnabled(true);
+
+    // An emitter takes its actor's basis when the transform updates: updated now, the piece's basis set after it stays
+    fire.actor->UpdateTransform();
+}
+
+void Castle::FadeFireView(FireView& fire)
+{
+    fire.piece = -1;
+    fire.fading = fire.actor->IsEnabled();
+    for (auto& emitter : fire.emitters)
+        emitter->Stop();
 }
 
 void Castle::RaiseDust(int piece, const Vec3F& point, float speed)
@@ -428,6 +472,33 @@ void Castle::IgniteAround(float x, float y, float z, float radius)
 int Castle::GetBurningCount() const
 {
     return mBurning.Count();
+}
+
+int Castle::GetFiresShown() const
+{
+    int count = 0;
+    for (auto& fire : mFires)
+        count += fire.actor->IsEnabled() ? 1 : 0;
+
+    return count;
+}
+
+void Castle::GetFlameParticles(Vector<Vec3F>& points) const
+{
+    for (auto& fire : mFires)
+    {
+        if (!fire.actor->IsEnabled())
+            continue;
+
+        for (auto& emitter : fire.emitters)
+        {
+            for (auto& particle : emitter->GetParticles())
+            {
+                if (particle.alive)
+                    points.Add(particle.position);
+            }
+        }
+    }
 }
 
 bool Castle::IsBurnShaded() const

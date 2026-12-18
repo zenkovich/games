@@ -3,12 +3,13 @@ GameFlowLevel = class GameFlowLevel
 {
     StartLevel()
     {
+        this.ForfeitStake();
         this.EndBattle();
         this._bonusQueued = null;
         this.ReloadConfigIfStale();
         this.UpdateAttributes();
         const entry = this.CurrentEntry();
-        const seed = (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep + this._seedShift;
+        const seed = this.LevelSeed(entry) + this._seedShift;
 
         SlowReset(this._director);
         this._castle.SetBlastScale(entry && entry.level.blast !== undefined ? entry.level.blast : 1);
@@ -107,13 +108,11 @@ GameFlowLevel = class GameFlowLevel
             this._cannonShots*((this._config.ammo || {}).budgetScale || 1);
         if (this._mode == "campaign" && !(entry && entry.bonus))
             this._shotBudget *= this.ShotsScale(this._level);
-        this._stars = (entry && entry.level.stars) || this._config.stars || this.starShares;
         this._goal = (entry && entry.level.goal) || this._config.stageGoal || this.stageGoal;
         this._hardLevel = !!(entry && entry.level.wall);
         this._bonusLevel = !!(entry && entry.bonus);
-        // A bonus level brings its own weapons ("arsenal": { title: shots }); its stars are for the coins
+        // A bonus level brings its own weapons ("arsenal": { title: shots })
         this._arsenal = entry && entry.level.arsenal && this._mode != "test" ? entry.level.arsenal : null;
-        this._coinStars = (entry && entry.level.coinStars) || this.coinStars;
         // "near" replaces fireNear and the width share; "view" forces a camera view whatever the weapon
         this._near = entry && entry.level.near !== undefined ? entry.level.near : -1;
         this._levelView = entry && entry.level.view ? entry.level.view : null;
@@ -155,7 +154,6 @@ GameFlowLevel = class GameFlowLevel
         this.ShowStages();
         this._hud.SetCoins(this.LoadProgress().coins || 0, true);
 
-        this._shownStars = 0;
         this._showTimer = this.showGap;
         this._offers = 0;
         this._chestCoins = 0;
@@ -248,13 +246,24 @@ GameFlowLevel = class GameFlowLevel
                 first = i;
         }
 
-        // The battle starts with the weakest weapon (the first one on the test ground)
+        // The battle starts with the weapon lent for it, else the weakest one (the first one on the test ground)
+        const lent = test ? -1 : this._titles.findIndex((title, i) => available[i] && (trial[title] || 0) > 0);
         const weakest = test ? -1 : this.WeakestWeapon();
-        this._weapons.SelectWeapon(weakest >= 0 ? weakest : Math.max(first, 0));
+        this._weapons.SelectWeapon(lent >= 0 ? lent : weakest >= 0 ? weakest : Math.max(first, 0));
         this._ammoTotal = this._weapons.GetTotalAmmo();
         this._hud.LayoutWeapons(available);
         this._hud.SetWeaponUpgrades(levels);
         this._lastSelected = -1;
+    }
+
+    // A level keeps the seed it was designed and surveyed with ("seed"), wherever it stands; replays and the rest go by
+    // the number
+    LevelSeed(entry)
+    {
+        if (this._mode != "test" && entry && entry.round == 0 && !entry.bonus && entry.level.seed !== undefined)
+            return entry.level.seed;
+
+        return (this._mode == "test" ? 100 + this._test : this._level)*this.seedStep;
     }
 
     // "trial": { title: shots } of the level, the weapons of it not owned yet; none in the proving ground or a replay
@@ -537,10 +546,11 @@ GameFlowLevel = class GameFlowLevel
         this.EndBattle();
 
         const share = this.LevelShare();
-        const stars = win ? this.CountStars() : 0;
         const test = this._mode == "test";
         const firstWin = win && !test && !this._bonusList && (this.LoadProgress().level || 1) <= this._level;
-        const coins = test ? 0 : win ? this.SaveProgress(stars) : this.PayLoss(share);
+        if (win)
+            this.SecureStake();
+        const coins = test ? 0 : win ? this.SaveProgress() : this.PayLoss(share);
         const reward = firstWin ? this.GiveReward() : [];
         if (!test && !this._bonusLevel)
         {
@@ -555,41 +565,11 @@ GameFlowLevel = class GameFlowLevel
         const progress = this.LoadProgress();
         this._hud.SetCoins(progress.coins || 0, true);
         const taken = this._bonusLevel ? (this._lootTotal > 0 ? this._chestCoins/this._lootTotal : 1) : share;
-        this._hud.ShowResult(win, stars, taken, coins, this._chestCoins, test, this.ContinueOffer(progress), reward,
-                             !!this._bonusLevel);
-        this.PlayResult(win, coins, stars);
+        this._hud.ShowResult(win, taken, coins, win ? this._chestCoins : this.StakeLeft(), test,
+                             this.ContinueOffer(progress), reward, !!this._bonusLevel);
+        this.PlayResult(win, coins);
         this.ShowOffers();
         this.OfferTutorial(win);
-    }
-
-    CountStars()
-    {
-        if (this._endless || this._mode == "test")
-            return 3;
-
-        // A bonus level: by the share of its coins taken
-        if (this._bonusLevel)
-        {
-            const share = this._lootTotal > 0 ? this._chestCoins/this._lootTotal : 1;
-            let stars = 1;
-            for (let i = 1; i < this._coinStars.length; i++)
-            {
-                if (share >= this._coinStars[i] - 1e-6)
-                    stars = i + 1;
-            }
-
-            return Math.min(3, stars);
-        }
-
-        const left = this._ammoTotal > 0 ? this._weapons.GetTotalAmmo()/this._ammoTotal : 0;
-        let stars = 1;
-        for (let i = 1; i < this._stars.length; i++)
-        {
-            if (left >= this._stars[i] - 1e-6)
-                stars = i + 1;
-        }
-
-        return Math.min(3, stars);
     }
 
     // Charges of a first win: the level's own "bonus" ({ kind: count }), else the config rewards rule

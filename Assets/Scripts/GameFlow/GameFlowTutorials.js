@@ -139,7 +139,8 @@ GameFlowTutorials = class GameFlowTutorials
         }
     }
 
-    // First weapon with shots not learned yet, -1 if none; the bonus nuke is taught by its button instead
+    // First weapon bought and not learned yet, with shots, -1 if none; a lent one is not taught until it is bought, the
+    // bonus nuke is taught by its button
     NewWeapon()
     {
         if (this._mode != "campaign" || this._allWeapons)
@@ -152,7 +153,8 @@ GameFlowTutorials = class GameFlowTutorials
         {
             const title = this._titles[i];
             if (title == "cannon" || this._learned[title] || (this._bonusNuke && this._bonusNuke.index == i) ||
-                !this._weapons.IsWeaponAvailable(i) || this._weapons.GetAmmo(i) <= 0)
+                (this._trial && this._trial[title]) || !this._weapons.IsWeaponAvailable(i) ||
+                this._weapons.GetAmmo(i) <= 0)
                 continue;
 
             tutorials = tutorials || this.LoadProgress().tutorials || {};
@@ -183,8 +185,7 @@ GameFlowTutorials = class GameFlowTutorials
                       mine: "Мины липнут к стенам: жми «Взорвать»", gatling: "Держи палец — орудие бьёт очередью",
                       flamethrower: "Держи палец — струя огня" };
         this._weaponTaught = true;
-        const lent = !!(this._trial && this._trial[title]);
-        this.Coach({ name: "pick_" + title, title: T(lent ? "Орудие на пробу: {0}!" : "Новое орудие: {0}!", name),
+        this.Coach({ name: "pick_" + title, title: T("Новое орудие: {0}!", name),
                      icon: WeaponIcon(title), wait: false,
                      hideBonuses: true,
                      target: () => this._hud.WeaponButton(index), show: () => this._hud.RevealSlot(index),
@@ -279,21 +280,52 @@ GameFlowTutorials = class GameFlowTutorials
             this.BonusTutorials();
     }
 
-    // The hole over the offer's button waits for the purchase
+    // The hole over an offer's button waits for the purchase: the first upgrade from the first win on, then the first
+    // weapon to buy
     OfferTutorial(win)
     {
-        if (!win || this._mode != "campaign" || this._level < 2 || this.TutorialDone("upgrade_offer") ||
-            this.TutorialDone("upgrade"))
-            return;
-
-        const row = this._offerRows.findIndex((o) => o.owned && o.affordable && o.level < o.maxLevel);
-        if (row < 0)
+        if (!win || this._mode != "campaign")
             return;
 
         const T = GameFlow.T;
-        this._delayedCoach = { left: this.offerCoachDelay, step: { name: "upgrade_offer", title: T("Улучшение"),
-            wait: false, icon: this._offerRows[row].icon, target: () => this._hud.OfferButton(row),
-            text: T("Монет хватает на улучшение. Нажми: сильнее удар, точнее и больше выстрелов") } };
+        let row = -1;
+        let step = null;
+        if (!this.TutorialDone("upgrade_offer") && !this.TutorialDone("upgrade"))
+        {
+            row = this._offerRows.findIndex((o) => o.owned && o.affordable && o.level < o.maxLevel);
+            step = { name: "upgrade_offer", title: T("Улучшение"),
+                     text: T("Монет хватает на улучшение. Нажми: сильнее удар, точнее и больше выстрелов") };
+        }
+
+        if (row < 0 && !this.TutorialDone("buy_offer"))
+        {
+            row = this._offerRows.findIndex((o) => !o.owned && o.affordable);
+            step = { name: "buy_offer", title: T("Новое орудие!"),
+                     text: T("Монет хватает на новое орудие. Нажми, чтобы купить") };
+        }
+
+        if (row < 0)
+            return;
+
+        const at = row;
+        step.wait = false;
+        step.icon = this._offerRows[at].icon;
+        step.target = () => this._hud.OfferButton(at);
+        this._delayedCoach = { left: this.offerCoachDelay, step: step };
+    }
+
+    // A purchase from the offers is what their tutorial asks for, shown yet or not
+    LearnOffer(upgrade)
+    {
+        const names = upgrade ? ["upgrade_offer", "upgrade_tab", "upgrade"] : ["buy_offer"];
+        if (this._delayedCoach && names.includes(this._delayedCoach.step.name))
+            this._delayedCoach = null;
+
+        if (this._coaching && names.includes(this._coaching.name))
+            this.EndCoach(this._coaching.name);
+
+        for (const name of names)
+            this.MarkTutorial(name);
     }
 
     UpdateDelayedCoach(realDt)

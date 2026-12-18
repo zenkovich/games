@@ -276,3 +276,48 @@ TEST(WeaponMath, FarAimGetsTheSpeedToReachIt)
 
     EXPECT_LT(ReachSpeed(1000.0f, 0.0f, gravity), 1100.0f);
 }
+
+// Above everything at a far stage: the plane through the castle's origin lay behind the battery and turned the gun back
+TEST(WeaponMath, BackdropStandsBehindTheStageInPlay)
+{
+    const Vec3F eye(0.0f, -217.0f, 700.0f);
+    const Vec3F muzzle(0.0f, 383.0f, 120.0f);
+    const Vec3F direction = Vec3F(0.1f, 0.7f, 0.7f).Normalized();
+
+    Vec3F point = BackdropPoint(eye, direction, muzzle, 3771.0f, 300.0f);
+    EXPECT_NEAR(point.y, 3771.0f, 0.5f);
+    EXPECT_NEAR((point - eye).Normalized().Dot(direction), 1.0f, 1e-4f);
+
+    Vec3F behind = BackdropPoint(eye, direction, muzzle, 0.0f, 300.0f);
+    EXPECT_GE(behind.y, muzzle.y + 300.0f - 0.5f);
+}
+
+// A ray straight up or leaning back still gives a finite point ahead of the battery, above it
+TEST(WeaponMath, SteepRayStillAimsAhead)
+{
+    const Vec3F eye(0.0f, -217.0f, 700.0f);
+    const Vec3F muzzle(0.0f, 383.0f, 120.0f);
+    for (Vec3F direction : { Vec3F(0.0f, 0.0f, 1.0f), Vec3F(0.0f, -0.2f, 1.0f).Normalized(), Vec3F(0.3f, 0.01f, 1.0f).Normalized() })
+    {
+        Vec3F point = BackdropPoint(eye, direction, muzzle, 3771.0f, 300.0f);
+        EXPECT_TRUE(std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z));
+        EXPECT_GE(point.y, muzzle.y + 300.0f - 0.5f);
+        EXPECT_GT(point.z, muzzle.z);
+        EXPECT_LT(point.z, 100000.0f);
+    }
+}
+
+// A point under the cursor behind or beside the battery is pushed ahead along the line of fire; one ahead stays
+TEST(WeaponMath, TargetIsKeptAheadOfTheBattery)
+{
+    const Vec3F muzzle(40.0f, 383.0f, 120.0f);
+
+    Vec3F behind = KeepAhead(muzzle, Vec3F(-90.0f, 100.0f, 30.0f), 300.0f);
+    EXPECT_NEAR(behind.y, 683.0f, 0.01f);
+    EXPECT_NEAR(behind.x, -90.0f, 0.01f);
+    EXPECT_NEAR(behind.z, 30.0f, 0.01f);
+
+    Vec3F ahead(500.0f, 2900.0f, 600.0f);
+    Vec3F kept = KeepAhead(muzzle, ahead, 300.0f);
+    EXPECT_NEAR((kept - ahead).Length(), 0.0f, 1e-3f);
+}

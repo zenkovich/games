@@ -112,7 +112,7 @@
    }
   },
   {
-   "id": "weapon_flamethrower",
+   "id": "weapon_grapeshot",
    "title": "Оставь себе: {0}",
    "image": "UI/Bank/bank_offer.png",
    "price": "$1.99",
@@ -120,7 +120,7 @@
    "tag": "-66%",
    "coins": 4000,
    "weapons": [
-    "flamethrower"
+    "grapeshot"
    ],
    "bonuses": {
     "saboteur": 2
@@ -131,7 +131,7 @@
    "priority": 60,
    "when": {
     "event": "trialWin",
-    "weapon": "flamethrower"
+    "weapon": "grapeshot"
    }
   },
   {
@@ -207,10 +207,10 @@
    "id": "weapon_chainshot",
    "title": "Оставь себе: {0}",
    "image": "UI/Bank/bank_offer.png",
-   "price": "$2.99",
-   "oldPrice": "$8.99",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
    "tag": "-66%",
-   "coins": 6000,
+   "coins": 4000,
    "weapons": [
     "chainshot"
    ],
@@ -227,13 +227,59 @@
    }
   },
   {
+   "id": "weapon_gatling",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$1.99",
+   "oldPrice": "$5.99",
+   "tag": "-66%",
+   "coins": 4000,
+   "weapons": [
+    "gatling"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "gatling"
+   }
+  },
+  {
+   "id": "weapon_tesla",
+   "title": "Оставь себе: {0}",
+   "image": "UI/Bank/bank_offer.png",
+   "price": "$2.99",
+   "oldPrice": "$8.99",
+   "tag": "-66%",
+   "coins": 6000,
+   "weapons": [
+    "tesla"
+   ],
+   "bonuses": {
+    "saboteur": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 24,
+   "priority": 60,
+   "when": {
+    "event": "trialWin",
+    "weapon": "tesla"
+   }
+  },
+  {
    "id": "weapon_acid",
    "title": "Оставь себе: {0}",
    "image": "UI/Bank/bank_offer.png",
-   "price": "$4.99",
-   "oldPrice": "$14.99",
+   "price": "$2.99",
+   "oldPrice": "$8.99",
    "tag": "-66%",
-   "coins": 10100,
+   "coins": 6000,
    "weapons": [
     "acid"
    ],
@@ -253,10 +299,10 @@
    "id": "weapon_saw",
    "title": "Оставь себе: {0}",
    "image": "UI/Bank/bank_offer.png",
-   "price": "$4.99",
-   "oldPrice": "$14.99",
+   "price": "$2.99",
+   "oldPrice": "$8.99",
    "tag": "-66%",
-   "coins": 10100,
+   "coins": 6000,
    "weapons": [
     "saw"
    ],
@@ -292,8 +338,8 @@
    "priority": 20,
    "when": {
     "event": "win",
-    "levelFrom": 33,
-    "levelTo": 37
+    "levelFrom": 14,
+    "levelTo": 18
    }
   },
   {
@@ -316,8 +362,8 @@
    "priority": 20,
    "when": {
     "event": "win",
-    "levelFrom": 67,
-    "levelTo": 71
+    "levelFrom": 23,
+    "levelTo": 27
    }
   },
   {
@@ -340,14 +386,110 @@
    "priority": 20,
    "when": {
     "event": "win",
-    "levelFrom": 137,
-    "levelTo": 141
+    "levelFrom": 56,
+    "levelTo": 60
    }
   },
   {
    "id": "chapter_5",
    "title": "Новая эпоха: {0}",
    "chapter": "Современность",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 78,
+    "levelTo": 82
+   }
+  },
+  {
+   "id": "chapter_6",
+   "title": "Новая эпоха: {0}",
+   "chapter": "Мегаполис",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 96,
+    "levelTo": 100
+   }
+  },
+  {
+   "id": "chapter_7",
+   "title": "Новая глава: {0}",
+   "chapter": "Пограничье",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 110,
+    "levelTo": 114
+   }
+  },
+  {
+   "id": "chapter_8",
+   "title": "Новая глава: {0}",
+   "chapter": "Северный поход",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 9000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 153,
+    "levelTo": 157
+   }
+  },
+  {
+   "id": "chapter_9",
+   "title": "Новая глава: {0}",
+   "chapter": "Великая стройка",
    "image": "UI/Bank/bank_coins_4.png",
    "price": "$4.99",
    "oldPrice": "$14.99",
@@ -364,19 +506,19 @@
    "priority": 20,
    "when": {
     "event": "win",
-    "levelFrom": 206,
-    "levelTo": 210
+    "levelFrom": 196,
+    "levelTo": 200
    }
   },
   {
-   "id": "chapter_6",
-   "title": "Новая эпоха: {0}",
-   "chapter": "Мегаполис",
+   "id": "chapter_10",
+   "title": "Новая глава: {0}",
+   "chapter": "Империя",
    "image": "UI/Bank/bank_coins_4.png",
    "price": "$4.99",
    "oldPrice": "$14.99",
    "tag": "-66%",
-   "coins": 12000,
+   "coins": 11000,
    "bonuses": {
     "saboteur": 3,
     "tornado": 3,
@@ -388,8 +530,32 @@
    "priority": 20,
    "when": {
     "event": "win",
-    "levelFrom": 271,
-    "levelTo": 275
+    "levelFrom": 238,
+    "levelTo": 242
+   }
+  },
+  {
+   "id": "chapter_11",
+   "title": "Новая глава: {0}",
+   "chapter": "Последний рубеж",
+   "image": "UI/Bank/bank_coins_4.png",
+   "price": "$4.99",
+   "oldPrice": "$14.99",
+   "tag": "-66%",
+   "coins": 13000,
+   "bonuses": {
+    "saboteur": 3,
+    "tornado": 3,
+    "nuke": 2
+   },
+   "once": true,
+   "popup": true,
+   "hours": 72,
+   "priority": 20,
+   "when": {
+    "event": "win",
+    "levelFrom": 281,
+    "levelTo": 285
    }
   }
  ]

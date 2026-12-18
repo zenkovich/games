@@ -109,6 +109,22 @@ namespace WeaponMath
         return std::sqrt(Math::Max(reachSqr, 0.0f))*1.03f;
     }
 
+    Vec3F BackdropPoint(const Vec3F& origin, const Vec3F& direction, const Vec3F& muzzle, float backY, float ahead)
+    {
+        float planeY = Math::Max(backY, muzzle.y + ahead);
+
+        // A ray along the plane or away from it would cross it at infinity or behind: it is bent to cross it steeply
+        Vec3F ray = direction;
+        ray.y = Math::Max(ray.y, 0.1f);
+        float distance = Math::Max(planeY - origin.y, 0.0f)/ray.y;
+        return KeepAhead(muzzle, origin + ray*distance, ahead);
+    }
+
+    Vec3F KeepAhead(const Vec3F& muzzle, const Vec3F& target, float ahead)
+    {
+        return Vec3F(target.x, Math::Max(target.y, muzzle.y + ahead), target.z);
+    }
+
     float MarkRadius(float error, float spreadDegrees, float distance, float minimum)
     {
         float scatter = spreadDegrees > 0.0f ? distance*std::tan(Math::Deg2rad(Math::Min(spreadDegrees, 60.0f))) : 0.0f;

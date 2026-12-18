@@ -4,7 +4,7 @@ GameFlowLiveOps = class GameFlowLiveOps
 {
     RemoteConfig(key)
     {
-        if (typeof o2libs === "undefined" || !o2libs.RemoteConfig)
+        if (typeof o2libs === "undefined" || !o2libs.RemoteConfig || this._remoteOff)
             return null;
 
         try
@@ -23,6 +23,7 @@ GameFlowLiveOps = class GameFlowLiveOps
     ApplyBalance(config)
     {
         const patch = this.RemoteConfig("balance");
+        this._balanceInPlay = JSON.stringify(patch);
         if (!patch)
             return config;
 
@@ -52,10 +53,88 @@ GameFlowLiveOps = class GameFlowLiveOps
 
         this._configStale = false;
         this._config = this.LoadConfig();
-        this._stars = this._config.stars || this.starShares;
         this._goal = this._config.stageGoal || this.stageGoal;
         this._shop = this._config.shop || {};
         this._offersConfig = null;
+    }
+
+    // The remote configs as the cheats tell them: where they came from, what each player got and is it in the game yet
+    RemoteStatus()
+    {
+        const rc = typeof o2libs !== "undefined" ? o2libs.RemoteConfig : null;
+        if (!rc || !rc.GetStatus)
+            return { tone: "none", title: "Remote config нет в этой сборке", lines: [], configs: [], tests: [] };
+
+        let status = null;
+        try
+        {
+            status = rc.GetStatus();
+        }
+        catch (error)
+        {
+            return { tone: "error", title: "Статус не читается: " + error, lines: [], configs: [], tests: [] };
+        }
+
+        const lines = [];
+        const ago = (seconds) => seconds >= 0 ? this.Ago(seconds) : "никогда";
+        if (status.source != "none")
+            lines.push((status.live ? "Публикация №" + status.live + " · " : "") +
+                       (status.fetchedAgo >= 0 ? "получена " + ago(status.fetchedAgo) : "из кэша с прошлого запуска"));
+
+        if (status.fetching)
+            lines.push("Идёт запрос к серверу…");
+        else if (status.nextFetchIn >= 0)
+            lines.push("Следующий запрос " + this.In(status.nextFetchIn));
+
+        if (status.player)
+            lines.push("Игрок " + status.player);
+
+        let tone = "ok", title = "Свежие с сервера";
+        if (!status.initialized)
+            tone = "none", title = "Не подключено", lines.unshift("В сборке нет LiveOps.json");
+        else if (this._remoteOff)
+            tone = "danger", title = "Remote выключен", lines.unshift("Игра на файлах Config/");
+        else if (status.source == "none")
+            tone = status.error ? "error" : "none", title = status.error ? "Нет связи" : "Ещё не получены";
+        else if (status.error)
+            tone = "error", title = "Из кэша: нет связи";
+        else if (status.source == "stored")
+            tone = "stale", title = "Из кэша, ждём сервер";
+
+        if (status.error)
+            lines.unshift("Ошибка: " + status.error + " · " + ago(status.triedAgo));
+
+        const names = { balance: "Баланс", offers: "Офферы", bank: "Банк" };
+        const by = { default: "по умолчанию", rule: "правило", launch: "запуск", experiment: "A/B", schedule: "расписание" };
+        const pending = JSON.stringify(this.RemoteConfig("balance")) != this._balanceInPlay;
+        const configs = [];
+        for (const key of Object.keys(status.configs || {}))
+        {
+            const config = status.configs[key];
+            const variant = config.variant || (config.docs && config.docs[0] ? "док. " + config.docs[0].slice(0, 6) : "—");
+            const reason = config.by ? " · " + (by[config.by] || config.by) + (config.id ? " " + config.id : "") : "";
+            let state = "в игре", stateTone = "ok";
+            if (config.override)
+                state = "подмена", stateTone = "override";
+            else if (this._remoteOff)
+                state = "выключен", stateTone = "danger";
+            else if (!names[key])
+                state = "не читается", stateTone = "soft";
+            else if (key == "balance" && pending)
+                state = "со след. уровня", stateTone = "stale";
+
+            configs.push({ name: names[key] ? names[key] + " · " + key : key,
+                           detail: variant + reason,
+                           state: state, tone: stateTone });
+        }
+
+        const tests = [];
+        const experiments = status.experiments || {};
+        for (const id of Object.keys(experiments))
+            tests.push({ name: id, state: String(experiments[id]) });
+
+        return { tone: tone, title: title, lines: lines, configs: configs, tests: tests, pending: pending,
+                 fetching: !!status.fetching };
     }
 
     // "difficulty": { shotsScale, ranges: [{ from, to, shotsScale }] } by campaign numbers; bonus levels keep theirs

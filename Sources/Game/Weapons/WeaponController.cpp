@@ -540,25 +540,22 @@ bool WeaponController::FindTarget(Vec3F& target, bool lifted)
 
     b3RayResult result = b3World_CastRayClosest(o2Physics3D.GetWorldId(), PhysicsUtils::ToPhysics(origin),
                                                 PhysicsUtils::VectorToPhysics(direction*reach), filter);
+    Vec3F muzzle = GetActor()->transform->GetWorldPosition();
+    if (auto weapon = GetWeapon(mSelected))
+        muzzle = weapon->GetActor()->transform->GetWorldPosition();
+
     if (result.hit)
     {
-        target = PhysicsUtils::PointToWorld(result.point);
+        target = WeaponMath::KeepAhead(muzzle, PhysicsUtils::PointToWorld(result.point), aimAhead);
         return true;
     }
 
-    // Nothing under the cursor: the aim goes to the vertical plane through the castle
-    float planeY = 0.0f;
+    // Nothing under the cursor: the aim rests on a backdrop behind the stage in play, past the battery at any stage
+    float backY = muzzle.y;
     if (auto castleComponent = castle.Get())
-        planeY = castleComponent->GetActor()->transform->GetWorldPosition().y;
+        backY = castleComponent->GetStageBack(castleComponent->GetFocusStage()) + backdropGap;
 
-    if (Math::Abs(direction.y) < 0.001f)
-        return false;
-
-    float distance = (planeY - origin.y)/direction.y;
-    if (distance <= 0.0f)
-        return false;
-
-    target = origin + direction*distance;
+    target = WeaponMath::BackdropPoint(origin, direction, muzzle, backY, aimAhead);
     return true;
 }
 

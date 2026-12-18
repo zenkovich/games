@@ -317,6 +317,9 @@ public:
     // Keeps the shadows sharp around this barrier and the ones behind it @SCRIPTABLE
     void SetFocusStage(int stage);
 
+    // Returns the stage in play, the one SetFocusStage was given
+    int GetFocusStage() const;
+
     // Sets off every powder barrel and crate left @SCRIPTABLE
     void DetonateExplosives();
 
@@ -437,6 +440,12 @@ public:
     // Where the road crosses water or a deep ditch: pairs of banks on the ground, for the scenery's drawbridges
     void GetRoadGaps(std::vector<Vec3F>& banks) const;
 
+    // Returns the number of ways on the ground: 0 - the road from the field to the gate, 1 - on through the yards
+    int GetGroundWaysCount() const;
+
+    // Returns the points of the way on the ground, world X and Y
+    const std::vector<Vec2F>& GetGroundWay(int index) const;
+
     // Returns true where a prop put as AddLooseProp puts it stands clear of the pieces and other loose props
     bool IsPropSpotFree(const Mesh3DAsset* model, const Vec3F& at, float yaw, const Vec3F& scale) const;
 
@@ -503,6 +512,12 @@ public:
 
     // Returns the number of pieces burning now @SCRIPTABLE
     int GetBurningCount() const;
+
+    // Returns the number of flame views on show: on a burning piece or dying out after it @SCRIPTABLE
+    int GetFiresShown() const;
+
+    // Adds the world positions of the live particles of the flames on show
+    void GetFlameParticles(Vector<Vec3F>& points) const;
 
     // Welds the pieces around the point next to the body's piece to the holder (a harpoon); returns the weld count
     int GrabAround(b3BodyId holder, b3BodyId body, const Vec3F& point, float radius, int count,
@@ -706,6 +721,7 @@ private:
         Vector<float> rates;  // Particles a second of the emitters as made
         Vector<int>   limits;
         int           piece = -1; // The burning piece it shows
+        bool          fading = false; // Its piece is out: its flames are dying out
 
         bool operator==(const FireView& other) const { return false; }
     };
@@ -1060,6 +1076,15 @@ private:
     // Ground shader fields, a texel per grid point: r grass kind, g broad patches, b water distance, a bare soil
     void BakeGroundFields();
 
+    // Lays the road from the field to the gate and on through the yards to the heart: the first two ground ways
+    void MakeRoads();
+
+    // Evens the ground under the road to the gate out to a gentle slope; the ditches it crosses stay for the bridges
+    void GradeRoads();
+
+    // Where the road dips into water or a ditch: the first and the last point of each dip's banks
+    void FindRoadGaps(const std::vector<float>& heights, std::vector<std::pair<int, int>>& gaps) const;
+
     // Ground paint in fine texels for the shader: r road, g paths to the doors, b worn ground, a lush grass by walls
     void BakeGroundPaint();
     std::vector<std::vector<Vec2F>> mGroundWays; // The road and the paths painted on the ground, world points
@@ -1251,6 +1276,12 @@ private:
 
     // Flames run along a burning piece's longest side within the budget; a free fire goes to the nearest burning piece
     void UpdateFireViews();
+
+    // Puts a flame view on a burning piece: the flames of its last piece are gone, it starts at this one
+    void StartFireView(FireView& fire, int piece);
+
+    // Lets the flames of a view whose piece is out die out: it stops emitting and goes off once they are gone
+    void FadeFireView(FireView& fire);
 
     // The level is written to the alpha of the piece's own vertices too, so a repaint keeps it
     void SetBurnLevel(Piece& piece, int level);
@@ -1667,6 +1698,8 @@ END_META;
 CLASS_METHODS_META(Castle)
 {
 
+    typedef std::vector<std::pair<int, int>>& _tmp1;
+
     FUNCTION().PUBLIC().CONSTRUCTOR();
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, Generate, int, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, BuildLevel, int, const String&);
@@ -1695,6 +1728,7 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, GetGroundHeight, float, float);
     FUNCTION().PUBLIC().SIGNATURE(bool, GetTerrainRect, Vec2F&, Vec2F&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetFocusStage, int);
+    FUNCTION().PUBLIC().SIGNATURE(int, GetFocusStage);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, DetonateExplosives);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, BurstStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(float, CollapseStage, int);
@@ -1735,6 +1769,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SIGNATURE(bool, AddSceneryProp, const Mesh3DAsset*, const Vec3F&, float, const Vec3F&);
     FUNCTION().PUBLIC().SIGNATURE(void, ClearSceneryProps);
     FUNCTION().PUBLIC().SIGNATURE(void, GetRoadGaps, std::vector<Vec3F>&);
+    FUNCTION().PUBLIC().SIGNATURE(int, GetGroundWaysCount);
+    FUNCTION().PUBLIC().SIGNATURE(const std::vector<Vec2F>&, GetGroundWay, int);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsPropSpotFree, const Mesh3DAsset*, const Vec3F&, float, const Vec3F&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, AuditLooseProps);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetLooseProps);
@@ -1757,6 +1793,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, FlashStage, int);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, IgniteAround, float, float, float, float);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetBurningCount);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(int, GetFiresShown);
+    FUNCTION().PUBLIC().SIGNATURE(void, GetFlameParticles, Vector<Vec3F>&);
     FUNCTION().PUBLIC().SIGNATURE(int, GrabAround, b3BodyId, b3BodyId, const Vec3F&, float, int, std::vector<b3JointId>&);
     FUNCTION().PUBLIC().SIGNATURE(int, GetPieceSlots);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsPieceAlive, int);
@@ -1820,6 +1858,9 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(void, ClearTerrain);
     FUNCTION().PRIVATE().SIGNATURE(float, TerrainProfile, float, float, float&, float&);
     FUNCTION().PRIVATE().SIGNATURE(void, BakeGroundFields);
+    FUNCTION().PRIVATE().SIGNATURE(void, MakeRoads);
+    FUNCTION().PRIVATE().SIGNATURE(void, GradeRoads);
+    FUNCTION().PRIVATE().SIGNATURE(void, FindRoadGaps, const std::vector<float>&, _tmp1);
     FUNCTION().PRIVATE().SIGNATURE(void, BakeGroundPaint);
     FUNCTION().PRIVATE().SIGNATURE(void, DumpTerrain, const Vector<float>&);
     FUNCTION().PRIVATE().SIGNATURE(void, MeasureLand);
@@ -1897,6 +1938,8 @@ CLASS_METHODS_META(Castle)
     FUNCTION().PRIVATE().SIGNATURE(bool, LightFuse, int);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFuses, float);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateFireViews);
+    FUNCTION().PRIVATE().SIGNATURE(void, StartFireView, FireView&, int);
+    FUNCTION().PRIVATE().SIGNATURE(void, FadeFireView, FireView&);
     FUNCTION().PRIVATE().SIGNATURE(void, SetBurnLevel, Piece&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, CarryFire, const Piece&, int);
     FUNCTION().PRIVATE().SIGNATURE(void, UpdateBurnMaterial);

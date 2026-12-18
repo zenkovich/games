@@ -820,6 +820,7 @@ void Castle::Clear()
     {
         fire.actor->SetEnabled(false);
         fire.piece = -1;
+        fire.fading = false;
     }
 
     ClearTerrain();
@@ -922,7 +923,7 @@ void Castle::SetQuality(int quality)
     const int debris[3] = { 14, 26, 64 };
     const int debrisFrame[3] = { 4, 7, 16 };
     const int effects[3] = { 1, 2, 3 };
-    const int fires[3] = { 3, 5, 8 };
+    const int fires[3] = { 3, 10, 32 };
     const float fireBudgets[3] = { 1.25f, 1.45f, 1.6f };
     const int teeth[3] = { 3, 6, 8 };
     const int fragments[3] = { 90, 140, 240 };

@@ -42,6 +42,8 @@ public:
     bool  demoAim = false;    // Holds the aim at demoCursor without a press, for checks @SERIALIZABLE @EDITOR_PROPERTY
     Vec2F demoCursor;         // Point of the screen the demo aim holds, -1..1 @SERIALIZABLE @EDITOR_PROPERTY
     float aimLift = 0.2f;      // Aim height above the finger, share of half the view @SERIALIZABLE @EDITOR_PROPERTY
+    float backdropGap = 600.0f; // An aim over everything rests on a plane this far behind the stage in play @SERIALIZABLE @EDITOR_PROPERTY
+    float aimAhead = 300.0f;   // The aim never comes nearer than this ahead of the muzzle @SERIALIZABLE @EDITOR_PROPERTY
     bool  holdControl = false; // Controlled shot acts as held, for checks @SERIALIZABLE @EDITOR_PROPERTY @SCRIPTABLE
     bool debugLog = false;    // Logs every shot @SERIALIZABLE @EDITOR_PROPERTY
 
@@ -325,6 +327,8 @@ CLASS_FIELDS_META(WeaponController)
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(demoAim);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().NAME(demoCursor);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0.2f).NAME(aimLift);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(600.0f).NAME(backdropGap);
+    FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(300.0f).NAME(aimAhead);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SCRIPTABLE_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(holdControl);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(debugLog);
     FIELD().PUBLIC().EDITOR_PROPERTY_ATTRIBUTE().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90.0f).NAME(footprint);

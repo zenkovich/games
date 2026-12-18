@@ -912,11 +912,11 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         small.Close(false);
     }
 
-    // Drawbridges over the moat and the ditches the road crosses
+    // Rope bridges over the moat and the ditches the road crosses
     std::vector<Vec3F> banks;
     ground->GetRoadGaps(banks);
     for (size_t i = 0; i + 1 < banks.size(); i += 2)
-        Drawbridge(casters, random, banks[i], banks[i + 1], 200.0f);
+        RopeBridge(casters, random, banks[i], banks[i + 1], 200.0f);
     mBridges = (int)banks.size()/2;
 
     casters.Close(true);

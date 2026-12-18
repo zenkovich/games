@@ -1,0 +1,746 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Баланс Castle Crush",
+  "description": "Патч поверх Assets/Config/Levels.json: каждая секция заменяет одноимённую в файле. Баланс боя применяется со следующего уровня.",
+  "type": "object",
+  "views": [
+    {
+      "id": "economy",
+      "title": "Экономика",
+      "icon": "🪙",
+      "keys": [
+        "coins",
+        "continue",
+        "bonusLevels"
+      ],
+      "form": "castle-forms/economy",
+      "description": "Сколько монет приносит уровень, сколько стоит продолжить бой и что дают бонусные замки — с графиками по всей кампании."
+    },
+    {
+      "id": "arsenal",
+      "title": "Арсенал",
+      "icon": "Assets/UI/Weapons/icon_cannon.png",
+      "keys": [
+        "shop",
+        "upgrades",
+        "ammo"
+      ],
+      "form": "castle-forms/arsenal",
+      "description": "Когда открывается каждое оружие, сколько стоит, как прокачивается и сколько выстрелов получает в бою."
+    },
+    {
+      "id": "difficulty",
+      "title": "Сложность",
+      "icon": "🎯",
+      "keys": [
+        "stageGoal",
+        "difficulty",
+        "levelTweaks",
+        "repeatFrom"
+      ],
+      "form": "castle-forms/difficulty",
+      "description": "Запас выстрелов по участкам кампании, порог взятия этапа и правки отдельных уровней."
+    },
+    {
+      "id": "bonuses",
+      "title": "Бонусы",
+      "icon": "Assets/UI/Bonus/btn_tornado.png",
+      "keys": [
+        "bonuses"
+      ],
+      "description": "Бонусы боя: с какого уровня открываются, сколько стоят и как выдаются в награду."
+    }
+  ],
+  "$defs": {
+    "weapon": {
+      "type": "object",
+      "title": "Оружие",
+      "required": [
+        "from"
+      ],
+      "properties": {
+        "from": {
+          "type": "integer",
+          "title": "С уровня",
+          "description": "Уровень, на котором оружие появляется в магазине",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0,
+          "format": "money",
+          "unit": "монет",
+          "title": "Цена",
+          "description": "Цена покупки; 0 — выдаётся сразу",
+          "maximum": 20000
+        },
+        "upgrade": {
+          "type": "integer",
+          "minimum": 0,
+          "format": "money",
+          "unit": "монет",
+          "title": "Прокачка",
+          "description": "База цены прокачки: умножается на множитель шага",
+          "maximum": 5000
+        },
+        "aimError": {
+          "type": "array",
+          "title": "Свой разброс",
+          "description": "Разброс прицела этого оружия по уровням прокачки, px; без него — общий",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300
+          },
+          "minItems": 5,
+          "maxItems": 5,
+          "advanced": true
+        },
+        "shots": {
+          "type": "integer",
+          "title": "Выстрелы",
+          "minimum": 0,
+          "maximum": 10,
+          "deprecated": "игра это больше не читает",
+          "advanced": true
+        }
+      }
+    }
+  },
+  "properties": {
+    "stageGoal": {
+      "type": "number",
+      "title": "Порог взятия этапа",
+      "icon": "🎯",
+      "description": "Какую долю каждой постройки этапа нужно разрушить, чтобы этап засчитался",
+      "format": "percent",
+      "minimum": 0.3,
+      "maximum": 1,
+      "multipleOf": 0.005,
+      "recommended": [
+        0.55,
+        0.75
+      ],
+      "default": 0.625
+    },
+    "repeatFrom": {
+      "type": "integer",
+      "title": "Повтор после финала",
+      "description": "Когда кампания пройдена, уровни идут по кругу с этого номера",
+      "minimum": 1,
+      "maximum": 300,
+      "default": 201,
+      "advanced": true
+    },
+    "coins": {
+      "type": "object",
+      "title": "Монеты за уровни",
+      "icon": "🪙",
+      "description": "Награда за победу растёт с номером уровня: база + рост × уровень",
+      "properties": {
+        "perLevel": {
+          "type": "integer",
+          "title": "База награды",
+          "unit": "монет",
+          "description": "Сколько монет даёт первая победа на уровне без роста",
+          "minimum": 0,
+          "maximum": 200,
+          "recommended": [
+            20,
+            80
+          ],
+          "default": 40
+        },
+        "perLevelGrowth": {
+          "type": "number",
+          "title": "Рост за уровень",
+          "unit": "монет",
+          "description": "Сколько монет добавляется к награде с каждым следующим номером уровня",
+          "minimum": 0,
+          "maximum": 5,
+          "multipleOf": 0.05,
+          "recommended": [
+            0.5,
+            2
+          ],
+          "default": 1
+        },
+        "replayShare": {
+          "type": "number",
+          "title": "Повторная победа",
+          "description": "Доля награды за уже пройденный уровень",
+          "format": "percent",
+          "minimum": 0,
+          "maximum": 1,
+          "multipleOf": 0.05,
+          "recommended": [
+            0.25,
+            0.6
+          ],
+          "default": 0.4
+        },
+        "lossShare": {
+          "type": "number",
+          "title": "Утешение за поражение",
+          "description": "Доля награды × доля разрушенного, если уровень проигран",
+          "format": "percent",
+          "minimum": 0,
+          "maximum": 1,
+          "multipleOf": 0.05,
+          "recommended": [
+            0,
+            0.4
+          ],
+          "default": 0.25
+        }
+      }
+    },
+    "continue": {
+      "type": "object",
+      "title": "Продолжение боя",
+      "icon": "🔁",
+      "description": "После поражения игроку предлагают докупить выстрелы за монеты",
+      "properties": {
+        "shots": {
+          "type": "integer",
+          "title": "Выстрелов",
+          "unit": "шт.",
+          "description": "Сколько выстрелов в покупке",
+          "minimum": 1,
+          "maximum": 10,
+          "widget": "stepper",
+          "default": 3
+        },
+        "extra": {
+          "type": "integer",
+          "title": "Подарок",
+          "unit": "шт.",
+          "description": "Выстрелы сверху — показаны как бонус к покупке",
+          "minimum": 0,
+          "maximum": 5,
+          "widget": "stepper",
+          "default": 1
+        },
+        "times": {
+          "type": "integer",
+          "title": "Сколько раз за уровень",
+          "minimum": 0,
+          "maximum": 5,
+          "widget": "stepper",
+          "default": 2
+        },
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "format": "money",
+          "unit": "монет",
+          "title": "Цена: база",
+          "description": "Цена первой покупки на уровне 1",
+          "maximum": 1000,
+          "recommended": [
+            40,
+            200
+          ],
+          "default": 80
+        },
+        "perLevel": {
+          "type": "number",
+          "title": "Цена: + за уровень",
+          "description": "На сколько дорожает покупка с каждым номером уровня",
+          "unit": "монет",
+          "minimum": 0,
+          "maximum": 20,
+          "multipleOf": 0.5,
+          "default": 2
+        },
+        "steps": {
+          "type": "array",
+          "title": "Множители по разам",
+          "description": "Цена 1-й, 2-й… покупки за уровень = цена × множитель",
+          "items": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "layout": "chips"
+        },
+        "round": {
+          "type": "integer",
+          "title": "Округление цены",
+          "unit": "монет",
+          "enum": [
+            1,
+            5,
+            10,
+            50,
+            100
+          ],
+          "default": 10,
+          "advanced": true
+        }
+      }
+    },
+    "bonusLevels": {
+      "type": "object",
+      "title": "Бонусные замки",
+      "icon": "🎁",
+      "description": "Особые уровни с сундуками монет между обычными",
+      "properties": {
+        "at": {
+          "type": "array",
+          "title": "На уровнях",
+          "description": "Номера уровней, после которых открывается бонусный замок",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 300
+          },
+          "layout": "chips"
+        },
+        "every": {
+          "type": "integer",
+          "title": "Дальше каждые",
+          "unit": "уровней",
+          "minimum": 5,
+          "maximum": 60,
+          "default": 15
+        },
+        "pay": {
+          "type": "number",
+          "title": "Награда",
+          "description": "Множитель обычной награды уровня",
+          "format": "multiplier",
+          "minimum": 1,
+          "maximum": 5,
+          "multipleOf": 0.1,
+          "default": 1.5
+        },
+        "loot": {
+          "type": "number",
+          "title": "Сундуки",
+          "description": "Сколько обычных наград лежит в сундуках замка",
+          "minimum": 0,
+          "maximum": 20,
+          "multipleOf": 0.5,
+          "default": 4
+        },
+        "lootFrom": {
+          "type": "integer",
+          "title": "Рост сундуков с уровня",
+          "minimum": 1,
+          "maximum": 300,
+          "advanced": true
+        }
+      }
+    },
+    "upgrades": {
+      "type": "object",
+      "title": "Прокачка оружия",
+      "icon": "⬆️",
+      "properties": {
+        "maxLevel": {
+          "type": "integer",
+          "title": "Уровней прокачки",
+          "minimum": 1,
+          "maximum": 8,
+          "widget": "stepper",
+          "default": 4
+        },
+        "priceSteps": {
+          "type": "array",
+          "title": "Множители цены",
+          "description": "Цена N-й прокачки = «Прокачка» оружия × множитель N",
+          "items": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 50
+          },
+          "layout": "chips"
+        },
+        "aimError": {
+          "type": "array",
+          "title": "Разброс прицела",
+          "unit": "px",
+          "description": "Общий разброс по уровням прокачки, от 0-го до максимального",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300
+          },
+          "layout": "chips"
+        }
+      }
+    },
+    "ammo": {
+      "type": "object",
+      "title": "Выстрелы в бою",
+      "icon": "💥",
+      "description": "Как бюджет уровня делится между орудиями",
+      "properties": {
+        "budgetScale": {
+          "type": "number",
+          "title": "Запас выстрелов",
+          "description": "Бюджет уровня = выстрелы пушки по проекту уровня × множитель",
+          "format": "multiplier",
+          "minimum": 0.5,
+          "maximum": 4,
+          "multipleOf": 0.05,
+          "recommended": [
+            1.2,
+            2.4
+          ],
+          "default": 1.8
+        },
+        "weakBias": {
+          "type": "number",
+          "title": "Перекос к слабым",
+          "description": "Чем больше, тем больше выстрелов достаётся слабым орудиям",
+          "minimum": 0,
+          "maximum": 3,
+          "multipleOf": 0.1,
+          "default": 1
+        },
+        "upgradePower": {
+          "type": "number",
+          "title": "Сила прокачки",
+          "description": "Насколько каждый уровень прокачки усиливает выстрел (и сокращает их число)",
+          "format": "percent",
+          "minimum": 0,
+          "maximum": 0.5,
+          "multipleOf": 0.01,
+          "default": 0.05
+        },
+        "joinShare": {
+          "type": "number",
+          "title": "Подкрепление",
+          "description": "Доля бюджета у орудия, подключённого после поражения",
+          "format": "percent",
+          "minimum": 0,
+          "maximum": 1,
+          "multipleOf": 0.05,
+          "default": 0.2
+        },
+        "power": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 20,
+            "multipleOf": 0.1,
+            "format": "multiplier"
+          },
+          "keyTitle": "оружие",
+          "keyTitles": {
+            "cannon": "Пушка",
+            "catapult": "Катапульта",
+            "ballista": "Баллиста",
+            "harpoon": "Кошка",
+            "mortar": "Мортира",
+            "flamethrower": "Огнемёт",
+            "fire": "Огонь",
+            "grapeshot": "Картечь",
+            "rocket": "Ракета",
+            "chainshot": "Цепные ядра",
+            "gatling": "Гатлинг",
+            "cluster": "Кассетный",
+            "mine": "Мины",
+            "tesla": "Тесла",
+            "acid": "Кислота",
+            "saw": "Пила",
+            "nuke": "Ядерная бомба"
+          },
+          "keyIcons": {
+            "cannon": "Assets/UI/Weapons/icon_cannon.png",
+            "catapult": "Assets/UI/Weapons/icon_catapult.png",
+            "ballista": "Assets/UI/Weapons/icon_ballista.png",
+            "harpoon": "Assets/UI/Weapons/icon_harpoon.png",
+            "mortar": "Assets/UI/Weapons/icon_mortar.png",
+            "flamethrower": "Assets/UI/Weapons/icon_flamethrower.png",
+            "fire": "Assets/UI/Weapons/icon_fire.png",
+            "grapeshot": "Assets/UI/Weapons/icon_grapeshot.png",
+            "rocket": "Assets/UI/Weapons/icon_rocket.png",
+            "chainshot": "Assets/UI/Weapons/icon_chainshot.png",
+            "gatling": "Assets/UI/Weapons/icon_gatling.png",
+            "cluster": "Assets/UI/Weapons/icon_cluster.png",
+            "mine": "Assets/UI/Weapons/icon_mine.png",
+            "tesla": "Assets/UI/Weapons/icon_tesla.png",
+            "acid": "Assets/UI/Weapons/icon_acid.png",
+            "saw": "Assets/UI/Weapons/icon_saw.png",
+            "nuke": "Assets/UI/Weapons/icon_nuke.png"
+          },
+          "title": "Сила выстрела",
+          "description": "Сколько выстрелов пушки стоит один выстрел орудия",
+          "layout": "inline"
+        }
+      }
+    },
+    "shop": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/weapon"
+      },
+      "keyTitle": "оружие",
+      "keyTitles": {
+        "cannon": "Пушка",
+        "catapult": "Катапульта",
+        "ballista": "Баллиста",
+        "harpoon": "Кошка",
+        "mortar": "Мортира",
+        "flamethrower": "Огнемёт",
+        "fire": "Огонь",
+        "grapeshot": "Картечь",
+        "rocket": "Ракета",
+        "chainshot": "Цепные ядра",
+        "gatling": "Гатлинг",
+        "cluster": "Кассетный",
+        "mine": "Мины",
+        "tesla": "Тесла",
+        "acid": "Кислота",
+        "saw": "Пила",
+        "nuke": "Ядерная бомба"
+      },
+      "keyIcons": {
+        "cannon": "Assets/UI/Weapons/icon_cannon.png",
+        "catapult": "Assets/UI/Weapons/icon_catapult.png",
+        "ballista": "Assets/UI/Weapons/icon_ballista.png",
+        "harpoon": "Assets/UI/Weapons/icon_harpoon.png",
+        "mortar": "Assets/UI/Weapons/icon_mortar.png",
+        "flamethrower": "Assets/UI/Weapons/icon_flamethrower.png",
+        "fire": "Assets/UI/Weapons/icon_fire.png",
+        "grapeshot": "Assets/UI/Weapons/icon_grapeshot.png",
+        "rocket": "Assets/UI/Weapons/icon_rocket.png",
+        "chainshot": "Assets/UI/Weapons/icon_chainshot.png",
+        "gatling": "Assets/UI/Weapons/icon_gatling.png",
+        "cluster": "Assets/UI/Weapons/icon_cluster.png",
+        "mine": "Assets/UI/Weapons/icon_mine.png",
+        "tesla": "Assets/UI/Weapons/icon_tesla.png",
+        "acid": "Assets/UI/Weapons/icon_acid.png",
+        "saw": "Assets/UI/Weapons/icon_saw.png",
+        "nuke": "Assets/UI/Weapons/icon_nuke.png"
+      },
+      "title": "Магазин оружия",
+      "icon": "🛒",
+      "description": "Оружие открывается по уровням и покупается за монеты",
+      "layout": "table"
+    },
+    "difficulty": {
+      "type": "object",
+      "title": "Сложность по участкам",
+      "icon": "📈",
+      "description": "Множители выстрелов: меньше 1 — сложнее, больше 1 — легче",
+      "properties": {
+        "shotsScale": {
+          "type": "number",
+          "title": "Общий множитель",
+          "format": "multiplier",
+          "minimum": 0.3,
+          "maximum": 3,
+          "multipleOf": 0.05,
+          "recommended": [
+            0.7,
+            1.4
+          ],
+          "default": 1
+        },
+        "ranges": {
+          "type": "array",
+          "title": "Участки кампании",
+          "itemTitle": "{from}–{to}",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "shotsScale"
+            ],
+            "properties": {
+              "from": {
+                "type": "integer",
+                "title": "С уровня",
+                "minimum": 1,
+                "maximum": 300
+              },
+              "to": {
+                "type": "integer",
+                "title": "По уровень",
+                "minimum": 1,
+                "maximum": 300
+              },
+              "shotsScale": {
+                "type": "number",
+                "title": "Множитель",
+                "format": "multiplier",
+                "minimum": 0.3,
+                "maximum": 3,
+                "multipleOf": 0.05
+              }
+            }
+          }
+        }
+      }
+    },
+    "shells": {
+      "type": "object",
+      "title": "Снаряды склада",
+      "deprecated": "игра это больше не читает",
+      "advanced": true
+    },
+    "bonuses": {
+      "type": "object",
+      "title": "Бонусы боя",
+      "icon": "⚡",
+      "properties": {
+        "from": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 300,
+            "unit": "ур."
+          },
+          "keyTitle": "бонус",
+          "keyTitles": {
+            "saboteur": "Диверсант",
+            "tornado": "Смерч",
+            "nuke": "Ядерная бомба"
+          },
+          "keyIcons": {
+            "saboteur": "Assets/UI/Bonus/bonus_saboteur.png",
+            "tornado": "Assets/UI/Bonus/bonus_tornado.png",
+            "nuke": "Assets/UI/Weapons/icon_nuke.png"
+          },
+          "layout": "inline",
+          "title": "Открываются с уровня"
+        },
+        "gift": {
+          "type": "integer",
+          "title": "Подарок при открытии",
+          "unit": "шт.",
+          "minimum": 0,
+          "maximum": 5,
+          "widget": "stepper",
+          "default": 1
+        },
+        "price": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "money",
+            "unit": "монет",
+            "maximum": 10000
+          },
+          "keyTitle": "бонус",
+          "keyTitles": {
+            "saboteur": "Диверсант",
+            "tornado": "Смерч",
+            "nuke": "Ядерная бомба"
+          },
+          "keyIcons": {
+            "saboteur": "Assets/UI/Bonus/bonus_saboteur.png",
+            "tornado": "Assets/UI/Bonus/bonus_tornado.png",
+            "nuke": "Assets/UI/Weapons/icon_nuke.png"
+          },
+          "layout": "inline",
+          "title": "Цена за штуку"
+        },
+        "pack": {
+          "type": "integer",
+          "title": "Штук в наборе",
+          "minimum": 2,
+          "maximum": 10,
+          "widget": "stepper",
+          "default": 3
+        },
+        "packPrice": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "money",
+            "unit": "монет",
+            "maximum": 30000
+          },
+          "keyTitle": "бонус",
+          "keyTitles": {
+            "saboteur": "Диверсант",
+            "tornado": "Смерч",
+            "nuke": "Ядерная бомба"
+          },
+          "keyIcons": {
+            "saboteur": "Assets/UI/Bonus/bonus_saboteur.png",
+            "tornado": "Assets/UI/Bonus/bonus_tornado.png",
+            "nuke": "Assets/UI/Weapons/icon_nuke.png"
+          },
+          "layout": "inline",
+          "title": "Цена набора"
+        },
+        "rewards": {
+          "type": "object",
+          "title": "Награды за уровни",
+          "description": "Каждые N уровней игрок получает бонус по кругу",
+          "layout": "inline",
+          "properties": {
+            "from": {
+              "type": "integer",
+              "title": "С уровня",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "every": {
+              "type": "integer",
+              "title": "Каждые",
+              "unit": "ур.",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "count": {
+              "type": "integer",
+              "title": "Штук",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "cycle": {
+              "type": "array",
+              "title": "По кругу",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "saboteur",
+                  "tornado",
+                  "nuke"
+                ],
+                "enumTitles": [
+                  "Диверсант",
+                  "Смерч",
+                  "Ядерная бомба"
+                ],
+                "enumIcons": [
+                  "Assets/UI/Bonus/bonus_saboteur.png",
+                  "Assets/UI/Bonus/bonus_tornado.png",
+                  "Assets/UI/Weapons/icon_nuke.png"
+                ]
+              },
+              "layout": "table"
+            }
+          }
+        }
+      }
+    },
+    "levelTweaks": {
+      "type": "object",
+      "title": "Правки уровней",
+      "icon": "🛠",
+      "description": "Патч отдельного уровня по его номеру, например «12»: {\"shots\": 9}",
+      "keyTitle": "номер уровня",
+      "additionalProperties": {
+        "type": "object",
+        "title": "Патч уровня"
+      },
+      "advanced": false
+    }
+  }
+}

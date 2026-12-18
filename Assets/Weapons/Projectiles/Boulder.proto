@@ -46,6 +46,7 @@
                 {
                     "Type": "Projectile",
                     "Data": {
+                        "tumble": 5.0,
                         "lifetime": 7.0,
                         "shockRadius": 175.0,
                         "shockDamage": 7.8,

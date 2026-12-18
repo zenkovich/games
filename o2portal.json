@@ -1,0 +1,11 @@
+{
+  "plugins": ["tools/LiveOpsForms"],
+  "liveops": {
+    "schemas": {
+      "balance": "LiveOps/balance.schema.json",
+      "offers": "LiveOps/offers.schema.json",
+      "bank": "LiveOps/bank.schema.json"
+    },
+    "files": ["Assets/UI/Weapons/*.png", "Assets/UI/Bonus/*.png", "Assets/UI/Bank/*.png"]
+  }
+}

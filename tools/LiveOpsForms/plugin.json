@@ -1,0 +1,13 @@
+{
+  "id": "castle-forms",
+  "name": "Castle Crush: формы балансов",
+  "description": "Экономика, арсенал и сложность баланса на вкладке Live-ops: поля с графиками по всей кампании и сравнением вариантов.",
+  "forms": [
+    { "id": "economy", "title": "Экономика", "page": "forms/economy.html" },
+    { "id": "arsenal", "title": "Арсенал", "page": "forms/arsenal.html" },
+    { "id": "difficulty", "title": "Сложность", "page": "forms/difficulty.html" }
+  ],
+  "permissions": {
+    "files": { "read": ["Assets/UI/Weapons/*.png", "Assets/UI/Bonus/*.png", "Assets/UI/Bank/*.png"] }
+  }
+}

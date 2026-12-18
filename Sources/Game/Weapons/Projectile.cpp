@@ -287,7 +287,8 @@ void Projectile::OnUpdate(float dt)
         b3Body_SetGravityScale(id, powered ? 0.0f : gravity);
         body->SetIsFixedRotation(keepHeading || powered);
 
-        Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(0.0f, 0.0f, spin);
+        // The model looks along +Y: turning about -X rolls its top forward
+        Vec3F spinVelocity = body->transform->GetWorldRotation()*Vec3F(-tumble, 0.0f, spin);
         b3Body_SetAngularVelocity(id, b3Vec3{ spinVelocity.x, spinVelocity.y, spinVelocity.z });
 
         mPending = false;

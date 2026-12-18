@@ -140,7 +140,7 @@ GameHudShop = class GameHudShop
             this.ShowUpgrades(this._lastRows);
     }
 
-    // cards - by card id: { stars, locked, current }; the current card glows (the "to battle" button starts it)
+    // cards - by card id: { locked, current }; the current card glows (the "to battle" button starts it)
     ShowCards(tab, cards)
     {
         const list = this._lists[tab];
@@ -150,7 +150,7 @@ GameHudShop = class GameHudShop
         for (let i = 0; i < list.items.length; i++)
         {
             const item = list.items[i];
-            const state = cards[item.id] || { stars: 0, locked: false, current: false };
+            const state = cards[item.id] || { locked: false, current: false };
             const look = state.locked ? "locked" : state.current ? "current" : "open";
             if (look != item.state)
             {
@@ -161,7 +161,6 @@ GameHudShop = class GameHudShop
                 item.padlock.SetEnabled(state.locked);
                 item.glow.SetEnabled(!!state.current);
                 item.badge.SetTransparency(state.locked ? 0.6 : 1);
-                item.stars.SetEnabled(false);
                 item.widget.GetLayer("locked").SetEnabled(state.locked);
                 item.name.SetColor(state.locked ? new Color4(128, 136, 150, 255) : new Color4(92, 56, 30, 255));
             }

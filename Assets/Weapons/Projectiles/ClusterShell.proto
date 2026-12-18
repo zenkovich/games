@@ -46,6 +46,7 @@
                 {
                     "Type": "Projectile",
                     "Data": {
+                        "tumble": 7.0,
                         "lifetime": 8.0,
                         "clusterCount": 7,
                         "clusterSpread": 150.0,

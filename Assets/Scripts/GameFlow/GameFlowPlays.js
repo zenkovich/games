@@ -120,7 +120,7 @@ GameFlowPlays = class GameFlowPlays
             id: now.toString(36) + Math.floor(Math.random()*1e6).toString(36), key: key, mode: this._mode,
             level: this._mode == "test" ? this._test + 1 : this._level, attempt: plays.attempts[key], retry: retry,
             result: "", started: new Date(now).toISOString(), ended: "", duration: 0, played: 0,
-            stages: { total: this._stages.length, taken: 0, last: 0 }, share: 0, stars: 0,
+            stages: { total: this._stages.length, taken: 0, last: 0 }, share: 0,
             plan: plan, planTotal: Object.keys(plan).reduce((sum, title) => sum + plan[title], 0), given: {},
             fired: {}, left: {}, shotsFired: 0,
             coins: { start: progress.coins || 0, end: 0, paid: 0, chests: 0 }, bonuses: {}, upgrades: upgrades,
@@ -217,7 +217,7 @@ GameFlowPlays = class GameFlowPlays
     }
 
     // A lost try stays at hand for a continue or a retry
-    PlayResult(win, paid, stars)
+    PlayResult(win, paid)
     {
         const play = this._play;
         if (!play)
@@ -226,7 +226,6 @@ GameFlowPlays = class GameFlowPlays
         play.result = win ? "win" : "loss";
         play.coins.paid = (play.coins.paid || 0) + (paid || 0);
         play.coins.end = this.LoadProgress().coins || 0;
-        play.stars = stars || 0;
         this._play = null;
         this._lastPlay = win ? null : play;
         this.SavePlay(this.PlayRecord(play));

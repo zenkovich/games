@@ -1,4 +1,4 @@
-// The result of a level: the panel, the reward, the stars
+// The result of a level: the panel, the reward
 GameHudResult = class GameHudResult
 {
     // The price and the note of the shots on sale, the window's layout kept
@@ -16,7 +16,42 @@ GameHudResult = class GameHudResult
 
     // share - destroyed 0..1 (coins taken in a bonus), offer - null or { shots, price, affordable, note },
     // reward - [{ icon, count, name }]
-    ShowResult(win, stars, share, coins, chests, toMenu, offer, reward, bonus)
+    // info - { title, text, leave, stay }; onLeave runs once "leave" is pressed
+    ShowConfirm(info, onLeave)
+    {
+        this.Init();
+        const w = this._w;
+        this._onLeave = onLeave;
+        this.FitText(w.confirmTitle, info.title, 40, 24, 420, 1, true);
+        w.confirmText.SetText(info.text);
+        w.confirmLeave.SetCaption(info.leave);
+        w.confirmStay.SetCaption(info.stay);
+        delete this._closing.confirm;
+        this.Cancel(w.confirm);
+        this._open.confirm = true;
+        w.confirm.SetEnabled(true);
+        this.Replay(w.confirm, "show");
+        this.UpdateAreas();
+    }
+
+    AnswerConfirm(leave)
+    {
+        const w = this._w;
+        if (!this._open.confirm)
+            return;
+
+        const onLeave = leave ? this._onLeave : null;
+        this._onLeave = null;
+        this._open.confirm = false;
+        this._closing.confirm = true;
+        w.confirm.SetState("show", false);
+        this.HideLater(w.confirm, 0.24, () => { delete this._closing.confirm; }, true);
+        this.UpdateAreas();
+        if (onLeave)
+            onLeave();
+    }
+
+    ShowResult(win, share, coins, chests, toMenu, offer, reward, bonus)
     {
         this.Init();
 
@@ -28,7 +63,8 @@ GameHudResult = class GameHudResult
         w.resultBarFill.SetEnabled(fill > 0.04);
         w.resultBarFill.GetLayout().SetOffsetMax(new Vec2(5 + Math.max(26, 430*fill), -3));
         this.SetResultCoins(0);
-        w.resultChestsText.SetText(GameFlow.T("из сундуков: +{0}", chests));
+        w.resultChestsText.SetText(win ? GameFlow.T("из сундуков: +{0}", chests) :
+                                   GameFlow.T("Сгорят при выходе: {0}", chests));
         w.rays.SetEnabled(false);
         w.confetti.SetEnabled(win);
         w.confetti.SetState("fall", win);
@@ -95,8 +131,7 @@ GameHudResult = class GameHudResult
         w.resultButtons.SetEnabled(true);
         this.FitResult(0);
 
-        // No stars: a victory shows the crown and heralds, a defeat the castle that stood
-        w.resultStars.SetEnabled(false);
+        // A victory shows the crown and heralds, a defeat the castle that stood
         w.heralds.SetEnabled(win);
         this.ShowLayer(w.emblem, "image", win);
         this.ShowLayer(w.emblem, "glow", win);
@@ -233,18 +268,6 @@ GameHudResult = class GameHudResult
     IsResultShown()
     {
         return this._open.result;
-    }
-
-    CountStars(share, thresholds)
-    {
-        let stars = 0;
-        for (let i = 0; i < thresholds.length; i++)
-        {
-            if (share >= thresholds[i])
-                stars++;
-        }
-
-        return stars;
     }
 
 };

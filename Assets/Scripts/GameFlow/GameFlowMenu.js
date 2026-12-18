@@ -7,7 +7,10 @@ GameFlowMenu = class GameFlowMenu
         if (this._state == "intro")
             this.ClearCoach();
         else
+        {
+            this.ForfeitStake();
             this.EndBattle();
+        }
 
         this._tab = tab || this._tab;
         this._paused = false;
@@ -100,14 +103,13 @@ GameFlowMenu = class GameFlowMenu
     {
         const progress = this.LoadProgress();
         const opened = progress.level || 1;
-        const stars = progress.levelStars || [];
         this._hud.SetCoins(progress.coins || 0, true);
 
         const cards = {};
         const count = this.CampaignCount();
         const current = Math.min(opened, count);
         for (let n = 1; n <= count; n++)
-            cards[n] = { stars: stars[n] || 0, locked: n > opened, current: n == current };
+            cards[n] = { locked: n > opened, current: n == current };
 
         this._hud.ShowCards("campaign", cards);
         this._hud.ShowCards("tests", {});

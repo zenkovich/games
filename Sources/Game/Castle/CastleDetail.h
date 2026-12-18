@@ -25,6 +25,8 @@ namespace CastleDetail
     const int kCardVertices = 4*8;   // A slot of the splinter mesh: up to four cards, both faces
     const int kCardTriangles = 4*4;
 
+    const float kRoadApproach = 8000.0f; // The road starts this far before the first stage
+
     inline float Smooth(float t)
     {
         t = Math::Clamp01(t);

@@ -45,7 +45,7 @@ GameFlowShop = class GameFlowShop
             return false;
         }
 
-        progress.coins -= price;
+        this.SpendCoins(progress, price);
         if (owned)
         {
             progress.upgrades = progress.upgrades || {};
@@ -55,6 +55,9 @@ GameFlowShop = class GameFlowShop
         {
             progress.owned = progress.owned || {};
             progress.owned[title] = true;
+            // Lent for the battle and bought in it: now it is taught
+            if (this._trial)
+                delete this._trial[title];
         }
 
         this.WriteProgress(progress);
@@ -145,12 +148,7 @@ GameFlowShop = class GameFlowShop
         if (!offer || !this.Buy(offer.index))
             return;
 
-        if (this._coaching && this._coaching.name == "upgrade_offer")
-        {
-            this.EndCoach("upgrade_offer");
-            this.MarkTutorial("upgrade_tab");
-            this.MarkTutorial("upgrade");
-        }
+        this.LearnOffer(offer.owned);
 
         if (this._state == "lost")
             this.JoinBattery(offer.index);
@@ -189,7 +187,7 @@ GameFlowShop = class GameFlowShop
             return;
         }
 
-        progress.coins -= price;
+        this.SpendCoins(progress, price);
         this.WriteProgress(progress);
         this._offers++;
         this.PlayContinued(price);
@@ -263,19 +261,9 @@ GameFlowShop = class GameFlowShop
 
     BankConfig()
     {
-        if (typeof o2libs !== "undefined" && o2libs.RemoteConfig)
-        {
-            try
-            {
-                const remote = o2libs.RemoteConfig.Get("bank");
-                if (remote && Array.isArray(remote.packs))
-                    return remote;
-            }
-            catch (error)
-            {
-                print("GameFlow: remote bank config is broken: " + error);
-            }
-        }
+        const remote = this.RemoteConfig("bank");
+        if (remote && Array.isArray(remote.packs))
+            return remote;
 
         try
         {

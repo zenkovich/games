@@ -41,6 +41,13 @@ namespace WeaponMath
     // Least launch speed that reaches a point at this distance and height, with a margin so both arcs exist
     float ReachSpeed(float distance, float height, float gravity);
 
+    // Where the aim goes when the cursor ray hits nothing: on a backdrop across the line of fire (+Y) at backY, never
+    // nearer than ahead past the muzzle; a ray straight up or leaning back still crosses it, steeply
+    Vec3F BackdropPoint(const Vec3F& origin, const Vec3F& direction, const Vec3F& muzzle, float backY, float ahead);
+
+    // The target moved along the line of fire to at least ahead past the muzzle: a weapon never turns to the back
+    Vec3F KeepAhead(const Vec3F& muzzle, const Vec3F& target, float ahead);
+
     // Radius of the aim mark: weapon error plus projectile scatter at the distance, never below the minimum
     float MarkRadius(float error, float spreadDegrees, float distance, float minimum);
 

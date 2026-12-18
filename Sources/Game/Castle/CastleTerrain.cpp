@@ -62,10 +62,24 @@ void Castle::GetRoadGaps(std::vector<Vec3F>& banks) const
         return;
 
     const std::vector<Vec2F>& road = mGroundWays[0];
+    std::vector<float> heights(road.size());
+    for (size_t i = 0; i < road.size(); i++)
+        heights[i] = GetGroundHeight(road[i].x, road[i].y);
+
+    std::vector<std::pair<int, int>> gaps;
+    FindRoadGaps(heights, gaps);
+    for (auto& gap : gaps)
+    {
+        banks.push_back(Vec3F(road[(size_t)gap.first].x, road[(size_t)gap.first].y, heights[(size_t)gap.first]));
+        banks.push_back(Vec3F(road[(size_t)gap.second].x, road[(size_t)gap.second].y, heights[(size_t)gap.second]));
+    }
+}
+
+void Castle::FindRoadGaps(const std::vector<float>& heights, std::vector<std::pair<int, int>>& gaps) const
+{
+    gaps.clear();
+    const std::vector<Vec2F>& road = mGroundWays[0];
     int count = (int)road.size();
-    std::vector<float> heights((size_t)count);
-    for (int i = 0; i < count; i++)
-        heights[(size_t)i] = GetGroundHeight(road[(size_t)i].x, road[(size_t)i].y);
 
     // Under the water or a man's height below the ground on both sides; a wide valley is no ditch
     const float wetTop = waterLevel + mOrigin.z + 15.0f;
@@ -112,15 +126,23 @@ void Castle::GetRoadGaps(std::vector<Vec3F>& banks) const
         for (int k = 0; k < 4 && to + 1 < count && heights[(size_t)(to + 1)] > heights[(size_t)to] + 2.0f; k++)
             to++;
 
-        Vec3F a(road[(size_t)from].x, road[(size_t)from].y, heights[(size_t)from]);
-        Vec3F b(road[(size_t)to].x, road[(size_t)to].y, heights[(size_t)to]);
-        float length = Vec2F(b.x - a.x, b.y - a.y).Length();
+        float length = (road[(size_t)to] - road[(size_t)from]).Length();
         if (length < 120.0f || length > 1100.0f)
             continue;
 
-        banks.push_back(a);
-        banks.push_back(b);
+        gaps.push_back({ from, to });
     }
+}
+
+int Castle::GetGroundWaysCount() const
+{
+    return (int)mGroundWays.size();
+}
+
+const std::vector<Vec2F>& Castle::GetGroundWay(int index) const
+{
+    static const std::vector<Vec2F> none;
+    return index >= 0 && index < (int)mGroundWays.size() ? mGroundWays[(size_t)index] : none;
 }
 
 void Castle::MeasureLand()
@@ -550,6 +572,8 @@ bool Castle::ShapeTerrain()
 
 void Castle::FinishTerrain()
 {
+    MakeRoads();
+    GradeRoads();
     BakeGroundFields();
     BakeGroundPaint();
     DumpTerrain(mTerrainYards);
@@ -745,4 +769,138 @@ void Castle::ClearTerrain()
     mDecorCasters = 0;
     SceneLighting::MarkStillShadowsDirty();
     mWaterMesh = nullptr;
+}
+
+void Castle::GradeRoads()
+{
+    if (mGroundWays.empty() || mGroundWays[0].size() < 8 || mHeights.IsEmpty())
+        return;
+
+    const float maxSlope = 0.3f;
+    const float halfWidth = mGroundWayWidths[0]*0.5f + 20.0f;
+    const float sight = 2600.0f;  // From the gate: farther the road may begin past a ditch or a high bank
+    const float farFill = 160.0f;
+    std::vector<Vec2F>& road = mGroundWays[0];
+
+    std::vector<float> heights, grade, along;
+    std::vector<std::pair<int, int>> gaps;
+    std::vector<bool> spanned;
+    auto shape = [&]()
+    {
+        int count = (int)road.size();
+        heights.resize((size_t)count);
+        along.assign((size_t)count, 0.0f);
+        for (int i = 0; i < count; i++)
+        {
+            heights[(size_t)i] = GetGroundHeight(road[(size_t)i].x, road[(size_t)i].y);
+            if (i > 0)
+                along[(size_t)i] = along[(size_t)(i - 1)] + (road[(size_t)i] - road[(size_t)(i - 1)]).Length();
+        }
+
+        // A bridge spans a ditch: its bed is left as it is and the climb counts from bank to bank
+        FindRoadGaps(heights, gaps);
+        spanned.assign((size_t)count, false);
+        for (auto& gap : gaps)
+        {
+            for (int i = gap.first + 1; i < gap.second; i++)
+                spanned[(size_t)i] = true;
+        }
+
+        // From the gate out: a site on a height gets a ramp heaped up to it, not its edge dug away
+        grade = heights;
+        int next = count - 1;
+        for (int i = count - 2; i >= 0; i--)
+        {
+            if (spanned[(size_t)i])
+                continue;
+
+            float rise = maxSlope*(along[(size_t)next] - along[(size_t)i]);
+            grade[(size_t)i] = Math::Clamp(grade[(size_t)i], grade[(size_t)next] - rise, grade[(size_t)next] + rise);
+            next = i;
+        }
+    };
+
+    shape();
+    int cut = -1;
+    for (int i = (int)road.size() - 1; i >= 0; i--)
+    {
+        if (along.back() - along[(size_t)i] > sight && Math::Abs(grade[(size_t)i] - heights[(size_t)i]) > farFill)
+        {
+            cut = i;
+            break;
+        }
+    }
+
+    for (auto& gap : gaps)
+    {
+        if (along.back() - along[(size_t)gap.first] > sight)
+            cut = Math::Max(cut, gap.second);
+    }
+
+    if (cut >= 0)
+    {
+        road.erase(road.begin(), road.begin() + cut + 1);
+        if (road.size() < 8)
+            return;
+
+        shape();
+    }
+
+    Vec2F low = road[0], high = road[0];
+    for (auto& point : road)
+    {
+        low = Vec2F(Math::Min(low.x, point.x), Math::Min(low.y, point.y));
+        high = Vec2F(Math::Max(high.x, point.x), Math::Max(high.y, point.y));
+    }
+
+    const float reach = halfWidth + 900.0f;
+    int column0 = Math::Max(0, (int)((low.x - reach - mTerrainCorner.x)/terrainCell));
+    int column1 = Math::Min(mTerrainColumns - 1, (int)((high.x + reach - mTerrainCorner.x)/terrainCell) + 1);
+    int row0 = Math::Max(0, (int)((low.y - reach - mTerrainCorner.y)/terrainCell));
+    int row1 = Math::Min(mTerrainRows - 1, (int)((high.y + reach - mTerrainCorner.y)/terrainCell) + 1);
+    for (int row = row0; row <= row1; row++)
+    {
+        for (int column = column0; column <= column1; column++)
+        {
+            Vec2F at(mTerrainCorner.x + terrainCell*(float)column, mTerrainCorner.y + terrainCell*(float)row);
+
+            // The nearest place on the road: across it, and the grade there
+            float best = 1e18f, target = 0.0f;
+            int bestIndex = -1;
+            for (size_t i = 0; i + 1 < road.size(); i++)
+            {
+                Vec2F a = road[i], b = road[i + 1], ab = b - a;
+                float t = Math::Clamp01((at - a).Dot(ab)/Math::Max(ab.SqrLength(), 1e-3f));
+                float distance = (at - (a + ab*t)).SqrLength();
+                if (distance < best)
+                {
+                    best = distance;
+                    target = Math::Lerp(grade[i], grade[i + 1], t);
+                    bestIndex = t < 0.5f ? (int)i : (int)i + 1;
+                }
+            }
+
+            if (bestIndex < 0 || spanned[(size_t)bestIndex])
+                continue;
+
+            float& height = mHeights[row*mTerrainColumns + column];
+            float shift = target - height;
+            float shoulder = Math::Min(120.0f + Math::Abs(shift), 900.0f);
+            float weight = 1.0f - Smooth((std::sqrt(best) - halfWidth)/shoulder);
+
+            // The ground under the structures is theirs: a ramp may be heaped up to them but nothing dug away
+            Vec2F local = at - Vec2F(mOrigin.x, mOrigin.y);
+            for (auto& part : mParts)
+            {
+                if (shift > 0.0f)
+                    break;
+
+                float dx = part.across ? 0.0f : Math::Max(Math::Max(part.min.x - local.x, local.x - part.max.x), 0.0f);
+                float dy = Math::Max(Math::Max(part.min.y - local.y, local.y - part.max.y), 0.0f);
+                weight *= Smooth((std::sqrt(dx*dx + dy*dy) - 60.0f)/240.0f);
+            }
+
+            height += shift*weight;
+        }
+    }
 }

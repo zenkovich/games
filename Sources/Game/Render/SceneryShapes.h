@@ -264,8 +264,8 @@ namespace SceneryShapes
 
     void Well(Builder& b, const Frame& f);
 
-    // A drawbridge let down over a moat: plank deck on two beams, two posts on the castle's bank, sagging chains
-    void Drawbridge(Builder& b, Random& random, const Vec3F& from, const Vec3F& to, float width);
+    // A hanging bridge from bank to bank: a sagging plank deck on ropes, low hand ropes tied down at its ends
+    void RopeBridge(Builder& b, Random& random, const Vec3F& from, const Vec3F& to, float width);
 
     void Signpost(Builder& b, const Frame& f);
 

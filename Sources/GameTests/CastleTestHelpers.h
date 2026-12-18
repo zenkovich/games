@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 #include "Castle/Castle.h"
 #include "Castle/CastleArchitect.h"
 #include "Physics/PhysicsUtils.h"
@@ -72,6 +74,37 @@ namespace CastleTestHelpers
             plan += (plan.IsEmpty() ? "" : "|") + text;
 
         return plan;
+    }
+
+    // The levels as the game numbers them (GameFlow.LevelConfig): the bonus levels among the campaign's; the seed goes
+    // by that number
+    inline void CampaignOrder(const rapidjson::Document& document, std::vector<const rapidjson::Value*>& order)
+    {
+        const rapidjson::Value& levels = document["levels"];
+        const rapidjson::Value& bonuses = document["bonusCastles"];
+        const rapidjson::Value& rule = document["bonusLevels"];
+        std::vector<int> at;
+        for (auto& n : rule["at"].GetArray())
+            at.push_back(n.GetInt());
+
+        int every = rule.HasMember("every") ? rule["every"].GetInt() : 0;
+        int last = at.empty() ? 0 : at.back();
+        order.clear();
+        for (int level = 1, regular = 0, bonus = 0; regular < (int)levels.Size(); level++)
+        {
+            bool isBonus = std::find(at.begin(), at.end(), level) != at.end() ||
+                           (every > 0 && level > last && (level - last)%every == 0);
+            if (isBonus && bonuses.Size() > 0)
+                order.push_back(&bonuses[(rapidjson::SizeType)(bonus++%(int)bonuses.Size())]);
+            else
+                order.push_back(&levels[(rapidjson::SizeType)regular++]);
+        }
+    }
+
+    // The seed the game builds a level with (GameFlowLevel.LevelSeed): its own "seed", else by its campaign number
+    inline int LevelSeed(const rapidjson::Value& level, int number)
+    {
+        return level.HasMember("seed") ? level["seed"].GetInt() : number*7919;
     }
 
     inline bool LoadLevels(rapidjson::Document& document)

@@ -8,6 +8,7 @@
 #include "o2/Utils/Debug/Debug.h"
 #include "o2/Utils/Jobs/JobSystem.h"
 
+#include <algorithm>
 #include <cmath>
 
 using namespace CastleDetail;
@@ -193,17 +194,93 @@ void Castle::BakeGroundFields()
                                    Vec2F(terrainCell*(float)columns, terrainCell*(float)rows));
 }
 
+namespace
+{
+    // A smooth curve through the points, each span cut into pieces of about the step
+    std::vector<Vec2F> SmoothCurve(const std::vector<Vec2F>& keys, float step)
+    {
+        std::vector<Vec2F> points;
+        for (size_t i = 0; i + 1 < keys.size(); i++)
+        {
+            Vec2F p0 = keys[i > 0 ? i - 1 : 0], p1 = keys[i], p2 = keys[i + 1],
+                  p3 = keys[Math::Min(i + 2, keys.size() - 1)];
+            int pieces = Math::Max(2, (int)((p2 - p1).Length()/step));
+            for (int k = 0; k < pieces; k++)
+            {
+                float t = (float)k/(float)pieces, t2 = t*t, t3 = t2*t;
+                points.push_back((p1*2.0f + (p2 - p0)*t + (p0*2.0f - p1*5.0f + p2*4.0f - p3)*t2 +
+                                  (p3 - p0 + p1*3.0f - p2*3.0f)*t3)*0.5f);
+            }
+        }
+
+        points.push_back(keys.back());
+        return points;
+    }
+}
+
+void Castle::MakeRoads()
+{
+    mGroundWays.clear();
+    mGroundWayWidths.clear();
+    if (mStages.IsEmpty() || mParts.IsEmpty())
+        return;
+
+    const Stage& first = mStages[0];
+    const Stage& heart = mStages.Last();
+    Vec2F gate(mOrigin.x + (first.min.x + first.max.x)*0.5f, mOrigin.y + first.min.y);
+    Vec2F heartDoor(mOrigin.x + (heart.min.x + heart.max.x)*0.5f, mOrigin.y + heart.min.y);
+
+    // The road bends over the field and comes straight into the gate for its last stretch
+    std::vector<Vec2F> keys;
+    float meander = 220.0f + 200.0f*Hash(seed, 3, 77);
+    for (float back = kRoadApproach; back > 600.0f; back -= 650.0f)
+    {
+        float fade = Smooth((back - 550.0f)/2000.0f);
+        keys.push_back(gate + Vec2F(TerrainShape::Fbm(back/2400.0f, 1.7f, seed + 401, 2)*meander*2.0f*fade, -back));
+    }
+
+    keys.push_back(gate - Vec2F(0.0f, 320.0f));
+    keys.push_back(gate);
+    std::vector<Vec2F> road = SmoothCurve(keys, 40.0f);
+
+    // Past the ground's edge there is nothing to lie on
+    Vec2F min, max;
+    if (GetTerrainRect(min, max))
+    {
+        float edge = min.y + terrainCell*2.0f;
+        road.erase(road.begin(), std::find_if(road.begin(), road.end(), [edge](const Vec2F& p) { return p.y >= edge; }));
+    }
+
+    mGroundWays.push_back(road);
+    mGroundWayWidths.push_back(180.0f);
+
+    // ... and on through the yards to the heart, wandering a little between the structures the architect keeps it from
+    std::vector<Vec2F> inner = { gate - Vec2F(0.0f, 120.0f), gate };
+    int spans = Math::Max(2, (int)((heartDoor.y - gate.y)/550.0f));
+    for (int k = 1; k <= spans; k++)
+    {
+        float t = (float)k/(float)spans;
+        Vec2F at = Math::Lerp(gate, heartDoor, t);
+        at.x += TerrainShape::Fbm(t*2.7f, 5.3f, seed + 405, 2)*60.0f*std::sin(t*Math::PI());
+        inner.push_back(at);
+    }
+
+    mGroundWays.push_back(SmoothCurve(inner, 30.0f));
+    mGroundWayWidths.push_back(140.0f);
+}
+
 void Castle::BakeGroundPaint()
 {
     SceneLighting::SetGroundPaint(TextureRef(), Vec2F(), Vec2F());
-    mGroundWays.clear();
-    mGroundWayWidths.clear();
-    if (mStages.IsEmpty() || mParts.IsEmpty() || Integration::IsHeadless() || !Render::IsSingletonInitialzed())
+    if (mGroundWays.size() < 2 || Integration::IsHeadless() || !Render::IsSingletonInitialzed())
         return;
 
+    // Only the road and the yard road: the paths to the doors are laid again below
+    mGroundWays.resize(2);
+    mGroundWayWidths.resize(2);
+
     using Role = CastleArchitect::Role;
-    const float approach = 8000.0f;
-    Vec2F low = Vec2F(mOrigin.x + mSiteX0 - 1600.0f, mOrigin.y + mSiteY0 - approach);
+    Vec2F low = Vec2F(mOrigin.x + mSiteX0 - 1600.0f, mOrigin.y + mSiteY0 - kRoadApproach);
     Vec2F high = Vec2F(mOrigin.x + mSiteX1 + 1600.0f, mOrigin.y + mSiteY1 + 900.0f);
     float texel = Math::Max(10.0f, Math::Max((high.x - low.x)/1024.0f, (high.y - low.y)/1536.0f));
     int width = (int)std::ceil((high.x - low.x)/texel) + 1;
@@ -251,63 +328,13 @@ void Castle::BakeGroundPaint()
         }
     };
 
-    // A smooth curve through the points, each span cut into pieces of about the step
-    auto curve = [&](const std::vector<Vec2F>& keys, float step)
-    {
-        std::vector<Vec2F> points;
-        for (size_t i = 0; i + 1 < keys.size(); i++)
-        {
-            Vec2F p0 = keys[i > 0 ? i - 1 : 0], p1 = keys[i], p2 = keys[i + 1],
-                  p3 = keys[Math::Min(i + 2, keys.size() - 1)];
-            int pieces = Math::Max(2, (int)((p2 - p1).Length()/step));
-            for (int k = 0; k < pieces; k++)
-            {
-                float t = (float)k/(float)pieces, t2 = t*t, t3 = t2*t;
-                points.push_back((p1*2.0f + (p2 - p0)*t + (p0*2.0f - p1*5.0f + p2*4.0f - p3)*t2 +
-                                  (p3 - p0 + p1*3.0f - p2*3.0f)*t3)*0.5f);
-            }
-        }
-
-        points.push_back(keys.back());
-        return points;
-    };
-
     const Stage& first = mStages[0];
-    const Stage& heart = mStages.Last();
     Vec2F gate(mOrigin.x + (first.min.x + first.max.x)*0.5f, mOrigin.y + first.min.y);
-    Vec2F heartDoor(mOrigin.x + (heart.min.x + heart.max.x)*0.5f, mOrigin.y + heart.min.y);
-
-    // The road bends over the field and comes straight into the gate for its last stretch
-    std::vector<Vec2F> keys;
-    float meander = 220.0f + 200.0f*Hash(seed, 3, 77);
-    for (float back = approach; back > 600.0f; back -= 650.0f)
-    {
-        float fade = Smooth((back - 550.0f)/2000.0f);
-        keys.push_back(gate + Vec2F(TerrainShape::Fbm(back/2400.0f, 1.7f, seed + 401, 2)*meander*2.0f*fade, -back));
-    }
-
-    keys.push_back(gate - Vec2F(0.0f, 320.0f));
-    keys.push_back(gate);
-    std::vector<Vec2F> outside = curve(keys, 40.0f);
-    stroke(Road, outside, 180.0f, 1.0f, seed + 411);
-    mGroundWays.push_back(outside);
-    mGroundWayWidths.push_back(180.0f);
-
-    // ... and on through the yards to the heart, wandering a little between the structures the architect keeps it from
-    std::vector<Vec2F> inner = { gate - Vec2F(0.0f, 120.0f), gate };
-    int spans = Math::Max(2, (int)((heartDoor.y - gate.y)/550.0f));
-    for (int k = 1; k <= spans; k++)
-    {
-        float t = (float)k/(float)spans;
-        Vec2F at = Math::Lerp(gate, heartDoor, t);
-        at.x += TerrainShape::Fbm(t*2.7f, 5.3f, seed + 405, 2)*60.0f*std::sin(t*Math::PI());
-        inner.push_back(at);
-    }
-
-    std::vector<Vec2F> yardRoad = curve(inner, 30.0f);
-    stroke(Road, yardRoad, 140.0f, 0.85f, seed + 413);
-    mGroundWays.push_back(yardRoad);
-    mGroundWayWidths.push_back(140.0f);
+    // Copies: the paths to the doors are added to the ways below
+    const std::vector<Vec2F> outside = mGroundWays[0];
+    const std::vector<Vec2F> yardRoad = mGroundWays[1];
+    stroke(Road, outside, mGroundWayWidths[0], 1.0f, seed + 411);
+    stroke(Road, yardRoad, mGroundWayWidths[1], 0.85f, seed + 413);
 
     // The road is trodden wider than it is laid
     stroke(Path, outside, 300.0f, 0.55f, seed + 415);
@@ -360,7 +387,7 @@ void Castle::BakeGroundPaint()
 
         Vec2F middle = (door + to)*0.5f + Vec2F(-(to - door).y, (to - door).x).Normalized()*
                                           ((Hash(i, 5, seed + 427) - 0.5f)*0.5f*(to - door).Length());
-        std::vector<Vec2F> path = curve({ door, middle, to }, 25.0f);
+        std::vector<Vec2F> path = SmoothCurve({ door, middle, to }, 25.0f);
         float pathWidth = 70.0f + 40.0f*Hash(i, 7, seed + 429);
         stroke(Path, path, pathWidth, 0.9f, seed + 431 + i);
         mGroundWays.push_back(path);

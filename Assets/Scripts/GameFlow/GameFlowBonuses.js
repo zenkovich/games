@@ -268,7 +268,7 @@ GameFlowBonuses = class GameFlowBonuses
             return;
         }
 
-        progress.coins -= price;
+        this.SpendCoins(progress, price);
         progress.bonuses = progress.bonuses || {};
         progress.bonuses[kind] = (progress.bonuses[kind] || 0) + count;
         this.WriteProgress(progress);
@@ -415,7 +415,7 @@ GameFlowBonuses = class GameFlowBonuses
             return;
         }
 
-        progress.coins -= price;
+        this.SpendCoins(progress, price);
         progress.bonuses = progress.bonuses || {};
         progress.bonuses[kind] = (progress.bonuses[kind] || 0) + 1;
         this.WriteProgress(progress);

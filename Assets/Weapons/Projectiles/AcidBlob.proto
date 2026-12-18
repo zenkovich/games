@@ -46,6 +46,7 @@
                 {
                     "Type": "Projectile",
                     "Data": {
+                        "tumble": 4.0,
                         "lifetime": 7.0,
                         "corrodeRadius": 220.0,
                         "corrodeDamage": 26.0,

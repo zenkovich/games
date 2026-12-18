@@ -204,52 +204,22 @@ GameHudBattle = class GameHudBattle
         w.banner.SetEnabled(false);
     }
 
-    // share - destroyed part 0..1, thresholds - shares for 1, 2, 3 stars (above 1 - none on the bar)
-    SetProgress(share, thresholds)
+    // share - destroyed part 0..1
+    SetProgress(share)
     {
         this.Init();
 
         const w = this._w;
         const width = w.bar.GetTransform().GetWidth() - 16;
         const percent = Math.floor(share*100 + 0.001);
-        const key = thresholds.join(",") + "@" + width;
-        if (percent == this._percent && key == this._thresholds)
+        if (percent == this._percent && width == this._barWidth)
             return;
 
-        const marks = this._barMarks;
-        if (key != this._thresholds)
-        {
-            this._thresholds = key;
-            for (let i = 0; i < marks.length; i++)
-            {
-                const shown = i < thresholds.length && thresholds[i] <= 1;
-                marks[i].SetEnabled(shown);
-                if (shown)
-                {
-                    const x = 7 + width*thresholds[i];
-                    marks[i].GetLayout().SetOffsetMin(new Vec2(x - 30, -30));
-                    marks[i].GetLayout().SetOffsetMax(new Vec2(x + 30, 30));
-                }
-            }
-        }
-
-        const before = this._percent;
+        this._barWidth = width;
         this._percent = percent;
         w.percent.SetText(percent + "%");
         w.barFill.SetEnabled(share > 0.02);
         w.barFill.GetLayout().SetOffsetMax(new Vec2(8 + Math.max(24, width*Math.min(1, share)), -8));
-
-        for (let i = 0; i < marks.length && i < thresholds.length; i++)
-        {
-            const lit = share >= thresholds[i];
-            const layer = marks[i].GetLayer("on");
-            if (layer.IsEnabled() != lit)
-            {
-                layer.SetEnabled(lit);
-                if (lit && before >= 0)
-                    this.Replay(marks[i], "pop");
-            }
-        }
     }
 
     SetAction(name, visible)

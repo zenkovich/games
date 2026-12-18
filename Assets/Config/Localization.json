@@ -5201,6 +5201,102 @@
    "de": "Stahlturm",
    "fr": "Tour d'acier",
    "it": "Torre d'acciaio"
+  },
+  "Выйти?": {
+   "en": "Leave?",
+   "es": "¿Salir?",
+   "pt": "Sair?",
+   "de": "Verlassen?",
+   "fr": "Quitter ?",
+   "it": "Uscire?"
+  },
+  "Вы потеряете накопленные монеты: {0}. Точно выйти?": {
+   "en": "You will lose the coins collected: {0}. Leave anyway?",
+   "es": "Perderás las monedas reunidas: {0}. ¿Salir de todos modos?",
+   "pt": "Você perderá as moedas coletadas: {0}. Sair mesmo assim?",
+   "de": "Du verlierst die gesammelten Münzen: {0}. Trotzdem verlassen?",
+   "fr": "Tu vas perdre les pièces récoltées : {0}. Quitter quand même ?",
+   "it": "Perderai le monete raccolte: {0}. Uscire comunque?"
+  },
+  "Выйти": {
+   "en": "Leave",
+   "es": "Salir",
+   "pt": "Sair",
+   "de": "Verlassen",
+   "fr": "Quitter",
+   "it": "Esci"
+  },
+  "Остаться": {
+   "en": "Stay",
+   "es": "Quedarse",
+   "pt": "Ficar",
+   "de": "Bleiben",
+   "fr": "Rester",
+   "it": "Resta"
+  },
+  "Сгорят при выходе: {0}": {
+   "en": "Lost if you leave: {0}",
+   "es": "Se pierden al salir: {0}",
+   "pt": "Perdidas ao sair: {0}",
+   "de": "Weg beim Verlassen: {0}",
+   "fr": "Perdues en quittant : {0}",
+   "it": "Perse uscendo: {0}"
+  },
+  "Пограничье": {
+   "en": "The Borderlands",
+   "es": "Tierras fronterizas",
+   "pt": "Terras de fronteira",
+   "de": "Grenzland",
+   "fr": "Les Marches",
+   "it": "Terre di confine"
+  },
+  "Северный поход": {
+   "en": "The Northern Campaign",
+   "es": "La campaña del norte",
+   "pt": "A campanha do norte",
+   "de": "Der Nordfeldzug",
+   "fr": "La campagne du Nord",
+   "it": "La campagna del nord"
+  },
+  "Великая стройка": {
+   "en": "The Great Construction",
+   "es": "La gran obra",
+   "pt": "A grande obra",
+   "de": "Die große Baustelle",
+   "fr": "Le grand chantier",
+   "it": "Il grande cantiere"
+  },
+  "Империя": {
+   "en": "The Empire",
+   "es": "El imperio",
+   "pt": "O império",
+   "de": "Das Imperium",
+   "fr": "L'Empire",
+   "it": "L'impero"
+  },
+  "Последний рубеж": {
+   "en": "The Last Stand",
+   "es": "El último bastión",
+   "pt": "O último bastião",
+   "de": "Die letzte Bastion",
+   "fr": "Le dernier rempart",
+   "it": "L'ultimo baluardo"
+  },
+  "Новая глава: {0}": {
+   "en": "New Chapter: {0}",
+   "es": "Nuevo capítulo: {0}",
+   "pt": "Novo capítulo: {0}",
+   "de": "Neues Kapitel: {0}",
+   "fr": "Nouveau chapitre : {0}",
+   "it": "Nuovo capitolo: {0}"
+  },
+  "Монет хватает на новое орудие. Нажми, чтобы купить": {
+   "en": "You have enough coins for a new weapon. Tap to buy it",
+   "es": "Tienes monedas para un arma nueva. Toca para comprarla",
+   "pt": "Você tem moedas para uma nova arma. Toque para comprá-la",
+   "de": "Genug Münzen für eine neue Waffe. Tippe, um sie zu kaufen",
+   "fr": "Tu as assez de pièces pour une nouvelle arme. Touche pour l'acheter",
+   "it": "Hai abbastanza monete per una nuova arma. Tocca per comprarla"
   }
  }
 }

@@ -1,0 +1,344 @@
+{
+  "title": "Офферы",
+  "description": "Предложения банка: когда и кому показываются, что дают. Заменяет Assets/Config/Offers.json.",
+  "type": "object",
+  "properties": {
+    "popupGap": {
+      "type": "integer",
+      "title": "Пауза между всплывающими",
+      "unit": "уровней",
+      "description": "Всплывающий оффер показывается не чаще, чем раз в столько уровней",
+      "minimum": 0,
+      "maximum": 20,
+      "widget": "stepper",
+      "default": 3
+    },
+    "offers": {
+      "type": "array",
+      "title": "Офферы",
+      "layout": "cards",
+      "itemTitle": "{title} · {price}",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "price"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "Не меняйте у запущенного оффера: покупки помнятся по id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Заголовок",
+            "description": "«{0}» подставляет главу или оружие",
+            "minLength": 1
+          },
+          "chapter": {
+            "type": "string",
+            "title": "Глава",
+            "advanced": true
+          },
+          "image": {
+            "type": "string",
+            "title": "Картинка",
+            "format": "image",
+            "imageRoot": "Assets/",
+            "enum": [
+              "UI/Bank/bank_offer.png",
+              "UI/Bank/bank_coins_1.png",
+              "UI/Bank/bank_coins_2.png",
+              "UI/Bank/bank_coins_3.png",
+              "UI/Bank/bank_coins_4.png",
+              "UI/Bank/bank_coins_5.png",
+              "UI/Bank/bank_coins_6.png"
+            ],
+            "enumTitles": [
+              "Сундук",
+              "Монеты 1",
+              "Монеты 2",
+              "Монеты 3",
+              "Монеты 4",
+              "Монеты 5",
+              "Монеты 6"
+            ],
+            "enumIcons": [
+              "Assets/UI/Bank/bank_offer.png",
+              "Assets/UI/Bank/bank_coins_1.png",
+              "Assets/UI/Bank/bank_coins_2.png",
+              "Assets/UI/Bank/bank_coins_3.png",
+              "Assets/UI/Bank/bank_coins_4.png",
+              "Assets/UI/Bank/bank_coins_5.png",
+              "Assets/UI/Bank/bank_coins_6.png"
+            ],
+            "widget": "select"
+          },
+          "price": {
+            "type": "string",
+            "title": "Цена",
+            "pattern": "^\\$\\d+\\.\\d\\d$",
+            "enum": [
+              "$0.99",
+              "$1.99",
+              "$2.99",
+              "$4.99",
+              "$9.99",
+              "$19.99",
+              "$49.99",
+              "$99.99"
+            ],
+            "widget": "select"
+          },
+          "oldPrice": {
+            "type": "string",
+            "title": "Старая цена",
+            "pattern": "^\\$\\d+\\.\\d\\d$"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Ярлык",
+            "placeholder": "-66%",
+            "maxLength": 8
+          },
+          "coins": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "money",
+            "unit": "монет",
+            "title": "Монеты",
+            "maximum": 100000
+          },
+          "weapons": {
+            "type": "array",
+            "title": "Оружие",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cannon",
+                "catapult",
+                "ballista",
+                "harpoon",
+                "mortar",
+                "flamethrower",
+                "fire",
+                "grapeshot",
+                "rocket",
+                "chainshot",
+                "gatling",
+                "cluster",
+                "mine",
+                "tesla",
+                "acid",
+                "saw",
+                "nuke"
+              ],
+              "enumTitles": [
+                "Пушка",
+                "Катапульта",
+                "Баллиста",
+                "Кошка",
+                "Мортира",
+                "Огнемёт",
+                "Огонь",
+                "Картечь",
+                "Ракета",
+                "Цепные ядра",
+                "Гатлинг",
+                "Кассетный",
+                "Мины",
+                "Тесла",
+                "Кислота",
+                "Пила",
+                "Ядерная бомба"
+              ],
+              "enumIcons": [
+                "Assets/UI/Weapons/icon_cannon.png",
+                "Assets/UI/Weapons/icon_catapult.png",
+                "Assets/UI/Weapons/icon_ballista.png",
+                "Assets/UI/Weapons/icon_harpoon.png",
+                "Assets/UI/Weapons/icon_mortar.png",
+                "Assets/UI/Weapons/icon_flamethrower.png",
+                "Assets/UI/Weapons/icon_fire.png",
+                "Assets/UI/Weapons/icon_grapeshot.png",
+                "Assets/UI/Weapons/icon_rocket.png",
+                "Assets/UI/Weapons/icon_chainshot.png",
+                "Assets/UI/Weapons/icon_gatling.png",
+                "Assets/UI/Weapons/icon_cluster.png",
+                "Assets/UI/Weapons/icon_mine.png",
+                "Assets/UI/Weapons/icon_tesla.png",
+                "Assets/UI/Weapons/icon_acid.png",
+                "Assets/UI/Weapons/icon_saw.png",
+                "Assets/UI/Weapons/icon_nuke.png"
+              ]
+            },
+            "layout": "table"
+          },
+          "bonuses": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "keyTitle": "бонус",
+            "keyTitles": {
+              "saboteur": "Диверсант",
+              "tornado": "Смерч",
+              "nuke": "Ядерная бомба"
+            },
+            "keyIcons": {
+              "saboteur": "Assets/UI/Bonus/bonus_saboteur.png",
+              "tornado": "Assets/UI/Bonus/bonus_tornado.png",
+              "nuke": "Assets/UI/Weapons/icon_nuke.png"
+            },
+            "layout": "inline",
+            "title": "Бонусы"
+          },
+          "once": {
+            "type": "boolean",
+            "title": "Один раз",
+            "description": "Купленный оффер больше не появляется"
+          },
+          "popup": {
+            "type": "boolean",
+            "title": "Всплывает сам"
+          },
+          "hours": {
+            "type": "number",
+            "title": "Длится",
+            "format": "hours",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "cooldownHours": {
+            "type": "number",
+            "title": "Пауза до повтора",
+            "format": "hours",
+            "minimum": 0,
+            "maximum": 720,
+            "advanced": true
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Приоритет",
+            "description": "Из подходящих побеждает больший",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "when": {
+            "type": "object",
+            "title": "Когда показать",
+            "layout": "inline",
+            "properties": {
+              "event": {
+                "type": "string",
+                "title": "Событие",
+                "enum": [
+                  "win",
+                  "loss",
+                  "continueShort",
+                  "trialWin",
+                  "chapter"
+                ],
+                "enumTitles": [
+                  "Победа",
+                  "Поражение",
+                  "Не хватило на продолжение",
+                  "Победа с пробным оружием",
+                  "Новая глава"
+                ]
+              },
+              "levelFrom": {
+                "type": "integer",
+                "title": "С уровня",
+                "minimum": 1,
+                "maximum": 300
+              },
+              "levelTo": {
+                "type": "integer",
+                "title": "По уровень",
+                "minimum": 1,
+                "maximum": 300
+              },
+              "lossStreak": {
+                "type": "integer",
+                "title": "Поражений подряд",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "payer": {
+                "type": "boolean",
+                "title": "Только платящим / неплатящим"
+              },
+              "weapon": {
+                "type": "string",
+                "title": "Оружие",
+                "enum": [
+                  "cannon",
+                  "catapult",
+                  "ballista",
+                  "harpoon",
+                  "mortar",
+                  "flamethrower",
+                  "fire",
+                  "grapeshot",
+                  "rocket",
+                  "chainshot",
+                  "gatling",
+                  "cluster",
+                  "mine",
+                  "tesla",
+                  "acid",
+                  "saw",
+                  "nuke"
+                ],
+                "enumTitles": [
+                  "Пушка",
+                  "Катапульта",
+                  "Баллиста",
+                  "Кошка",
+                  "Мортира",
+                  "Огнемёт",
+                  "Огонь",
+                  "Картечь",
+                  "Ракета",
+                  "Цепные ядра",
+                  "Гатлинг",
+                  "Кассетный",
+                  "Мины",
+                  "Тесла",
+                  "Кислота",
+                  "Пила",
+                  "Ядерная бомба"
+                ],
+                "enumIcons": [
+                  "Assets/UI/Weapons/icon_cannon.png",
+                  "Assets/UI/Weapons/icon_catapult.png",
+                  "Assets/UI/Weapons/icon_ballista.png",
+                  "Assets/UI/Weapons/icon_harpoon.png",
+                  "Assets/UI/Weapons/icon_mortar.png",
+                  "Assets/UI/Weapons/icon_flamethrower.png",
+                  "Assets/UI/Weapons/icon_fire.png",
+                  "Assets/UI/Weapons/icon_grapeshot.png",
+                  "Assets/UI/Weapons/icon_rocket.png",
+                  "Assets/UI/Weapons/icon_chainshot.png",
+                  "Assets/UI/Weapons/icon_gatling.png",
+                  "Assets/UI/Weapons/icon_cluster.png",
+                  "Assets/UI/Weapons/icon_mine.png",
+                  "Assets/UI/Weapons/icon_tesla.png",
+                  "Assets/UI/Weapons/icon_acid.png",
+                  "Assets/UI/Weapons/icon_saw.png",
+                  "Assets/UI/Weapons/icon_nuke.png"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

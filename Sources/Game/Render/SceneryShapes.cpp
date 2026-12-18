@@ -488,7 +488,7 @@ namespace SceneryShapes
         Box(b, f, Vec3F(0.2f, 0.0f, 1.28f), Vec3F(0.27f, 0.5f, 0.025f), right, roof);
     }
 
-    void Drawbridge(Builder& b, Random& random, const Vec3F& from, const Vec3F& to, float width)
+    void RopeBridge(Builder& b, Random& random, const Vec3F& from, const Vec3F& to, float width)
     {
         Vec3F along = to - from;
         float length = Vec2F(along.x, along.y).Length();
@@ -496,66 +496,65 @@ namespace SceneryShapes
             return;
 
         Frame f(from, std::atan2(along.y, along.x), 1.0f);
-        float pitch = std::atan2(along.z, length);
-        Quat tilt = Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -pitch);
-        Vec3F direction(std::cos(pitch), 0.0f, std::sin(pitch));
         const float overhang = 55.0f;
-        float deck = Vec2F(length, along.z).Length() + overhang*2.0f;
-        Vec3F middle(length*0.5f, 0.0f, along.z*0.5f + 8.0f);
+        float sag = Math::Min(length*0.06f, 36.0f);
         float half = width*0.5f;
+        auto deckAt = [&](float s)
+        {
+            float t = Math::Clamp01(s/length);
+            return along.z*t - sag*4.0f*t*(1.0f - t);
+        };
+
+        // Low over the banks, at a hand's height over the span: no posts to block the view of the castle
+        auto railAt = [&](float s)
+        {
+            float k = Math::Clamp01(Math::Min(s + overhang, length + overhang - s)/110.0f);
+            return deckAt(s) + 8.0f + 40.0f*k*k*(3.0f - 2.0f*k);
+        };
+
+        auto strand = [&](const Vec3F& p0, const Vec3F& p1, float thickness, const Color4& color)
+        {
+            Vec3F span = p1 - p0;
+            Quat turn = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), std::atan2(span.y, span.x))*
+                Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -std::atan2(span.z, Vec2F(span.x, span.y).Length()));
+            Box(b, f, (p0 + p1)*0.5f, Vec3F(span.Length()*0.5f + 0.8f, thickness, thickness), turn, color);
+        };
 
         Color4 wood(150, 108, 68, 255);
-        Color4 dark(96, 70, 48, 255);
-        Color4 iron(64, 64, 70, 255);
+        Color4 rope(170, 142, 98, 255);
 
-        // The planks across, a little uneven, a gap between them
+        // The planks across, a little uneven, a gap between them, hanging in a curve from bank to bank
         b.Paint(Tile::Planks, 70.0f);
+        float deck = length + overhang*2.0f;
         int planks = Math::Max(4, (int)(deck/21.0f));
+        float step = deck/(float)planks;
         for (int k = 0; k < planks; k++)
         {
-            float s = -deck*0.5f + (float)k*deck/(float)planks + deck/(float)planks*0.5f;
-            Vec3F center = middle + direction*s + Vec3F(0.0f, random.Range(-4.0f, 4.0f), random.Range(-0.8f, 0.8f));
-            Color4 tone = Shade(wood, random.Range(0.86f, 1.08f));
-            Box(b, f, center, Vec3F(deck/(float)planks*0.5f - 1.2f, half - random.Range(0.0f, 6.0f), 4.5f), tilt, tone);
+            float s = -overhang + ((float)k + 0.5f)*step;
+            float pitch = std::atan2(deckAt(s + 1.0f) - deckAt(s - 1.0f), 2.0f);
+            Vec3F center(s, random.Range(-4.0f, 4.0f), deckAt(s) + 5.0f + random.Range(-0.8f, 0.8f));
+            Box(b, f, center, Vec3F(step*0.5f - 1.6f, half - random.Range(0.0f, 8.0f), 3.5f),
+                Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -pitch), Shade(wood, random.Range(0.86f, 1.08f)));
         }
 
-        // The beams under the edges and the iron over the ends
-        for (int side = -1; side <= 1; side += 2)
-            Box(b, f, middle + Vec3F(0.0f, (half - 14.0f)*(float)side, -12.0f), Vec3F(deck*0.5f, 10.0f, 9.0f), tilt,
-                dark);
-
-        b.Paint(Tile::Metal, 40.0f);
-        for (int end = -1; end <= 1; end += 2)
-            Box(b, f, middle + direction*((deck*0.5f - 16.0f)*(float)end) + Vec3F(0.0f, 0.0f, 3.0f),
-                Vec3F(5.0f, half + 3.0f, 5.5f), tilt, iron);
-
-        // The posts on the castle's bank and the chains from their tops to the outer end of the deck
-        Vec3F outer = middle + direction*(-deck*0.5f + 24.0f);
+        // The ropes under the planks' ends, the hand ropes and the cords between them
+        b.Paint(Tile::Straw, 40.0f);
+        int pieces = Math::Max(6, (int)(deck/40.0f));
         for (int side = -1; side <= 1; side += 2)
         {
-            Vec3F post(length + overhang*0.5f + 10.0f, (half + 20.0f)*(float)side, along.z);
-            b.Paint(Tile::Planks, 70.0f);
-            Box(b, f, post + Vec3F(0.0f, 0.0f, 120.0f), Vec3F(15.0f, 15.0f, 150.0f), Quat(), dark);
-            Box(b, f, post + Vec3F(0.0f, 0.0f, 275.0f), Vec3F(20.0f, 20.0f, 8.0f), Quat(), wood);
-
-            b.Paint(Tile::Metal, 40.0f);
-            Vec3F top = post + Vec3F(-12.0f, -6.0f*(float)side, 255.0f);
-            Vec3F end = outer + Vec3F(0.0f, (half - 8.0f)*(float)side, 6.0f);
-            Vec3F span = end - top;
-            float spanLength = span.Length();
-            int links = Math::Max(6, (int)(spanLength/15.0f));
-            for (int k = 0; k < links; k++)
+            float under = (half - 12.0f)*(float)side, hand = (half - 3.0f)*(float)side;
+            for (int k = 0; k < pieces; k++)
             {
-                float t0 = (float)k/(float)links, t1 = (float)(k + 1)/(float)links;
-                Vec3F p0 = top + span*t0 - Vec3F(0.0f, 0.0f, 4.0f*spanLength*0.06f*t0*(1.0f - t0));
-                Vec3F p1 = top + span*t1 - Vec3F(0.0f, 0.0f, 4.0f*spanLength*0.06f*t1*(1.0f - t1));
-                Vec3F link = p1 - p0;
-                float linkYaw = std::atan2(link.y, link.x);
-                float linkPitch = std::atan2(link.z, Vec2F(link.x, link.y).Length());
-                Quat turn = Quat::FromAxisAngle(Vec3F(0.0f, 0.0f, 1.0f), linkYaw)*
-                    Quat::FromAxisAngle(Vec3F(0.0f, 1.0f, 0.0f), -linkPitch)*
-                    Quat::FromAxisAngle(Vec3F(1.0f, 0.0f, 0.0f), k%2 == 0 ? 0.0f : Math::PI()*0.5f);
-                Box(b, f, (p0 + p1)*0.5f, Vec3F(link.Length()*0.5f + 1.5f, 1.8f, 4.0f), turn, iron);
+                float s0 = -overhang + deck*(float)k/(float)pieces, s1 = -overhang + deck*(float)(k + 1)/(float)pieces;
+                strand(Vec3F(s0, under, deckAt(s0) + 1.0f), Vec3F(s1, under, deckAt(s1) + 1.0f), 2.6f, Shade(rope, 0.8f));
+                strand(Vec3F(s0, hand, railAt(s0)), Vec3F(s1, hand, railAt(s1)), 2.2f, rope);
+            }
+
+            int cords = Math::Max(2, (int)(length/45.0f));
+            for (int k = 0; k <= cords; k++)
+            {
+                float s = length*(float)k/(float)cords;
+                strand(Vec3F(s, hand, deckAt(s) + 8.0f), Vec3F(s, hand, railAt(s)), 1.2f, Shade(rope, 0.9f));
             }
         }
     }

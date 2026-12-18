@@ -299,8 +299,7 @@ GameFlowRules = class GameFlowRules
         for (let i = 0; i < count; i++)
             ammo.push(this._weapons.GetAmmo(i));
 
-        // The stars are for the shots left, so the bar shows no star marks
-        this._hud.SetProgress(this.LevelShare(), [2, 2, 2]);
+        this._hud.SetProgress(this.LevelShare());
         this.ShowStages();
         this._hud.SetWeapons(this._weapons.GetSelectedWeapon(), ammo, this._endless || this._mode == "test");
         this._hud.SetWeaponsReady(!this._weapons.IsFireBlocked() || this._weapons.IsBursting(),
@@ -419,7 +418,7 @@ GameFlowRules = class GameFlowRules
         {
             const e = events[i];
             const coins = Math.max(0, Math.round(e.coins || 0));
-            progress.coins = (progress.coins || 0) + coins;
+            this.StakeCoins(progress, coins);
             this._chestCoins += coins;
             const x = this._director ? this._director.ProjectX(e.x, e.y, e.z, aspect) : 0;
             const y = this._director ? this._director.ProjectY(e.x, e.y, e.z, aspect) : 0;
