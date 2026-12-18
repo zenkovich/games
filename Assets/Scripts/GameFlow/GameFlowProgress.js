@@ -99,6 +99,15 @@ GameFlowProgress = class GameFlowProgress
         return o2libs.Saves.Get("progress") || {};
     }
 
+    // A save from the service (a copy or an edit on the portal): a battle under way plays on, the menu shows it at once
+    OnSaveReplaced()
+    {
+        if (this._hud.IsMenuShown())
+            this.RefreshMenu();
+        else
+            this._hud.SetCoins(this.LoadProgress().coins || 0, true);
+    }
+
     WriteProgress(progress)
     {
         if (typeof o2libs === "undefined" || !o2libs.Saves || this._freshRun)

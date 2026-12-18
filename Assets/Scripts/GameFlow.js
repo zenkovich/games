@@ -355,6 +355,13 @@ GameFlow = class GameFlow extends o2.Component
             });
         }
 
+        // The listeners chain up in o2libs.Saves: one for the game, whichever GameFlow is running
+        if (typeof o2libs !== "undefined" && o2libs.Saves && o2libs.Saves.OnReplaced && !GameFlow._saveHooked)
+        {
+            GameFlow._saveHooked = true;
+            o2libs.Saves.OnReplaced(() => GameFlow.instance && GameFlow.instance.OnSaveReplaced());
+        }
+
         const progress = this.LoadProgress();
         this._level = Math.max(this.startLevel, Math.min(progress.level || 1, this.CampaignCount() || 1));
         this._qualityMode = progress.qualityMode !== undefined ? progress.qualityMode : "auto";
