@@ -89,6 +89,10 @@ GameFlowLiveOps = class GameFlowLiveOps
         if (status.player)
             lines.push("Игрок " + status.player);
 
+        if (status.environment)
+            lines.push("Сервисы " + status.environment + (typeof o2libs !== "undefined" && o2libs.Build ?
+                       " · версия " + o2libs.Build.GetVersion() + " (" + o2libs.Build.GetNumber() + ")" : ""));
+
         let tone = "ok", title = "Свежие с сервера";
         if (!status.initialized)
             tone = "none", title = "Не подключено", lines.unshift("В сборке нет LiveOps.json");

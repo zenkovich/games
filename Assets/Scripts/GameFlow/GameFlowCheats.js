@@ -26,7 +26,7 @@ GameFlowCheats = class GameFlowCheats
             if (this._cornerTime >= 0)
                 this._cornerTime += dt;
 
-            if (this._cornerTime >= this.cheatHold)
+            if (this._cornerTime >= this.cheatHold && this.CheatsAllowed())
             {
                 this._cornerTime = -1;
                 this.ShowCheats(true);
@@ -52,6 +52,31 @@ GameFlowCheats = class GameFlowCheats
 
         this._fpsValue = fps;
         this._hud.SetFps("FPS " + fps);
+    }
+
+    // A production build has no cheats; a build without o2libs.Build (made by an older kit) keeps them
+    CheatsAllowed()
+    {
+        return typeof o2libs === "undefined" || !o2libs.Build || o2libs.Build.IsDebug();
+    }
+
+    // The services' environment: in use now and from the next start; single when LiveOps.json has one (production)
+    ServicesEnvironment()
+    {
+        const build = typeof o2libs !== "undefined" ? o2libs.Build : null;
+        if (!build)
+            return null;
+
+        let now = build.GetEnvironment();
+        try
+        {
+            now = o2libs.RemoteConfig.GetStatus().environment || now;
+        }
+        catch (error) {}
+
+        const next = build.GetEnvironmentOverride() || build.GetBuildEnvironment();
+        return { now: now, next: next, other: next == "stage" ? "production" : "stage",
+                 single: now != build.GetEnvironment(), switchable: build.CanSwitchEnvironment() };
     }
 
     ShowCheats(visible)
@@ -107,7 +132,9 @@ GameFlowCheats = class GameFlowCheats
         hud.SetCheatButton("all_weapons", "Все орудия: " + (this._allWeapons ? "вкл" : "выкл"), on(this._allWeapons));
 
         const profiler = !!(this._look && this._look.IsProfilerShown());
-        hud.SetCheatText("debug info", this.QualityCaption() + " · FPS " + (this._look ? Math.round(this._look.GetFps()) : "—"));
+        const build = typeof o2libs !== "undefined" ? o2libs.Build : null;
+        hud.SetCheatText("debug info", (build ? "Версия " + build.GetVersion() + " (" + build.GetNumber() + ") · " + build.GetConfig() + " · магазин " + build.GetStore() + "\n" : "") +
+                         this.QualityCaption() + " · FPS " + (this._look ? Math.round(this._look.GetFps()) : "—"));
         hud.SetCheatButton("quality", this.QualityCaption(), "off");
         hud.SetCheatButton("profiler", "Профайлер: " + (profiler ? "вкл" : "выкл"), on(profiler));
         hud.SetCheatButton("fps", "FPS: " + (this._fpsShown ? "вкл" : "выкл"), on(this._fpsShown));
@@ -121,6 +148,13 @@ GameFlowCheats = class GameFlowCheats
         hud.SetCheatButton("remote_fetch", remote.fetching ? "Запрос…" : "Обновить", remote.fetching ? "off" : "action");
         hud.SetCheatButton("remote_toggle", "Remote: " + (this._remoteOff ? "выкл" : "вкл"), this._remoteOff ? "danger" : "on");
         hud.SetCheatButton("remote_apply", "Применить сейчас", remote.pending ? "warn" : "action");
+        const env = this.ServicesEnvironment();
+        if (!env || env.single || !env.switchable)
+            hud.SetCheatButton("remote_env", "Сервисы: " + (env ? env.now + (env.single ? " · в LiveOps.json одно" : "") : "—"),
+                               "off");
+        else
+            hud.SetCheatButton("remote_env", env.next == env.now ? "Сервисы: " + env.now + " · сменить на " + env.other :
+                               "Сервисы: " + env.next + " после перезапуска", env.next == "production" ? "warn" : "off");
 
         const saves = this.SavesStatus();
         hud.SetCheatDot("saves", saves.tone);
@@ -140,7 +174,8 @@ GameFlowCheats = class GameFlowCheats
         const cloud = saves.IsCloudEnabled();
         const unsynced = saves.HasUnsyncedChanges();
         const last = this._savesSync;
-        const lines = ["Игрок " + saves.GetPlayerId(), "Ревизия на сервере " + saves.GetRevision()];
+        const lines = ["Игрок " + saves.GetPlayerId(), "Ревизия на сервере " + saves.GetRevision() + " · сервисы " +
+                       this.BuildEnvironmentName()];
         if (last)
             lines.push("Последняя синхронизация " + this.Ago(Date.now()/1000 - last.at) + ": " + (last.ok ? "успешно" : "ошибка"));
 
@@ -154,6 +189,12 @@ GameFlowCheats = class GameFlowCheats
             return { tone: "stale", title: "Есть изменения, ещё не на сервере", lines: lines };
 
         return { tone: "ok", title: "Синхронизировано", lines: lines };
+    }
+
+    BuildEnvironmentName()
+    {
+        const build = typeof o2libs !== "undefined" ? o2libs.Build : null;
+        return build ? build.GetEnvironment() : "—";
     }
 
     Ago(seconds)
@@ -320,6 +361,15 @@ GameFlowCheats = class GameFlowCheats
                     rc.ClearCache();
                     rc.Fetch(() => this.RefreshCheats());
                 }
+
+                this.RefreshCheats();
+            },
+            // Stage or production from the next start: the remote configs and the saves of the other service
+            remote_env: () =>
+            {
+                const env = this.ServicesEnvironment();
+                if (env && env.switchable && !env.single)
+                    o2libs.Build.SetEnvironmentOverride(env.other);
 
                 this.RefreshCheats();
             },

@@ -9,6 +9,7 @@
 #include "Debug/PerfMeter.h"
 #include "Platform/Device.h"
 #include "Platform/SplashCover.h"
+#include "o2libs/o2libs.h"
 #include "o2/Render/Pipeline/RenderPipeline.h"
 #include "o2/Scene/Actor.h"
 #include "o2/Scene/Components/LightComponent.h"
@@ -310,6 +311,7 @@ void WorldLook::SetRenderScaleOverride(float scale)
 void WorldLook::HideSplash(float seconds)
 {
     SplashCover::Hide(seconds);
+    o2StoreSdk.LoadingFinished();
 }
 
 void WorldLook::SetGroundHurry(int times)
