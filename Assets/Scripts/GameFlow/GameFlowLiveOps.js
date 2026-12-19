@@ -58,6 +58,14 @@ GameFlowLiveOps = class GameFlowLiveOps
         this._offersConfig = null;
     }
 
+    // Before the first read: a config of an older format comes migrated, one this build cannot read stays local
+    UseMigrations()
+    {
+        const rc = typeof o2libs !== "undefined" ? o2libs.RemoteConfig : null;
+        if (rc && rc.SetMigrations && typeof LiveOpsMigrations !== "undefined")
+            rc.SetMigrations(LiveOpsMigrations);
+    }
+
     // The remote configs as the cheats tell them: where they came from, what each player got and is it in the game yet
     RemoteStatus()
     {
@@ -88,6 +96,9 @@ GameFlowLiveOps = class GameFlowLiveOps
 
         if (status.player)
             lines.push("Игрок " + status.player);
+
+        if (status.line !== undefined && status.source != "none")
+            lines.push("Версия конфигов " + (status.line || "первая"));
 
         if (status.environment)
             lines.push("Сервисы " + status.environment + (typeof o2libs !== "undefined" && o2libs.Build ?
@@ -122,13 +133,17 @@ GameFlowLiveOps = class GameFlowLiveOps
                 state = "подмена", stateTone = "override";
             else if (this._remoteOff)
                 state = "выключен", stateTone = "danger";
+            else if (config.problem)
+                state = "не подходит", stateTone = "danger";
             else if (!names[key])
                 state = "не читается", stateTone = "soft";
             else if (key == "balance" && pending)
                 state = "со след. уровня", stateTone = "stale";
 
+            const format = config.problem ? " · " + config.problem :
+                           config.migrated ? " · формат " + config.format + " → " + config.reads : "";
             configs.push({ name: names[key] ? names[key] + " · " + key : key,
-                           detail: variant + reason,
+                           detail: variant + reason + format,
                            state: state, tone: stateTone });
         }
 

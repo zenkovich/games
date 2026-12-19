@@ -11,6 +11,7 @@ include("Scripts/GameFlow/GameFlowCamera.js");
 include("Scripts/GameFlow/GameFlowProgress.js");
 include("Scripts/GameFlow/GameFlowCheats.js");
 include("Scripts/GameFlow/GameFlowLiveOps.js");
+include("LiveOps/Migrations.js");
 
 GameFlow = class GameFlow extends o2.Component
 {
@@ -316,6 +317,7 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.BindAreas(strip, strip ? strip.GetComponent("AimArea") : null,
                             list, list ? list.GetComponent("AimArea") : null);
 
+        this.UseMigrations();
         this._config = this.LoadConfig();
         this._goal = this._config.stageGoal || this.stageGoal;
         this._shop = this._config.shop || {};
