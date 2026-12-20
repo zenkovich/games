@@ -12,7 +12,7 @@ TEST(GameBuildInfo, VersionComesFromGameInfo)
 	DataDocument info;
 	ASSERT_TRUE(info.LoadFromFile(String(GAME_SOURCE_DIR) + "/GameInfo.json"));
 
-	EXPECT_EQ(String(GAME_VERSION), (String)info["version"]);
+	EXPECT_EQ(String(GAME_VERSION), String(info["version"].GetString()));
 	EXPECT_EQ(GAME_BUILD_NUMBER, (int)info["build"]);
 	EXPECT_EQ(o2Build.GetVersion(), String(GAME_VERSION));
 	EXPECT_EQ(o2Build.GetNumber(), GAME_BUILD_NUMBER);
