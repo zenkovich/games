@@ -9,13 +9,6 @@
                 "bitrate": 128
             }
         },
-        "android": {
-            "Type": "o2::SoundAsset::PlatformMeta",
-            "Value": {
-                "encoding": "Mp3",
-                "bitrate": 128
-            }
-        },
         "webAssembly": {
             "Type": "o2::SoundAsset::PlatformMeta",
             "Value": {
