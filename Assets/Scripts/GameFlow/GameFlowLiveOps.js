@@ -24,6 +24,7 @@ GameFlowLiveOps = class GameFlowLiveOps
     {
         const patch = this.RemoteConfig("balance");
         this._balanceInPlay = JSON.stringify(patch);
+        this._levelTweaks = patch && patch.levelTweaks ? patch.levelTweaks : null;
         if (!patch)
             return config;
 

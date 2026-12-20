@@ -64,6 +64,7 @@ GameHudMenu = class GameHudMenu
         const parent = this._w[tab];
         // A rebuild (a new language) must drop the old cards, or they double the list
         this.DestroyChildren(parent);
+        this._pendingPreviews[tab] = [];
         const list = { items: [], height: 0 };
         let y = this.listTop;
         for (let c = 0; c < chapters.length; c++)
@@ -82,7 +83,7 @@ GameHudMenu = class GameHudMenu
             {
                 const card = this.Make(this._templates.card, parent, "card " + cards[i].id);
                 this.PlaceTop(card, y, this.cardHeight, this.sideMargin);
-                this.SetPreview(this.Find(card, "preview"), cards[i].preview);
+                this.SetPreview(this.Find(card, "preview"), cards[i].preview, tab);
                 this.FitText(this.Find(card, "badge/number"), String(cards[i].number), 30, 18, this.cardNumberWidth);
                 if (i == 0 && c == 0)
                     this._badgeCaption = this.FitHeight(GameFlow.T("Уровень"), 11, 7, 48);
@@ -108,10 +109,30 @@ GameHudMenu = class GameHudMenu
         this._lists[tab] = list;
     }
 
-    // UI/Cards pictures are cut out of the previews by Work/castle/levels/cut_cards.py
-    SetPreview(image, path)
+    // UI/Cards pictures are cut out of the previews by Work/castle/levels/cut_cards.py; a card whose content pack has
+    // not come shows cardPending until RefreshPreviews finds it here
+    SetPreview(image, path, tab)
     {
+        const packs = typeof o2libs !== "undefined" && o2libs.Packs ? o2libs.Packs : null;
+        if (packs && !packs.IsAssetReady(path))
+        {
+            image.SetImageAsset(this.cardPending);
+            this._pendingPreviews[tab].push({ image: image, path: path });
+            return;
+        }
+
         image.SetImageName(path);
+    }
+
+    RefreshPreviews()
+    {
+        for (const tab of Object.keys(this._pendingPreviews))
+        {
+            const pending = this._pendingPreviews[tab];
+            this._pendingPreviews[tab] = [];
+            for (const card of pending)
+                this.SetPreview(card.image, card.path, tab);
+        }
     }
 
     // bonuses - [{ kind, icon, title, info }] (template "bonus row"), weapons - [{ index, icon }]

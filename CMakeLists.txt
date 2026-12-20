@@ -238,6 +238,7 @@ add_subdirectory(o2)
 # o2libs: optional modules on top of o2. A module is in the build when its option is ON
 set(O2LIBS_REMOTE_CONFIG ON CACHE BOOL "o2libs: remote configs and A/B tests client")
 set(O2LIBS_SAVES ON CACHE BOOL "o2libs: player saves")
+set(O2LIBS_PACKS ON CACHE BOOL "o2libs: content packs and patches over a CDN")
 add_subdirectory(o2libs)
 
 # Vendored CDT throws and has no switch for it, so its two includers keep
@@ -447,6 +448,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 
     # Copy built assets into the app bundle; the engine reads the project settings (3D gravity and scale) next to them
     add_custom_command(TARGET Game POST_BUILD
+        # Files of removed assets would stay in the bundle otherwise
+        COMMAND ${CMAKE_COMMAND} -E rm -rf
+            "$<TARGET_BUNDLE_CONTENT_DIR:Game>/Data"
+            "$<TARGET_BUNDLE_CONTENT_DIR:Game>/FrameworkData"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/BuiltAssets/iOS"
             "$<TARGET_BUNDLE_CONTENT_DIR:Game>"

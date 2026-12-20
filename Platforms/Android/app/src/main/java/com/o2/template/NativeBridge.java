@@ -32,6 +32,9 @@ public final class NativeBridge {
     public static native void pause();
     public static native void resume();
 
+    /** The same on the GL thread, for the game: Application::SetActive (the update checks and restarts it makes). */
+    public static native void active(boolean active);
+
     /** Called every frame from {@link GLView.Renderer#onDrawFrame}. */
     public static native void step();
 

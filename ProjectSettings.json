@@ -7,5 +7,105 @@
             "z": -9.81
         },
         "scale": 100.0
+    },
+    "packs": {
+        "packs": [
+            {
+                "name": "props_clay",
+                "title": "Пропсы главы 2: дома из глины"
+            },
+            {
+                "name": "props_farm",
+                "title": "Пропсы: хозяйство и рынок"
+            },
+            {
+                "name": "props_forest",
+                "title": "Пропсы: лес, цветы, грибы"
+            },
+            {
+                "name": "music",
+                "title": "Музыка: второй боевой трек",
+                "delivery": "Background"
+            }
+        ],
+        "splits": [
+            {
+                "asset": "Config/Levels.json",
+                "array": "levels",
+                "keep": 13,
+                "size": 8,
+                "pack": "levels",
+                "stub": [
+                    "name",
+                    "card"
+                ],
+                "assets": [
+                    "UI/Cards/{card}.png"
+                ],
+                "title": "Уровни {from}–{to}",
+                "deps": [
+                    {
+                        "from": 14,
+                        "to": 21,
+                        "packs": [
+                            "props_clay",
+                            "props_farm"
+                        ]
+                    },
+                    {
+                        "from": 22,
+                        "packs": [
+                            "props_farm",
+                            "props_forest"
+                        ]
+                    }
+                ]
+            },
+            {
+                "asset": "Config/Levels.json",
+                "array": "bonusCastles",
+                "keep": 0,
+                "size": 8,
+                "pack": "bonus",
+                "stub": [
+                    "name"
+                ],
+                "assets": [
+                    "UI/Cards/bonus_{#2}.png"
+                ],
+                "title": "Бонусные замки {from}–{to}",
+                "deps": [
+                    {
+                        "from": 1,
+                        "to": 1,
+                        "packs": [
+                            "props_clay",
+                            "props_farm"
+                        ]
+                    },
+                    {
+                        "from": 2,
+                        "packs": [
+                            "props_farm",
+                            "props_forest"
+                        ]
+                    }
+                ]
+            },
+            {
+                "asset": "Config/Levels.json",
+                "array": "tests",
+                "keep": 0,
+                "size": 27,
+                "pack": "tests",
+                "stub": [
+                    "name"
+                ],
+                "assets": [
+                    "UI/Cards/test_{#2}.png"
+                ],
+                "title": "Полигон"
+            }
+        ]
     }
 }

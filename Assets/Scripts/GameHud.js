@@ -18,6 +18,7 @@ GameHud = class GameHud extends o2.Component
     {
         super();
 
+        this.cardPending = new o2.AssetRefImageAsset(); // A card picture whose content pack has not come yet
         this.slotSize = 125;     // Width of a weapon button
         this.slotHeight = 128;
         this.slotStep = 138;     // Distance between the weapon buttons
@@ -95,6 +96,7 @@ GameHud = class GameHud extends o2.Component
         this._hint = "";
         this._tab = "campaign";
         this._lists = {};
+        this._pendingPreviews = {}; // Cards waiting for their content packs, by tab
         this._scroll = 0;
         this._scrollSpeed = 0;
         this._listPress = null;
@@ -554,7 +556,7 @@ GameHud = class GameHud extends o2.Component
         this.HideLater(widget, this.closeTime, () => { delete this._closing[screen]; }, real);
     }
 
-    ShowLoading(visible)
+    ShowLoading(visible, caption)
     {
         this.Init();
         const w = this._w;
@@ -564,7 +566,10 @@ GameHud = class GameHud extends o2.Component
         if (visible)
         {
             if (w.loadingCaption)
-                w.loadingCaption.SetText(GameFlow.T("Загрузка..."));
+                w.loadingCaption.SetText(caption || GameFlow.T("Загрузка..."));
+
+            if (this._open.loading)
+                return;
 
             this.OpenScreen("loading", w.loading,
                             [{ widget: w.loading, state: "show" }, { widget: w.loadingSpinner, state: "spin" }]);

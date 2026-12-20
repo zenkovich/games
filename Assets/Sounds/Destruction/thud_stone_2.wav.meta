@@ -1,6 +1,24 @@
 {
-    "Type": "o2::DefaultAssetMeta<o2::SoundAsset>",
+    "Type": "o2::SoundAsset::Meta",
     "Value": {
-        "mId": "978975f48fb6fa9ea7de991447a5adc5"
+        "mId": "978975f48fb6fa9ea7de991447a5adc5",
+        "ios": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Adpcm"
+            }
+        },
+        "android": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Adpcm"
+            }
+        },
+        "webAssembly": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Adpcm"
+            }
+        }
     }
 }

@@ -9,6 +9,12 @@ GameFlowLevel = class GameFlowLevel
         this.ReloadConfigIfStale();
         this.UpdateAttributes();
         const entry = this.CurrentEntry();
+        if (this._mode != "test")
+            this.PrefetchLevels(this._level);
+
+        if (this.WaitLevelPack(entry))
+            return;
+
         const seed = this.LevelSeed(entry) + this._seedShift;
 
         SlowReset(this._director);

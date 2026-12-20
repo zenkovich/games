@@ -11,6 +11,7 @@ include("Scripts/GameFlow/GameFlowCamera.js");
 include("Scripts/GameFlow/GameFlowProgress.js");
 include("Scripts/GameFlow/GameFlowCheats.js");
 include("Scripts/GameFlow/GameFlowLiveOps.js");
+include("Scripts/GameFlow/GameFlowPacks.js");
 include("LiveOps/Migrations.js");
 
 GameFlow = class GameFlow extends o2.Component
@@ -208,6 +209,8 @@ GameFlow = class GameFlow extends o2.Component
         this.splashFade = 0.35;      // ... over these seconds
         this.loadingMinSeconds = 0.6;    // The loading screen stays at least this long: no flash of it
         this.loadingMaxSeconds = 8;      // ... and waits for the ground no longer than this
+        this.packRetrySeconds = 3;       // A level's pack that failed to download is asked for again this often
+        this.packAhead = 20;             // Levels ahead of the player whose packs are asked for at once
         this.loadingSettleFrames = 3;    // Frames drawn after the build before the ground counts as settled
         this.loadingBakeHurry = 4;       // Times faster the colors of the ground are baked behind it
         this._loading = null;        // The level being built behind the loading screen
@@ -317,6 +320,14 @@ GameFlow = class GameFlow extends o2.Component
         this._hud.BindAreas(strip, strip ? strip.GetComponent("AimArea") : null,
                             list, list ? list.GetComponent("AimArea") : null);
 
+        // The scene is up meanwhile: the manifest of the content packs went out at the application's start
+        this.WhenContentReady(() => this.Boot());
+    }
+
+    // The game itself, once its content is settled: the config, the menu, the first level behind it
+    Boot()
+    {
+        this._booted = true;
         this.UseMigrations();
         this._config = this.LoadConfig();
         this._goal = this._config.stageGoal || this.stageGoal;
@@ -357,6 +368,13 @@ GameFlow = class GameFlow extends o2.Component
             });
         }
 
+        const packs = this.Packs();
+        if (packs && packs.OnChanged && !GameFlow._packsHooked)
+        {
+            GameFlow._packsHooked = true;
+            packs.OnChanged((event, pack) => GameFlow.instance && GameFlow.instance.OnPacksChanged(event, pack));
+        }
+
         // The listeners chain up in o2libs.Saves: one for the game, whichever GameFlow is running
         if (typeof o2libs !== "undefined" && o2libs.Saves && o2libs.Saves.OnReplaced && !GameFlow._saveHooked)
         {
@@ -388,6 +406,9 @@ GameFlow = class GameFlow extends o2.Component
 
     Update(dt)
     {
+        if (!this._booted)
+            return;
+
         const realDt = this._director ? this._director.GetRealDelta() : dt;
         this.UpdateHeat(realDt);
         this._hud.Tick(realDt);
@@ -415,6 +436,12 @@ GameFlow = class GameFlow extends o2.Component
         }
         else if (this._hardHint > 0)
             this._hardHint -= realDt;
+
+        if (this._packWait)
+        {
+            this.UpdatePackWait(realDt);
+            return;
+        }
 
         if (this._loading)
         {
@@ -654,7 +681,7 @@ GameFlow = class GameFlow extends o2.Component
 
 // The methods of its parts in Scripts/GameFlow/, copied the way the class has its own
 for (const part of [GameFlowRules, GameFlowLevel, GameFlowShop, GameFlowBonuses, GameFlowPlays, GameFlowMenu,
-                    GameFlowTutorials, GameFlowCamera, GameFlowProgress, GameFlowCheats, GameFlowLiveOps])
+                    GameFlowTutorials, GameFlowCamera, GameFlowProgress, GameFlowCheats, GameFlowLiveOps, GameFlowPacks])
 {
     for (const name of Object.getOwnPropertyNames(part.prototype))
     {

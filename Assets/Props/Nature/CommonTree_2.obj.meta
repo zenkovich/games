@@ -1,6 +1,7 @@
 {
     "Type": "o2::DefaultAssetMeta<o2::Mesh3DAsset>",
     "Value": {
-        "mId": "87a5bd18ee92cd5b40d316b70962f777"
+        "mId": "87a5bd18ee92cd5b40d316b70962f777",
+        "mPack": "props_forest"
     }
 }

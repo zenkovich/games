@@ -105,6 +105,13 @@ Java_com_o2_template_NativeBridge_resume(JNIEnv* /*env*/, jclass /*clazz*/)
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_active(JNIEnv* /*env*/, jclass /*clazz*/, jboolean active)
+{
+    if (gApp && o2::Application::IsSingletonInitialzed())
+        gApp->SetActive(active == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_o2_template_NativeBridge_step(JNIEnv* /*env*/, jclass /*clazz*/)
 {
     if (gApp)

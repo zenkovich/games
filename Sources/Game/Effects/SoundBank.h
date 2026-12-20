@@ -99,6 +99,12 @@ public:
     // A variant of count other than the last one played (-1 for none), at random
     static int PickVariant(int count, int last);
 
+    // Index of a variant that is here (its pack may not have come), not the last one when another is; -1 when none is
+    static int PickReadyVariant(const std::vector<bool>& ready, int last);
+
+    // PickReadyVariant over the cue's sounds
+    static int PickCueVariant(const SoundCue& cue, int last);
+
     SERIALIZABLE(SoundBank);
     CLONEABLE_REF(SoundBank);
 
@@ -235,6 +241,8 @@ CLASS_METHODS_META(SoundBank)
     FUNCTION().PUBLIC().SIGNATURE_STATIC(void, Haptic, const String&, float);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(void, SetListener, const Vec3F&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(int, PickVariant, int, int);
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(int, PickReadyVariant, const std::vector<bool>&, int);
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(int, PickCueVariant, const SoundCue&, int);
     FUNCTION().PROTECTED().SIGNATURE(void, OnEnabled);
     FUNCTION().PROTECTED().SIGNATURE(void, OnDisabled);
     FUNCTION().PROTECTED().SIGNATURE(void, OnUpdate, float);

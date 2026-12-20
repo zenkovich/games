@@ -91,8 +91,14 @@ void GameApplication::OnStarted()
 	// Before the scene: its "env" lines are read at the scene's start
 	ScenarioPlayer::Start();
 
-	// The battle scene: the same one the editor opens
+	// The battle scene: the same one the editor opens. A browser starts a request in a task of its own, after the next
+	// frame: the scene waits a few frames there, so the content manifest is on its way while the scene loads, and it
+	// waits for the applied patch to come back from the browser's cache (or a hot patch), not to load twice
+#if defined(PLATFORM_WASM)
+	mSceneDue = 3;
+#else
 	o2Scene.Load(o2Assets.GetBuiltAssetsPath() + mScenePath);
+#endif
 }
 
 void GameApplication::UpdateColumn()
@@ -134,6 +140,32 @@ void GameApplication::Restart()
 
 void GameApplication::OnUpdate(float dt)
 {
+	if (mSceneDue > 0)
+	{
+		bool applying = false;
+#if defined(O2LIBS_PACKS)
+		applying = o2libs::Packs::IsSingletonInitialzed() && o2Packs.IsApplyingContent();
+#endif
+		if (mSceneDue > 1)
+			mSceneDue--;
+		else if (!applying)
+		{
+			mSceneDue = 0;
+			o2Scene.Load(o2Assets.GetBuiltAssetsPath() + mScenePath);
+		}
+	}
+
+#if defined(O2LIBS_PACKS)
+	// A hot patch replaced assets the scene had loaded: it starts again over the patched ones
+	if (o2libs::Packs::IsSingletonInitialzed() && o2Packs.IsStartupDone() && o2Packs.IsReloadNeeded())
+	{
+		o2Packs.ResetReloadNeeded();
+		o2Debug.Log("Content patched under the loaded scene: the scene starts again");
+		Restart();
+		return;
+	}
+#endif
+
 	PerfMeter::FrameStart();
 	ScenarioPlayer::Update(dt);
 	UpdateColumn();

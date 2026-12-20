@@ -26,3 +26,17 @@ TEST(SoundBank, VariantsNeverRepeatInARow)
 
     EXPECT_EQ(SoundBank::PickVariant(1, 0), 0);
 }
+
+// A variant whose pack has not come is skipped: the others play, none at all gives -1
+TEST(SoundBank, VariantsNotHereAreSkipped)
+{
+    for (int i = 0; i < 200; i++)
+    {
+        int variant = SoundBank::PickReadyVariant({ false, true, false, true }, 1);
+        ASSERT_EQ(variant, 3);
+    }
+
+    EXPECT_EQ(SoundBank::PickReadyVariant({ true, false }, 0), 0);
+    EXPECT_EQ(SoundBank::PickReadyVariant({ false, false }, -1), -1);
+    EXPECT_EQ(SoundBank::PickReadyVariant({}, -1), -1);
+}

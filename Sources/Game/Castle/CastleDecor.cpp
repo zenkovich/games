@@ -8,6 +8,7 @@
 #include "Render/SceneLighting.h"
 #include "Render/Scenery.h"
 #include "Render/TwoSided.h"
+#include "Render/WorldLook.h"
 #include "o2/Utils/Debug/Debug.h"
 
 #include <algorithm>
@@ -49,7 +50,7 @@ void Castle::BuildDecor()
     float weights[places] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     for (int i = 0; i < decor.Count(); i++)
     {
-        if (!decor[i].model)
+        if (!decor[i].model || decor[i].era > WorldLook::GetEra())
             continue;
 
         int place = (int)decor[i].place;

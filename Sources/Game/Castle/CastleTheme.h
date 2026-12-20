@@ -38,6 +38,7 @@ public:
     bool  textured = false;      // Imported model painted with props atlas tiles by its u and v @SERIALIZABLE
     AssetRef<Mesh3DAsset> lod1;  // Lighter model of it farther from the field ... @SERIALIZABLE
     AssetRef<Mesh3DAsset> lod2;  // ... and the lightest far away @SERIALIZABLE
+    int   era = 0;               // The first land era (chapter) it stands in: a later one's model may come in a pack @SERIALIZABLE
 
     bool operator==(const CastleDecor& other) const;
 
@@ -124,6 +125,7 @@ CLASS_FIELDS_META(CastleDecor)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(textured);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod1);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(lod2);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(era);
 }
 END_META;
 CLASS_METHODS_META(CastleDecor)

@@ -72,6 +72,12 @@ void SoundBank::Start(const String& name, float volume, float pitch)
     if (last != mLast.end() && mTime - last->second < cue->cooldown)
         return;
 
+    // Another variant than the last one: the same sound twice in a row is what the ear catches first
+    auto lastVariant = mLastVariant.find(name.Data());
+    int variant = PickCueVariant(*cue, lastVariant != mLastVariant.end() ? lastVariant->second : -1);
+    if (variant < 0)
+        return;
+
     int playing = 0;
     for (auto& voice : mVoices)
         playing += voice.left > 0.0f && voice.cue == name ? 1 : 0;
@@ -106,9 +112,6 @@ void SoundBank::Start(const String& name, float volume, float pitch)
         }
     }
 
-    // Another variant than the last one: the same sound twice in a row is what the ear catches first
-    auto lastVariant = mLastVariant.find(name.Data());
-    int variant = PickVariant(cue->sounds.Count(), lastVariant != mLastVariant.end() ? lastVariant->second : -1);
     mLastVariant[name.Data()] = variant;
     const AssetRef<SoundAsset>& sound = cue->sounds[variant];
     float wander = 1.0f + Math::Random(-cue->pitchJitter, cue->pitchJitter);
@@ -192,6 +195,11 @@ void SoundBank::StartMusic(const String& name)
     if (!cue || cue->sounds.IsEmpty())
         return;
 
+    auto lastVariant = mLastVariant.find(name.Data());
+    int variant = PickCueVariant(*cue, lastVariant != mLastVariant.end() ? lastVariant->second : -1);
+    if (variant < 0)
+        return;
+
     // The quieter track gives way to the new music; the other one fades out
     Track& track = mTracks[0].volume <= mTracks[1].volume ? mTracks[0] : mTracks[1];
     for (auto& other : mTracks)
@@ -200,8 +208,6 @@ void SoundBank::StartMusic(const String& name)
     if (!track.player)
         track.player = mmake<SoundPlayer>();
 
-    auto lastVariant = mLastVariant.find(name.Data());
-    int variant = PickVariant(cue->sounds.Count(), lastVariant != mLastVariant.end() ? lastVariant->second : -1);
     mLastVariant[name.Data()] = variant;
 
     track.player->Stop();
@@ -369,6 +375,30 @@ int SoundBank::PickVariant(int count, int last)
         variant = (variant + Math::Min(Math::Random(1, count), count - 1))%count;
 
     return variant;
+}
+
+int SoundBank::PickReadyVariant(const std::vector<bool>& ready, int last)
+{
+    Vector<int> here;
+    for (int i = 0; i < (int)ready.size(); i++)
+    {
+        if (ready[i])
+            here.Add(i);
+    }
+
+    if (here.IsEmpty())
+        return -1;
+
+    return here[PickVariant(here.Count(), here.IndexOf(last))];
+}
+
+int SoundBank::PickCueVariant(const SoundCue& cue, int last)
+{
+    std::vector<bool> ready;
+    for (auto& sound : cue.sounds)
+        ready.push_back(sound.IsValid());
+
+    return PickReadyVariant(ready, last);
 }
 // --- META ---
 

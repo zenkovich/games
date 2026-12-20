@@ -82,7 +82,9 @@ GameFlowProgress = class GameFlowProgress
 
         try
         {
-            return this.ApplyBalance(asset ? JSON.parse(asset.GetJson()) : { levels: [] });
+            const config = this.ApplyBalance(asset ? JSON.parse(asset.GetJson()) : { levels: [] });
+            this.FillLevelPacks(config, asset);
+            return config;
         }
         catch (error)
         {

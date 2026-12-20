@@ -112,6 +112,7 @@ GameFlowMenu = class GameFlowMenu
             cards[n] = { locked: n > opened, current: n == current };
 
         this._hud.ShowCards("campaign", cards);
+        this.PrefetchLevels(current);
         this._hud.ShowCards("tests", {});
         this._hud.ShowCards("bonus", {});
         const entry = this.LevelConfig(current);
@@ -122,6 +123,7 @@ GameFlowMenu = class GameFlowMenu
         this._hud.ShowBonusRows(this.bonusKinds.map((kind) => this.BonusRow(kind, progress)));
         this.ShowBank(progress);
         this._hud.ShowTab(this._tab, this._tab == "campaign" ? current : undefined);
+        this.RequireTabPacks(this._tab);
         this.MenuTutorials();
     }
 

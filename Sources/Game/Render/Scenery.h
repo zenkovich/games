@@ -18,6 +18,7 @@ public:
     float  sizeMin = 100.0f;     // Height, world units @SERIALIZABLE
     float  sizeMax = 100.0f;     // @SERIALIZABLE
     float  weight = 1.0f;        // Chance against the other models of its role @SERIALIZABLE
+    int    era = 0;              // The first land era (chapter) it stands in: a later one's model may come in a pack @SERIALIZABLE
 
     bool operator==(const SceneryModel& other) const;
 
@@ -107,6 +108,7 @@ CLASS_FIELDS_META(SceneryModel)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(100.0f).NAME(sizeMin);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(100.0f).NAME(sizeMax);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(weight);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(era);
 }
 END_META;
 CLASS_METHODS_META(SceneryModel)

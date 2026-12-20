@@ -39,4 +39,5 @@ protected:
 
 protected:
 	String mScenePath = "Main.scn"; // Scene loaded on start and on restart
+	int    mSceneDue = 0;            // Frames before the scene loads (the web: requests go out while it loads)
 };

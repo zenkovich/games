@@ -162,6 +162,14 @@ GameFlowCheats = class GameFlowCheats
         hud.SetCheatText("saves details", saves.lines.join("\n"));
         hud.SetCheatButton("saves_sync", this._savesSyncing ? "Синхронизация…" : "Синхронизировать",
                            this._savesSyncing ? "off" : "action");
+
+        const packs = this.PacksStatus();
+        hud.SetCheatDot("packs", packs.tone);
+        hud.SetCheatText("packs state", packs.title, packs.tone);
+        hud.SetCheatText("packs details", packs.lines.join("\n"));
+        hud.SetCheatText("packs list", packs.list);
+        hud.SetCheatButton("packs_check", packs.checking ? "Запрос…" : "Проверить обновления", packs.checking ? "off" : "action");
+        hud.SetCheatButton("packs_clear", "Сбросить скачанное", "warn");
     }
 
     // The cloud save as the cheats tell it: synced, waiting to go, or never reaching the service
@@ -324,6 +332,23 @@ GameFlowCheats = class GameFlowCheats
                 this._fpsValue = -1;
                 this._hud.ShowFps(this._fpsShown);
                 this.ShowCheats(true);
+            },
+            packs_check: () =>
+            {
+                const packs = this.Packs();
+                if (packs)
+                    packs.CheckForUpdates(() => this.RefreshCheats());
+
+                this.RefreshCheats();
+            },
+            packs_clear: () =>
+            {
+                const packs = this.Packs();
+                if (packs)
+                    packs.ClearDownloaded();
+
+                this._hud.ShowToast(GameFlow.T("Скачанное сбросится при перезапуске"));
+                this.RefreshCheats();
             },
             remote_fetch: () =>
             {

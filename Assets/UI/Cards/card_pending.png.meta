@@ -1,0 +1,27 @@
+{
+    "Type": "o2::ImageAsset::Meta",
+    "Value": {
+        "mId": "cd4369e8d99fff15ecb2c18c2772cff0",
+        "ios": {
+            "Type": "o2::ImageAsset::PlatformMeta",
+            "Value": {
+                "fileFormat": "WebP",
+                "quality": 85
+            }
+        },
+        "android": {
+            "Type": "o2::ImageAsset::PlatformMeta",
+            "Value": {
+                "fileFormat": "WebP",
+                "quality": 85
+            }
+        },
+        "webAssembly": {
+            "Type": "o2::ImageAsset::PlatformMeta",
+            "Value": {
+                "fileFormat": "WebP",
+                "quality": 85
+            }
+        }
+    }
+}

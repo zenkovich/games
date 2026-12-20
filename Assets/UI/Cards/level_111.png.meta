@@ -2,6 +2,26 @@
     "Type": "o2::ImageAsset::Meta",
     "Value": {
         "mId": "b0999b469f137692fd1b4f6ca549f23a",
-        "atlasId": "ecb60376c2f4b4896637d957bc49c567"
+        "ios": {
+            "Type": "o2::ImageAsset::PlatformMeta",
+            "Value": {
+                "fileFormat": "WebP",
+                "quality": 85
+            }
+        },
+        "android": {
+            "Type": "o2::ImageAsset::PlatformMeta",
+            "Value": {
+                "fileFormat": "WebP",
+                "quality": 85
+            }
+        },
+        "webAssembly": {
+            "Type": "o2::ImageAsset::PlatformMeta",
+            "Value": {
+                "fileFormat": "WebP",
+                "quality": 85
+            }
+        }
     }
 }

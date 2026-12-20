@@ -141,6 +141,8 @@ public final class MainActivity extends Activity {
             ((DisplayManager)getSystemService(Context.DISPLAY_SERVICE)).unregisterDisplayListener(displayListener);
         headroomHandler.removeCallbacks(headroomPoll);
         NativeBridge.pause();
+        // Queued before onPause: the GL thread runs it before it stops
+        glView.queueEvent(() -> NativeBridge.active(false));
         glView.onPause();
     }
 
@@ -149,6 +151,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         glView.onResume();
         NativeBridge.resume();
+        glView.queueEvent(() -> NativeBridge.active(true));
 
         if (Build.VERSION.SDK_INT >= 29) {
             PowerManager power = (PowerManager)getSystemService(Context.POWER_SERVICE);

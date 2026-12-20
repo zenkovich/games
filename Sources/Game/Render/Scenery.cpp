@@ -327,12 +327,13 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
     Color4 needles = Mix(Color4(66, 118, 78, 255), look.foliage, 0.15f);
 
     // The imported models by their roles; a role without them keeps the props made here
+    int modelEra = WorldLook::GetEra();
     auto pickModel = [&](const char* role) -> const SceneryModel*
     {
         float total = 0.0f;
         for (auto& item : models)
         {
-            if (item.role == role && item.model)
+            if (item.role == role && item.era <= modelEra && item.model)
                 total += Math::Max(item.weight, 0.01f);
         }
 
@@ -343,7 +344,7 @@ void Scenery::BuildProps(Castle* ground, const Vec2F& min, const Vec2F& max)
         const SceneryModel* last = nullptr;
         for (auto& item : models)
         {
-            if (item.role != role || !item.model)
+            if (item.role != role || item.era > modelEra || !item.model)
                 continue;
 
             last = &item;
