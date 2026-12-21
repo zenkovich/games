@@ -19,6 +19,10 @@ int main()
 	if (std::getenv("O2_BACKGROUND_WINDOW"))
 		Integration::SetBackgroundWindow(true);
 
+	// Checks run the game with no window to see: out of the Dock, never taking the focus, fully transparent
+	if (getenv("O2_INVISIBLE_WINDOW"))
+		o2::Integration::SetBackgroundWindow(true);
+
 	auto app = mmake<GameApplication>();
 	app->Initialize();
 	{

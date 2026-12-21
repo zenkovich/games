@@ -36,6 +36,8 @@ void GameApplication::OnStarted()
 		PROFILE_SAMPLE("Start o2libs");
 		O2LIBS_START;
 	}
+	o2Debug.Log(String(GAME_TITLE) + " " + o2Build.GetDisplayVersion() + ", store " + o2Build.GetStoreName() +
+				", services " + o2Build.GetEnvironment());
 
 	if (const char* speed = std::getenv("O2_GAME_SPEED"))
 		mSpeed = Math::Clamp((float)std::atof(speed), 0.1f, 16.0f);
@@ -58,7 +60,7 @@ void GameApplication::Restart()
 
 void GameApplication::OnUpdate(float dt)
 {
-	o2Application.windowCaption = String(GAME_TITLE) + "; FPS: " + (String)((int)o2Time.GetFPS());
+	o2Application.windowCaption = String(GAME_TITLE) + " " + o2Build.GetDisplayVersion() + "; FPS: " + (String)((int)o2Time.GetFPS());
 
 	// The forced time step replaces the measured one, so the real frame time is measured here
 	if (mSpeed != 1.0f)
@@ -73,4 +75,7 @@ void GameApplication::OnUpdate(float dt)
 void GameApplication::OnDraw()
 {
 	o2Render.camera = Camera::Default();
+
+	// A web store hides its own loading screen once the game draws
+	o2StoreSdk.LoadingFinished();
 }

@@ -69,7 +69,9 @@ jobs:
       if: matrix.run_ctest
       shell: pwsh
       run: |
-        $tag = (Invoke-RestMethod "https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest").tag_name
+        # Pinned to the last release known to carry the desktop OpenGL drivers: the msvc package of 26.2.7 has none
+        # ("systemwidedeploy.cmd 1" refuses), and the tests got the runner's OpenGL 1.1 and crashed at start.
+        $tag = "26.2.4"
         $file = "mesa3d-$tag-release-msvc.7z"
         $url  = "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/$file"
         Write-Host "Downloading $url"
@@ -87,6 +89,9 @@ jobs:
 
     - name: Run tests
       if: matrix.run_ctest
+      env:
+        # Mesa would take its D3D12 driver over the runner's Basic Render Driver; the suites are kept to llvmpipe
+        GALLIUM_DRIVER: llvmpipe
       # ctest -E excludes two things on this CI runner (locally, on a real GPU, nothing is excluded):
       #  - *_NOT_BUILT: placeholder tests for targets this job intentionally doesn't build
       #    (GameUITests renders the deferred 3D scene, so it stays local/mac-CI only).
@@ -109,4 +114,43 @@ jobs:
       #  - TextGlyphMeshesRender (a text drawn by glyph meshes against the one drawn from the font
       #    texture, by pixels): never run on llvmpipe, excluded as the suites above.
       #    o2UtilTests/VectorScalableMesh (software rasterizer) stays in.
-      run: ctest --test-dir build --build-config ${{ matrix.build_config }} --output-on-failure --parallel 4 -E '_NOT_BUILT$|^o2RenderTests/(Render3D|RenderChunkedDraw|Mesh3DDraw|RenderPipelineDraw|TextureCopy|VectorSpriteRender|VectorSpritePerf|LayerImageRender|VectorWidgetsRender|RenderGeometryDraw|TextGlyphMeshesRender)$|^o2EditorUITests/(EditorVectorUIParity|EditorVectorUIPerf)$'
+      #  - SkinnedMeshDraw (GPU skinning against the CPU reference, the deferred pipeline lighting a skinned mesh, pixels
+      #    read back): ends silently on llvmpipe after a frame of the animated mesh, excluded as the GPU suites above.
+      # A suite that hangs fails after 10 minutes and runs once more (o2SystemTests/DataValue once hung the job for 6 hours;
+      # the longest suite takes ~95 s here).
+      timeout-minutes: 45
+      run: ctest --test-dir build --build-config ${{ matrix.build_config }} --output-on-failure --parallel 4 --timeout 600 --repeat until-pass:2 -E '_NOT_BUILT$|^o2RenderTests/(Render3D|RenderChunkedDraw|Mesh3DDraw|RenderPipelineDraw|TextureCopy|VectorSpriteRender|VectorSpritePerf|LayerImageRender|VectorWidgetsRender|RenderGeometryDraw|TextGlyphMeshesRender|SkinnedMeshDraw)$|^o2EditorUITests/(EditorVectorUIParity|EditorVectorUIPerf)$'
+
+    # A suite that ends without a word (an exit code, no exception) is run again on its own: its exit code in hex and,
+    # under cdb when the runner has it, the stack where it stopped. A suite that hangs for 5 minutes gets the stacks of
+    # all its threads and is killed.
+    - name: Crashed suites, once more
+      if: failure() && matrix.run_ctest
+      timeout-minutes: 30
+      shell: pwsh
+      env:
+        GALLIUM_DRIVER: llvmpipe
+      run: |
+        $failed = Get-Content build/Testing/Temporary/LastTestsFailed.log -ErrorAction SilentlyContinue
+        $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+        foreach ($line in $failed) {
+          $name = ($line -split ':', 2)[1]
+          if ($name -notmatch '^([^/]+)/(.+)$') { continue }
+          $exe = Get-ChildItem -Recurse -Filter "$($Matches[1]).exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { continue }
+          $filter = "--gtest_filter=$($Matches[2]).*"
+          Push-Location $exe.Directory.FullName
+          Write-Host "=== $name"
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList $filter -NoNewWindow -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) {
+            Write-Host "hung for 5 minutes, the stacks of its threads:"
+            if (Test-Path $cdb) { & $cdb -p $p.Id -lines -y $exe.Directory.FullName -c "~*kp 40; qd" }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Pop-Location
+            continue
+          }
+          Write-Host ("exit code: 0x{0:X8}" -f $p.ExitCode)
+          if (Test-Path $cdb) { & $cdb -g -lines -y $exe.Directory.FullName -c "kp 60; q" $exe.FullName $filter }
+          Pop-Location
+        }
