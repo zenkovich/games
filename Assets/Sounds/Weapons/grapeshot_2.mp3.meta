@@ -1,6 +1,14 @@
 {
-    "Type": "o2::DefaultAssetMeta<o2::SoundAsset>",
+    "Type": "o2::SoundAsset::Meta",
     "Value": {
-        "mId": "c59834622f1d362dc250e539ac0fb05b"
+        "mId": "c59834622f1d362dc250e539ac0fb05b",
+        "android": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Mp3",
+                "bitrate": 56,
+                "mono": true
+            }
+        }
     }
 }

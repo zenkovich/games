@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A build of the game for a store, ready to upload; content patches over it.
 
-    tools/store_build.py <store> [--config debug|production] [--bump] [--env stage|production] [--team ID] [--upload]
+    tools/store_build.py <store> [--config debug|production] [--bump] [--env stage|production] [--team ID]
+                         [--upload | --keep-packs]
     tools/store_build.py <store> --patch [--commit Y] [--hot] [--note TEXT] [--base ID]
     tools/store_build.py --self-test
 
@@ -13,9 +14,11 @@ cheats and talks to the stage services, a production build is what players get.
 
 The result is Bin/Store/<store>-<config>/<slug>-<version>-<number>-<config>.<ext> with a build.json beside it, and
 <name>.content/: the content the package was made with (o2libs/Modules/Packs/PROTOCOL.md) - index.json and one
-archive per pack of BuiltAssets/<Platform>/Packs.json. The packs' files are left out of the package: games download
-them from the CDN. --upload sends the package to the portal (a build of the Builds tab, offered on the Versions page)
-and its content onto the live-ops stage.
+archive per pack of BuiltAssets/<Platform>/Packs.json, written by the AssetsBuilder (-content). The packs' files are
+left out of the package: games download them from the CDN; --keep-packs leaves them in (a local install). An Android APK
+is deflated again by zopfli and signed again with Gradle's key; iOS and Android builds need GameInfo.json's bundleId.
+--upload sends the package to the portal (a build of the Builds tab, offered on the Versions page) and its content
+onto the live-ops stage.
 
 --patch bakes the assets, takes the newest base of this store and version on stage (or --base), and publishes there
 the files that differ from it: cold (games apply it at their next start) or --hot (before they go on loading). The
@@ -36,7 +39,6 @@ import json
 import os
 import re
 import shutil
-import stat
 import struct
 import subprocess
 import sys
@@ -58,9 +60,7 @@ STORES = {
     "web":        {"cmake": "None",        "platform": "WebAssembly", "portal": "none"},
 }
 PORTAL_URL = "https://o2editor.zenkovich.space"
-PACK_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-BUILD_FILES = ("Data.json", "Packs.json")
-SKIP = {".DS_Store", "Thumbs.db"}
+SKIP = (".DS_Store", "Thumbs.db")
 
 
 def run(cmd, cwd=ROOT, env=None, check=True):
@@ -105,18 +105,34 @@ def assets_builder_running():
     return out.returncode == 0
 
 
-def build_assets(platform):
-    tools = host_tools_dir()
-    builder = tools / ("AssetsBuilder.exe" if sys.platform == "win32" else "AssetsBuilder")
-    if not builder.exists():
+_builder_built = False
+
+
+def assets_builder():
+    """the host's AssetsBuilder, built first: a stale one bakes with the old converters"""
+    global _builder_built
+    builder = host_tools_dir() / ("AssetsBuilder.exe" if sys.platform == "win32" else "AssetsBuilder")
+    if not _builder_built:
         preset = "mac" if sys.platform == "darwin" else "linux" if sys.platform.startswith("linux") else "windows"
+        if not (ROOT / "build" / "CMakeCache.txt").exists():
+            run(["cmake", "--preset", preset])
         run(["cmake", "--build", "--preset", preset, "--target", "AssetsBuilder"])
+        _builder_built = True
+    return builder
+
+
+def build_assets(platform):
+    builder = assets_builder()
     if assets_builder_running():
         sys.exit("store_build: an AssetsBuilder is running on this project, wait for it")
     target = ROOT / "BuiltAssets" / platform
     # The builder takes folders with the trailing slash: without it the asset paths get a leading one
     run([builder, "-platform", platform, "-source", f"{ROOT / 'Assets'}/", "-target", f"{target}/Data/",
          "-target-tree", target / "Data.json", "-compressor-config", ROOT / "o2" / "CompressToolsConfig.json"])
+    if platform == "Android":
+        # Gradle packs BuiltAssets/Android as it is: the engine's own assets go beside the game's
+        shutil.rmtree(target / "FrameworkData", ignore_errors=True)
+        shutil.copytree(ROOT / "o2" / "Framework" / "Assets", target / "FrameworkData", ignore=shutil.ignore_patterns(*SKIP))
 
 
 def cmake_defs(store, config, env, commit, date):
@@ -128,242 +144,42 @@ DEV_DEFS = ["-DGAME_STORE=None", "-DGAME_CONFIG=Debug", "-DGAME_ENVIRONMENT=", "
 
 
 # ---------------------------------------------------------------- content packs (o2libs/Modules/Packs/PROTOCOL.md)
-# The same as the portal's backend/src/portal/content-pack.ts: either reads what the other writes
-
-def fnv1a64(data):
-    h = 0xcbf29ce484222325
-    for b in data:
-        h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
-    return "%016x" % h
-
+# The AssetsBuilder writes them (-content, -patch: o2/Framework/Sources/o2/Assets/AssetsContent.h), as it does for the portal
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def read_plain(path):
-    """a file's bytes, refusing a symlink"""
-    fd = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"{path} is not a file")
-        with os.fdopen(fd, "rb", closefd=False) as f:
-            return f.read()
-    finally:
-        os.close(fd)
-
-
-def content_files(root):
-    """Data/**, Data.json, Packs.json of a platform root, sorted; symlinks are not followed"""
-    out = []
-
-    def walk(rel):
-        try:
-            entries = sorted(os.scandir(root / rel), key=lambda e: e.name)
-        except OSError:
-            return
-        for e in entries:
-            if e.name in SKIP:
-                continue
-            r = f"{rel}/{e.name}"
-            if e.is_dir(follow_symlinks=False):
-                walk(r)
-            elif e.is_file(follow_symlinks=False):
-                out.append(r)
-
-    data = root / "Data"
-    if data.is_dir() and not data.is_symlink():
-        walk("Data")
-    for f in BUILD_FILES:
-        if (root / f).is_file() and not (root / f).is_symlink():
-            out.append(f)
-    return sorted(out)
-
-
-def index_of(root):
-    index = {}
-    for rel in content_files(root):
-        data = read_plain(root / rel)
-        index[rel] = [len(data), sha256(data)]
-    return index
-
-
-def read_packs_json(root):
-    """Packs.json's packs, their names and lists of files checked; {} without the file"""
-    path = root / "Packs.json"
-    if not path.exists():
-        return {}
-    v = json.loads(read_plain(path).decode("utf-8"))
-    if not isinstance(v, dict) or v.get("format") != 1:
-        raise ValueError("Packs.json is of an unknown format")
-    packs = v.get("packs") or {}
-    if not isinstance(packs, dict):
-        raise ValueError('Packs.json: "packs" is not an object')
-    for name, pk in packs.items():
-        if not PACK_NAME.match(name) or name == "build":
-            raise ValueError(f'Packs.json: "{name[:64]}" is not a pack name')
-        files = pk.get("files") if isinstance(pk, dict) else None
-        if not isinstance(files, list) or any(not isinstance(f, str) for f in files):
-            raise ValueError(f"Packs.json: pack {name} has no list of files")
-    return packs
-
-
-def pack_files(raw):
-    """pack -> its files, sorted: a pack without files is no unit"""
-    return {name: sorted(set(pk["files"])) for name, pk in raw.items() if pk["files"]}
-
-
-def read_packs(root):
-    """Packs.json: pack -> its files; {} without the file"""
-    return pack_files(read_packs_json(root))
-
-
-def pack_meta(raw, names):
-    """what Packs.json says of each pack of `names` besides its files: title, deps (only packs of `names`), delivery"""
-    out = {}
-    for name in names:
-        pk, m = raw[name], {}
-        title = pk.get("title")
-        if title is not None and not isinstance(title, str):
-            raise ValueError(f"Packs.json: the title of pack {name} is not text")
-        if title and title.strip():
-            m["title"] = title.strip()[:200]
-        deps = pk.get("deps")
-        if deps is not None and (not isinstance(deps, list) or any(not isinstance(d, str) for d in deps)):
-            raise ValueError(f"Packs.json: the deps of pack {name} are not a list of pack names")
-        deps = [d for d in dict.fromkeys(deps or []) if d != name and d in names]
-        if deps:
-            m["deps"] = deps
-        delivery = pk.get("delivery")
-        if delivery not in (None, "background"):
-            raise ValueError(f'Packs.json: the delivery of pack {name} is "background" or none')
-        if delivery:
-            m["delivery"] = delivery
-        out[name] = m
-    return out
-
-
-def split(index, packs):
-    """file -> its unit: a pack's when Packs.json lists it, else the build's"""
-    unit = {}
-    for name, files in packs.items():
-        for f in files:
-            if f in BUILD_FILES:
-                raise ValueError(f"Packs.json: {f} is the build's, not pack {name}'s")
-            if f not in index:
-                raise ValueError(f"Packs.json: pack {name} lists {f}, which is not built - bake the assets again")
-            if f in unit:
-                raise ValueError(f"Packs.json: {f} is in two packs, {unit[f]} and {name}")
-            unit[f] = name
-    for f in index:
-        unit.setdefault(f, "build")
-    return unit
-
-
-def write_archive(unit, kind, root, files, removed=(), shas=None):
-    """an .o2pack of these files, sorted by path; a file goes deflated only when that makes it smaller. `shas`: what
-    each file must still be"""
-    blobs, entries, at = [], [], 0
-    for rel in sorted(files):
-        raw = read_plain(root / rel)
-        if shas is not None and sha256(raw) != shas[rel]:
-            raise ValueError(f"{rel} changed while the patch was made - make it again")
-        z = zlib.compress(raw, 9)
-        deflated = len(z) < len(raw)
-        blob = z if deflated else raw
-        entries.append({"path": rel, "size": len(raw), "stored": len(blob), "z": deflated, "at": at})
-        blobs.append(blob)
-        at += len(blob)
-    header = json.dumps({"unit": unit, "kind": kind, "files": entries, "removed": sorted(removed)},
-                        separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return b"O2PK" + struct.pack("<II", 1, len(header)) + header + b"".join(blobs)
-
-
-def read_archive(data):
-    """the header of an .o2pack, and its files"""
-    if len(data) < 12 or data[:4] != b"O2PK":
-        raise ValueError("not an .o2pack archive")
-    fmt, h = struct.unpack("<II", data[4:12])
-    if fmt != 1 or 12 + h > len(data):
-        raise ValueError("an .o2pack of an unknown format, or cut short")
-    header = json.loads(data[12:12 + h].decode("utf-8"))
-    files = {}
-    for f in header["files"]:
-        blob = data[12 + h + f["at"]:12 + h + f["at"] + f["stored"]]
-        files[f["path"]] = zlib.decompress(blob) if f["z"] else blob
-    return header, files
-
-
-def store_archive(out, data):
-    out.mkdir(parents=True, exist_ok=True)
-    aid = sha256(data)[:32]
-    (out / f"{aid}.o2pack").write_bytes(data)
-    return {"id": aid, "size": len(data), "hash": fnv1a64(data)}
+def content_tool(*args):
+    """the AssetsBuilder in a content mode; a ValueError with what it says when it fails"""
+    res = subprocess.run([str(assets_builder()), *(str(a) for a in args)], cwd=str(ROOT), capture_output=True, text=True)
+    if res.returncode != 0:
+        said = (res.stderr.strip() or res.stdout.strip()).removeprefix("AssetsBuilder: ")
+        raise ValueError(said or f"the AssetsBuilder failed ({res.returncode})")
+    return res.stdout
 
 
 def package_content(root, out, platform):
     """<out>/index.json and one base archive per pack, from the complete platform root"""
-    files = index_of(root)
-    if "Data.json" not in files:
-        raise ValueError(f"no {root / 'Data.json'}: the assets are not baked")
-    raw = read_packs_json(root)
-    lists = pack_files(raw)
-    meta = pack_meta(raw, lists)
-    split(files, lists)
     if out.exists():
         shutil.rmtree(out)
-    out.mkdir(parents=True)
-    packs = {}
-    for name, files_of in lists.items():
-        packs[name] = dict(store_archive(out, write_archive(name, "base", root, files_of)), files=files_of, **meta[name])
-    index = {"format": 1, "base": fnv1a64(read_plain(root / "Data.json")), "platform": platform, "files": files, "packs": packs}
-    (out / "index.json").write_text(json.dumps(index, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    return index
+    content_tool("-content", root, "-out", out, "-platform", platform)
+    return json.loads((out / "index.json").read_text(encoding="utf-8"))
 
 
 def packed_files(index):
     return sorted(f for p in index["packs"].values() for f in p["files"])
 
 
-def plan_patch(base_files, y_files, y_packs):
-    """every file of a complete bake at Y against the base (unit -> path -> [size, sha256]), PROTOCOL.md §7"""
-    was = {}
-    for unit, files in base_files.items():
-        for p, (size, sha) in files.items():
-            was[p] = (unit, size, sha)
-    units = split(y_files, y_packs)
-    out = []
-    for p in sorted(y_files):
-        size, sha = y_files[p]
-        named = units.get(p, "build")
-        # a pack is born with a build: until then its files go with the build
-        unit = named if named in base_files else "build"
-        had = was.get(p)
-        if had is None:
-            out.append({"path": p, "unit": unit, "change": "added", "size": size, "sha": sha})
-        elif had[2] != sha:
-            out.append({"path": p, "unit": unit, "change": "changed", "size": size, "sha": sha})
-        elif had[0] != unit and had[0] != "build":
-            out.append({"path": p, "unit": unit, "change": "moved", "size": size, "sha": sha, "from": had[0]})
-    for p in sorted(was):
-        if p not in y_files:
-            out.append({"path": p, "unit": was[p][0], "change": "removed", "size": was[p][1], "sha": ""})
-    data = y_files.get("Data.json")
-    if out and data and not any(f["path"] == "Data.json" for f in out):
-        out.insert(0, {"path": "Data.json", "unit": "build", "change": "kept", "size": data[0], "sha": data[1]})
-    return out
-
-
-def write_patch(plan, root, out):
-    """one archive per unit the plan touches -> unit: {id, size, hash, files, removed}"""
-    parts = {}
-    for unit in dict.fromkeys(f["unit"] for f in plan):
-        mine = [f for f in plan if f["unit"] == unit]
-        carried = [f["path"] for f in mine if f["change"] != "removed"]
-        removed = [f["path"] for f in mine if f["change"] == "removed"]
-        data = write_archive(unit, "patch", root, carried, removed, {f["path"]: f["sha"] for f in mine})
-        parts[unit] = dict(store_archive(out, data), files=len(carried), removed=len(removed))
-    return parts
+def make_patch(base_files, root, out):
+    """the plan of `root` against the base's files (unit -> path -> [size, sha256], PROTOCOL.md §7), and one archive in
+    `out` per unit it touches: unit -> {id, size, hash, files, removed}"""
+    with tempfile.TemporaryDirectory() as tmp:
+        base, result = Path(tmp) / "base.json", Path(tmp) / "result.json"
+        base.write_text(json.dumps(base_files, ensure_ascii=False), encoding="utf-8")
+        content_tool("-patch", root, "-base", base, "-out", out, "-result", result)
+        done = json.loads(result.read_text(encoding="utf-8"))
+    return done["plan"], done["parts"]
 
 
 # A package is made of the platform root without the packs' files: a copy of it (hard links where it can) takes the
@@ -505,6 +321,8 @@ def build_android(store, config, env, commit, date, out_dir, name, packed):
     if config == "production" and not (android / "keystore.properties").exists():
         sys.exit("store_build: Platforms/Android/keystore.properties is missing - a Play build must not be signed "
                  "with the shared debug key (keystore.properties.example says how to make one)")
+    # the engine's sources are globbed: a newer CMakeLists.txt makes Gradle's native build configure again and see new files
+    os.utime(ROOT / "CMakeLists.txt")
     staged = None
     if packed:
         staged = ROOT / "Bin" / "Store" / ".android-assets"
@@ -527,8 +345,32 @@ def build_android(store, config, env, commit, date, out_dir, name, packed):
         if inside:
             sys.exit(f"store_build: the package still has the packs' files ({inside[0]}, ...)")
     artifact = out_dir / f"{name}{src.suffix}"
-    shutil.copy2(src, artifact)
+    if src.suffix == ".apk":
+        recompress_apk(android, src, artifact)
+    else:
+        shutil.copy2(src, artifact)
     return artifact
+
+
+def recompress_apk(android, src, artifact):
+    """the APK deflated again by zopfli (zipalign -z) and signed again with the key Gradle signed it with"""
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Library/Android/sdk")
+    tools = sorted((sdk / "build-tools").glob("*/zipalign"), key=lambda t: [int(x) if x.isdigit() else 0 for x in t.parent.name.split(".")])
+    if not tools:
+        print("store_build: no zipalign in the Android SDK's build-tools - the APK is as Gradle made it", file=sys.stderr)
+        shutil.copy2(src, artifact)
+        return
+    bin_dir = tools[-1].parent
+    run([bin_dir / "zipalign", "-f", "-z", "4", src, artifact])
+    props, env = android / "keystore.properties", dict(os.environ)
+    store, alias, env["O2_STORE_PASS"], env["O2_KEY_PASS"] = android / "debug.keystore", "androiddebugkey", "android", "android"
+    if props.exists():
+        values = dict(line.split("=", 1) for line in props.read_text(encoding="utf-8").splitlines() if "=" in line and not line.startswith("#"))
+        store = (android / "app" / values["storeFile"].strip()).resolve()
+        alias, env["O2_STORE_PASS"], env["O2_KEY_PASS"] = values["keyAlias"].strip(), values["storePassword"].strip(), values["keyPassword"].strip()
+    run([bin_dir / "apksigner", "sign", "--ks", store, "--ks-key-alias", alias, "--ks-pass", "env:O2_STORE_PASS",
+         "--key-pass", "env:O2_KEY_PASS", "--v1-signing-enabled", "false", "--v4-signing-enabled", "false", artifact], env=env)
+    run([bin_dir / "apksigner", "verify", "--min-sdk-version", "24", artifact])
 
 
 def build_ios(store, config, env, commit, date, out_dir, name, team, packed):
@@ -669,11 +511,10 @@ def publish_patch(portal, root, store, version, base, hot, note, commit, subject
             raise PortalError(404, f"stage has no base of {store} {version}: a package uploaded with --upload brings one")
         base = bases[0]["base"]
     d = portal.call("GET", f"content/bases/{pstore}/{urllib.parse.quote(version)}/{base}")
-    plan = plan_patch(d["files"], index_of(root), read_packs(root))
+    plan, parts = make_patch(d["files"], root, out)
     if not plan:
         print(f"nothing differs from base {base}: no patch")
         return None
-    parts = write_patch(plan, root, out)
     for unit, part in parts.items():
         print(f"  {unit}: {part['files']} file(s), {part['removed']} removed, {part['size'] / 1024:.0f} KB")
     push_archives(portal, out, [p["id"] for p in parts.values()])
@@ -686,15 +527,23 @@ def publish_patch(portal, root, store, version, base, hot, note, commit, subject
 # ---------------------------------------------------------------- self-test
 
 def self_test():
-    """packaging, the diff, the staged copy and the portal calls, on a temporary folder and a fake portal"""
-    assert fnv1a64(b"") == "cbf29ce484222325"
-    assert fnv1a64(b"a") == "af63dc4c8601ec8c"
-    assert fnv1a64(b"foobar") == "85944171f73967e8"
+    """the AssetsBuilder's content and patches, the staged copy and the portal calls, on a temporary folder and a fake
+    portal (the format's own rules: o2's AssetsContent tests)"""
 
     def put(root, files):
         for p, v in files.items():
             (root / p).parent.mkdir(parents=True, exist_ok=True)
             (root / p).write_bytes(v.encode("utf-8") if isinstance(v, str) else v)
+
+    def tree(root):
+        return {str(f.relative_to(root)): sha256(f.read_bytes()) for f in sorted(root.rglob("*")) if f.is_file()}
+
+    def read_archive(data):
+        assert data[:4] == b"O2PK" and struct.unpack("<I", data[4:8])[0] == 1, "not an .o2pack"
+        h = struct.unpack("<I", data[8:12])[0]
+        header, at = json.loads(data[12:12 + h].decode("utf-8")), 12 + h
+        blob = lambda f: data[at + f["at"]:at + f["at"] + f["stored"]]
+        return header, {f["path"]: zlib.decompress(blob(f)) if f["z"] else blob(f) for f in header["files"]}
 
     levels = "Data/Levels/Part02/Levels.json"
     packs = json.dumps({"format": 1, "packs": {"levels_02": {"title": " Levels 14-21 ", "deps": ["meta_only", "nope", "levels_02"],
@@ -707,66 +556,46 @@ def self_test():
         put(root, {"Data.json": '{"tree":1}', "Packs.json": packs, "Data/Main.scn": "scene", levels: "levels" * 40,
                    "Data/UI/a.png": os.urandom(64), "Data/.DS_Store": "junk", "FrameworkData/f.txt": "fw", "FrameworkData.json": "{}"})
 
+        put(tmp / "out", {"stale.o2pack": "old"})
         index = package_content(root, tmp / "out", "Android")
-        assert index["base"] == fnv1a64(b'{"tree":1}')
+        assert index["base"] == "f5051b9de15d44d6" and index["platform"] == "Android"
         assert list(index["files"]) == ["Data.json", levels, "Data/Main.scn", "Data/UI/a.png", "Packs.json"], index["files"]
         assert index["files"]["Data/Main.scn"] == [5, sha256(b"scene")]
         lv = index["packs"]["levels_02"]
         data = (tmp / "out" / f"{lv['id']}.o2pack").read_bytes()
-        assert lv["id"] == sha256(data)[:32] and lv["hash"] == fnv1a64(data) and lv["files"] == [levels]
+        assert lv["id"] == sha256(data)[:32] and lv["size"] == len(data) and lv["files"] == [levels]
         assert list(index["packs"]) == ["levels_02"] and lv["title"] == "Levels 14-21" and lv["delivery"] == "background" and "deps" not in lv
-        raw = {"a": {"files": ["x"]}, "b": {"files": ["y"], "deps": ["a", "a", "b", "c"]}}
-        assert pack_meta(raw, ["a", "b"]) == {"a": {}, "b": {"deps": ["a"]}}
-        for bad in ({"title": 5}, {"deps": "a"}, {"deps": [1]}, {"delivery": "later"}):
-            try:
-                pack_meta({"a": dict(bad, files=["x"])}, ["a"])
-                raise AssertionError(bad)
-            except ValueError:
-                pass
+        assert sorted(f.name for f in (tmp / "out").iterdir()) == sorted(["index.json", f"{lv['id']}.o2pack"])
         header, files = read_archive(data)
         assert header["unit"] == "levels_02" and header["kind"] == "base" and header["files"][0]["z"] is True
         assert files[levels] == b"levels" * 40
-        assert json.loads((tmp / "out" / "index.json").read_text()) == index
-        for bad, why in ((["Data.json"], "build's"), (["Data/nope"], "not built")):
-            try:
-                split(index["files"], {"x": bad})
-                raise AssertionError(why)
-            except ValueError as e:
-                assert why in str(e), e
-
-        # the diff: as in the portal's test (backend/test/content.test.ts)
-        e = lambda s: [len(s), sha256(s.encode())]
-        base = {"build": {"Data.json": e("{1}"), "Packs.json": e("{p}"), "Data/Main.scn": e("scene"), "Data/Old.png": e("old"),
-                          "Data/Kept.png": e("kept")},
-                "lv2": {"Data/L2.json": e("l2"), "Data/L2b.json": e("l2b")}}
-        y = {"Data.json": e("{1}"), "Packs.json": e("{p2}"), "Data/Main.scn": e("scene2"), "Data/Kept.png": e("kept"),
-             "Data/L2.json": e("l2"), "Data/L2b.json": e("l2b"), "Data/L2c.json": e("l2c"), "Data/L3.json": e("l3")}
-        plan = plan_patch(base, y, {"lv2": ["Data/L2.json", "Data/L2c.json"], "lv3": ["Data/L3.json"]})
-        assert [(f["path"], f["unit"], f["change"], f.get("from", "")) for f in plan] == [
-            ("Data.json", "build", "kept", ""), ("Data/L2b.json", "build", "moved", "lv2"), ("Data/L2c.json", "lv2", "added", ""),
-            ("Data/L3.json", "build", "added", ""), ("Data/Main.scn", "build", "changed", ""), ("Packs.json", "build", "changed", ""),
-            ("Data/Old.png", "build", "removed", "")], plan
-        assert plan_patch(base, dict(base["build"], **base["lv2"]), {"lv2": ["Data/L2.json", "Data/L2b.json"]}) == []
+        put(root, {"Packs.json": json.dumps({"format": 1, "packs": {"x": {"files": ["Data/nope"]}}})})
+        try:
+            package_content(root, tmp / "out2", "Android")
+            raise AssertionError("a pack of a file not built")
+        except ValueError as e:
+            assert "not built" in str(e), e
+        put(root, {"Packs.json": packs})
 
         # the package's copy: no pack files, the rest linked or copied, put back after - and after a killed run
-        before = index_of(root)
+        before = tree(root)
         with without_packs(built, "Android", packed_files(index)) as staged:
             assert not (staged / levels).exists() and (staged / "Data/Main.scn").exists() and (staged / "FrameworkData/f.txt").exists()
             assert (built / "Android.complete" / levels).exists()
             assert os.stat(staged / "Data/Main.scn").st_ino == os.stat(built / "Android.complete" / "Data/Main.scn").st_ino
         assert not (built / "Android.complete").exists() and not (built / ".Android.staged").exists()
-        assert index_of(root) == before
+        assert tree(root) == before
         try:
             with without_packs(built, "Android", packed_files(index)):
                 raise KeyboardInterrupt
         except KeyboardInterrupt:
             pass
-        assert index_of(root) == before
+        assert tree(root) == before
         staged_copy(root, built / "Android.staging", packed_files(index))
         (built / ".Android.staged").write_text("x")
         os.rename(root, built / "Android.complete")
         os.rename(built / "Android.staging", root)
-        assert restore_complete(built, "Android") and index_of(root) == before and not restore_complete(built, "Android")
+        assert restore_complete(built, "Android") and tree(root) == before and not restore_complete(built, "Android")
 
         # the portal, faked: what --upload and --patch send
         seen, stage = [], {"archives": {}, "bases": {}, "patches": []}
@@ -810,10 +639,10 @@ def self_test():
                     return self.answer(200, {"bases": [{"base": k} for k in stage["bases"]]})
                 if route.startswith("content/bases/"):
                     ix = stage["bases"][route.rsplit("/", 1)[1]]
-                    units = split(ix["files"], {k: v["files"] for k, v in ix["packs"].items()})
+                    units = {f: k for k, v in ix["packs"].items() for f in v["files"]}
                     files = {}
                     for p, entry in ix["files"].items():
-                        files.setdefault(units[p], {})[p] = entry
+                        files.setdefault(units.get(p, "build"), {})[p] = entry
                     return self.answer(200, {"files": files})
                 if route == "content/patches":
                     b = json.loads(body)
@@ -866,6 +695,8 @@ def main():
     parser.add_argument("--bump", action="store_true", help="add one to GameInfo.json's build number first")
     parser.add_argument("--team", default=os.environ.get("IOS_DEVELOPMENT_TEAM", ""), help="Apple team id (appstore)")
     parser.add_argument("--upload", action="store_true", help="send the package and its content to the portal")
+    parser.add_argument("--keep-packs", action="store_true",
+                        help="leave the packs' files in the package (a local install: nothing to download, nothing uploaded)")
     parser.add_argument("--patch", action="store_true", help="publish the assets as they are now as a patch on stage")
     parser.add_argument("--hot", action="store_true", help="with --patch: games apply it before they go on loading")
     parser.add_argument("--note", default="", help="with --patch: what it fixes")
@@ -881,6 +712,8 @@ def main():
         parser.error("the store is needed")
     if args.base and not re.match(r"^[0-9a-f]{16}$", args.base):
         parser.error("--base: 16 hex digits")
+    if args.keep_packs and (args.upload or args.patch):
+        parser.error("--keep-packs is for a local install: not with --upload or --patch")
 
     platform = STORES[args.store]["platform"]
     if restore_complete(ROOT / "BuiltAssets", platform):
@@ -888,6 +721,9 @@ def main():
     portal = portal_of(args) if args.upload or args.patch else None
     info = bump_build(read_info()) if args.bump and not args.patch else read_info()
     slug = info.get("slug") or "game"
+    if platform in ("iOS", "Android") and not info.get("bundleId"):
+        sys.exit("store_build: GameInfo.json has no bundleId - a store build needs the game's own id, not the template's "
+                 "com.o2.template")
     version = str(info.get("version") or "1.0.0")
     number = int(info.get("build") or 1)
     commit = git("rev-parse", "--short", "HEAD")
@@ -921,7 +757,9 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     name = f"{slug}-{version}-{number}-{args.config}"
     index = make_content(platform, out_dir, name)
-    packed = packed_files(index)
+    packed = [] if args.keep_packs else packed_files(index)
+    if args.keep_packs and packed_files(index):
+        print("content: --keep-packs - the packs' files stay in the package")
 
     if platform == "WebAssembly":
         artifact = build_web(args.store, args.config, args.env, commit, date, out_dir, name, packed)

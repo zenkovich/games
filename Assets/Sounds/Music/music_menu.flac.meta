@@ -9,6 +9,13 @@
                 "bitrate": 128
             }
         },
+        "android": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Vorbis",
+                "quality": 1
+            }
+        },
         "webAssembly": {
             "Type": "o2::SoundAsset::PlatformMeta",
             "Value": {

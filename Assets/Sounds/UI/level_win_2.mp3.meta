@@ -1,6 +1,13 @@
 {
-    "Type": "o2::DefaultAssetMeta<o2::SoundAsset>",
+    "Type": "o2::SoundAsset::Meta",
     "Value": {
-        "mId": "834df4e4d63fc558c8dd77927a0c53e9"
+        "mId": "834df4e4d63fc558c8dd77927a0c53e9",
+        "android": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Vorbis",
+                "quality": 1
+            }
+        }
     }
 }

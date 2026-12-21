@@ -8,6 +8,14 @@
                 "encoding": "Adpcm"
             }
         },
+        "android": {
+            "Type": "o2::SoundAsset::PlatformMeta",
+            "Value": {
+                "encoding": "Mp3",
+                "bitrate": 56,
+                "mono": true
+            }
+        },
         "webAssembly": {
             "Type": "o2::SoundAsset::PlatformMeta",
             "Value": {
