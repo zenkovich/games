@@ -18,6 +18,8 @@ void GameApplication::OnStarted()
 	o2Application.SetWindowSize(Vec2I(486, 864));
 
 	O2LIBS_START;
+	o2Debug.Log("Brain Orchard " + o2Build.GetDisplayVersion() + ", store " + o2Build.GetStoreName() +
+				", services " + o2Build.GetEnvironment());
 
 	auto sceneFile = o2Assets.GetBuiltAssetsPath() + mScenePath;
 	if (o2FileSystem.IsFileExist(sceneFile))
@@ -39,11 +41,14 @@ void GameApplication::Restart()
 
 void GameApplication::OnUpdate(float dt)
 {
-	o2Application.windowCaption = String("Brain Orchard") +
+	o2Application.windowCaption = String("Brain Orchard ") + o2Build.GetDisplayVersion() +
 		"; FPS: " + (String)((int)o2Time.GetFPS());
 }
 
 void GameApplication::OnDraw()
 {
 	o2Render.camera = Camera::Default();
+
+	// A web store hides its own loading screen once the game draws
+	o2StoreSdk.LoadingFinished();
 }

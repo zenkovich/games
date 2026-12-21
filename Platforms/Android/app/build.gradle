@@ -14,8 +14,17 @@ def gameInfo = gameInfoFile.exists()
 // the branch; GameInfo.json stays the default for plain Studio / gradlew builds.
 def gameTitle = project.findProperty('gameTitle') ?: gameInfo.title ?: 'o2 Template'
 def gameApplicationId = project.findProperty('gameApplicationId') ?: gameInfo.bundleId ?: 'com.o2.template'
-def gameVersionName = project.findProperty('gameVersionName') ?: gameInfo.version ?: '1.0'
+def gameVersionName = project.findProperty('gameVersionName') ?: gameInfo.version ?: '1.0.0'
 def gameVersionCode = (project.findProperty('gameVersionCode') ?: gameInfo.build ?: 1) as int
+
+// What the build is - CMake's GAME_CONFIG, GAME_STORE, GAME_ENVIRONMENT (o2libs/Core/BuildMacros.h). A plain build, debug
+// or release, is a Debug one for no store: the cheats and the stage services. The Play build is
+// -PgameConfig=Production -PgameStore=GooglePlay (tools/store_build.py googleplay)
+def gameConfig = project.findProperty('gameConfig') ?: 'Debug'
+def gameStore = project.findProperty('gameStore') ?: 'None'
+def gameEnvironment = project.findProperty('gameEnvironment') ?: ''
+def gameCommit = project.findProperty('gameCommit') ?: ''
+def gameBuildDate = project.findProperty('gameBuildDate') ?: ''
 
 // Release signing. Without a keystore the release build falls back to the debug
 // key, which is fine locally and NOT fine for anything published: debug.keystore
@@ -42,6 +51,9 @@ android {
 
         manifestPlaceholders = [appLabel: gameTitle]
 
+        // The game has no Android strings of its own: the translations are the libraries'
+        resourceConfigurations += ['en']
+
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -51,7 +63,14 @@ android {
                 arguments '-DANDROID_STL=c++_static',
                           '-DANDROID_PLATFORM=android-24',
                           '-DO2_EDITOR=OFF',
-                          '-DO2_TESTS=OFF'
+                          '-DO2_TESTS=OFF',
+                          "-DGAME_CONFIG=${gameConfig}",
+                          "-DGAME_STORE=${gameStore}",
+                          "-DGAME_ENVIRONMENT=${gameEnvironment}",
+                          "-DGAME_COMMIT=${gameCommit}",
+                          "-DGAME_BUILD_DATE=${gameBuildDate}",
+                          "-DGAME_VERSION=${gameVersionName}",
+                          "-DGAME_BUILD_NUMBER=${gameVersionCode}"
                 targets 'Game'
             }
         }
@@ -88,10 +107,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // R8 strips the appcompat code the game never touches — most of the
-            // dex is that library. Keep rules live in proguard-rules.pro; the JNI
-            // ones matter, since a renamed native method breaks the link only at
-            // runtime.
+            // R8 strips the androidx code the game never touches. Keep rules live in
+            // proguard-rules.pro; the JNI ones matter, since a renamed native method
+            // breaks the link only at runtime.
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
@@ -113,12 +131,23 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    packagingOptions {
+        // Deflated in the APK (16 -> 6 MB), unpacked at install
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += ['kotlin/**', 'META-INF/**', 'DebugProbesKt.bin']
+        }
+    }
+
     // Assets are pre-built by the host (AssetsBuilder) into BuiltAssets/Android.
     // ProjectSettings.json lives at the project root (not inside BuiltAssets) and
     // is staged into a generated-assets dir by the copyProjectSettings task below.
     sourceSets {
         main {
-            assets.srcDirs += ['../../../BuiltAssets/Android',
+            // -PbuiltAssets=... takes a packed copy of them instead
+            assets.srcDirs += [project.findProperty('builtAssets') ?: '../../../BuiltAssets/Android',
                                "${buildDir}/generated/projectSettingsAssets"]
         }
     }
@@ -139,7 +168,7 @@ tasks.whenTaskAdded { task ->
     }
 }
 
-// androidx.appcompat 1.7 pulls kotlin-stdlib 1.8.22, but AGP ships 1.6.21 for
+// androidx.core pulls kotlin-stdlib 1.8.22, but AGP ships 1.6.21 for
 // kotlin-stdlib-jdk7/jdk8 — D8 then finds duplicate classes. Kotlin 1.8+ merges
 // jdk7/jdk8 stubs into kotlin-stdlib itself, so pin the whole family to 1.8.22.
 configurations.all {
@@ -151,7 +180,7 @@ configurations.all {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.13.0'
 }
 
 // Loud, because a debug-signed APK looks completely normal until someone else

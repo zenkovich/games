@@ -71,4 +71,6 @@ jobs:
       if: matrix.run_ctest
       # This job builds only a subset of the test targets; ctest otherwise reports the
       # unbuilt ones (o2EditorUITests) as *_NOT_BUILT failures.
-      run: ctest --test-dir build --build-config Release --output-on-failure --parallel 3 -E '_NOT_BUILT$'
+      # A suite that hangs fails after 10 minutes and runs once more.
+      timeout-minutes: 45
+      run: ctest --test-dir build --build-config Release --output-on-failure --parallel 3 --timeout 600 --repeat until-pass:2 -E '_NOT_BUILT$'

@@ -16,6 +16,7 @@
 #include <android/log.h>
 
 #include "GameApplication.h"
+#include "Platform/Device.h"
 #include "o2/O2.h"
 #include "o2/Application/Application.h"
 #include "o2/Application/Input.h"
@@ -28,6 +29,7 @@ namespace
 {
     o2::Ref<GameApplication> gApp;
     JavaVM*                  gJavaVM = nullptr;
+    o2::BorderF              gSafeArea; // From MainActivity, given to the app before every frame
 
     constexpr const char* kLogTag = "Game";
 
@@ -50,6 +52,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/)
 extern "C" JNIEXPORT void JNICALL
 Java_com_o2_template_NativeBridge_init(JNIEnv* env,
                                          jclass  /*clazz*/,
+                                         jobject jActivity,
                                          jobject jAssetManager,
                                          jstring jDataPath,
                                          jint    width,
@@ -74,6 +77,7 @@ Java_com_o2_template_NativeBridge_init(JNIEnv* env,
                         width, height, dataPath.Data());
 
     o2::AndroidPlatform::SetJVM(gJavaVM);
+    o2::AndroidPlatform::SetActivity(env->NewGlobalRef(jActivity));
     o2::AndroidPlatform::SetAssetManager(assetManager);
     o2::AndroidPlatform::SetDataPath(dataPath);
     o2::AndroidPlatform::SetResolution(o2::Vec2I(width, height));
@@ -89,10 +93,39 @@ Java_com_o2_template_NativeBridge_init(JNIEnv* env,
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_pause(JNIEnv* /*env*/, jclass /*clazz*/)
+{
+    o2::AndroidPlatform::SetPaused(true);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_resume(JNIEnv* /*env*/, jclass /*clazz*/)
+{
+    o2::AndroidPlatform::SetPaused(false);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_active(JNIEnv* /*env*/, jclass /*clazz*/, jboolean active)
+{
+    if (gApp && o2::Application::IsSingletonInitialzed())
+        gApp->SetActive(active == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_o2_template_NativeBridge_step(JNIEnv* /*env*/, jclass /*clazz*/)
 {
     if (gApp)
+    {
+        gApp->SetPlatformSafeAreaInsets(gSafeArea);
         gApp->Update();
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_safeArea(JNIEnv* /*env*/, jclass /*clazz*/,
+                                             jfloat left, jfloat top, jfloat right, jfloat bottom)
+{
+    gSafeArea = o2::BorderF(left, bottom, right, top);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -117,4 +150,22 @@ Java_com_o2_template_NativeBridge_touchUp(JNIEnv* /*env*/, jclass /*clazz*/,
 {
     if (gApp)
         o2Input.OnCursorReleased(static_cast<o2::CursorId>(pointerId));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_thermalStatus(JNIEnv* /*env*/, jclass /*clazz*/, jint status)
+{
+    Device::SetPlatformThermalStatus(status);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_thermalHeadroom(JNIEnv* /*env*/, jclass /*clazz*/, jfloat headroom)
+{
+    Device::SetPlatformThermalHeadroom(headroom);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_o2_template_NativeBridge_displayRate(JNIEnv* /*env*/, jclass /*clazz*/, jfloat rate)
+{
+    Device::SetPlatformDisplayRate(rate);
 }
