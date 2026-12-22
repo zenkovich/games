@@ -276,7 +276,10 @@ GameHudBattle = class GameHudBattle
     ShowToast(text)
     {
         this.Init();
-        this._w.toast.SetText(text);
+        const short = this.TextWidth(text, true)*32 <= 640;
+        this.FitText(this._w.toast, text, short ? 44 : 30, short ? 32 : 22, 640, short ? 1 : 2, true);
+        // Gold letters are lost on the light paper of the menu
+        this._w.toast.GetLayer("back").SetEnabled(!!this._open.menu);
         this._w.toast.SetEnabled(true);
         this.Replay(this._w.toast, "show");
         this.HideLater(this._w.toast, 1.6);

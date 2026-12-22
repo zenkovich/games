@@ -1,4 +1,4 @@
-// Shop and bank: bank offers come from the remote config "bank" (else Config/Bank.json); purchases are test ones
+// Shop and bank: bank offers come from the remote config "bank" (else Config/Bank.json), sold by GameFlowPurchases
 GameFlowShop = class GameFlowShop
 {
     IsOwned(title, progress)
@@ -182,7 +182,7 @@ GameFlowShop = class GameFlowShop
         {
             this.Haptic("error");
             this.OfferEvent("continueShort");
-            this._continueShort = true;
+            this._continueShort = this.HasBank();
             this.OpenBankOver(price);
             return;
         }
@@ -299,16 +299,29 @@ GameFlowShop = class GameFlowShop
 
     ShowBank(progress)
     {
+        const purchases = this.Purchases();
+        if (!purchases)
+            return;
+
         const T = GameFlow.T;
         const config = this.BankConfig();
         const bought = progress.bank || {};
-        const active = this.ActiveOffer(progress);
-        let featured = active || (config.featured && !(config.featured.once && bought[config.featured.id]) ?
-                                  config.featured : null);
+        let active = this.ActiveOffer(progress);
+        if (active && !this.IsOnSale(active))
+            active = null;
+
+        let featured = active || config.featured || null;
+        if (featured && !active && ((featured.once && bought[featured.id]) || !this.IsOnSale(featured)))
+            featured = null;
+
+        const sold = (config.packs || []).filter((pack) => this.IsOnSale(pack));
         const missing = this._bankOver ? this._bankOver.price - (progress.coins || 0) : 0;
         const sub = missing > 0 ? T("Не хватает монет: {0}", this.FormatNumber(missing)) :
-                    active ? this.OfferTimeText(active) : T("Тестовые покупки: без оплаты");
-        const key = JSON.stringify(config) + "|" + (featured ? 1 : 0) + "|" + GameFlow._language + "|" + sub;
+                    (!purchases.IsReady() && !purchases.IsLoading()) || (!featured && !sold.length) ?
+                        T("Магазин недоступен, попробуй позже") :
+                    active ? this.OfferTimeText(active) : purchases.IsTest() ? T("Тестовые покупки: без оплаты") : "";
+        const prices = [featured].concat(sold).filter((o) => o).map((o) => this.BankPrice(o));
+        const key = JSON.stringify([config, prices, featured && featured.id, GameFlow._language, sub]);
         if (key == this._bankKey)
             return;
 
@@ -319,10 +332,11 @@ GameFlowShop = class GameFlowShop
             // "{0}" of a title: the chapter of an era's offer, else the weapon it brings
             const weapon = (featured.weapons || [])[0];
             const arg = featured.chapter ? T(featured.chapter) : weapon ? T(this.names[weapon] || weapon) : "";
-            featured = { id: featured.id, title: T(featured.title || "Особое предложение", arg),
+            const price = this.BankPrice(featured);
+            featured = { id: featured.id, product: this.ProductOf(featured), title: T(featured.title || "Особое предложение", arg),
                          image: featured.image || "UI/Bank/bank_offer.png",
-                         coinsText: this.FormatNumber(featured.coins || 0), price: featured.price,
-                         oldPrice: featured.oldPrice,
+                         coinsText: this.FormatNumber(featured.coins || 0), price: price.price,
+                         oldPrice: price.oldPrice,
                          tag: featured.tag ? T(tags[featured.tag] || featured.tag) : "",
                          items: (featured.weapons || []).filter((title) => this._shop[title])
                                                         .map((title) => WeaponIcon(title))
@@ -332,52 +346,12 @@ GameFlowShop = class GameFlowShop
                                                         .slice(0, 4) };
         }
 
-        const packs = (config.packs || []).map((pack) => ({
-            id: pack.id, image: pack.image, coinsText: this.FormatNumber(pack.coins || 0), price: pack.price,
+        const packs = sold.map((pack) => ({
+            id: pack.id, product: this.ProductOf(pack), image: pack.image,
+            coinsText: this.FormatNumber(pack.coins || 0), price: this.BankPrice(pack).price,
             bonus: pack.bonus ? T("+{0}% бонус", pack.bonus) : "",
             tag: pack.tag ? T(tags[pack.tag] || pack.tag) : "" }));
-        this._hud.BuildBank(T("Банк"), sub, featured, packs);
-    }
-
-    BuyBank(id)
-    {
-        const offer = this.BankOffer(id);
-        if (!offer)
-            return;
-
-        const progress = this.LoadProgress();
-        const before = progress.coins || 0;
-        progress.coins = before + (offer.coins || 0);
-        progress.owned = progress.owned || {};
-        for (const title of offer.weapons || [])
-        {
-            if (this._shop[title])
-                progress.owned[title] = true;
-        }
-
-        progress.bonuses = progress.bonuses || {};
-        for (const kind of Object.keys(offer.bonuses || {}))
-            progress.bonuses[kind] = (progress.bonuses[kind] || 0) + offer.bonuses[kind];
-
-        progress.bank = progress.bank || {};
-        progress.bank[id] = true;
-        if (progress.offers && progress.offers.active && progress.offers.active.id == id)
-            delete progress.offers.active;
-
-        this.WriteProgress(progress);
-        this._bankKey = null;
-        print("GameFlow: test purchase " + id + ", +" + (offer.coins || 0) + " coins");
-        this.Sound("coins", 0.8);
-        this.Haptic("success");
-        if (this._bankOver)
-        {
-            this.ShowBankOver();
-            if (this._bankOver.price > 0 && progress.coins >= this._bankOver.price)
-                this._bankOver.back = this.bankReturnDelay;
-        }
-        else
-            this.RefreshMenu();
-
-        this._hud.CreditCoins(before, progress.coins);
+        this._hud.BuildBank(T("Банк"), sub, featured, packs, T("Восстановить покупки"));
+        this._hud.SetBankBusy(purchases.GetBuying());
     }
 };

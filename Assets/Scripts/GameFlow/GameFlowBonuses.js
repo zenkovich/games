@@ -313,7 +313,7 @@ GameFlowBonuses = class GameFlowBonuses
     // A coin plate opens the bank: its menu tab, or over the paused battle (over a bonus's purchase window if open)
     OpenBank()
     {
-        if (this._bankOver || this._hud.IsPauseShown())
+        if (this._bankOver || this._hud.IsPauseShown() || !this.HasBank())
             return;
 
         if (this._hud.IsMenuShown())
@@ -341,6 +341,12 @@ GameFlowBonuses = class GameFlowBonuses
     {
         if (this._bankOver)
             return;
+
+        if (!this.HasBank())
+        {
+            this._hud.ShowToast(GameFlow.T("Мало монет"));
+            return;
+        }
 
         this._bankOver = { price: price, back: -1, menu: !!menu };
         if (!menu && this._bonusShop)

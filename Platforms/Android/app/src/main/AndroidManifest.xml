@@ -11,7 +11,9 @@
     <!-- live-ops configs and the player saves; in debug also the Tracy profiler socket -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- A game keeps its portrait orientation on large screens of Android 16 -->
     <application
+        android:appCategory="game"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

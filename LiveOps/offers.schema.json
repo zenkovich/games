@@ -93,6 +93,12 @@
             ],
             "widget": "select"
           },
+          "product": {
+            "type": "string",
+            "title": "Товар магазина",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "Id товара в App Store, Google Play и Яндекс Играх; пусто — такой же, как id. Цену игрок видит из магазина, поэтому новый товар сначала создаётся в консолях"
+          },
           "oldPrice": {
             "type": "string",
             "title": "Старая цена",

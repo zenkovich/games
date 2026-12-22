@@ -192,10 +192,12 @@ if(APPLE)
         set(O2_APPLE_OPT_LEVEL "-Oz" CACHE STRING "Optimization level of Apple release builds")
     endif()
     if(O2_APPLE_SIZE_OPT)
-        add_compile_options($<$<CONFIG:Release>:${O2_APPLE_OPT_LEVEL}>
-                            $<$<CONFIG:Release>:-fvisibility=hidden>
-                            $<$<CONFIG:Release>:-fvisibility-inlines-hidden>
-                            $<$<CONFIG:Release>:-flto=thin>)
+        # Not for Swift: its library makes CMake add a Swift file to the game's target as well
+        set(_clang_release "$<AND:$<CONFIG:Release>,$<NOT:$<COMPILE_LANGUAGE:Swift>>>")
+        add_compile_options($<${_clang_release}:${O2_APPLE_OPT_LEVEL}>
+                            $<${_clang_release}:-fvisibility=hidden>
+                            $<${_clang_release}:-fvisibility-inlines-hidden>
+                            $<${_clang_release}:-flto=thin>)
         # -dead_strip is ld64's --gc-sections; unwind info stays, ObjC needs it.
         add_link_options($<$<CONFIG:Release>:-flto=thin>
                          $<$<CONFIG:Release>:-Wl,-dead_strip>)
@@ -239,6 +241,10 @@ add_subdirectory(o2)
 set(O2LIBS_REMOTE_CONFIG ON CACHE BOOL "o2libs: remote configs and A/B tests client")
 set(O2LIBS_SAVES ON CACHE BOOL "o2libs: player saves")
 set(O2LIBS_PACKS ON CACHE BOOL "o2libs: content packs and patches over a CDN")
+set(O2LIBS_PURCHASES ON CACHE BOOL "o2libs: in-app purchases")
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    enable_language(Swift)
+endif()
 add_subdirectory(o2libs)
 
 # Vendored CDT throws and has no switch for it, so its two includers keep

@@ -170,6 +170,18 @@ GameFlowCheats = class GameFlowCheats
         hud.SetCheatText("packs list", packs.list);
         hud.SetCheatButton("packs_check", packs.checking ? "Запрос…" : "Проверить обновления", packs.checking ? "off" : "action");
         hud.SetCheatButton("packs_clear", "Сбросить скачанное", "warn");
+
+        const shop = this.PurchasesStatus();
+        const outcomes = { success: "успех", cancel: "отмена", fail: "ошибка", pending: "ожидание" };
+        hud.SetCheatDot("purchases", shop.tone);
+        hud.SetCheatText("purchases state", shop.title, shop.tone);
+        hud.SetCheatText("purchases details", shop.lines.join("\n"));
+        hud.SetCheatText("purchases list", shop.list);
+        hud.SetCheatButton("iap_store", "Магазин: " + (shop.test || !shop.choice ? "тестовый" : "настоящий") +
+                           (shop.restart ? " после перезапуска" : ""), shop.choice ? "action" : "off");
+        hud.SetCheatButton("iap_outcome", "Исход: " + (outcomes[shop.outcome] || "—"), shop.outcome ? "action" : "off");
+        hud.SetCheatButton("iap_check", "Проверить покупки", "action");
+        hud.SetCheatButton("iap_clear", "Забыть тестовые", shop.outcome ? "warn" : "off");
     }
 
     // The cloud save as the cheats tell it: synced, waiting to go, or never reaching the service
@@ -260,6 +272,7 @@ GameFlowCheats = class GameFlowCheats
     {
         const remote = () => typeof o2libs !== "undefined" ? o2libs.RemoteConfig : null;
         return {
+            ...this.PurchasesCheats(),
             page: (name) => this.OpenCheatPage(name),
             win_stage: () =>
             {
@@ -315,6 +328,9 @@ GameFlowCheats = class GameFlowCheats
                     o2libs.Saves.Set("progress", {});
                     o2libs.Saves.Save();
                 }
+
+                if (this.HasBank())
+                    this.Purchases().ClearTestPurchases();
 
                 this.GoToLevel(1);
             },

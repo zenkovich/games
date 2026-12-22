@@ -108,6 +108,10 @@ GameFlowProgress = class GameFlowProgress
             this.RefreshMenu();
         else
             this._hud.SetCoins(this.LoadProgress().coins || 0, true);
+
+        // What the player owns for good may be missing in the other save
+        if (this.Purchases())
+            this.Purchases().Refresh();
     }
 
     WriteProgress(progress)

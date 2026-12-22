@@ -5297,6 +5297,78 @@
    "de": "Genug Münzen für eine neue Waffe. Tippe, um sie zu kaufen",
    "fr": "Tu as assez de pièces pour une nouvelle arme. Touche pour l'acheter",
    "it": "Hai abbastanza monete per una nuova arma. Tocca per comprarla"
+  },
+  "Магазин недоступен, попробуй позже": {
+   "en": "The store is unavailable, try later",
+   "es": "La tienda no está disponible, prueba más tarde",
+   "pt": "A loja não está disponível, tente mais tarde",
+   "de": "Der Shop ist nicht erreichbar, versuch es später",
+   "fr": "La boutique est indisponible, réessaie plus tard",
+   "it": "Il negozio non è disponibile, riprova più tardi"
+  },
+  "Оплата обрабатывается: покупка придёт сама": {
+   "en": "Payment is being processed: the purchase will arrive by itself",
+   "es": "El pago se está procesando: la compra llegará sola",
+   "pt": "O pagamento está em processamento: a compra chegará sozinha",
+   "de": "Die Zahlung wird bearbeitet: Der Kauf kommt von selbst an",
+   "fr": "Paiement en cours : l'achat arrivera tout seul",
+   "it": "Pagamento in elaborazione: l'acquisto arriverà da solo"
+  },
+  "Покупка не прошла": {
+   "en": "The purchase failed",
+   "es": "La compra ha fallado",
+   "pt": "A compra falhou",
+   "de": "Der Kauf ist fehlgeschlagen",
+   "fr": "L'achat a échoué",
+   "it": "L'acquisto non è riuscito"
+  },
+  "Покупка получена!": {
+   "en": "Purchase received!",
+   "es": "¡Compra recibida!",
+   "pt": "Compra recebida!",
+   "de": "Kauf erhalten!",
+   "fr": "Achat reçu !",
+   "it": "Acquisto ricevuto!"
+  },
+  "Восстановить покупки": {
+   "en": "Restore purchases",
+   "es": "Restaurar compras",
+   "pt": "Restaurar compras",
+   "de": "Käufe wiederherstellen",
+   "fr": "Restaurer les achats",
+   "it": "Ripristina acquisti"
+  },
+  "Проверяем покупки…": {
+   "en": "Checking purchases…",
+   "es": "Comprobando compras…",
+   "pt": "Verificando compras…",
+   "de": "Käufe werden geprüft…",
+   "fr": "Vérification des achats…",
+   "it": "Verifica degli acquisti…"
+  },
+  "Покупки восстановлены": {
+   "en": "Purchases restored",
+   "es": "Compras restauradas",
+   "pt": "Compras restauradas",
+   "de": "Käufe wiederhergestellt",
+   "fr": "Achats restaurés",
+   "it": "Acquisti ripristinati"
+  },
+  "Всё купленное уже здесь": {
+   "en": "You already have everything you bought",
+   "es": "Ya tienes todo lo que compraste",
+   "pt": "Você já tem tudo o que comprou",
+   "de": "Alles Gekaufte ist schon da",
+   "fr": "Tout ce que tu as acheté est déjà là",
+   "it": "Hai già tutto ciò che hai comprato"
+  },
+  "Не удалось проверить покупки": {
+   "en": "Could not check purchases",
+   "es": "No se pudieron comprobar las compras",
+   "pt": "Não foi possível verificar as compras",
+   "de": "Käufe konnten nicht geprüft werden",
+   "fr": "Impossible de vérifier les achats",
+   "it": "Impossibile verificare gli acquisti"
   }
  }
 }

@@ -12,6 +12,7 @@ include("Scripts/GameFlow/GameFlowProgress.js");
 include("Scripts/GameFlow/GameFlowCheats.js");
 include("Scripts/GameFlow/GameFlowLiveOps.js");
 include("Scripts/GameFlow/GameFlowPacks.js");
+include("Scripts/GameFlow/GameFlowPurchases.js");
 include("LiveOps/Migrations.js");
 
 GameFlow = class GameFlow extends o2.Component
@@ -361,6 +362,7 @@ GameFlow = class GameFlow extends o2.Component
                 this._configStale = true;
                 this._offersConfig = null;
                 this._bankKey = null;
+                this.SetProducts();
                 if (this._bankOver)
                     this.ShowBankOver();
                 else if (this._hud.IsMenuShown())
@@ -381,6 +383,8 @@ GameFlow = class GameFlow extends o2.Component
             GameFlow._saveHooked = true;
             o2libs.Saves.OnReplaced(() => GameFlow.instance && GameFlow.instance.OnSaveReplaced());
         }
+
+        this.HookPurchases();
 
         const progress = this.LoadProgress();
         this._level = Math.max(this.startLevel, Math.min(progress.level || 1, this.CampaignCount() || 1));
@@ -630,6 +634,7 @@ GameFlow = class GameFlow extends o2.Component
             buy: () => this.BuyShots(),
             tab: (name) => { this._tab = name; this.RefreshMenu(); },
             bank: (id) => this.BuyBank(id),
+            bankRestore: () => this.RestorePurchases(),
             play: () =>
             {
                 const progress = this.LoadProgress();
@@ -681,7 +686,8 @@ GameFlow = class GameFlow extends o2.Component
 
 // The methods of its parts in Scripts/GameFlow/, copied the way the class has its own
 for (const part of [GameFlowRules, GameFlowLevel, GameFlowShop, GameFlowBonuses, GameFlowPlays, GameFlowMenu,
-                    GameFlowTutorials, GameFlowCamera, GameFlowProgress, GameFlowCheats, GameFlowLiveOps, GameFlowPacks])
+                    GameFlowTutorials, GameFlowCamera, GameFlowProgress, GameFlowCheats, GameFlowLiveOps, GameFlowPacks,
+                    GameFlowPurchases])
 {
     for (const name of Object.getOwnPropertyNames(part.prototype))
     {

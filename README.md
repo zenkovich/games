@@ -99,6 +99,11 @@ Versions tab offers each store's newest package for download. A web store's page
 (the template calls it once the game draws), `GameplayStarted()` and `GameplayStopped()` reach the store from C++ and
 from scripts (`o2libs.Store`).
 
+Purchases for real money are `o2libs.Purchases` ([README](o2libs/Modules/Purchases/README.md): what to set up in the
+consoles, how to try it). The products are the bank's packs and the offers - `Assets/Config/Bank.json`,
+`Assets/Config/Offers.json` or their remote configs, `product` or `id` of each; `Assets/Purchases.json` turns the ids into
+the stores' ones. The cheats page "Покупки" lists them with the store's answer: what is on sale and what is missing.
+
 ### Web editor
 
 The editor itself also builds for the browser: `cmake --preset wasm-editor` +

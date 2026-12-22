@@ -2,7 +2,7 @@
 GameHudShop = class GameHudShop
 {
     // featured - { id, title, image, coins, items, price, oldPrice, tag } or null; packs - [{ id, image, coins, ... }]
-    BuildBank(title, sub, featured, packs)
+    BuildBank(title, sub, featured, packs, restore)
     {
         this.Init();
         const parent = this._w.bank;
@@ -27,7 +27,6 @@ GameHudShop = class GameHudShop
                 if (this._tab != "bank")
                     return;
 
-                this.Replay(button, "pressed");
                 if (this._handlers.bank)
                     this._handlers.bank(id);
             };
@@ -50,7 +49,7 @@ GameHudShop = class GameHudShop
             }
 
             const buy = this.Find(card, "buy");
-            buy.SetCaption(featured.price);
+            this.SetPrice(buy, featured.price, this._templates.bankOffer);
             buyBy(buy, featured.id);
             const old = this.Find(card, "old");
             old.SetEnabled(!!featured.oldPrice);
@@ -60,8 +59,9 @@ GameHudShop = class GameHudShop
             const tag = this.Find(card, "tag");
             tag.SetEnabled(!!featured.tag);
             tag.SetText(featured.tag || "");
-            list.items.push({ widget: card, id: featured.id, y: y, margin: this.sideMargin,
-                              h: this.bankOfferHeight, buy: buy });
+            list.items.push({ widget: card, id: featured.id, product: featured.product, price: featured.price, y: y,
+                              margin: this.sideMargin, h: this.bankOfferHeight, buy: buy,
+                              template: this._templates.bankOffer });
             y += this.bankOfferHeight + 34;
         }
 
@@ -74,19 +74,96 @@ GameHudShop = class GameHudShop
             this.FitText(this.Find(row, "title"), pack.coinsText, 38, 24, this.ListItemWidth() - 431, 1, true);
             this.FitText(this.Find(row, "info"), pack.bonus || "", 22, 16, this.ListItemWidth() - 385, 1);
             const buy = this.Find(row, "buy");
-            buy.SetCaption(pack.price);
+            this.SetPrice(buy, pack.price, this._templates.bankRow);
             buyBy(buy, pack.id);
             const tag = this.Find(row, "tag");
             tag.SetEnabled(!!pack.tag);
             tag.SetText(pack.tag || "");
-            list.items.push({ widget: row, id: pack.id, y: y, margin: this.sideMargin, h: this.rowHeight, buy: buy });
+            list.items.push({ widget: row, id: pack.id, product: pack.product, price: pack.price, y: y,
+                              margin: this.sideMargin, h: this.rowHeight, buy: buy, template: this._templates.bankRow });
             y += this.rowHeight + this.rowGap;
         }
 
-        list.height = y + 24;
+        const link = this.Make(this._templates.bankRestore, parent, "restore");
+        link.SetCaption(restore);
+        this.PlaceTop(link, y + 6, this.bankRestoreHeight, this.sideMargin + 90);
+        link.onClick = () =>
+        {
+            if (this._tab != "bank")
+                return;
+
+            if (this._handlers.bankRestore)
+                this._handlers.bankRestore();
+        };
+        list.items.push({ widget: link, id: "restore", y: y + 6, margin: this.sideMargin + 90, h: this.bankRestoreHeight });
+        y += this.bankRestoreHeight + 12;
+
+        list.height = y + 48;
         this._lists.bank = list;
         if (this._tab == "bank")
             this._contentHeight = list.height;
+    }
+
+    // A price takes its button whole: "$4.99" in full, "1 299 000 ₫" smaller
+    SetPrice(button, price, template)
+    {
+        const own = this.Find(template, "buy");
+        const room = own.GetLayout().GetOffsetMax().x - own.GetLayout().GetOffsetMin().x - 30;
+        button.GetLayer("caption").drawable.height =
+            this.FitHeight(price, own.GetLayer("caption").drawable.height, 14, room, 1, true);
+        button.SetCaption(price);
+    }
+
+    // The price in letters both fonts have: a store's narrow spaces become plain ones, a sign without a letter gives way
+    // to the currency code
+    PriceText(price, amount, currency)
+    {
+        const text = String(price).replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[\u200e\u200f\u061c]/g, "").trim();
+        for (const letter of text)
+        {
+            if (this._advance[letter] === undefined)
+                return (amount % 1 > 0.001 ? amount.toFixed(2) : String(Math.round(amount))) + " " + currency;
+        }
+
+        return text;
+    }
+
+    // product - the one being bought: its price gives way to dots, the others wait
+    SetBankBusy(product)
+    {
+        const list = this._lists ? this._lists.bank : null;
+        for (const item of list ? list.items : [])
+        {
+            if (!item.product)
+                continue;
+
+            this.SetPrice(item.buy, product && item.product == product ? "…" : item.price, item.template);
+            item.buy.SetTransparency(product && item.product != product ? 0.6 : 1);
+        }
+    }
+
+    // Without purchases the menu has two tabs
+    SetBankShown(shown)
+    {
+        this.Init();
+        const tabs = this._w.tabs.GetChildren();
+        const names = [];
+        for (let i = 0; i < tabs.length; i++)
+        {
+            const bank = String(tabs[i].GetName()) == "bank";
+            if (bank)
+                tabs[i].SetEnabled(shown);
+
+            if (shown || !bank)
+                names.push(tabs[i]);
+        }
+
+        for (let i = 0; i < names.length; i++)
+        {
+            const layout = names[i].GetLayout();
+            layout.SetAnchorMin(new Vec2(i/names.length, 0));
+            layout.SetAnchorMax(new Vec2((i + 1)/names.length, 1));
+        }
     }
 
     CreditCoins(from, to)

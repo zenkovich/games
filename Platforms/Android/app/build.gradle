@@ -39,13 +39,13 @@ def hasReleaseKeystore = keystoreProps.containsKey('storeFile')
 
 android {
     namespace 'com.o2.template'
-    compileSdk 35
+    compileSdk 36
     ndkVersion '28.2.13676358'
 
     defaultConfig {
         applicationId gameApplicationId
         minSdk 24
-        targetSdk 35
+        targetSdk 36
         versionCode gameVersionCode
         versionName gameVersionName
 
@@ -181,6 +181,11 @@ configurations.all {
 
 dependencies {
     implementation 'androidx.core:core:1.13.0'
+}
+
+// In-app purchases of Google Play: the Play Billing Library and the adapter of o2libs.Purchases
+if (gameStore == 'GooglePlay') {
+    apply from: '../../../o2libs/Modules/Purchases/Android/purchases.gradle'
 }
 
 // Loud, because a debug-signed APK looks completely normal until someone else

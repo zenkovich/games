@@ -1,0 +1,5 @@
+{
+    "appstore": { "id": "space.zenkovich.castlecrush2.{id}" },
+    "googleplay": { "id": "{id}", "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwcbK+iVX5iEwTLL7I0w6UObfDdWPml6kLSpvTC/0UKITxuPg/JfMeIJ78jBLsbc7DzvsTvDmjiL06WyzhrH+fMuzi7iFQlND5IdQ9M26vV1rZbEXRmKs15w5Umf1ejGNoByru2bCU7pp3EaWquqjtYTNmUOWRlyuMq7lWhRP4zsLRnIE4Ul44qpTdq2MyBgPLNisSTzGnuO03AvbDXP4I6TwQhz5RYU+oiBLWC5CH4+l7kFKkStUioyb1UN6lNrPGsUJ0asFjYG58JLAljczOOBokIHi0KTFQB1SH60y9KqCRBOrOT7ytQZMus+kiyoU9/DZ0/Vv+V9wE+jbexNgKQIDAQAB" },
+    "yandex": { "id": "{id}" }
+}

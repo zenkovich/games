@@ -235,7 +235,7 @@ GameFlowLiveOps = class GameFlowLiveOps
     // on for its hours unless one is on already; a popup one waits for the next calm moment (see ShowPendingOffer)
     OfferEvent(event, info)
     {
-        if (this._mode != "campaign" || this._bonusList)
+        if (this._mode != "campaign" || this._bonusList || !this.HasBank())
             return;
 
         const progress = this.LoadProgress();
@@ -249,7 +249,7 @@ GameFlowLiveOps = class GameFlowLiveOps
         const candidates = config.offers.filter((offer) =>
         {
             const when = offer.when || {};
-            if (when.event != event || (offer.once && (progress.bank || {})[offer.id]))
+            if (when.event != event || (offer.once && (progress.bank || {})[offer.id]) || !this.IsOnSale(offer))
                 return false;
 
             if (level < (when.levelFrom || 1) || level > (when.levelTo || 1e9))
@@ -302,7 +302,7 @@ GameFlowLiveOps = class GameFlowLiveOps
     {
         const progress = this.LoadProgress();
         const state = progress.offers || {};
-        if (!state.pending || this._mode != "campaign" || this._bonusList)
+        if (!state.pending || this._mode != "campaign" || this._bonusList || !this.HasBank())
             return false;
 
         const offer = this.ActiveOffer(progress);

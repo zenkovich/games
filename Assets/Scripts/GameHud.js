@@ -37,6 +37,7 @@ GameHud = class GameHud extends o2.Component
         this.rowGap = 15;
         this.playRoom = 200;     // Room under the last castle card for the big "to battle" button
         this.bankOfferHeight = 312;
+        this.bankRestoreHeight = 64;
         this.offerHeight = 97;   // Rows of the offers under the result after a win (c_result)
         this.offerTallHeight = 147; // ... and after a loss (c_defeat)
         this.offerGap = 12;
@@ -142,7 +143,7 @@ GameHud = class GameHud extends o2.Component
             weapons: "battle/weapons", banner: "battle/banner", bannerTitle: "battle/banner/title",
             bannerSub: "battle/banner/sub",
             stageBanner: "battle/stage banner", stageBannerTitle: "battle/stage banner/title",
-            stageBannerIcon: "battle/stage banner/icon", toast: "battle/toast", cinema: "battle/cinema",
+            stageBannerIcon: "battle/stage banner/icon", toast: "toast", cinema: "battle/cinema",
             cinemaCaption: "battle/cinema/caption", flyCoins: "battle/fly coins",
             rays: "result/rays", confetti: "result/confetti", ribbon: "result/window/ribbon",
             resultTitle: "result/window/ribbon/title", crown: "result/window/ribbon/crown",
@@ -216,14 +217,15 @@ GameHud = class GameHud extends o2.Component
         this._templates = { card: this.Find(t, "card"), chapter: this.Find(t, "chapter"), row: this.Find(t, "row"),
                             bonusRow: this.Find(t, "bonus row"),
                             weapon: this.Find(t, "weapon"), offer: this.Find(t, "offer"),
-                            bankRow: this.Find(t, "bank row"), bankOffer: this.Find(t, "bank offer") };
+                            bankRow: this.Find(t, "bank row"), bankOffer: this.Find(t, "bank offer"),
+                            bankRestore: this.Find(t, "bank restore") };
 
         // Letter advances (Nunito Black; serif: Alegreya SC Bold), in thousandths of the em, to fit texts to boxes
         const font = {
-            chars: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё·—–∞«»…ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿ¿¡ºª’‘“”",
- codes: "7y7kebgogoqsla7hbbbbcogo7kcd7k9pgogogogogogogogogogo7k7kgogogodaqil7jij4luh2g3krlu8oaujsg9okl2mfismfjmi3hwkskmvcjehxhdb59pb5godwb3fsh8dgh8ffb6hegu7t7zg49op2gugqh8h8c2dsbugpf2o4fwf1djc68sc6gol7j4jig3mwh2tphgl2l2jwl9oklumflnisj4hwixpwjen9k1uavwmyqlj4j4u7jqgah7gidgi1fxoef7hghggnhcjwhlh7hihqdye4fjoqgei6goo7p7i9n3fxeuo9gbh2fx7krsdwgofifimol7l7l7l7l7l7ryj4h2h2h2h28o8o8o8ol2mfmfmfmfmfmfkskskskshxjgfsfsfsfsfsfso6dgffffffff7t7t7t7tgugqgqgqgqgqgqgpgpgpgpf1f1da7kaa9u7k7kdydy"
+            chars: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё·—–∞«»…ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿ¿¡ºª’‘“”€₽₴₸₺₹₩₫₱₦₲₡₼₵₭₮łŁčČ",
+ codes: "7y7kebgogoqsla7hbbbbcogo7kcd7k9pgogogogogogogogogogo7k7kgogogodaqil7jij4luh2g3krlu8oaujsg9okl2mfismfjmi3hwkskmvcjehxhdb59pb5godwb3fsh8dgh8ffb6hegu7t7zg49op2gugqh8h8c2dsbugpf2o4fwf1djc68sc6gol7j4jig3mwh2tphgl2l2jwl9oklumflnisj4hwixpwjen9k1uavwmyqlj4j4u7jqgah7gidgi1fxoef7hghggnhcjwhlh7hihqdye4fjoqgei6goo7p7i9n3fxeuo9gbh2fx7krsdwgofifimol7l7l7l7l7l7ryj4h2h2h2h28o8o8o8ol2mfmfmfmfmfmfkskskskshxjgfsfsfsfsfsfso6dgffffffff7t7t7t7tgugqgqgqgqgqgqgpgpgpgpf1f1da7kaa9u7k7kdydygogogogogogogogogogogogogogogogo9og9dgj4"
         };
-        const serif = "4u7c8welcyjqjn4w8282bje27h9v7n95dz9ydfbyd2bvczbvdccv6m6md4e2d48lnxhdhfh4jagkeri6kra598i9eqndk8irg0iwhtezfri9hcqqixgig48t958tdmclb2f4f2ekgce8csffhl8w86frcsjqh9fvdvfzfecxdnfeewmrgaehdv8x9c8xe2hdhfhfejj0gkqsf8kvkviiilndkrirk3g0h4frgfktixkdhqtztsinp4ghh5ryhof4f1f2cng5e8mwd5hohofxfxjqhlfvh4dvekdnehhygahhfcpapbg7lsebeonkf7gke86moeeweachchishdhdhdhdhdhdo4h4gkgkgkgka5a5a5a5k8iriririririri9i9i9i9gij1f4f4f4f4f4f4kseke8e8e8e88w8w8w8wh9fvfvfvfvfvfvfefefefeeheh8l7c9t9g5z5zb1b1";
+        const serif = "4u7c8welcyjqjn4w8282bje27h9v7n95dz9ydfbyd2bvczbvdccv6m6md4e2d48lnxhdhfh4jagkeri6kra598i9eqndk8irg0iwhtezfri9hcqqixgig48t958tdmclb2f4f2ekgce8csffhl8w86frcsjqh9fvdvfzfecxdnfeewmrgaehdv8x9c8xe2hdhfhfejj0gkqsf8kvkviiilndkrirk3g0h4frgfktixkdhqtztsinp4ghh5ryhof4f1f2cng5e8mwd5hohofxfxjqhlfvh4dvekdnehhygahhfcpapbg7lsebeonkf7gke86moeeweachchishdhdhdhdhdhdo4h4gkgkgkgka5a5a5a5k8iriririririri9i9i9i9gij1f4f4f4f4f4f4kseke8e8e8e88w8w8w8wh9fvfvfvfvfvfvfefefefeeheh8l7c9t9g5z5zb1b1fye4eydldkaeoqe6gejmffekiqekfygid7fpekh4";
         this._advance = {};
         this._advanceSerif = {};
         for (let i = 0; i < font.chars.length; i++)
